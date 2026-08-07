@@ -10,18 +10,14 @@ export const listCandidates = async (companyId, filters = {}) => {
       s.phone AS "phone",
       COALESCE(s.gpa, 0.00) AS "gpa",
       s.skills AS "skills",
-      s.college AS "college",
-      s.resume_url AS "resume",
-      s.graduation_year AS "graduationYear",
-      s.address AS "location",
+      c.name AS "college",
       COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.current_stage AS "current_stage",
       sdp.stage AS "status",
-      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress",
-      sdp.notes AS "notes",
-      sdp.interview_feedback AS "feedback"
+      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
+    LEFT JOIN colleges c ON c.id = s.college_id
     JOIN recruitment_drives rd ON rd.id = sdp.drive_id
     WHERE sdp.company_id = $1
   `;
@@ -37,7 +33,7 @@ export const listCandidates = async (companyId, filters = {}) => {
 
   if (filters.college) {
     paramCount++;
-    query += ` AND s.college ILIKE $${paramCount}`;
+    query += ` AND c.name ILIKE $${paramCount}`;
     values.push(`%${filters.college}%`);
   }
 
@@ -53,15 +49,9 @@ export const listCandidates = async (companyId, filters = {}) => {
     values.push(parseFloat(filters.assessmentScore));
   }
 
-  if (filters.location) {
-    paramCount++;
-    query += ` AND s.address ILIKE $${paramCount}`;
-    values.push(`%${filters.location}%`);
-  }
-
   if (filters.search) {
     paramCount++;
-    query += ` AND (s.name ILIKE $${paramCount} OR s.college ILIKE $${paramCount} OR s.email ILIKE $${paramCount})`;
+    query += ` AND (s.name ILIKE $${paramCount} OR c.name ILIKE $${paramCount} OR s.email ILIKE $${paramCount})`;
     values.push(`%${filters.search}%`);
   }
 
@@ -71,7 +61,7 @@ export const listCandidates = async (companyId, filters = {}) => {
     values.push(filters.status);
   }
 
-  query += ` ORDER BY sdp.created_at DESC`;
+  query += ` ORDER BY sdp.updated_at DESC`;
 
   const result = await pool.query(query, values);
   
@@ -93,18 +83,14 @@ export const getCandidateById = async (candidateId, companyId) => {
       s.phone AS "phone",
       COALESCE(s.gpa, 0.00) AS "gpa",
       s.skills AS "skills",
-      s.college AS "college",
-      s.resume_url AS "resume",
-      s.graduation_year AS "graduationYear",
-      s.address AS "location",
+      c.name AS "college",
       COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.current_stage AS "current_stage",
       sdp.stage AS "status",
-      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress",
-      sdp.notes AS "notes",
-      sdp.interview_feedback AS "feedback"
+      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
+    LEFT JOIN colleges c ON c.id = s.college_id
     WHERE sdp.id = $1 AND sdp.company_id = $2
   `;
 
