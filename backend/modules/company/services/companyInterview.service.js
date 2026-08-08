@@ -17,12 +17,13 @@ export const listInterviews = async (companyId) => {
       s.name AS "candidateName",
       s.email AS "email",
       s.phone AS "phone",
-      s.college AS "college",
+      c.name AS "college",
       rd.job_title AS "jobTitle",
       u.full_name AS "interviewerName"
     FROM interviews i
     JOIN student_drive_progress sdp ON sdp.id = i.application_id
     JOIN students s ON s.id = sdp.student_id
+    LEFT JOIN colleges c ON c.id = s.college_id
     JOIN recruitment_drives rd ON rd.id = sdp.drive_id
     LEFT JOIN users u ON u.id = i.interviewer_id
     WHERE sdp.company_id = $1
