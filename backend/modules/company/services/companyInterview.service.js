@@ -139,6 +139,15 @@ export const scheduleInterview = async (companyId, { candidateId, round, date, t
 };
 
 export const submitFeedback = async (interviewId, companyId, feedback) => {
+  const interview = await getInterviewById(interviewId, companyId);
+  if (!interview) return null;
+
+  if (!interview.interviewerId || String(interview.interviewerId).trim() === '' || String(interview.interviewerId).toLowerCase() === 'unassigned') {
+    const error = new Error('An interviewer must be assigned before submitting interview feedback.');
+    error.status = 400;
+    throw error;
+  }
+
   const result = await pool.query(
     `
     UPDATE interviews i
@@ -153,6 +162,15 @@ export const submitFeedback = async (interviewId, companyId, feedback) => {
 };
 
 export const updateResult = async (interviewId, companyId, resultStatus, attendanceStatus) => {
+  const interviewCheck = await getInterviewById(interviewId, companyId);
+  if (!interviewCheck) return null;
+
+  if (!interviewCheck.interviewerId || String(interviewCheck.interviewerId).trim() === '' || String(interviewCheck.interviewerId).toLowerCase() === 'unassigned') {
+    const error = new Error('An interviewer must be assigned before submitting interview feedback.');
+    error.status = 400;
+    throw error;
+  }
+
   let status = 'completed';
   let attendance = attendanceStatus || 'present';
 

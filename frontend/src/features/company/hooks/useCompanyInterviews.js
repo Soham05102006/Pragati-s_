@@ -92,7 +92,6 @@ export const useCompanyInterviews = () => {
   const submitFeedback = async (id, feedbackText) => {
     try {
       await interviewsService.submitFeedback(id, feedbackText);
-      await fetchInterviews();
     } catch (err) {
       console.error(err);
       throw err;
