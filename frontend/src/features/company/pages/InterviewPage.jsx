@@ -53,6 +53,19 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
       toast.error("Please select a candidate");
       return;
     }
+
+    if (form.date) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [year, month, day] = form.date.split('-').map(Number);
+      const selectedLocalDate = new Date(year, month - 1, day);
+
+      if (selectedLocalDate < today) {
+        toast.error("Interview date cannot be in the past.");
+        return;
+      }
+    }
+
     onSubmit(form);
     onClose();
   };
@@ -336,6 +349,10 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!interview.interviewer || interview.interviewer === 'Unassigned') {
+      toast.error("Please assign an interviewer before submitting the interview result.");
+      return;
+    }
     onSave(form);
     onClose();
   };
@@ -598,7 +615,8 @@ const InterviewPage = () => {
     error: errorInterviews,
     scheduleInterview,
     submitFeedback,
-    updateResult
+    updateResult,
+    refreshInterviews
   } = useCompanyInterviews();
 
   const {
@@ -631,7 +649,10 @@ const InterviewPage = () => {
       toast.success("Interview feedback and results updated successfully");
       setFeedbackInterview(null);
     } catch (err) {
-      toast.error("Failed to save feedback");
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to save feedback";
+      toast.error(errMsg);
+    } finally {
+      refreshInterviews();
     }
   };
 

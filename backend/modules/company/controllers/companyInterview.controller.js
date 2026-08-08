@@ -51,6 +51,25 @@ export const createInterview = async (req, res, next) => {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
 
+    const { date } = req.body;
+    if (!date) {
+      return res.status(400).json({ success: false, error: 'Date is required' });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [year, month, day] = date.split('-').map(Number);
+    const selectedLocalDate = new Date(year, month - 1, day);
+
+    if (isNaN(selectedLocalDate.getTime())) {
+      return res.status(400).json({ success: false, error: 'Valid date is required' });
+    }
+
+    if (selectedLocalDate < today) {
+      return res.status(400).json({ success: false, error: 'Interview date cannot be in the past.' });
+    }
+
     const interview = await service.scheduleInterview(companyId, req.body);
     return res.status(201).json({
       success: true,

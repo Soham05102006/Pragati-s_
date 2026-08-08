@@ -40,6 +40,25 @@ const validateCreateInterview = (req, res, next) => {
         });
     }
 
+    const scheduledDate = new Date(scheduledAt);
+    if (isNaN(scheduledDate.getTime())) {
+        return res.status(400).json({
+            message: "Valid scheduledAt date is required",
+        });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const scheduledDateZeroed = new Date(scheduledDate);
+    scheduledDateZeroed.setHours(0, 0, 0, 0);
+
+    if (scheduledDateZeroed < today) {
+        return res.status(400).json({
+            message: "Interview date cannot be in the past.",
+        });
+    }
+
     if (
         !interviewType ||
         !allowedTypes.includes(interviewType.toLowerCase())

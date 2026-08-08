@@ -99,6 +99,16 @@ const createInterview = async ({
  * Save interviewer feedback
  */
 const submitFeedback = async (id, feedback) => {
+    const interviewCheck = await getInterviewById(id);
+    if (!interviewCheck) {
+        return null;
+    }
+    if (!interviewCheck.interviewer_id || String(interviewCheck.interviewer_id).trim() === '' || String(interviewCheck.interviewer_id).toLowerCase() === 'unassigned') {
+        const err = new Error('An interviewer must be assigned before submitting interview feedback.');
+        err.status = 400;
+        throw err;
+    }
+
     const result = await pool.query(
         `
         UPDATE interviews
@@ -117,6 +127,16 @@ const submitFeedback = async (id, feedback) => {
  * Update interview result/status
  */
 const updateResult = async (id, resultStatus, attendanceStatus) => {
+    const interviewCheck = await getInterviewById(id);
+    if (!interviewCheck) {
+        return null;
+    }
+    if (!interviewCheck.interviewer_id || String(interviewCheck.interviewer_id).trim() === '' || String(interviewCheck.interviewer_id).toLowerCase() === 'unassigned') {
+        const err = new Error('An interviewer must be assigned before submitting interview feedback.');
+        err.status = 400;
+        throw err;
+    }
+
     // Determine status and attendance based on result
     let status = 'completed';
     let attendance = attendanceStatus || 'present';
