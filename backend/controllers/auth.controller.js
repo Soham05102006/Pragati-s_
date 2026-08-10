@@ -7,20 +7,22 @@ const ALLOWED_ROLES = ['student', 'mentor', 'admin', 'college', 'company'];
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email: rawEmail, password } = req.body;
 
-    if (!email || !password) {
+    if (!rawEmail || !password) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
       });
     }
 
+    const email = rawEmail.toLowerCase();
+
     const result = await pool.query(
       `SELECT a.id AS auth_user_id, a.uuid_id, a.email, a.role, a.password_hash, u.id AS user_id
        FROM auth_users a
        LEFT JOIN users u ON u.auth_user_id = a.id
-       WHERE a.email = $1`,
+       WHERE LOWER(a.email) = $1`,
       [email]
     );
 
@@ -74,14 +76,16 @@ export const login = async (req, res) => {
 
 export const register = async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email: rawEmail, password, role } = req.body;
 
-    if (!email || !password || !role) {
+    if (!rawEmail || !password || !role) {
       return res.status(400).json({
         success: false,
         message: "Email, password and role are required",
       });
     }
+
+    const email = rawEmail.toLowerCase();
 
     if (!ALLOWED_ROLES.includes(role)) {
       return res.status(400).json({
@@ -91,7 +95,7 @@ export const register = async (req, res) => {
     }
 
     const existing = await pool.query(
-      `SELECT id FROM auth_users WHERE email = $1`,
+      `SELECT id FROM auth_users WHERE LOWER(email) = $1`,
       [email]
     );
 

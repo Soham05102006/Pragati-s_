@@ -90,7 +90,7 @@ const getStudentProgress   = async (id) => {
         JOIN recruitment_drives rd
             ON rd.id = sdp.drive_id
         WHERE sdp.student_id = $1
-        ORDER BY sdp.updated_at DESC
+        ORDER BY sdp.stage_updated_at DESC
         `,
         [id]
     );
