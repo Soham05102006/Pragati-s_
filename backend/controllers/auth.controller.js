@@ -1,15 +1,16 @@
 import { pool } from "../config/db.js";
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
+import { verifyPassword } from "../utils/authPassword.js";
 
 const ALLOWED_ROLES = ['student', 'mentor', 'admin', 'college', 'company'];
 
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -20,8 +21,8 @@ export const login = async (req, res) => {
       `SELECT a.id AS auth_user_id, a.uuid_id, a.email, a.role, a.password_hash, u.id AS user_id
        FROM auth_users a
        LEFT JOIN users u ON u.auth_user_id = a.id
-       WHERE a.email = $1`,
-      [email]
+       WHERE LOWER(a.email) = $1`,
+      [normalizedEmail]
     );
 
     if (!result.rows.length) {
@@ -33,7 +34,7 @@ export const login = async (req, res) => {
 
     const user = result.rows[0];
 
-    const isMatch = await bcrypt.compare(password, user.password_hash);
+    const isMatch = await verifyPassword(password, user.password_hash);
 
     if (!isMatch) {
       return res.status(401).json({
@@ -75,8 +76,9 @@ export const login = async (req, res) => {
 export const register = async (req, res) => {
   try {
     const { email, password, role } = req.body;
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || !password || !role) {
+    if (!normalizedEmail || !password || !role) {
       return res.status(400).json({
         success: false,
         message: "Email, password and role are required",
@@ -91,8 +93,8 @@ export const register = async (req, res) => {
     }
 
     const existing = await pool.query(
-      `SELECT id FROM auth_users WHERE email = $1`,
-      [email]
+      `SELECT id FROM auth_users WHERE LOWER(email) = $1`,
+      [normalizedEmail]
     );
 
     if (existing.rows.length) {
@@ -102,7 +104,7 @@ export const register = async (req, res) => {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await import("bcrypt").then((m) => m.default.hash(password, 10));
     const uuid = randomUUID();
     const client = await pool.connect();
     let authUserId;
@@ -114,14 +116,14 @@ export const register = async (req, res) => {
         `INSERT INTO auth_users (email, password_hash, role, uuid_id)
          VALUES ($1, $2, $3, $4)
          RETURNING id` ,
-        [email, passwordHash, role, uuid]
+        [normalizedEmail, passwordHash, role, uuid]
       );
       authUserId = user.rows[0].id;
       const userResult = await client.query(
         `INSERT INTO users (auth_user_id, email, role, created_at, phone, username)
          VALUES ($1, $2, $3, NOW(), $4, $5)
          RETURNING id`,
-        [authUserId, email, role, null, email.split('@')[0]]
+        [authUserId, normalizedEmail, role, null, normalizedEmail.split('@')[0]]
       );
       userId = userResult.rows[0].id;
 
@@ -130,7 +132,7 @@ export const register = async (req, res) => {
           `INSERT INTO companies (user_id, name, email)
            VALUES ($1, $2, $3)
            RETURNING id`,
-          [userId, email.split('@')[0] + ' Corporate', email]
+          [userId, normalizedEmail.split('@')[0] + ' Corporate', normalizedEmail]
         );
         companyId = companyResult.rows[0].id;
       }
@@ -149,7 +151,7 @@ export const register = async (req, res) => {
         uid: userId,
         userId: uuid,
         authUserId: authUserId,
-        email,
+        normalizedEmail,
         role,
         companyId,
       },
@@ -161,6 +163,7 @@ export const register = async (req, res) => {
       success: true,
       userId: uuid,
       token,
+      email: normalizedEmail,
       message: "User registered successfully",
     });
 
