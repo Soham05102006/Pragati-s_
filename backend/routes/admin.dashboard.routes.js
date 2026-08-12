@@ -1,24 +1,8 @@
-import express from 'express';
+const express = require('express');
 const router = express.Router();
+const { getSystemStats } = require('../controllers/admin.dashboard');
+const { protect, authorize } = require('../middleware/auth.middleware');
 
-import authMiddleware from '../middleware/authMiddleware.js';
-import roleMiddleware from '../middleware/roleMiddleware.js';
+router.get('/', protect, authorize('admin'), getSystemStats);
 
-import{
-    getDashboardStats,
-    getDashboardFunnel,
-    getDashboardCompanyStats,
-    getDashboardCollegePerformance,
-    getDashboardActivityFeed
-} from '../controllers/admin.dashboard.controller.js';
-
-router.use(authMiddleware,roleMiddleware('admin'));
-router.get('/stats',getDashboardStats);
-router.get('/funnel',getDashboardFunnel);
-router.get('/company-stats',getDashboardCompanyStats);
-router.get('/college-performance', getDashboardCollegePerformance);
-router.get('/activity-feed', getDashboardActivityFeed);
-
-export default router;
-
-
+module.exports = router;
