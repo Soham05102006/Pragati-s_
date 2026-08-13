@@ -1,178 +1,192 @@
-import { pool } from "../config/db.js";
-import bcrypt from "bcrypt";
+require('dotenv').config();
+const connectDB = require('../config/db');
+const sequelize = connectDB.sequelize;
 
-async function seedData() {
-  const client = await pool.connect();
+const User = require('../models/User');
+const StudentProfile = require('../models/StudentProfile');
+const CompanyProfile = require('../models/CompanyProfile');
+const CollegeProfile = require('../models/CollegeProfile');
+const Course = require('../models/Course');
+const Assessment = require('../models/Assessment');
+const Dispute = require('../models/Dispute');
+const Interview = require('../models/Interview');
+
+const seedDB = async () => {
   try {
-    await client.query("BEGIN");
+    console.log('Connecting to PostgreSQL database for seeding...');
+    await sequelize.authenticate();
 
-    console.log("Clearing existing data...");
-    await client.query(`
-      TRUNCATE TABLE 
-        admin_audit_log,
-        student_drive_progress, 
-        recruitment_drives, 
-        colleges, 
-        companies, 
-        modules, 
-        courses, 
-        mentors, 
-        users, 
-        auth_users,
-        students,
-        trainings,
-        training_progress,
-        mentor_feedback,
-        dashboard_stats,
-        dashboard_activities,
-        dashboard_reports,
-        live_sessions,
-        session_attendance,
-        session_participants,
-        session_recordings,
-        session_schedules
-      RESTART IDENTITY CASCADE;
-    `);
+    // Clear DB (Truncate tables)
+    // Disable foreign key checks to truncate cleanly
+    await sequelize.query('SET CONSTRAINTS ALL DEFERRED');
+    
+    // Clear all tables
+    await Interview.destroy({ where: {}, truncate: { cascade: true } });
+    await Dispute.destroy({ where: {}, truncate: { cascade: true } });
+    await Assessment.destroy({ where: {}, truncate: { cascade: true } });
+    await Course.destroy({ where: {}, truncate: { cascade: true } });
+    await CompanyProfile.destroy({ where: {}, truncate: { cascade: true } });
+    await StudentProfile.destroy({ where: {}, truncate: { cascade: true } });
+    await CollegeProfile.destroy({ where: {}, truncate: { cascade: true } });
+    await User.destroy({ where: {}, truncate: { cascade: true } });
+    
+    console.log('Database tables cleared.');
 
-    console.log("Inserting dashboard stats...");
-    await client.query(`
-      INSERT INTO dashboard_stats (total_students, active_drives, placements, total_companies, revenue)
-      VALUES (1250, 18, 423, 42, 850000.00)
-    `);
+    // 1. Create College User and Profile
+    const collegeUser = await User.create({
+      name: 'Pragati Engineering College',
+      email: 'college@example.com',
+      password: 'Password123',
+      role: 'college',
+      isApproved: true
+    });
+    
+    const collegeProfile = await CollegeProfile.create({
+      userId: collegeUser.id,
+      collegeName: 'Pragati Engineering College',
+      studentRoster: [
+        { name: 'John Student', email: 'student@example.com', isRegistered: true },
+        { name: 'Alice Student', email: 'alice@example.com', isRegistered: false }
+      ]
+    });
 
-    console.log("Inserting dashboard activities...");
-    await client.query(`
-      INSERT INTO dashboard_activities (title, description, status)
-      VALUES ('New Student Registered', 'Rahul Sharma completed registration', 'success')
-    `);
+    // 2. Create Student User and Profile
+    const studentUser = await User.create({
+      name: 'John Student',
+      email: 'student@example.com',
+      password: 'Password123',
+      role: 'student',
+      isApproved: true
+    });
+    
+    const studentProfile = await StudentProfile.create({
+      userId: studentUser.id,
+      college: collegeProfile.id,
+      onboardingComplete: true,
+      cgpa: 8.5,
+      branch: 'Computer Science',
+      graduationYear: 2027,
+      skills: ['React', 'Node.js', 'MongoDB', 'Python'],
+      courses: [],
+      assessments: [],
+      offers: []
+    });
 
-    console.log("Inserting dashboard reports...");
-    await client.query(`
-      INSERT INTO dashboard_reports (report_type, report_data) VALUES 
-      ('placement', '{"monthly": [10, 20, 30, 40], "categories": ["IT", "Non-IT"]}'),
-      ('revenue', '{"monthly": [50000, 60000, 70000], "growth": "15%"}'),
-      ('admission', '{"total": 1250, "new": 150, "dropped": 5}')
-    `);
+    // 3. Create Corporate User and Profile
+    const companyUser = await User.create({
+      name: 'MetaTech Corporates',
+      email: 'company@gmail.com',
+      password: 'Password123',
+      role: 'company',
+      isApproved: true // Pre-approved for testing
+    });
+    
+    const companyProfile = await CompanyProfile.create({
+      userId: companyUser.id,
+      companyName: 'MetaTech Corporates',
+      description: 'A global leader in web technologies.',
+      website: 'https://metatech.example.com',
+      drives: [
+        {
+          _id: "1", // Use "1" for seed drive id
+          title: 'Associate Software Engineer',
+          jobDescription: 'Develop web features using React/Node.js stack.',
+          salary: '$85,000/year',
+          criteria: 'CGPA > 7.5, basic knowledge of JavaScript',
+          status: 'active',
+          applicants: [
+            { student: studentUser.id, status: 'applied', appliedAt: new Date() }
+          ],
+          createdAt: new Date()
+        }
+      ]
+    });
 
-    console.log("Inserting auth_users...");
-    const passwordHash = await bcrypt.hash("Password123", 10);
-    const authUserResult = await client.query(`
-      INSERT INTO auth_users (id, email, password_hash, role) VALUES 
-      (1, 'mentor@example.com', $1, 'mentor'),
-      (2, 'company@gmail.com', $1, 'company')
-      RETURNING id, email, role;
-    `, [passwordHash]);
-    const authUser = authUserResult.rows[0];
+    // 4. Create Mentor User
+    const mentorUser = await User.create({
+      name: 'Dr. Sarah Mentor',
+      email: 'mentor@example.com',
+      password: 'Password123',
+      role: 'mentor',
+      isApproved: true
+    });
 
-    console.log("Inserting users...");
-    const userResult = await client.query(`
-      INSERT INTO users (id, full_name, auth_user_id, email, role) VALUES 
-      (1, 'John Doe', 1, 'mentor@example.com', 'mentor'),
-      (2, 'Company Admin', 2, 'company@gmail.com', 'company')
-      RETURNING id, full_name, role;
-    `);
-    const user = userResult.rows[0];
+    // 5. Create Admin User
+    await User.create({
+      name: 'System Admin',
+      email: 'admin@pragati.com',
+      password: 'Password123',
+      role: 'admin',
+      isApproved: true
+    });
 
-    console.log("Inserting mentors...");
-    const mentorResult = await client.query(`
-      INSERT INTO mentors (id, user_id, bio, expertise_tags, verified, status) VALUES 
-      (1, 1, 'Frontend Development Expert', ARRAY['MERN', 'React', 'Node.js'], true, 'approved')
-      RETURNING id;
-    `);
-    const mentor = mentorResult.rows[0];
+    // 6. Create Course by Mentor
+    const course = await Course.create({
+      title: 'Full-Stack Web Development Bootcamp',
+      description: 'Learn MERN stack development from scratch.',
+      createdById: mentorUser.id,
+      modules: [
+        { title: 'Introduction to MongoDB', content: 'Database basics and schema design.' },
+        { title: 'Building REST APIs with Express', content: 'Routing and middleware logic.' }
+      ],
+      assignments: [
+        { _id: "assignment-1", title: 'Build a Simple API', problemStatement: 'Create an Express app with CRUD endpoints.' }
+      ]
+    });
 
-    console.log("Inserting companies...");
-    const companyResult = await client.query(`
-      INSERT INTO companies (id, user_id, name, email) VALUES 
-      (1, null, 'Google', 'google@example.com'),
-      (2, 2, 'Company Corporate', 'company@gmail.com')
-      RETURNING id;
-    `);
-    const company = companyResult.rows[0];
+    // Associate course with student profile
+    studentProfile.courses = [{
+      course: course.id,
+      status: 'enrolled',
+      progress: 30
+    }];
 
-    console.log("Inserting recruitment drives...");
-    const driveResult = await client.query(`
-      INSERT INTO recruitment_drives (id, title, job_title, company_id, mentor_id, status) VALUES 
-      (1, 'Summer Internship Drive 2026', 'Summer Internship Drive 2026', 1, 1, 'active'),
-      (2, 'Tech Trainee Hiring 2026', 'Tech Trainee Hiring 2026', 2, 1, 'active')
-      RETURNING id, title;
-    `);
-    const drive = driveResult.rows[0];
+    // 7. Create Assessment by Mentor
+    const assessment = await Assessment.create({
+      title: 'JavaScript Essentials Test',
+      description: 'Verify understanding of asynchronous JS and ES6 features.',
+      type: 'quiz',
+      createdById: mentorUser.id,
+      questions: [
+        {
+          questionText: 'What is the correct syntax for an arrow function?',
+          options: ['() => {}', 'function() => {}', 'arrow() => {}', '() -> {}'],
+          correctOption: 0
+        }
+      ]
+    });
 
-    console.log("Inserting mock students...");
-    await client.query(`
-      INSERT INTO students (id, name, email, phone, gpa, skills, enrollment_year, status, profile_verified, college, resume_url, graduation_year) VALUES
-      (1, 'Rahul Sharma', 'rahul@test.com', '+91 98765 43210', 8.5, ARRAY['MERN', 'Node.js'], 2023, 'verified', true, 'IIT Bombay', 'rahul_patil_resume.pdf', 2026),
-      (2, 'Priya Patel', 'priya@test.com', '+91 98765 43211', 9.1, ARRAY['Python', 'AI'], 2022, 'verified', true, 'IIT Delhi', 'priya_sharma_resume.pdf', 2026),
-      (3, 'Arjun Kumar', 'arjun@test.com', '+91 98765 43212', 7.8, ARRAY['Java', 'Spring Boot'], 2023, 'verified', true, 'BITS Pilani', 'amit_kumar_resume.pdf', 2026);
-    `);
+    // Add assessment result to student profile
+    studentProfile.assessments = [{
+      assessment: assessment.id,
+      score: 90,
+      submittedAt: new Date()
+    }];
 
-    console.log("Inserting student drive progress...");
-    await client.query(`
-      INSERT INTO student_drive_progress (id, student_id, drive_id, current_stage, stage, company_id, assessment_score, training_completion, notes, interview_feedback) VALUES
-      (1, 1, 2, 'shortlist', 'Shortlisted', 2, 92.00, 90.00, 'Strong technical skills with excellent problem-solving abilities. Demonstrated good communication and teamwork during the interview. Highly recommended for the next round.', 'Excellent performance in technical round.'),
-      (2, 2, 2, 'screening', 'Assessment', 2, 88.00, 50.00, 'Awaiting assessment completion. Initial aptitude scores look promising.', 'Pending screening results.'),
-      (3, 3, 2, 'interviews', 'Interview', 2, 85.00, 0.00, 'Interview scheduled for next week. Candidate shows good leadership potential.', 'Scheduled for final HR round.');
-    `);
+    await studentProfile.save();
 
-    console.log("Inserting training programs...");
-    await client.query(`
-      INSERT INTO trainings (training_id, company_id, title, description, duration, start_date, end_date, mentor_id, status) VALUES 
-      ('t1', 1, 'Full Stack Web Development', 'Deep dive into React, Node.js and PostgreSQL', 12, NOW() - INTERVAL '1 month', NOW() + INTERVAL '2 months', 1, 'ACTIVE'),
-      ('t2', 1, 'Cloud Architecture & DevOps', 'AWS, Docker, Kubernetes and CI/CD pipelines', 8, NOW() - INTERVAL '2 months', NOW() - INTERVAL '1 week', 1, 'COMPLETED'),
-      ('t3', 2, 'Full Stack Web Development', 'Deep dive into React, Node.js and PostgreSQL', 12, NOW() - INTERVAL '1 month', NOW() + INTERVAL '2 months', 1, 'ACTIVE'),
-      ('t4', 2, 'Cloud Architecture & DevOps', 'AWS, Docker, Kubernetes and CI/CD pipelines', 8, NOW() - INTERVAL '2 months', NOW() - INTERVAL '1 week', 1, 'COMPLETED');
-    `);
+    // 8. Create Dispute
+    await Dispute.create({
+      studentId: studentUser.id,
+      subject: 'Interview Schedule Conflict',
+      description: 'My interview time conflicts with the semester final exam schedule.'
+    });
 
-    console.log("Inserting training progress...");
-    await client.query(`
-      INSERT INTO training_progress (progress_id, training_id, candidate_id, attendance, assignment_score, engagement_score, performance_rating, status) VALUES 
-      ('tp1', 't1', 1, 90, 85, 8.2, 4, 'IN_PROGRESS'),
-      ('tp2', 't1', 2, 95, 92, 9.0, 5, 'IN_PROGRESS'),
-      ('tp3', 't2', 3, 100, 78, 7.5, 3, 'COMPLETED'),
-      ('tp4', 't3', 1, 90, 85, 8.2, 4, 'IN_PROGRESS'),
-      ('tp5', 't3', 2, 95, 92, 9.0, 5, 'IN_PROGRESS'),
-      ('tp6', 't4', 3, 100, 78, 7.5, 3, 'COMPLETED');
-    `);
+    // 9. Create Scheduled Interview
+    const driveId = companyProfile.drives[0]._id;
+    await Interview.create({
+      studentId: studentUser.id,
+      companyId: companyUser.id,
+      driveId: driveId.toString(),
+      dateTime: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3) // Scheduled for 3 days from now
+    });
 
-    console.log("Inserting mock interviews...");
-    await client.query(`
-      INSERT INTO interviews (id, application_id, interviewer_id, meeting_link, result, attendance, scheduled_at, interview_type) VALUES
-      (1, 3, 1, 'https://meet.google.com/abc-defg-hij', 'PENDING', 'pending', NOW() + INTERVAL '1 day', 'Technical Interview');
-    `);
-
-    console.log("Inserting mock offers...");
-    await client.query(`
-      INSERT INTO offers (id, drive_id, student_id, offer_letter_number, package, joining_date, offer_status) VALUES
-      (1, 2, 1, 'OFFER-1784311066131', '10 LPA', CURRENT_DATE + INTERVAL '30 days', 'ACCEPTED');
-    `);
-
-    console.log("Resetting primary key sequences...");
-    await client.query(`
-      SELECT setval('auth_users_id_seq', COALESCE((SELECT MAX(id) FROM auth_users), 1));
-      SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
-      SELECT setval('mentors_id_seq', COALESCE((SELECT MAX(id) FROM mentors), 1));
-      SELECT setval('companies_id_seq', COALESCE((SELECT MAX(id) FROM companies), 1));
-      SELECT setval('recruitment_drives_id_seq', COALESCE((SELECT MAX(id) FROM recruitment_drives), 1));
-      SELECT setval('students_id_seq', COALESCE((SELECT MAX(id) FROM students), 1));
-      SELECT setval('student_drive_progress_id_seq', COALESCE((SELECT MAX(id) FROM student_drive_progress), 1));
-      SELECT setval('interviews_id_seq', COALESCE((SELECT MAX(id) FROM interviews), 1));
-      SELECT setval('offers_id_seq', COALESCE((SELECT MAX(id) FROM offers), 1));
-    `);
-
-    await client.query("COMMIT");
-    console.log("Seed completed successfully!");
-    console.log(`Test Mentor Auth User ID: ${authUser.id}`);
-    console.log(`Test Mentor User ID: ${user.id}`);
-    console.log(`Test Mentor ID: ${mentor.id}`);
-    console.log(`Test Drive ID: ${drive.id}`);
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Error seeding data:", error);
-  } finally {
-    client.release();
+    console.log('Database seeded successfully in PostgreSQL!');
     process.exit(0);
+  } catch (err) {
+    console.error('Error during seeding:', err.message);
+    process.exit(1);
   }
-}
+};
 
-seedData();
+seedDB();

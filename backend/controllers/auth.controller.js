@@ -1,178 +1,152 @@
-import { pool } from "../config/db.js";
-import jwt from "jsonwebtoken";
-import { randomUUID } from "crypto";
-import { verifyPassword } from "../utils/authPassword.js";
+const jwt = require('jsonwebtoken');
+const Joi = require('joi');
+const User = require('../models/User');
+const StudentProfile = require('../models/StudentProfile');
+const CompanyProfile = require('../models/CompanyProfile');
+const CollegeProfile = require('../models/CollegeProfile');
 
-const ALLOWED_ROLES = ['student', 'mentor', 'admin', 'college', 'company'];
+// Helper to sign JWT token
+const signToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: '7d'
+  });
+};
 
-export const login = async (req, res) => {
+// @desc    Register user
+// @route   POST /api/auth/register
+// @access  Public
+exports.register = async (req, res) => {
+  // Validate schema
+  const schema = Joi.object({
+    name: Joi.string().required(),
+    email: Joi.string().email().required(),
+    password: Joi.string().min(6).required(),
+    role: Joi.string().valid('student', 'company', 'mentor', 'college', 'admin').required(),
+    // Conditional details based on role
+    collegeId: Joi.number().integer().when('role', { is: 'student', then: Joi.required() }),
+    companyName: Joi.string().when('role', { is: 'company', then: Joi.required() }),
+    collegeName: Joi.string().when('role', { is: 'college', then: Joi.required() })
+  });
+
+  const { error } = schema.validate(req.body);
+  if (error) {
+    return res.status(400).json({ success: false, error: error.details[0].message });
+  }
+
+  const { name, email, password, role, collegeId, companyName, collegeName } = req.body;
+
   try {
-    const { email, password } = req.body;
-    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    // Check if user exists
+    let user = await User.findOne({ where: { email } });
+    if (user) {
+      return res.status(400).json({ success: false, error: 'User already exists with this email' });
+    }
 
-    if (!normalizedEmail || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required",
+    // Create user
+    user = await User.create({
+      name,
+      email,
+      password,
+      role
+    });
+
+    // Create role-specific profiles
+    if (role === 'student') {
+      await StudentProfile.create({
+        userId: user.id,
+        college: collegeId
+      });
+    } else if (role === 'company') {
+      await CompanyProfile.create({
+        userId: user.id,
+        companyName
+      });
+    } else if (role === 'college') {
+      await CollegeProfile.create({
+        userId: user.id,
+        collegeName
       });
     }
 
-    const result = await pool.query(
-      `SELECT a.id AS auth_user_id, a.uuid_id, a.email, a.role, a.password_hash, u.id AS user_id
-       FROM auth_users a
-       LEFT JOIN users u ON u.auth_user_id = a.id
-       WHERE LOWER(a.email) = $1`,
-      [normalizedEmail]
-    );
-
-    if (!result.rows.length) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
-      });
-    }
-
-    const user = result.rows[0];
-
-    const isMatch = await verifyPassword(password, user.password_hash);
-
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
-      });
-    }
-
-    const token = jwt.sign(
-      {
-        id: user.user_id,
-        uid: user.user_id,
-        userId: user.uuid_id,
-        authUserId: user.auth_user_id,
+    const token = signToken(user.id);
+    res.status(201).json({
+      success: true,
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
         email: user.email,
         role: user.role,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    return res.status(200).json({
-      success: true,
-      token,
-      userId: user.uuid_id,
-      role: user.role,
-      message: "Login successful",
-    });
-
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      success: false,
-      message: "Login failed",
-    });
-  }
-};
-
-export const register = async (req, res) => {
-  try {
-    const { email, password, role } = req.body;
-    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-
-    if (!normalizedEmail || !password || !role) {
-      return res.status(400).json({
-        success: false,
-        message: "Email, password and role are required",
-      });
-    }
-
-    if (!ALLOWED_ROLES.includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid role",
-      });
-    }
-
-    const existing = await pool.query(
-      `SELECT id FROM auth_users WHERE LOWER(email) = $1`,
-      [normalizedEmail]
-    );
-
-    if (existing.rows.length) {
-      return res.status(400).json({
-        success: false,
-        message: "User already exists",
-      });
-    }
-
-    const passwordHash = await import("bcrypt").then((m) => m.default.hash(password, 10));
-    const uuid = randomUUID();
-    const client = await pool.connect();
-    let authUserId;
-    let userId;
-    let companyId = null;
-    try {
-      await client.query("BEGIN");
-      const user = await client.query(
-        `INSERT INTO auth_users (email, password_hash, role, uuid_id)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id` ,
-        [normalizedEmail, passwordHash, role, uuid]
-      );
-      authUserId = user.rows[0].id;
-      const userResult = await client.query(
-        `INSERT INTO users (auth_user_id, email, role, created_at, phone, username)
-         VALUES ($1, $2, $3, NOW(), $4, $5)
-         RETURNING id`,
-        [authUserId, normalizedEmail, role, null, normalizedEmail.split('@')[0]]
-      );
-      userId = userResult.rows[0].id;
-
-      if (role === 'company') {
-        const companyResult = await client.query(
-          `INSERT INTO companies (user_id, name, email)
-           VALUES ($1, $2, $3)
-           RETURNING id`,
-          [userId, normalizedEmail.split('@')[0] + ' Corporate', normalizedEmail]
-        );
-        companyId = companyResult.rows[0].id;
+        isApproved: user.isApproved
       }
-
-      await client.query("COMMIT");
-    }
-    catch (err) {
-      await client.query("ROLLBACK");
-      throw err;
-    } finally {
-      client.release();
-    }
-    const token = jwt.sign(
-      {
-        id: userId,
-        uid: userId,
-        userId: uuid,
-        authUserId: authUserId,
-        normalizedEmail,
-        role,
-        companyId,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    return res.status(201).json({
-      success: true,
-      userId: uuid,
-      token,
-      email: normalizedEmail,
-      message: "User registered successfully",
     });
-
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      success: false,
-      message: "Registration failed",
-    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 };
-// reload backend server
+
+// @desc    Login user
+// @route   POST /api/auth/login
+// @access  Public
+exports.login = async (req, res) => {
+  const schema = Joi.object({
+    email: Joi.string().email().required(),
+    password: Joi.string().required()
+  });
+
+  const { error } = schema.validate(req.body);
+  if (error) {
+    return res.status(400).json({ success: false, error: error.details[0].message });
+  }
+
+  const { email, password } = req.body;
+
+  try {
+    // Check for user
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    // Check password
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    // Check if account approved
+    if (!user.isApproved) {
+      return res.status(403).json({ success: false, error: 'Your account is pending admin approval' });
+    }
+
+    const token = signToken(user.id);
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isApproved: user.isApproved
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Get current user profile
+// @route   GET /api/auth/me
+// @access  Private
+exports.getMe = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id);
+    res.status(200).json({
+      success: true,
+      user
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};

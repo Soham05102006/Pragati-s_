@@ -1,268 +1,50 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { pool } from "../config/db.js";
+require('dotenv').config();
+const { Client } = require('pg');
+const connectDB = require('../config/db');
+const sequelize = connectDB.sequelize;
 
-import dotenv from "dotenv";
-dotenv.config();
+// Import all models to register them with Sequelize
+const User = require('../models/User');
+const CollegeProfile = require('../models/CollegeProfile');
+const StudentProfile = require('../models/StudentProfile');
+const CompanyProfile = require('../models/CompanyProfile');
+const Course = require('../models/Course');
+const Assessment = require('../models/Assessment');
+const Dispute = require('../models/Dispute');
+const Interview = require('../models/Interview');
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const migrationsDir = path.join(__dirname, "../migrations");
-
-// Hardcoded execution order based on your dependencies
-const migrationFiles = [
-  "001_create_users_mentors.sql",
-  "002_create_content_tables.sql",
-  "005_create_company_management.sql",
-  "004_create_college_management.sql",
-  "005_create_student_management.sql",
-  "005_create_recruitment_drives.sql",
-  "005_create_company_tables.sql",
-  "003_create_admin_dashboard.sql",
-  "004_create_notifications.sql",
-  "006_create_assessments.sql",
-  "006_create_college_profiles.sql",
-  "006_create_dashboard_support.sql",
-  "006_create_training_coordination.sql",
-  "006_create_mentor_management.sql",
-  "006_create_question_bank.sql",
-  "007_create_dashboard_tables.sql",
-  "007_offers_hiring_tables.sql",
-  "008_create_notifications.sql",
-  "010_create_disputes.sql",
-  "011_create_live_sessions_module.sql",
-  "Students.sql",
-  "006_update_interviews_table.sql",
-  "008_create_coding_challenges.sql",
-  "009_create_college_department_courses.sql",
-  "009_create_reports_analytics_tables.sql",
-  "011_create_job_posting_tables.sql",
-  "012_create_jobs_table.sql",
-  "019_create_notifications.sql",
-  "college.department.course.seeddata.sql",
-  "student_module.sql",
-  "020_update_student_drive_progress.sql",
-  "021_update_interviews_table.sql",
-];
-
-async function runMigrationsFresh() {
+const runMigrations = async () => {
   try {
-    console.log("Dropping existing tables and types to start fresh...");
-
-    // 1. Dynamically fetch and drop all tables in the public schema
-    const { rows: tables } = await pool.query(`
-      SELECT tablename
-      FROM pg_tables
-      WHERE schemaname = 'public';
-    `);
-
-    if (tables.length > 0) {
-      const tableNames = tables.map((t) => `"${t.tablename}"`).join(", ");
-      await pool.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
-      console.log(`✔ Dropped ${tables.length} existing tables.`);
+    console.log('Ensuring target database exists...');
+    
+    // Connect to the default 'postgres' database to check/create target database
+    const client = new Client({
+      connectionString: process.env.POSTGRESQL_URI.replace(/\/pragati$/, '/postgres')
+    });
+    
+    await client.connect();
+    const res = await client.query("SELECT 1 FROM pg_database WHERE datname='pragati'");
+    if (res.rowCount === 0) {
+      await client.query("CREATE DATABASE pragati");
+      console.log("Database 'pragati' created successfully!");
+    } else {
+      console.log("Database 'pragati' already exists.");
     }
+    await client.end();
 
-    // 2. Dynamically fetch and drop all custom types (like ENUMs) in the public schema
-    const { rows: types } = await pool.query(`
-      SELECT t.typname
-      FROM pg_type t
-      JOIN pg_namespace n ON t.typnamespace = n.oid
-      WHERE n.nspname = 'public'
-        AND t.typtype = 'e'; -- 'e' stands for enum
-    `);
-
-    if (types.length > 0) {
-      const typeNames = types.map((t) => `"${t.typname}"`).join(", ");
-      await pool.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
-      console.log(`✔ Dropped ${types.length} existing custom types.`);
-    }
-
-    console.log("Database clean slate ready.");
-  } catch (error) {
-    console.error("❌ Failed to drop existing database objects:", error);
-    throw error; // Halt execution if we can't get a clean slate
-  }
-}
-
-function splitSqlStatements(sql) {
-  const statements = [];
-  let current = "";
-
-  let singleQuote = false;
-  let doubleQuote = false;
-  let lineComment = false;
-  let blockComment = false;
-  let dollarQuote = false;
-
-  for (let i = 0; i < sql.length; i++) {
-    const char = sql[i];
-    const next = sql[i + 1];
-
-    if (lineComment) {
-      current += char;
-      if (char === "\n") lineComment = false;
-      continue;
-    }
-
-    if (blockComment) {
-      current += char;
-      if (char === "*" && next === "/") {
-        current += next;
-        i++;
-        blockComment = false;
-      }
-      continue;
-    }
-
-    if (dollarQuote) {
-      current += char;
-      if (char === "$" && next === "$") {
-        current += next;
-        i++;
-        dollarQuote = false;
-      }
-      continue;
-    }
-
-    if (singleQuote) {
-      current += char;
-      if (char === "'" && next === "'") {
-        current += next;
-        i++;
-      } else if (char === "'") {
-        singleQuote = false;
-      }
-      continue;
-    }
-
-    if (doubleQuote) {
-      current += char;
-      if (char === '"' && next === '"') {
-        current += next;
-        i++;
-      } else if (char === '"') {
-        doubleQuote = false;
-      }
-      continue;
-    }
-
-    if (char === "$" && next === "$") {
-      dollarQuote = true;
-      current += "$$";
-      i++;
-      continue;
-    }
-
-    if (char === "-" && next === "-") {
-      lineComment = true;
-      current += "--";
-      i++;
-      continue;
-    }
-
-    if (char === "/" && next === "*") {
-      blockComment = true;
-      current += "/*";
-      i++;
-      continue;
-    }
-
-    if (char === "'") {
-      singleQuote = true;
-      current += char;
-      continue;
-    }
-
-    if (char === '"') {
-      doubleQuote = true;
-      current += char;
-      continue;
-    }
-
-    if (char === ";") {
-      const statement = current.trim();
-      if (statement) {
-        statements.push(statement);
-      }
-      current = "";
-      continue;
-    }
-
-    current += char;
-  }
-
-  const tail = current.trim();
-  if (tail) {
-    statements.push(tail);
-  }
-
-  return statements;
-}
-
-async function runMigrations() {
-  const client = await pool.connect();
-
-  try {
-    await client.query("BEGIN");
-
-    console.log("\n==============================");
-    console.log("Running SQL migrations in strict order...");
-    console.log("==============================\n");
-
-    for (const file of migrationFiles) {
-      const filePath = path.join(migrationsDir, file);
-
-      // Check if file exists before trying to read it
-      if (!fs.existsSync(filePath)) {
-        throw new Error(`File not found: ${filePath}`);
-      }
-
-      console.log(`▶ Running: ${file}`);
-
-      const sql = fs.readFileSync(filePath, "utf8");
-      const statements = splitSqlStatements(sql);
-
-      for (const statement of statements) {
-        try {
-          await client.query(statement);
-        } catch (statementError) {
-          console.error(`\n❌ Error executing a statement in file: ${file}`);
-          console.error(`SQL Snippet: \n${statement.substring(0, 150)}...\n`);
-          throw statementError; // Send to main catch block
-        }
-      }
-
-      console.log(`✔ Completed: ${file}\n`);
-    }
-
-    await client.query("COMMIT");
-
-    console.log("==============================");
-    console.log("✅ All migrations completed successfully.");
-    console.log("==============================");
-  } catch (error) {
-    await client.query("ROLLBACK");
-
-    console.error("\n❌ Migration failed! Transaction rolled back.");
-    console.error(error);
-
-    throw error;
-
-  } finally {
-    client.release();
-  }
-}
-
-// Execute Sequence
-(async () => {
-  try {
-    await runMigrationsFresh();
-    await runMigrations();
+    console.log('Connecting to PostgreSQL database for migration...');
+    await sequelize.authenticate();
+    
+    console.log('Running migrations (syncing schema)...');
+    // force: true drops existing tables and recreates them
+    await sequelize.sync({ force: true });
+    
+    console.log('Migrations executed successfully. Database schema is up to date!');
     process.exit(0);
   } catch (error) {
-    console.error("\n💥 Fatal error during migration process.");
+    console.error('Error executing migrations:', error.message);
     process.exit(1);
   }
-})();
+};
+
+runMigrations();
