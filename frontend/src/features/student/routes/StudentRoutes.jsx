@@ -23,6 +23,11 @@ import NotificationsPage from "../pages/notifications/NotificationsPage";
 import NotificationPreferences from "../pages/settings/NotificationPreferences";
 import CertificatesPage from "../pages/public/CertificatesPage";
 
+import AssessmentsPage from "../assessments/pages/AssessmentsPage";
+import AssessmentDetailsPage from "../assessments/pages/AssessmentDetailsPage";
+import AssessmentAttemptPage from "../assessments/pages/AssessmentAttemptPage";
+import AssessmentResultPage from "../assessments/pages/AssessmentResultPage";
+
 
 const studentRoute = (
   <>
@@ -39,6 +44,11 @@ const studentRoute = (
     {/* Protected Student Routes */}
 
     <Route element={<PrivateRoute />}>
+
+      <Route path="assessments" element={<AssessmentsPage />} />
+      <Route path="assessments/:assessmentId" element={<AssessmentDetailsPage />} />
+      <Route path="assessments/:assessmentId/attempt" element={<AssessmentAttemptPage />} />
+      <Route path="assessments/:assessmentId/result" element={<AssessmentResultPage />} />
 
       <Route path="student">
 
@@ -149,6 +159,26 @@ const studentRoute = (
           element={<CertificatesPage />}
         />
 
+
+        <Route
+          path="assessments"
+          element={<AssessmentsPage />}
+        />
+
+        <Route
+          path="assessments/:assessmentId"
+          element={<AssessmentDetailsPage />}
+        />
+
+        <Route
+          path="assessments/:assessmentId/attempt"
+          element={<AssessmentAttemptPage />}
+        />
+
+        <Route
+          path="assessments/:assessmentId/result"
+          element={<AssessmentResultPage />}
+        />
 
       </Route>
 
