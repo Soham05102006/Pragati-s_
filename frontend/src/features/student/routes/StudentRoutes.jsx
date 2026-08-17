@@ -21,7 +21,13 @@ import PerformancePage from "../pages/performance/PerformancePage";
 import InterviewsPage from "../pages/interviews/InterviewsPage";
 import NotificationsPage from "../pages/notifications/NotificationsPage";
 import NotificationPreferences from "../pages/settings/NotificationPreferences";
-import CertificatesPage from "../pages/public/CertificatesPage";
+
+import CertificatesPage from "../certificates/pages/CertificatesPage";
+import CertificateDetailsPage from "../certificates/pages/CertificateDetailsPage";
+import CertificatePreviewPage from "../certificates/pages/CertificatePreviewPage";
+import CertificateVerificationPage from "../certificates/pages/CertificateVerificationPage";
+
+
 
 import AssessmentsPage from "../assessments/pages/AssessmentsPage";
 import AssessmentDetailsPage from "../assessments/pages/AssessmentDetailsPage";
@@ -159,6 +165,21 @@ const studentRoute = (
           element={<CertificatesPage />}
         />
 
+
+         <Route
+          path="certificates/verify"
+          element={<CertificateVerificationPage />}
+        />
+
+        <Route
+          path="certificates/:certificateId/preview"
+          element={<CertificatePreviewPage />}
+        />
+
+        <Route
+          path="certificates/:certificateId"
+          element={<CertificateDetailsPage />}
+        />
 
         <Route
           path="assessments"
