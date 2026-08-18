@@ -43,5 +43,16 @@ export const interviewsService = {
       console.error('Error updating interview result:', error);
       throw error;
     }
+  },
+
+  // Notify candidate
+  notifyCandidate: async (id) => {
+    try {
+      const response = await api.post(`/v1/company/interviews/${id}/notify`);
+      return response.data;
+    } catch (error) {
+      console.error('Error notifying candidate:', error);
+      throw error;
+    }
   }
 };

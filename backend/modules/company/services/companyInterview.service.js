@@ -63,7 +63,7 @@ export const getInterviewById = async (interviewId, companyId) => {
   return result.rows[0] || null;
 };
 
-export const scheduleInterview = async (companyId, { candidateId, round, date, time, interviewerId, meetingLink, notes }) => {
+export const scheduleInterview = async (companyId, { candidateId, round, date, time, interviewerId, meetingLink, autoNotify = true, notes }) => {
   // Validate candidateId exists for this company
   const validCheck = await pool.query(
     `SELECT id FROM student_drive_progress WHERE id = $1 AND company_id = $2`,
@@ -108,37 +108,78 @@ export const scheduleInterview = async (companyId, { candidateId, round, date, t
     [candidateId]
   );
 
-  // Send email notification
-  try {
-    const candidateDetails = await pool.query(
-      `
-      SELECT u.email, u.full_name
-      FROM student_drive_progress sdp
-      JOIN students s ON s.id = sdp.student_id
-      JOIN users u ON u.id = s.user_id
-      WHERE sdp.id = $1
-      `,
-      [candidateId]
-    );
-
-    if (candidateDetails.rows.length > 0) {
-      const { email, full_name } = candidateDetails.rows[0];
-      await sendInterviewScheduledEmail(
-        email,
-        full_name,
-        round,
-        scheduledTime,
-        generatedMeetLink
+  // Send email notification if autoNotify is enabled
+  if (autoNotify !== false) {
+    try {
+      const candidateDetails = await pool.query(
+        `
+        SELECT u.email, u.full_name
+        FROM student_drive_progress sdp
+        JOIN students s ON s.id = sdp.student_id
+        JOIN users u ON u.id = s.user_id
+        WHERE sdp.id = $1
+        `,
+        [candidateId]
       );
+
+      if (candidateDetails.rows.length > 0) {
+        const { email, full_name } = candidateDetails.rows[0];
+        await sendInterviewScheduledEmail(
+          email,
+          full_name,
+          round,
+          scheduledTime,
+          generatedMeetLink
+        );
+      }
+    } catch (emailErr) {
+      console.error("[companyInterview.service] Failed to send email:", emailErr.message);
     }
-  } catch (emailErr) {
-    console.error("[companyInterview.service] Failed to send email:", emailErr.message);
   }
 
   return interview;
 };
 
+export const notifyCandidate = async (interviewId, companyId) => {
+  const interview = await getInterviewById(interviewId, companyId);
+  if (!interview) return null;
+
+  const candidateDetails = await pool.query(
+    `
+    SELECT u.email, u.full_name
+    FROM student_drive_progress sdp
+    JOIN students s ON s.id = sdp.student_id
+    JOIN users u ON u.id = s.user_id
+    WHERE sdp.id = $1
+    `,
+    [interview.applicationId]
+  );
+
+  if (candidateDetails.rows.length > 0) {
+    const { email, full_name } = candidateDetails.rows[0];
+    await sendInterviewScheduledEmail(
+      email,
+      full_name,
+      interview.round,
+      interview.scheduledAt,
+      interview.meetingLink
+    );
+    return { success: true, email };
+  }
+
+  return { success: false, error: 'Candidate notification failed: candidate email not found' };
+};
+
 export const submitFeedback = async (interviewId, companyId, feedback) => {
+  const interview = await getInterviewById(interviewId, companyId);
+  if (!interview) return null;
+
+  if (!interview.interviewerId || String(interview.interviewerId).trim() === '' || String(interview.interviewerId).toLowerCase() === 'unassigned') {
+    const error = new Error('An interviewer must be assigned before submitting interview feedback.');
+    error.status = 400;
+    throw error;
+  }
+
   const result = await pool.query(
     `
     UPDATE interviews i
@@ -153,6 +194,15 @@ export const submitFeedback = async (interviewId, companyId, feedback) => {
 };
 
 export const updateResult = async (interviewId, companyId, resultStatus, attendanceStatus) => {
+  const interviewCheck = await getInterviewById(interviewId, companyId);
+  if (!interviewCheck) return null;
+
+  if (!interviewCheck.interviewerId || String(interviewCheck.interviewerId).trim() === '' || String(interviewCheck.interviewerId).toLowerCase() === 'unassigned') {
+    const error = new Error('An interviewer must be assigned before submitting interview feedback.');
+    error.status = 400;
+    throw error;
+  }
+
   let status = 'completed';
   let attendance = attendanceStatus || 'present';
 

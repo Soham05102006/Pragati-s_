@@ -51,6 +51,25 @@ export const createInterview = async (req, res, next) => {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
 
+    const { date } = req.body;
+    if (!date) {
+      return res.status(400).json({ success: false, error: 'Date is required' });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [year, month, day] = date.split('-').map(Number);
+    const selectedLocalDate = new Date(year, month - 1, day);
+
+    if (isNaN(selectedLocalDate.getTime())) {
+      return res.status(400).json({ success: false, error: 'Valid date is required' });
+    }
+
+    if (selectedLocalDate < today) {
+      return res.status(400).json({ success: false, error: 'Interview date cannot be in the past.' });
+    }
+
     const interview = await service.scheduleInterview(companyId, req.body);
     return res.status(201).json({
       success: true,
@@ -102,6 +121,32 @@ export const updateResult = async (req, res, next) => {
       success: true,
       message: 'Interview result updated successfully',
       interview
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const notifyCandidate = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const interviewId = parseInt(req.params.id, 10);
+    const result = await service.notifyCandidate(interviewId, companyId);
+    if (!result) {
+      return res.status(404).json({ success: false, error: 'Interview not found' });
+    }
+
+    if (!result.success) {
+      return res.status(400).json({ success: false, error: result.error || 'Failed to send notification' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Notification sent successfully to ${result.email}`
     });
   } catch (error) {
     next(error);
