@@ -126,3 +126,29 @@ export const updateResult = async (req, res, next) => {
     next(error);
   }
 };
+
+export const notifyCandidate = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const interviewId = parseInt(req.params.id, 10);
+    const result = await service.notifyCandidate(interviewId, companyId);
+    if (!result) {
+      return res.status(404).json({ success: false, error: 'Interview not found' });
+    }
+
+    if (!result.success) {
+      return res.status(400).json({ success: false, error: result.error || 'Failed to send notification' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Notification sent successfully to ${result.email}`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
