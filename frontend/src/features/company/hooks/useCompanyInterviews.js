@@ -29,11 +29,13 @@ export const useCompanyInterviews = () => {
           }
         }
 
-        const roundType = item.round.toLowerCase().includes('hr') 
+        const roundType = (item.round || '').toLowerCase().includes('hr') 
           ? 'hr' 
-          : item.round.toLowerCase().includes('final') || item.round.toLowerCase().includes('managerial')
-            ? 'final' 
-            : 'technical';
+          : (item.round || '').toLowerCase().includes('managerial')
+            ? 'managerial'
+            : (item.round || '').toLowerCase().includes('final') || (item.round || '').toLowerCase().includes('culture')
+              ? 'final' 
+              : 'technical';
 
         const statusLabel = item.status === 'scheduled' 
           ? 'Scheduled' 
@@ -47,6 +49,14 @@ export const useCompanyInterviews = () => {
             ? 'Fail' 
             : null;
 
+        const attendanceLabel = item.attendance
+          ? item.attendance.toLowerCase() === 'absent'
+            ? 'Absent'
+            : item.attendance.toLowerCase() === 'present'
+              ? 'Present'
+              : item.attendance
+          : 'Pending';
+
         return {
           id: item.id,
           candidate: item.candidateName,
@@ -59,6 +69,7 @@ export const useCompanyInterviews = () => {
           roundType,
           status: statusLabel,
           result: resultLabel,
+          attendance: attendanceLabel,
           meetingLink: item.meetingLink,
           feedback: item.feedback,
           applicationId: item.applicationId
@@ -108,6 +119,16 @@ export const useCompanyInterviews = () => {
     }
   };
 
+  const notifyCandidate = async (id) => {
+    try {
+      const res = await interviewsService.notifyCandidate(id);
+      return res;
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  };
+
   return {
     interviews,
     loading,
@@ -115,6 +136,7 @@ export const useCompanyInterviews = () => {
     refreshInterviews: fetchInterviews,
     scheduleInterview,
     submitFeedback,
-    updateResult
+    updateResult,
+    notifyCandidate
   };
 };

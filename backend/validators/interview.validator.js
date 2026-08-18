@@ -23,7 +23,12 @@ const validateCreateInterview = (req, res, next) => {
 
     const allowedTypes = [
         "technical",
+        "technical round 1",
+        "technical round 2",
         "hr",
+        "hr round",
+        "managerial",
+        "managerial round",
         "culture_fit",
         "final",
     ];
@@ -65,7 +70,7 @@ const validateCreateInterview = (req, res, next) => {
     ) {
         return res.status(400).json({
             message:
-                "interviewType must be one of: technical, hr, culture_fit, final",
+                "interviewType must be one of: technical, hr, managerial, culture_fit, final",
         });
     }
 

@@ -14,6 +14,8 @@ import {
   FiTrash2,
   FiUser,
   FiChevronDown,
+  FiZap,
+  FiMail,
 } from "react-icons/fi";
 import "./../styles/interviews.css";
 import { useCompanyInterviews } from "../hooks/useCompanyInterviews";
@@ -29,6 +31,9 @@ const ROUND_TYPES = [
 const STATUS_FILTERS = ["Scheduled", "Completed", "No Show"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
 
+const generateRandomMeetLink = () =>
+  `https://meet.google.com/meet-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
+
 /* ─────────────────────────────────────────────
    Schedule Interview Modal
 ───────────────────────────────────────────── */
@@ -39,12 +44,25 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
     date: "",
     time: "",
     roundType: "Technical Round 1",
-    meetingLink: "",
+    meetingLink: generateRandomMeetLink(),
+    autoNotify: true,
     notes: "",
   });
 
   const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const handleAutoGenerateLink = () => {
+    setForm((prev) => ({
+      ...prev,
+      meetingLink: generateRandomMeetLink(),
+    }));
+    toast.success("Meeting link auto-generated!");
   };
 
   const handleSubmit = (e) => {
@@ -185,9 +203,19 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
               </div>
             </div>
 
-            {/* Meeting Link */}
+            {/* Meeting Link (Auto-generated with action) */}
             <div className="form-group">
-              <label htmlFor="meetingLink">Meeting Link (Optional)</label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <label htmlFor="meetingLink">Meeting Link (Auto-generated)</label>
+                <button
+                  type="button"
+                  className="btn-auto-generate"
+                  onClick={handleAutoGenerateLink}
+                  title="Generate a new meeting link"
+                >
+                  <FiZap size={13} /> Auto-generate
+                </button>
+              </div>
               <div className="input-wrap">
                 <FiVideo size={16} className="input-icon" />
                 <input
@@ -200,6 +228,22 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   onChange={handleChange}
                 />
               </div>
+            </div>
+
+            {/* Auto-notify candidate toggle */}
+            <div className="form-group checkbox-group">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="autoNotify"
+                  checked={form.autoNotify}
+                  onChange={handleChange}
+                />
+                <span className="checkbox-text">
+                  <FiMail size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
+                  Auto-notify candidate via email upon scheduling
+                </span>
+              </label>
             </div>
 
             {/* Notes */}
@@ -491,7 +535,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 /* 
    Actions dropdown cell
  */
-const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
+const ActionsCell = ({ onEdit, onDelete, onFeedback, onNotifyCandidate }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -513,6 +557,9 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
           <button onClick={() => { onFeedback(); setOpen(false); }}>
             <FiUser size={14} /> Submit Feedback
           </button>
+          <button onClick={() => { onNotifyCandidate(); setOpen(false); }}>
+            <FiMail size={14} /> Notify Candidate
+          </button>
         </div>
       )}
     </div>
@@ -522,7 +569,7 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
 /* 
    Interviews Table
  */
-const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
+const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCandidate }) => (
   <div className="interviews-table-wrap">
     <table className="interviews-table">
       <thead>
@@ -533,6 +580,7 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
           <th>Time</th>
           <th>Round</th>
           <th>Status</th>
+          <th>Attendance</th>
           <th>Result</th>
           <th>Actions</th>
         </tr>
@@ -579,6 +627,13 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
               </span>
             </td>
 
+            {/* Attendance */}
+            <td>
+              <span className={`attendance-badge ${row.attendance ? row.attendance.toLowerCase().replace(' ', '-') : 'pending'}`}>
+                {row.attendance || 'Pending'}
+              </span>
+            </td>
+
             {/* Result */}
             <td>
               <span className={`result-badge ${row.result ? row.result.toLowerCase() : "pending"}`}>
@@ -591,6 +646,7 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
               <ActionsCell
                 onEdit={() => onEdit(row)}
                 onFeedback={() => onFeedback(row)}
+                onNotifyCandidate={() => onNotifyCandidate(row)}
                 onDelete={() => onDelete(row.id)}
               />
             </td>
@@ -616,6 +672,7 @@ const InterviewPage = () => {
     scheduleInterview,
     submitFeedback,
     updateResult,
+    notifyCandidate,
     refreshInterviews
   } = useCompanyInterviews();
 
@@ -634,6 +691,16 @@ const InterviewPage = () => {
 
   const handleOpenFeedback = (interview) => {
     setFeedbackInterview(interview);
+  };
+
+  const handleNotifyCandidate = async (interview) => {
+    try {
+      const res = await notifyCandidate(interview.id);
+      toast.success(res?.message || "Notification email sent to candidate");
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to send notification";
+      toast.error(errMsg);
+    }
   };
 
   const handleSaveFeedback = async (feedback) => {
@@ -686,6 +753,7 @@ const InterviewPage = () => {
         date: form.date,
         time: form.time,
         meetingLink: form.meetingLink,
+        autoNotify: form.autoNotify,
         notes: form.notes
       });
       toast.success("Interview scheduled successfully");
@@ -842,6 +910,7 @@ const InterviewPage = () => {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onFeedback={handleOpenFeedback}
+            onNotifyCandidate={handleNotifyCandidate}
           />
         ) : (
           <div style={{ padding: "48px 24px", textAlign: "center", color: "#9ca3af" }}>
