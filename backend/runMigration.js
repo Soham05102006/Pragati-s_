@@ -3,7 +3,7 @@ import fs from "fs";
 import { pool } from "./config/db.js";
 
 const sql = fs.readFileSync(
-  "./migrations/student_profiles.sql",
+  "./migrations/Students.sql",
   "utf8"
 );
 
