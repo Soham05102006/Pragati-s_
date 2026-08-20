@@ -13,6 +13,9 @@ router.post('/', controller.createInterview);
 router.get('/:id', controller.getInterviewById);
 router.patch('/:id/feedback', controller.submitFeedback);
 router.patch('/:id/result', controller.updateResult);
-router.post('/:id/notify', controller.notifyCandidate);
+router.put('/:id', controller.updateInterview);
+router.delete('/:id', controller.deleteInterview);
+router.post('/:id/notify', controller.NotifyCandidate);
+
 
 export default router;

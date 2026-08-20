@@ -61,7 +61,7 @@ export const listCandidates = async (companyId, filters = {}) => {
     values.push(filters.status);
   }
 
-  query += ` ORDER BY sdp.updated_at DESC`;
+  query += ` ORDER BY sdp.stage_updated_at DESC`;
 
   const result = await pool.query(query, values);
   
