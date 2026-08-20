@@ -14,6 +14,8 @@ import {
   FiTrash2,
   FiUser,
   FiChevronDown,
+  FiZap,
+  FiMail,
 } from "react-icons/fi";
 import "./../styles/interviews.css";
 import { useCompanyInterviews } from "../hooks/useCompanyInterviews";
@@ -29,6 +31,9 @@ const ROUND_TYPES = [
 const STATUS_FILTERS = ["Scheduled", "Completed", "No Show"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
 
+const generateRandomMeetLink = () =>
+  `https://meet.google.com/meet-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
+
 /* ─────────────────────────────────────────────
    Schedule Interview Modal
 ───────────────────────────────────────────── */
@@ -39,12 +44,25 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
     date: "",
     time: "",
     roundType: "Technical Round 1",
-    meetingLink: "",
+    meetingLink: generateRandomMeetLink(),
+    autoNotify: true,
     notes: "",
   });
 
   const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const handleAutoGenerateLink = () => {
+    setForm((prev) => ({
+      ...prev,
+      meetingLink: generateRandomMeetLink(),
+    }));
+    toast.success("Meeting link auto-generated!");
   };
 
   const handleSubmit = (e) => {
@@ -53,6 +71,19 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
       toast.error("Please select a candidate");
       return;
     }
+
+    if (form.date) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [year, month, day] = form.date.split('-').map(Number);
+      const selectedLocalDate = new Date(year, month - 1, day);
+
+      if (selectedLocalDate < today) {
+        toast.error("Interview date cannot be in the past.");
+        return;
+      }
+    }
+
     onSubmit(form);
     onClose();
   };
@@ -172,9 +203,19 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
               </div>
             </div>
 
-            {/* Meeting Link */}
+            {/* Meeting Link (Auto-generated with action) */}
             <div className="form-group">
-              <label htmlFor="meetingLink">Meeting Link (Optional)</label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <label htmlFor="meetingLink">Meeting Link (Auto-generated)</label>
+                <button
+                  type="button"
+                  className="btn-auto-generate"
+                  onClick={handleAutoGenerateLink}
+                  title="Generate a new meeting link"
+                >
+                  <FiZap size={13} /> Auto-generate
+                </button>
+              </div>
               <div className="input-wrap">
                 <FiVideo size={16} className="input-icon" />
                 <input
@@ -187,6 +228,22 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   onChange={handleChange}
                 />
               </div>
+            </div>
+
+            {/* Auto-notify candidate toggle */}
+            <div className="form-group checkbox-group">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="autoNotify"
+                  checked={form.autoNotify}
+                  onChange={handleChange}
+                />
+                <span className="checkbox-text">
+                  <FiMail size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
+                  Auto-notify candidate via email upon scheduling
+                </span>
+              </label>
             </div>
 
             {/* Notes */}
@@ -219,10 +276,20 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
    Edit Interview Modal
 ───────────────────────────────────────────── */
 const EditInterviewModal = ({ interview, onClose, onSave }) => {
+  const scheduledDate = interview.scheduledAt ? new Date(interview.scheduledAt) : null;
+  const hasValidDate = scheduledDate && !isNaN(scheduledDate.getTime());
+  const initialDate = hasValidDate
+    ? `${scheduledDate.getFullYear()}-${String(scheduledDate.getMonth() + 1).padStart(2, "0")}-${String(scheduledDate.getDate()).padStart(2, "0")}`
+    : "";
+  const initialTime = hasValidDate
+    ? `${String(scheduledDate.getHours()).padStart(2, "0")}:${String(scheduledDate.getMinutes()).padStart(2, "0")}`
+    : "";
+
   const [form, setForm] = useState({
-    date: interview.date || "",
-    time: interview.time || "",
+    date: initialDate,
+    time: initialTime,
     round: interview.round || "Technical Round 1",
+    interviewer: interview.interviewer && interview.interviewer !== "Unassigned" ? interview.interviewer : "",
   });
 
   const handleChange = (e) => {
@@ -317,6 +384,51 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 };
 
 /* ─────────────────────────────────────────────
+   Delete / Cancel Confirmation Modal
+───────────────────────────────────────────── */
+const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
+  useEffect(() => {
+    const handler = (e) => e.key === "Escape" && !isDeleting && onClose();
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose, isDeleting]);
+
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !isDeleting && onClose()}>
+      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" style={{ maxWidth: 420 }}>
+        <div className="modal-header">
+          <h2 id="delete-modal-title">Cancel Interview</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close modal" disabled={isDeleting}>
+            <FiX size={20} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <p>
+            Are you sure you want to cancel the interview with{" "}
+            <strong>{interview.candidate}</strong> ({interview.round} on {interview.date})? This
+            action cannot be undone.
+          </p>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn-cancel" onClick={onClose} disabled={isDeleting}>
+            Keep Interview
+          </button>
+          <button
+            type="button"
+            className="btn-submit"
+            style={{ background: "#ef4444", borderColor: "#ef4444" }}
+            onClick={onConfirm}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Cancelling..." : "Yes, Cancel Interview"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Feedback & Result Modal
 ───────────────────────────────────────────── */
 const FeedbackModal = ({ interview, onClose, onSave }) => {
@@ -336,6 +448,10 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!interview.interviewer || interview.interviewer === 'Unassigned') {
+      toast.error("Please assign an interviewer before submitting the interview result.");
+      return;
+    }
     onSave(form);
     onClose();
   };
@@ -362,6 +478,18 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
               <label>Candidate</label>
               <input className="form-control" value={interview.candidate} disabled />
             </div>
+            <div className="form-group">
+  <label htmlFor="edit-interviewer">Interviewer</label>
+  <input
+    id="edit-interviewer"
+    type="text"
+    name="interviewer"
+    className="form-control"
+    value={form.interviewer}
+    onChange={handleChange}
+    placeholder="e.g. Priya Sharma"
+  />
+</div>
             <div className="form-group">
               <label>Interviewer</label>
               <input className="form-control" value={interview.interviewer} disabled />
@@ -474,7 +602,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 /* 
    Actions dropdown cell
  */
-const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
+const ActionsCell = ({ onEdit, onDelete, onFeedback, onNotifyCandidate }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -493,8 +621,20 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
       </button>
       {open && (
         <div className="action-dropdown">
+          <button onClick={() => { onEdit(); setOpen(false); }}>
+            <FiEdit2 size={14} /> Edit
+          </button>
           <button onClick={() => { onFeedback(); setOpen(false); }}>
             <FiUser size={14} /> Submit Feedback
+          </button>
+          <button onClick={() => { onNotifyCandidate(); setOpen(false); }}>
+            <FiMail size={14} /> Notify Candidate
+          </button>
+          <button
+            className="danger"
+            onClick={() => { onDelete(); setOpen(false); }}
+          >
+            <FiTrash2 size={14} /> Cancel Interview
           </button>
         </div>
       )}
@@ -505,7 +645,7 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback }) => {
 /* 
    Interviews Table
  */
-const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
+const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCandidate }) => (
   <div className="interviews-table-wrap">
     <table className="interviews-table">
       <thead>
@@ -516,6 +656,7 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
           <th>Time</th>
           <th>Round</th>
           <th>Status</th>
+          <th>Attendance</th>
           <th>Result</th>
           <th>Actions</th>
         </tr>
@@ -562,6 +703,13 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
               </span>
             </td>
 
+            {/* Attendance */}
+            <td>
+              <span className={`attendance-badge ${row.attendance ? row.attendance.toLowerCase().replace(' ', '-') : 'pending'}`}>
+                {row.attendance || 'Pending'}
+              </span>
+            </td>
+
             {/* Result */}
             <td>
               <span className={`result-badge ${row.result ? row.result.toLowerCase() : "pending"}`}>
@@ -574,6 +722,7 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback }) => (
               <ActionsCell
                 onEdit={() => onEdit(row)}
                 onFeedback={() => onFeedback(row)}
+                onNotifyCandidate={() => onNotifyCandidate(row)}
                 onDelete={() => onDelete(row.id)}
               />
             </td>
@@ -598,7 +747,11 @@ const InterviewPage = () => {
     error: errorInterviews,
     scheduleInterview,
     submitFeedback,
-    updateResult
+    updateResult,
+    updateInterview,
+    deleteInterview,
+    notifyCandidate,
+    refreshInterviews
   } = useCompanyInterviews();
 
   const {
@@ -613,9 +766,21 @@ const InterviewPage = () => {
   const [showModal, setShowModal] = useState(shouldOpenScheduleInterview);
   const [editingInterview, setEditingInterview] = useState(null);
   const [feedbackInterview, setFeedbackInterview] = useState(null);
+  const [deletingInterview, setDeletingInterview] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleOpenFeedback = (interview) => {
     setFeedbackInterview(interview);
+  };
+
+  const handleNotifyCandidate = async (interview) => {
+    try {
+      const res = await notifyCandidate(interview.id);
+      toast.success(res?.message || "Notification email sent to candidate");
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to send notification";
+      toast.error(errMsg);
+    }
   };
 
   const handleSaveFeedback = async (feedback) => {
@@ -631,7 +796,10 @@ const InterviewPage = () => {
       toast.success("Interview feedback and results updated successfully");
       setFeedbackInterview(null);
     } catch (err) {
-      toast.error("Failed to save feedback");
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to save feedback";
+      toast.error(errMsg);
+    } finally {
+      refreshInterviews();
     }
   };
 
@@ -661,10 +829,13 @@ const InterviewPage = () => {
     try {
       await scheduleInterview({
         candidateId: parseInt(form.candidate, 10),
+        interviewer: form.interviewer,
         round: form.roundType,
         date: form.date,
         time: form.time,
+        interviewerName: form.interviewer,
         meetingLink: form.meetingLink,
+        autoNotify: form.autoNotify,
         notes: form.notes
       });
       toast.success("Interview scheduled successfully");
@@ -673,17 +844,42 @@ const InterviewPage = () => {
     }
   };
 
-  const handleDelete = () => {
-    // Disabled in actual backend as there is no DELETE route specified
-    toast.error("Interview deletion is not supported");
+  /* Open delete confirmation instead of an unsupported toast */
+  const handleDelete = (id) => {
+    const interview = interviews.find((i) => i.id === id);
+    if (interview) setDeletingInterview(interview);
   };
 
-  const handleEdit = () => {
-    toast.error("Interview edit is not supported");
+  /* Confirm cancel -> calls DELETE /api/v1/company/interviews/:id */
+  const confirmDelete = async () => {
+    if (!deletingInterview) return;
+    setIsDeleting(true);
+    try {
+      await deleteInterview(deletingInterview.id);
+      toast.success("Interview cancelled successfully");
+      setDeletingInterview(null);
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to cancel interview";
+      toast.error(errMsg);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
-  const handleSaveEdit = () => {
-    setEditingInterview(null);
+  const handleEdit = (interview) => {
+    setEditingInterview(interview);
+  };
+
+  /* Save edit -> calls PUT /api/v1/company/interviews/:id */
+  const handleSaveEdit = async (updatedFields) => {
+    try{
+      await updateInterview(editingInterview.id, updatedFields);
+      toast.success("Interview updated successfully");
+      setEditingInterview(null);
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to update interview";
+      toast.error(errMsg);
+    }
   };
 
   if (loadingInterviews) {
@@ -821,6 +1017,7 @@ const InterviewPage = () => {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onFeedback={handleOpenFeedback}
+            onNotifyCandidate={handleNotifyCandidate}
           />
         ) : (
           <div style={{ padding: "48px 24px", textAlign: "center", color: "#9ca3af" }}>
@@ -845,6 +1042,16 @@ const InterviewPage = () => {
           interview={editingInterview}
           onClose={() => setEditingInterview(null)}
           onSave={handleSaveEdit}
+        />
+      )}
+
+      {/* Delete / Cancel Confirmation Modal */}
+      {deletingInterview && (
+        <DeleteConfirmModal
+          interview={deletingInterview}
+          onClose={() => !isDeleting && setDeletingInterview(null)}
+          onConfirm={confirmDelete}
+          isDeleting={isDeleting}
         />
       )}
 

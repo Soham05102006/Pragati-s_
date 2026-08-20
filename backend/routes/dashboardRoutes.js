@@ -1,20 +1,8 @@
-import express from "express";
-
+const express = require('express');
 const router = express.Router();
+const { getDashboardStats } = require('../controllers/student.dashboard');
+const { protect, authorize } = require('../middleware/auth.middleware');
 
-import {
-  getDashboard,
-  getLeaderboard,
-  getNotifications,
-} from "../controllers/dashboardController.js";
+router.get('/', protect, authorize('student'), getDashboardStats);
 
-// Dashboard
-router.get("/", getDashboard);
-
-// Leaderboard
-router.get("/leaderboard/:driveId", getLeaderboard);
-
-// Notifications
-router.get("/notifications", getNotifications);
-
-export default router;
+module.exports = router;

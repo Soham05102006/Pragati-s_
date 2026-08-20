@@ -43,5 +43,38 @@ export const interviewsService = {
       console.error('Error updating interview result:', error);
       throw error;
     }
+  },
+
+  // Edit interview (date, time, round, interviewer, meeting link)
+  update: async (id, data) => {
+    try {
+      const response = await api.put(`/v1/company/interviews/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating interview:', error);
+      throw error;
+    }
+  },
+
+  // Cancel / delete interview
+  remove: async (id) => {
+    try {
+      const response = await api.delete(`/v1/company/interviews/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting interview:', error);
+      throw error;
+    }
+  },
+
+  // Notify candidate
+  notifyCandidate: async (id) => {
+    try {
+      const response = await api.post(`/v1/company/interviews/${id}/notify`);
+      return response.data;
+    } catch (error) {
+      console.error('Error notifying candidate:', error);
+      throw error;
+    }
   }
 };

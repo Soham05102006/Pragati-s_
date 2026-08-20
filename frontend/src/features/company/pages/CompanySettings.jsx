@@ -56,6 +56,7 @@ const CompanySettings = () => {
     resolver: zodResolver(companySettingsSchema),
     defaultValues: {
       companyName: "Pragati Technologies",
+      description: "",
       industry: "Information Technology",
       website: "https://www.pragati.tech",
       contactEmail: "contact@pragati.tech",
@@ -81,7 +82,26 @@ const CompanySettings = () => {
         setIsLoading(true);
         setErrorBanner(null);
         const data = await getCompanySettings();
-        reset(data || {});
+        const defaultSettings = {
+          companyName: "Pragati Technologies",
+          description: "",
+          industry: "Information Technology",
+          website: "https://www.pragati.tech",
+          contactEmail: "contact@pragati.tech",
+          companyAddress:
+            "123 Tech Park, Whitefield, Bangalore, Karnataka 560066, India",
+          defaultWorkMode: "Hybrid",
+          probationPeriod: 3,
+          noticePeriod: 30,
+          currency: "INR",
+          notifications: {
+            emailNotifications: true,
+            interviewReminders: true,
+            weeklyAnalyticsReport: false,
+            offerNotifications: true,
+          },
+        };
+        reset({ ...defaultSettings, ...data });
         setLogoPreview(data?.companyLogo || null);
       } catch (error) {
         console.error("Error loading settings:", error);
@@ -498,6 +518,39 @@ const CompanySettings = () => {
                   )}
                 </div>
               </div>
+
+              <div className="form-row full-width">
+                <div className="form-group">
+                  <label htmlFor="description">
+                    Company Description
+                  </label>
+                  <div className="input-wrapper">
+                    <FiBriefcase className="input-icon" />
+                    <Controller
+                      name="description"
+                      control={control}
+                      render={({ field }) => (
+                        <textarea
+                          {...field}
+                          id="description"
+                          rows={4}
+                          placeholder="Tell us about your company, core business, culture, etc."
+                          className={`form-input ${
+                            errors.description
+                              ? "error"
+                              : ""
+                          }`}
+                        />
+                      )}
+                    />
+                  </div>
+                  {errors.description && (
+                    <p className="error-message">
+                      {errors.description.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -791,7 +844,7 @@ const CompanySettings = () => {
       )}
 
       {activeTab === "team" && (
-        <div className="bg-white rounded-[24px] border border-slate-100 p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-6">
+        <div className="bg-white rounded-3xl border border-slate-100 p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-6">
           <div className="flex justify-between items-center pb-4 border-b border-slate-100">
             <div>
               <h2 className="text-xl font-bold text-slate-800">Recruiter & Team Management</h2>
@@ -890,7 +943,7 @@ const CompanySettings = () => {
       )}
 
       {showTeamModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-100 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
               <div>

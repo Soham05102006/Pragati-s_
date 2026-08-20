@@ -11,19 +11,26 @@ const useStudentData = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const fetchStudents = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await getStudents()
-      if (res.success) setStudents(res.data)
-      else setError("Failed to load students")
-    } catch {
-      setError("Something went wrong")
-    } finally {
-      setLoading(false)
+ const fetchStudents = useCallback(async () => {
+  setLoading(true)
+  setError(null)
+
+  try {
+    const res = await getStudents()
+
+    if (res.success) {
+      setStudents(res.data)
+    } else {
+      setStudents([])
+      setError(res.message || "Failed to load students")
     }
-  }, [])
+  } catch (err) {
+    setStudents([])
+    setError(err.message || "Something went wrong")
+  } finally {
+    setLoading(false)
+  }
+}, [])
 
   useEffect(() => {
     fetchStudents()

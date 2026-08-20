@@ -1,46 +1,20 @@
-import pg from "pg";
-import dotenv from "dotenv";
-import dns from "dns";
+const { Sequelize } = require('sequelize');
 
-dns.setDefaultResultOrder("ipv4first");
-dotenv.config();
-
-const { Pool } = pg;
-
-const connectionString = process.env.POSTGRESQL_URI;
-
-if (!connectionString) {
-  throw new Error("❌ POSTGRESQL_URI is missing in .env file");
-}
-
-export const pool = new Pool({
-  connectionString,
-  max: 5,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
-  ssl:
-    process.env.NODE_ENV === "production"
-      ? { rejectUnauthorized: true }
-      : false,
+const sequelize = new Sequelize(process.env.POSTGRESQL_URI, {
+  dialect: 'postgres',
+  logging: false,
 });
 
-export const connectDB = async () => {
-  let client;
-
+const connectDB = async () => {
   try {
-    console.log("🔄 Connecting to PostgreSQL...");
-
-    client = await pool.connect();
-
-    await client.query("SELECT NOW()");
-
-    console.log("✅ PostgreSQL connected successfully");
+    await sequelize.authenticate();
+    console.log('PostgreSQL Connected via Sequelize...');
   } catch (error) {
-    throw error;
-  } finally {
-    if (client) {
-      client.release();
-    }
+    console.error(`Database Connection Error: ${error.message}`);
+    process.exit(1);
   }
 };
-export default connectDB;
+
+connectDB.sequelize = sequelize;
+
+module.exports = connectDB;

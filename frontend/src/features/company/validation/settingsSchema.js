@@ -6,6 +6,13 @@ export const companySettingsSchema = z.object({
     .min(2, "Company name must be at least 2 characters")
     .max(100, "Company name must be less than 100 characters"),
 
+  description: z
+    .string()
+    .min(10, "Description must be at least 10 characters")
+    .max(1000, "Description must be less than 1000 characters")
+    .optional()
+    .or(z.literal("")),
+
   industry: z
     .string()
     .min(1, "Industry is required"),

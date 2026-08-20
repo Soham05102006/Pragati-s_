@@ -307,6 +307,39 @@
   color: #7c3aed;
 }
 
+.round-badge.managerial {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+/* ─── Attendance Badge ─── */
+
+.attendance-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.attendance-badge.present {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.attendance-badge.absent,
+.attendance-badge.absent-/-no-show {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.attendance-badge.pending {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
 /* ─── Status Badge ─── */
 
 .status-badge {
@@ -361,6 +394,49 @@
 .result-badge.pending {
   background: #e2e8f0;
   color: #475569;
+}
+
+/* ─── Helper Form Components ─── */
+
+.btn-auto-generate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-auto-generate:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.checkbox-group {
+  margin-top: 4px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  color: #374151;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #3b82f6;
+  cursor: pointer;
 }
 
 /* ─── Feedback Chips ─── */
