@@ -276,10 +276,20 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
    Edit Interview Modal
 ───────────────────────────────────────────── */
 const EditInterviewModal = ({ interview, onClose, onSave }) => {
+  const scheduledDate = interview.scheduledAt ? new Date(interview.scheduledAt) : null;
+  const hasValidDate = scheduledDate && !isNaN(scheduledDate.getTime());
+  const initialDate = hasValidDate
+    ? `${scheduledDate.getFullYear()}-${String(scheduledDate.getMonth() + 1).padStart(2, "0")}-${String(scheduledDate.getDate()).padStart(2, "0")}`
+    : "";
+  const initialTime = hasValidDate
+    ? `${String(scheduledDate.getHours()).padStart(2, "0")}:${String(scheduledDate.getMinutes()).padStart(2, "0")}`
+    : "";
+
   const [form, setForm] = useState({
-    date: interview.date || "",
-    time: interview.time || "",
+    date: initialDate,
+    time: initialTime,
     round: interview.round || "Technical Round 1",
+    interviewer: interview.interviewer && interview.interviewer !== "Unassigned" ? interview.interviewer : "",
   });
 
   const handleChange = (e) => {
@@ -374,6 +384,51 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 };
 
 /* ─────────────────────────────────────────────
+   Delete / Cancel Confirmation Modal
+───────────────────────────────────────────── */
+const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
+  useEffect(() => {
+    const handler = (e) => e.key === "Escape" && !isDeleting && onClose();
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose, isDeleting]);
+
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !isDeleting && onClose()}>
+      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" style={{ maxWidth: 420 }}>
+        <div className="modal-header">
+          <h2 id="delete-modal-title">Cancel Interview</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close modal" disabled={isDeleting}>
+            <FiX size={20} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <p>
+            Are you sure you want to cancel the interview with{" "}
+            <strong>{interview.candidate}</strong> ({interview.round} on {interview.date})? This
+            action cannot be undone.
+          </p>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn-cancel" onClick={onClose} disabled={isDeleting}>
+            Keep Interview
+          </button>
+          <button
+            type="button"
+            className="btn-submit"
+            style={{ background: "#ef4444", borderColor: "#ef4444" }}
+            onClick={onConfirm}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Cancelling..." : "Yes, Cancel Interview"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Feedback & Result Modal
 ───────────────────────────────────────────── */
 const FeedbackModal = ({ interview, onClose, onSave }) => {
@@ -423,6 +478,18 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
               <label>Candidate</label>
               <input className="form-control" value={interview.candidate} disabled />
             </div>
+            <div className="form-group">
+  <label htmlFor="edit-interviewer">Interviewer</label>
+  <input
+    id="edit-interviewer"
+    type="text"
+    name="interviewer"
+    className="form-control"
+    value={form.interviewer}
+    onChange={handleChange}
+    placeholder="e.g. Priya Sharma"
+  />
+</div>
             <div className="form-group">
               <label>Interviewer</label>
               <input className="form-control" value={interview.interviewer} disabled />
@@ -554,11 +621,20 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback, onNotifyCandidate }) => {
       </button>
       {open && (
         <div className="action-dropdown">
+          <button onClick={() => { onEdit(); setOpen(false); }}>
+            <FiEdit2 size={14} /> Edit
+          </button>
           <button onClick={() => { onFeedback(); setOpen(false); }}>
             <FiUser size={14} /> Submit Feedback
           </button>
           <button onClick={() => { onNotifyCandidate(); setOpen(false); }}>
             <FiMail size={14} /> Notify Candidate
+          </button>
+          <button
+            className="danger"
+            onClick={() => { onDelete(); setOpen(false); }}
+          >
+            <FiTrash2 size={14} /> Cancel Interview
           </button>
         </div>
       )}
@@ -672,6 +748,8 @@ const InterviewPage = () => {
     scheduleInterview,
     submitFeedback,
     updateResult,
+    updateInterview,
+    deleteInterview,
     notifyCandidate,
     refreshInterviews
   } = useCompanyInterviews();
@@ -688,6 +766,8 @@ const InterviewPage = () => {
   const [showModal, setShowModal] = useState(shouldOpenScheduleInterview);
   const [editingInterview, setEditingInterview] = useState(null);
   const [feedbackInterview, setFeedbackInterview] = useState(null);
+  const [deletingInterview, setDeletingInterview] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleOpenFeedback = (interview) => {
     setFeedbackInterview(interview);
@@ -749,9 +829,11 @@ const InterviewPage = () => {
     try {
       await scheduleInterview({
         candidateId: parseInt(form.candidate, 10),
+        interviewer: form.interviewer,
         round: form.roundType,
         date: form.date,
         time: form.time,
+        interviewerName: form.interviewer,
         meetingLink: form.meetingLink,
         autoNotify: form.autoNotify,
         notes: form.notes
@@ -762,17 +844,42 @@ const InterviewPage = () => {
     }
   };
 
-  const handleDelete = () => {
-    // Disabled in actual backend as there is no DELETE route specified
-    toast.error("Interview deletion is not supported");
+  /* Open delete confirmation instead of an unsupported toast */
+  const handleDelete = (id) => {
+    const interview = interviews.find((i) => i.id === id);
+    if (interview) setDeletingInterview(interview);
   };
 
-  const handleEdit = () => {
-    toast.error("Interview edit is not supported");
+  /* Confirm cancel -> calls DELETE /api/v1/company/interviews/:id */
+  const confirmDelete = async () => {
+    if (!deletingInterview) return;
+    setIsDeleting(true);
+    try {
+      await deleteInterview(deletingInterview.id);
+      toast.success("Interview cancelled successfully");
+      setDeletingInterview(null);
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to cancel interview";
+      toast.error(errMsg);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
-  const handleSaveEdit = () => {
-    setEditingInterview(null);
+  const handleEdit = (interview) => {
+    setEditingInterview(interview);
+  };
+
+  /* Save edit -> calls PUT /api/v1/company/interviews/:id */
+  const handleSaveEdit = async (updatedFields) => {
+    try{
+      await updateInterview(editingInterview.id, updatedFields);
+      toast.success("Interview updated successfully");
+      setEditingInterview(null);
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to update interview";
+      toast.error(errMsg);
+    }
   };
 
   if (loadingInterviews) {
@@ -935,6 +1042,16 @@ const InterviewPage = () => {
           interview={editingInterview}
           onClose={() => setEditingInterview(null)}
           onSave={handleSaveEdit}
+        />
+      )}
+
+      {/* Delete / Cancel Confirmation Modal */}
+      {deletingInterview && (
+        <DeleteConfirmModal
+          interview={deletingInterview}
+          onClose={() => !isDeleting && setDeletingInterview(null)}
+          onConfirm={confirmDelete}
+          isDeleting={isDeleting}
         />
       )}
 

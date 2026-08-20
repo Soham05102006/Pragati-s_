@@ -65,6 +65,7 @@ export const useCompanyInterviews = () => {
           interviewer: item.interviewerName || 'Unassigned',
           date: dateStr,
           time: timeStr,
+          scheduledAt: item.scheduledAt,
           round: item.round,
           roundType,
           status: statusLabel,
@@ -119,6 +120,26 @@ export const useCompanyInterviews = () => {
     }
   };
 
+  const updateInterview = async (id, data) => {
+    try {
+      await interviewsService.update(id, data);
+      await fetchInterviews();
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  };
+
+  const deleteInterview = async (id) => {
+    try {
+      await interviewsService.remove(id);
+      await fetchInterviews();
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  };
+
   const notifyCandidate = async (id) => {
     try {
       const res = await interviewsService.notifyCandidate(id);
@@ -137,6 +158,8 @@ export const useCompanyInterviews = () => {
     scheduleInterview,
     submitFeedback,
     updateResult,
+    updateInterview,
+    deleteInterview,
     notifyCandidate
   };
 };

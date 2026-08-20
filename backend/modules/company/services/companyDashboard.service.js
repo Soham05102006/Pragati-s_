@@ -145,11 +145,11 @@ export const getRecentActivities = async (companyId) => {
     SELECT 
       sdp.stage AS "activity",
       s.name AS "candidateName",
-      sdp.updated_at AS "time"
+      sdp.stage_updated_at AS "time"
     FROM student_drive_progress sdp
     JOIN students s ON s.user_id = sdp.student_id
     WHERE sdp.company_id = $1
-    ORDER BY sdp.updated_at DESC
+    ORDER BY sdp.stage_updated_at DESC
     LIMIT 10
   `;
   const result = await pool.query(query, [companyId]);
