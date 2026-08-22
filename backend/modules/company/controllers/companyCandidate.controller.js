@@ -18,10 +18,10 @@ export const getCandidates = async (req, res, next) => {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
 
-    const { search, status, college, role, skills, gpa, location, assessmentScore } = req.query;
+    const { search, status, college, role, skills, gpa, location, assessmentScore, page, limit } = req.query;
     const filters = { search, status, college, role, skills, gpa, location, assessmentScore };
 
-    const data = await service.listCandidates(companyId, filters);
+    const data = await service.listCandidates(companyId, filters, {page, limit});
     return res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);

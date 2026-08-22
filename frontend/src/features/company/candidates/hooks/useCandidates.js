@@ -6,6 +6,17 @@ export const useCandidates = () => {
   const [allCandidates, setAllCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    totalItems: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
   
   const [filters, setFilters] = useState({
     search: '',
@@ -28,8 +39,15 @@ export const useCandidates = () => {
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await candidateService.getAllCandidates(filters);
-      setCandidates(data);
+
+      const data = await candidateService.getAllCandidates({
+        ...filters,
+        page: currentPage,
+        limit: itemsPerPage,
+      });
+
+      setCandidates(data.candidates);
+      setPagination(data.pagination);
       setError(null);
     } catch (err) {
       setError('Failed to fetch candidates');
@@ -37,7 +55,7 @@ export const useCandidates = () => {
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, currentPage, itemsPerPage]);
 
   useEffect(() => {
     fetchCandidates();
@@ -47,8 +65,8 @@ export const useCandidates = () => {
   useEffect(() => {
     const initFetch = async () => {
       try {
-        const data = await candidateService.getAllCandidates();
-        setAllCandidates(data);
+        const data = await candidateService.getAllCandidates({ limit: 1000 });
+        setAllCandidates(data.candidates);
       } catch (err) {
         console.error('Failed to fetch initial candidates for filters:', err);
       }
@@ -62,6 +80,8 @@ export const useCandidates = () => {
       ...prev,
       [key]: value
     }));
+
+    setCurrentPage(1);
   }, []);
 
   // Reset all filters
@@ -76,6 +96,8 @@ export const useCandidates = () => {
       location: '',
       assessmentScore: ''
     });
+
+    setCurrentPage(1);
   }, []);
 
   // Update candidate status (shortlist/reject)
@@ -200,6 +222,11 @@ export const useCandidates = () => {
     bulkRejectCandidates,
     bulkMoveCandidatesStage,
     getUniqueValues,
+
+    currentPage,
+    setCurrentPage,
+    pagination,
+
     totalCandidates: candidates.length
   };
 };

@@ -1,6 +1,6 @@
 import { pool } from '../../../config/db.js';
 
-export const listCandidates = async (companyId, filters = {}) => {
+export const listCandidates = async (companyId, filters = {}, pagination = {}) => {
   let query = `
     SELECT 
       sdp.id AS "id",
@@ -73,14 +73,65 @@ export const listCandidates = async (companyId, filters = {}) => {
 
   query += ` ORDER BY sdp.created_at DESC`;
 
-  const result = await pool.query(query, values);
-  
-  return result.rows.map(row => {
+  if (!pagination.page || !pagination.limit) {
+    const result = await pool.query(query, values);
+    
+    return result.rows.map(row => {
+      const avatar = row.name
+        ? row.name.split(' ').map(n => n[0]).join('').toUpperCase()
+        : 'C';
+      return { ...row, avatar };
+    });
+  }
+
+  const page = Math.max(parseInt(pagination.page, 10) || 1, 1);
+  const limit = Math.max(parseInt(pagination.limit, 10) || 10, 1);
+  const offset = (page - 1) * limit;
+
+  const countQuery = `
+    SELECT COUNT(*)::int AS total
+    FROM student_drive_progress sdp
+    JOIN students s ON s.id = sdp.student_id
+    JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+    WHERE sdp.company_id = $1
+    ${query.split('WHERE sdp.company_id = $1')[1].split('ORDER BY')[0]}
+  `;
+
+  const countResult = await pool.query(countQuery, values);
+  const totalItems = countResult.rows[0].total;
+
+  const paginatedQuery = `
+    ${query}
+    LIMIT $${values.length + 1}
+    OFFSET $${values.length + 2}
+  `;
+
+  const result = await pool.query(
+    paginatedQuery,
+    [...values, limit, offset]
+  );
+
+  const totalPages = Math.ceil(totalItems / limit);
+
+  const formatted = result.rows.map(row => {
     const avatar = row.name
       ? row.name.split(' ').map(n => n[0]).join('').toUpperCase()
       : 'C';
+
     return { ...row, avatar };
   });
+
+  return {
+    candidates: formatted,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
 };
 
 export const getCandidateById = async (candidateId, companyId) => {

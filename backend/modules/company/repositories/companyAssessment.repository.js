@@ -1,15 +1,78 @@
 import { pool } from "../../../config/db.js";
-export const getAssessmentsRepo = async () => {
+export const getAssessmentsRepo = async ({
+  page = 1,
+  limit = 10,
+  search = "",
+  type = "",
+  difficulty = "",
+}) => {
+  const offset = (page - 1) * limit;
+
+  const values = [];
+  const conditions = [`status != 'archived'`];
+
+  if (search) {
+    values.push(`%${search}%`);
+
+    conditions.push(`
+      (
+        title ILIKE $${values.length}
+        OR type ILIKE $${values.length}
+        OR difficulty ILIKE $${values.length}
+      )
+    `);
+  }
+
+  if (type) {
+    values.push(type);
+    conditions.push(`type = $${values.length}`);
+  }
+
+  if (difficulty) {
+    values.push(difficulty);
+    conditions.push(`difficulty = $${values.length}`);
+  }
+
+  const whereClause = conditions.join(" AND ");
+
+  // Total matching records
+  const countResult = await pool.query(
+    `
+    SELECT COUNT(*)::int AS total
+    FROM assessments
+    WHERE ${whereClause}
+    `,
+    values
+  );
+
+  const total = countResult.rows[0].total;
+
+  // Paginated records
   const result = await pool.query(
     `
     SELECT *
     FROM assessments
-    WHERE status != 'archived'
+    WHERE ${whereClause}
     ORDER BY created_at DESC
-    `
+    LIMIT $${values.length + 1}
+    OFFSET $${values.length + 2}
+    `,
+    [...values, limit, offset]
   );
 
-  return result.rows;
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    assessments: result.rows,
+    pagination: {
+      page,
+      limit,
+      totalItems: total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
 };
 export const getAssessmentByIdRepo = async (id) => {
   const result = await pool.query(

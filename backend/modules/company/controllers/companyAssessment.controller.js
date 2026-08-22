@@ -2,8 +2,13 @@ import * as service from "../services/companyAssessment.service.js";
 
 export const getAssessments = async (req, res, next) => {
   try {
-    const data =
-      await service.getAssessmentsService();
+    const data = await service.getAssessmentsService({
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 10,
+      search: req.query.search || "",
+      type: req.query.type || "",
+      difficulty: req.query.difficulty || "",
+    });
 
     res.status(200).json({
       success: true,

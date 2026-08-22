@@ -1,7 +1,7 @@
 import * as repository from "../repositories/companyAssessment.repository.js";
 
-export const getAssessmentsService = async () => {
-  return await repository.getAssessmentsRepo();
+export const getAssessmentsService = async (params) => {
+  return await repository.getAssessmentsRepo(params);
 };
 
 export const getAssessmentByIdService = async (id) => {
