@@ -87,6 +87,17 @@ const Assessments = () => {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+
+  const [pagination, setPagination] = useState({
+    totalItems: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
   const [dialogMode, setDialogMode] = useState(null); // 'view' | 'edit' | 'delete'
   const [selectedAssessment, setSelectedAssessment] = useState(null);
   
@@ -135,18 +146,36 @@ const Assessments = () => {
     setQuestions(questions.filter((question) => question.id !== id));
   };
 
-  const filteredAssessments = assessments.filter((item) => {
-    const query = search.trim().toLowerCase();
-    const matchesSearch = !query || (
-      item.title.toLowerCase().includes(query) ||
-      item.type.toLowerCase().includes(query) ||
-      item.difficulty.toLowerCase().includes(query)
-    );
-    const matchesType = !typeFilter || item.type === typeFilter;
-    const matchesDifficulty = !difficultyFilter || item.difficulty === difficultyFilter;
+  useEffect(() => {
+    const loadAssessments = async () => {
+      try {
+        const data = await refreshAssessments({
+          page: currentPage,
+          limit: itemsPerPage,
+          search,
+          type: typeFilter,
+          difficulty: difficultyFilter,
+        });
 
-    return matchesSearch && matchesType && matchesDifficulty;
-  });
+        setPagination(data.pagination);
+      } catch (error) {
+        console.error("Failed to load assessments:", error);
+      }
+    };
+
+    loadAssessments();
+  }, [
+    currentPage,
+    itemsPerPage,
+    search,
+    typeFilter,
+    difficultyFilter,
+    refreshAssessments,
+  ]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, typeFilter, difficultyFilter]);
 
   const closeAssessmentDialog = () => {
     setDialogMode(null);
@@ -346,8 +375,8 @@ const Assessments = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAssessments.length > 0 ? (
-                    filteredAssessments.map((item) => (
+                  {assessments.length > 0 ? (
+                    assessments.map((item) => (
                       <tr key={item.id}>
                         <td>{item.title}</td>
                         <td>
@@ -387,6 +416,29 @@ const Assessments = () => {
                 </tbody>
               </table>
             </div>
+
+            <div className="pagination">
+              <button
+                type="button"
+                disabled={!pagination.hasPreviousPage}
+                onClick={() => setCurrentPage((page) => page - 1)}
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {currentPage} of {pagination.totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={!pagination.hasNextPage}
+                onClick={() => setCurrentPage((page) => page + 1)}
+              >
+                Next
+              </button>
+            </div>
+
           </div>
         </div>
 

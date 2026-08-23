@@ -2,9 +2,24 @@ import api from '../../../services/api';
 
 export const assessmentsService = {
   // List assessments
-  list: async () => {
+  list: async ({
+    page = 1,
+    limit = 10,
+    search = '',
+    type = '',
+    difficulty = '',
+  } = {}) => {
     try {
-      const response = await api.get('/v1/company/assessments');
+      const response = await api.get('/v1/company/assessments', {
+        params: {
+          page,
+          limit,
+          search,
+          type,
+          difficulty,
+        },
+      });
+
       return response.data.data;
     } catch (error) {
       console.error('Error listing assessments:', error);

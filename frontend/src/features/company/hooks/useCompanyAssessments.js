@@ -6,13 +6,25 @@ export const useCompanyAssessments = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchAssessments = useCallback(async () => {
+  const fetchAssessments = useCallback(async ({
+    page = 1,
+    limit = 10,
+    search = '',
+    type = '',
+    difficulty = '',
+  } = {}) => {
     try {
       setLoading(true);
-      const data = await assessmentsService.list();
-      
-      // Map database row keys to UI-expected keys
-      const formatted = data.map(item => ({
+
+      const data = await assessmentsService.list({
+        page,
+        limit,
+        search,
+        type,
+        difficulty,
+      });
+
+      const formatted = data.assessments.map(item => ({
         id: item.id,
         title: item.title,
         type: item.type || 'Technical',
@@ -20,14 +32,20 @@ export const useCompanyAssessments = () => {
         duration: `${item.time_limit_minutes || 60} mins`,
         time_limit_minutes: item.time_limit_minutes || 60,
         total_marks: item.total_marks || 100,
-        candidates: 0 // Mock count or calculated
+        candidates: 0,
       }));
 
       setAssessments(formatted);
       setError(null);
+
+      return {
+        assessments: formatted,
+        pagination: data.pagination,
+      };
     } catch (err) {
       console.error(err);
       setError('Failed to load assessments');
+      throw err;
     } finally {
       setLoading(false);
     }

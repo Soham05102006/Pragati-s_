@@ -3,9 +3,35 @@ import api from '../../../../services/api';
 // Candidate Service
 export const candidateService = {
   // Get all candidates
-  getAllCandidates: async (filters = {}) => {
+
+  getAllCandidates: async ({
+    page = 1,
+    limit = 10,
+    search = '',
+    status = '',
+    college = '',
+    role = '',
+    skills = '',
+    gpa = '',
+    location = '',
+    assessmentScore = '',
+  } = {}) => {
     try {
-      const response = await api.get('/v1/company/candidates', { params: filters });
+      const response = await api.get('/v1/company/candidates', {
+        params: {
+          page,
+          limit,
+          search,
+          status,
+          college,
+          role,
+          skills,
+          gpa,
+          location,
+          assessmentScore,
+        },
+      });
+
       return response.data.data;
     } catch (error) {
       console.error('Error fetching candidates:', error);
