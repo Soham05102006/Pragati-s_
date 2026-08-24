@@ -83,7 +83,7 @@ const _fetchBatchLeaderboard = async ({ college, graduationYear }) => {
                 SELECT sdp.stage
                 FROM student_drive_progress sdp
                 WHERE sdp.student_id = s.id
-                ORDER BY sdp.updated_at DESC
+                ORDER BY sdp.stage_updated_at DESC
                 LIMIT 1
             ) latest_drive ON true
             WHERE
@@ -161,12 +161,12 @@ const _fetchStudentDrives = async (studentId) => {
                 rd.status,
                 c.name      AS "companyName",
                 sdp.stage,
-                sdp.updated_at AS "updatedAt"
+                sdp.stage_updated_at AS "updatedAt"
             FROM student_drive_progress sdp
             JOIN recruitment_drives rd ON rd.id = sdp.drive_id
             JOIN companies c           ON c.id  = rd.company_id
             WHERE sdp.student_id = $1
-            ORDER BY sdp.updated_at DESC
+            ORDER BY sdp.stage_updated_at DESC
             LIMIT 5
             `,
             [studentId]

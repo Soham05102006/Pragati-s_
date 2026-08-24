@@ -841,8 +841,11 @@ const Offers = () => {
           {/* Status Filter */}
           <div className="filter-dropdown-wrapper">
             <button
-              className="filter-btn"
-              onClick={() => setStatusDropdownOpen(!statusDropdownOpen)}
+              className={`filter-btn ${statusDropdownOpen ? 'active' : ''}`}
+              onClick={() => {
+                setStatusDropdownOpen(!statusDropdownOpen);
+                setRoleDropdownOpen(false);
+              }}
             >
               <FiFilter />
               {filters.status || "Status"}
@@ -873,8 +876,11 @@ const Offers = () => {
           {/* Role Filter */}
           <div className="filter-dropdown-wrapper role-filter-dropdown">
             <button
-              className="filter-btn"
-              onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
+              className={`filter-btn ${roleDropdownOpen ? 'active' : ''}`}
+              onClick={() => {
+                setRoleDropdownOpen(!roleDropdownOpen);
+                setStatusDropdownOpen(false);
+              }}
             >
               <FiFilter />
               {filters.role || "Role"}
