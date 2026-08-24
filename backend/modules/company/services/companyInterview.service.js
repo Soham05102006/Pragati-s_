@@ -175,6 +175,14 @@ export const updateResult = async (interviewId, companyId, resultStatus, attenda
   const interview = result.rows[0];
 
   if (interview) {
+    await pool.query(
+      `
+      UPDATE student_drive_progress
+      SET interview_feedback = $2
+      WHERE id = $1
+      `,
+      [interview.application_id, `Interview Result: ${resultStatus}`]
+    );
     // Notify candidate
     try {
       const candidateDetails = await pool.query(
