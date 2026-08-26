@@ -299,9 +299,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.name}
               onChange={(e) => handleChange("name", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.name ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.name ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Rahul Patil"
             />
             {errors.name && (
@@ -318,9 +317,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.role}
               onChange={(e) => handleChange("role", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.role ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.role ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Software Engineer"
             />
             {errors.role && (
@@ -337,9 +335,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.package}
               onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. ₹18 LPA"
             />
             {errors.package && (
@@ -355,9 +352,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
             <select
               value={form.status}
               onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
             >
               <option value="">Select status</option>
               {OFFER_STATUSES.map((s) => (
@@ -380,9 +376,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.joining}
               onChange={(e) => handleChange("joining", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.joining ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.joining ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Jul 1, 2026"
             />
             {errors.joining && (
@@ -515,9 +510,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
                   }));
                   if (errors.candidateId) setErrors(prev => ({ ...prev, candidateId: "" }));
                 }}
-                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                  errors.candidateId ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
+                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.candidateId ? "border-red-400 bg-red-50" : "border-gray-200"
+                  }`}
               >
                 <option value="">-- Select Candidate --</option>
                 {candidates.map((c) => (
@@ -541,9 +535,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
               type="text"
               value={form.package}
               onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. 8 LPA"
             />
             {errors.package && (
@@ -559,9 +552,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
             <select
               value={form.status}
               onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
             >
               {OFFER_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -752,7 +744,7 @@ const Offers = () => {
       toast.success(`Offer for ${candidateName} downloaded successfully`);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to download offer letter");
+      toast.error("Failed to download offer letter!");
     }
   };
 
@@ -882,9 +874,8 @@ const Offers = () => {
                 {statuses.map((status) => (
                   <button
                     key={status}
-                    className={`dropdown-item ${
-                      filters.status === status ? "active" : ""
-                    }`}
+                    className={`dropdown-item ${filters.status === status ? "active" : ""
+                      }`}
                     onClick={() => handleStatusSelect(status)}
                   >
                     {status}
@@ -917,9 +908,8 @@ const Offers = () => {
                 {roles.map((role) => (
                   <button
                     key={role}
-                    className={`dropdown-item ${
-                      filters.role === role ? "active" : ""
-                    }`}
+                    className={`dropdown-item ${filters.role === role ? "active" : ""
+                      }`}
                     onClick={() => handleRoleSelect(role)}
                   >
                     {role}
