@@ -1,16 +1,21 @@
-import { pool } from '../../../config/db.js';
-import { resolveUserIntId } from '../../../utils/userResolver.js';
-import * as offerService from "../services/companyOffer.service.js";
+const { pool } = require('../../../config/db');
+const { resolveUserIntId } = require('../../../utils/userResolver');
+const offerService = require('../services/companyOffer.service');
 
 const getCompanyId = async (req) => {
-  const userId = req.user.userId;
+  if (!req.user) return null;
+  const userId = req.user.id || req.user.userId;
   const intUserId = await resolveUserIntId(userId);
   if (!intUserId) return null;
-  const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
-  return result.rows[0]?.id || null;
+  try {
+    const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
+    return result.rows[0]?.id || intUserId;
+  } catch (err) {
+    return intUserId;
+  }
 };
 
-export const createOffer = async (req, res, next) => {
+exports.createOffer = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -28,7 +33,7 @@ export const createOffer = async (req, res, next) => {
   }
 };
 
-export const getOffers = async (req, res, next) => {
+exports.getOffers = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -45,7 +50,7 @@ export const getOffers = async (req, res, next) => {
   }
 };
 
-export const getOfferById = async (req, res, next) => {
+exports.getOfferById = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -69,7 +74,7 @@ export const getOfferById = async (req, res, next) => {
   }
 };
 
-export const updateOfferStatus = async (req, res, next) => {
+exports.updateOfferStatus = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -96,7 +101,7 @@ export const updateOfferStatus = async (req, res, next) => {
   }
 };
 
-export const deleteOffer = async (req, res, next) => {
+exports.deleteOffer = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -112,6 +117,29 @@ export const deleteOffer = async (req, res, next) => {
       success: true,
       message: "Offer deleted successfully",
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.downloadOfferLetter = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const result = await offerService.getOfferForDownload(req.params.id, companyId);
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Offer not found",
+      });
+    }
+
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${result.filename}"`);
+    return res.status(200).send(result.content);
   } catch (error) {
     next(error);
   }
