@@ -116,3 +116,26 @@ export const deleteOffer = async (req, res, next) => {
     next(error);
   }
 };
+
+export const downloadOfferLetter = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const result = await offerService.getOfferForDownload(req.params.id, companyId);
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Offer not found",
+      });
+    }
+
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${result.filename}"`);
+    return res.status(200).send(result.content);
+  } catch (error) {
+    next(error);
+  }
+};

@@ -10,6 +10,7 @@ router.use(authMiddleware, roleMiddleware('company'));
 router.post("/", offerController.createOffer);
 router.get("/", offerController.getOffers);
 router.get("/:id", offerController.getOfferById);
+router.get("/:id/download", offerController.downloadOfferLetter);
 router.patch("/:id/status", offerController.updateOfferStatus);
 router.delete("/:id", offerController.deleteOffer);
 
