@@ -1,26 +1,26 @@
-import * as offerRepository from "../repositories/companyOffer.repository.js";
+const offerRepository = require("../repositories/companyOffer.repository");
 
-export const createOffer = async (companyId, payload) => {
+exports.createOffer = async (companyId, payload) => {
   return await offerRepository.createOffer(companyId, payload);
 };
 
-export const getOffers = async (companyId) => {
+exports.getOffers = async (companyId) => {
   return await offerRepository.getAllOffers(companyId);
 };
 
-export const getOfferById = async (id, companyId) => {
+exports.getOfferById = async (id, companyId) => {
   return await offerRepository.getOfferById(id, companyId);
 };
 
-export const updateOfferStatus = async (id, status, companyId) => {
+exports.updateOfferStatus = async (id, status, companyId) => {
   return await offerRepository.updateOfferStatus(id, status, companyId);
 };
 
-export const deleteOffer = async (id, companyId) => {
+exports.deleteOffer = async (id, companyId) => {
   return await offerRepository.deleteOffer(id, companyId);
 };
 
-export const generateOfferLetterText = (offer) => {
+const generateOfferLetterText = (offer) => {
   const companyName = offer.companyName || "Company";
   const candidateName = offer.candidateName || "Candidate";
   const role = offer.role || "N/A";
@@ -57,7 +57,9 @@ ${companyName} Hiring Team
 `;
 };
 
-export const getOfferForDownload = async (id, companyId) => {
+exports.generateOfferLetterText = generateOfferLetterText;
+
+exports.getOfferForDownload = async (id, companyId) => {
   const offer = await offerRepository.getOfferForDownload(id, companyId);
   if (!offer) return null;
 
