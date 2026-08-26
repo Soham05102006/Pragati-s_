@@ -1,8 +1,13 @@
-const test = require("node:test");
+const { test, after } = require("node:test");
 const assert = require("node:assert/strict");
 
+const { pool } = require("../config/db");
 const offerService = require("../modules/company/services/companyOffer.service");
 const companyOfferRoutes = require("../modules/company/routes/companyOffer.routes");
+
+after(() => {
+  pool.end().catch(() => {});
+});
 
 test("generateOfferLetterText formats offer details correctly into text file content", () => {
   const mockOffer = {
