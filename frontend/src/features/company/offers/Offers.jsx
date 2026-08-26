@@ -731,8 +731,29 @@ const Offers = () => {
     setActiveModal("edit");
   };
 
-  const handleDownload = (offer) => {
-    toast.success(`Offer for ${offer.name || offer.candidateName} downloaded successfully`);
+  const handleDownload = async (offer) => {
+    try {
+      const response = await api.get(`/v1/company/offers/${offer.id}/download`, {
+        responseType: "blob",
+      });
+      const candidateName = offer.name || offer.candidateName || "Candidate";
+      const sanitizedName = candidateName.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const filename = `Offer_Letter_${sanitizedName}.txt`;
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success(`Offer for ${candidateName} downloaded successfully`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to download offer letter");
+    }
   };
 
   const handleDeleteRequest = (offer) => {

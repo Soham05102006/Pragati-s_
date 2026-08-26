@@ -330,7 +330,8 @@
 }
 
 .attendance-badge.absent,
-.attendance-badge.absent-/-no-show {
+.attendance-badge.absent-\/-no-show,
+.attendance-badge.absent-no-show {
   background: #fef2f2;
   color: #dc2626;
 }
