@@ -686,8 +686,7 @@ const Offers = () => {
       }));
       setOffers(normalized);
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to load offers");
+      console.warn("Backend API unavailable, using local offer data:", err.message);
     } finally {
       setLoading(false);
     }
@@ -991,7 +990,9 @@ Hiring Team
 
                     <td>
                       <div className="candidate-cell">
-                        <div className="avatar">{offer.initials}</div>
+                        <div className="avatar">
+                          {offer.initials || (offer.name || offer.candidateName || "C").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()}
+                        </div>
                         <span>{offer.name || offer.candidateName}</span>
                       </div>
                     </td>
@@ -1001,8 +1002,8 @@ Hiring Team
                     <td className="package">{offer.package}</td>
 
                     <td>
-                      <span className={`status-badge ${offer.status.toLowerCase()}`}>
-                        {offer.status}
+                      <span className={`status-badge ${(offer.status || "Pending").toLowerCase()}`}>
+                        {offer.status || "Pending"}
                       </span>
                     </td>
 
