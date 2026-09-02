@@ -1,11 +1,11 @@
-import { pool } from "../config/db.js";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
-import { randomUUID } from "crypto";
+const { pool } = require("../config/db");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { randomUUID } = require("crypto");
 
 const ALLOWED_ROLES = ['student', 'mentor', 'admin', 'college', 'company'];
 
-export const login = async (req, res) => {
+const login = async (req, res) => {
   try {
     const { email: rawEmail, password } = req.body;
 
@@ -74,7 +74,7 @@ export const login = async (req, res) => {
   }
 };
 
-export const register = async (req, res) => {
+const register = async (req, res) => {
   try {
     const { email: rawEmail, password, role } = req.body;
 
@@ -176,4 +176,12 @@ export const register = async (req, res) => {
     });
   }
 };
-// reload backend server
+
+const getMe = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    user: req.user,
+  });
+};
+
+module.exports = { login, register, getMe };

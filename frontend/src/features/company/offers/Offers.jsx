@@ -743,7 +743,7 @@ const Offers = () => {
         const response = await api.get(`/v1/company/offers/${offer.id}/download`, {
           responseType: "blob",
         });
-        fileBlob = new Blob([response.data], { type: "text/plain" });
+        fileBlob = response.data;
       } catch (apiErr) {
         console.warn("Backend offer download API unnavailable or returned error, using fallback format", apiErr);
         const dateStr = new Date().toISOString().split("T")[0];
@@ -780,7 +780,7 @@ Hiring Team
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 
       toast.success(`Offer for ${candidateName} downloaded successfully`);
     } catch (err) {
