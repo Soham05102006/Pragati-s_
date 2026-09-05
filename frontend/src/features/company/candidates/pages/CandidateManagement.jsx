@@ -291,7 +291,7 @@ const CandidateManagement = () => {
                   Move Stage ▾
                 </button>
                 <div className="absolute bottom-full mb-2 right-0 hidden group-hover:block bg-gray-850 border border-gray-700 rounded-xl shadow-xl overflow-hidden min-w-[140px] z-50 text-gray-200">
-                  {['Assessment', 'Interview'].map(stageName => (
+                  {['Assessment', 'Interview', 'Training', 'Selection', 'Offered'].map(stageName => (
                     <button
                       key={stageName}
                       type="button"
@@ -319,7 +319,7 @@ const CandidateManagement = () => {
 
 // ─── Edit Candidate Modal ────────────────────────────────────────────────────
 
-const STATUSES = ['Shortlisted', 'Assessment', 'Interview', 'Rejected', 'Offered'];
+const STATUSES = ['Shortlisted', 'Assessment', 'Interview', 'Training', 'Selection', 'Rejected', 'Offered'];
 
 const EditCandidateModal = ({ candidate, onClose, onSave }) => {
   const [form, setForm] = useState({
