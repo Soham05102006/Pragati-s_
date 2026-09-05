@@ -12,6 +12,7 @@ import Offers from "../offers/Offers";
 import CompanySettings from "../pages/CompanySettings";
 import CompanyMessages from "../pages/CompanyMessages";
 import Reports from "../pages/Reports";
+import Applications from "../pages/Applications";
 
 const CompanyRoute = (
   <Route element={<PrivateRoute />}>
@@ -21,6 +22,7 @@ const CompanyRoute = (
         <Route path="dashboard" element={<CompanyDashboard />} />
         <Route path="drives" element={<RecruitmentDrives />} />
         <Route path="candidates" element={<CandidateManagement />} />
+        <Route path="applications" element={<Applications />} />
         <Route path="assessments" element={<Assessments />} />
         <Route path="interviews" element={<InterviewPage />} />
         <Route path="training" element={<TrainingManagement />} />
