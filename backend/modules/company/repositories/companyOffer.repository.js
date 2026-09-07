@@ -1,6 +1,6 @@
-import { pool } from "../../../config/db.js";
+const { pool } = require("../../../config/db");
 
-export const createOffer = async (companyId, data) => {
+exports.createOffer = async (companyId, data) => {
   let driveId = data.drive_id || data.driveId;
   const studentId = parseInt(String(data.candidate_id || data.candidateId).replace(/\D/g, ''));
 
@@ -54,7 +54,7 @@ export const createOffer = async (companyId, data) => {
   return rows[0];
 };
 
-export const getAllOffers = async (companyId) => {
+exports.getAllOffers = async (companyId) => {
   const query = `
     SELECT 
       o.id AS "id",
@@ -77,7 +77,7 @@ export const getAllOffers = async (companyId) => {
   return rows;
 };
 
-export const getOfferById = async (id, companyId) => {
+exports.getOfferById = async (id, companyId) => {
   const query = `
     SELECT 
       o.id AS "id",
@@ -99,7 +99,32 @@ export const getOfferById = async (id, companyId) => {
   return rows[0];
 };
 
-export const updateOfferStatus = async (id, status, companyId) => {
+exports.getOfferForDownload = async (id, companyId) => {
+  const query = `
+    SELECT 
+      o.id AS "id",
+      o.offer_letter_number AS "offerLetterNumber",
+      o.drive_id AS "driveId",
+      o.student_id AS "studentId",
+      s.name AS "candidateName",
+      s.email AS "candidateEmail",
+      d.title AS "role",
+      c.name AS "companyName",
+      o.package AS "package",
+      to_char(o.joining_date, 'YYYY-MM-DD') AS "joiningDate",
+      o.offer_status AS "status",
+      to_char(o.created_at, 'YYYY-MM-DD') AS "createdAt"
+    FROM offers o
+    JOIN students s ON s.id = o.student_id
+    JOIN recruitment_drives d ON d.id = o.drive_id
+    JOIN companies c ON c.id = d.company_id
+    WHERE o.id = $1 AND d.company_id = $2
+  `;
+  const { rows } = await pool.query(query, [id, companyId]);
+  return rows[0];
+};
+
+exports.updateOfferStatus = async (id, status, companyId) => {
   const query = `
     UPDATE offers o
     SET 
@@ -113,7 +138,7 @@ export const updateOfferStatus = async (id, status, companyId) => {
   return rows[0];
 };
 
-export const deleteOffer = async (id, companyId) => {
+exports.deleteOffer = async (id, companyId) => {
   const query = `
     DELETE FROM offers o
     USING recruitment_drives d

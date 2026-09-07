@@ -45,6 +45,19 @@ export const RecruitmentDrives = () => {
     year: '',
   });
 
+
+  const [sortColumn, setSortColumn] = useState(null);
+  const [sortDirection, setSortDirection] = useState('asc');
+
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
   const [activeModal, setActiveModal] = useState(null); // 'view' | 'edit' | 'candidates' | 'changeStage' | 'delete'
   const [selectedDrive, setSelectedDrive] = useState(null);
 
@@ -88,6 +101,29 @@ export const RecruitmentDrives = () => {
     return matchSearch && matchStatus && matchDepartment && matchYear;
   });
 
+
+  const sortedDrives = [...filteredDrives].sort((a, b) => {
+    if (!sortColumn) return 0;
+
+    let valA = a[sortColumn];
+    let valB = b[sortColumn];
+
+    if (sortColumn === 'deadline') {
+      valA = a.rawDeadline || '';
+      valB = b.rawDeadline || '';
+    } else if (sortColumn === 'candidates') {
+      valA = Number(valA) || 0;
+      valB = Number(valB) || 0;
+    } else {
+      valA = (valA || '').toString().toLowerCase();
+      valB = (valB || '').toString().toLowerCase();
+    }
+
+    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -114,7 +150,10 @@ export const RecruitmentDrives = () => {
           getUniqueValues={getUniqueValues}
         />
         <DrivesTable
-          drives={filteredDrives}
+          drives={sortedDrives}
+          sortColumn={sortColumn}
+          sortDirection={sortDirection}
+          onSort={handleSort}
           onView={(drive) => {
             setSelectedDrive(drive);
             setActiveModal('view');

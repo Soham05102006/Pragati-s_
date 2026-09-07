@@ -480,12 +480,17 @@ exports.getInterview = async (req, res) => {
 // @access  Private (Company Admin or Admin)
 exports.deleteInterview = async (req, res) => {
   try {
-    const interview = await Interview.findByPk(req.params.id);
+    const interviewId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(interviewId) || interviewId <= 0) {
+      return res.status(400).json({ success: false, error: 'Valid interview id is required' });
+    }
+
+    const interview = await Interview.findByPk(interviewId);
     if (!interview) {
       return res.status(404).json({ success: false, error: 'Interview not found' });
     }
 
-    if (req.user.role === 'company' && interview.companyId !== req.user.id) {
+    if (req.user.role === 'company' && String(interview.companyId) !== String(req.user.id)) {
       return res.status(403).json({ success: false, error: 'Not authorized to delete this interview' });
     }
 

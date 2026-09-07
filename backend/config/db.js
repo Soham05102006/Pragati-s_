@@ -1,6 +1,11 @@
 const { Sequelize } = require('sequelize');
+const { Pool } = require('pg');
 
-const sequelize = new Sequelize(process.env.POSTGRESQL_URI, {
+const pool = new Pool({
+  connectionString: process.env.POSTGRESQL_URI,
+});
+
+const sequelize = new Sequelize(process.env.POSTGRESQL_URI || 'postgres://localhost:5432/pragati', {
   dialect: 'postgres',
   logging: false,
 });
@@ -16,5 +21,9 @@ const connectDB = async () => {
 };
 
 connectDB.sequelize = sequelize;
+connectDB.pool = pool;
 
 module.exports = connectDB;
+module.exports.sequelize = sequelize;
+module.exports.pool = pool;
+

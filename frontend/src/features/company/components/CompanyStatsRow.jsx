@@ -6,28 +6,28 @@ const CompanyStatsRow = ({ stats }) => {
       icon: Briefcase,
       value: stats?.activeDrives || 0,
       label: 'Active Drives',
-      trend: '+3',
+      trend: stats?.activeDrivesTrend,
       iconBgColor: '#3BC4D8',
     },
     {
       icon: Users,
       value: stats?.applications || 0,
       label: 'Candidates',
-      trend: '+156',
+      trend: stats?.applicationsTrend,
       iconBgColor: '#7467F0',
     },
     {
       icon: Calendar,
       value: stats?.interviews || 0,
       label: 'Interviews',
-      trend: '+12',
+      trend: stats?.interviewsTrend,
       iconBgColor: '#F59E0B',
     },
     {
       icon: FileText,
       value: stats?.offers || 0,
       label: 'Offers',
-      trend: '+8',
+      trend: stats?.offersTrend,
       iconBgColor: '#8B5CF6',
     },
   ];
@@ -36,6 +36,11 @@ const CompanyStatsRow = ({ stats }) => {
     <div className="stats-grid">
       {cards.map((card, index) => {
         const Icon = card.icon;
+        // Only render a trend badge when the backend actually supplies a trend value.
+        // No fabricated/static numbers — see Issue #10.
+        const hasTrend = card.trend !== undefined && card.trend !== null;
+        const isPositive = hasTrend && !String(card.trend).trim().startsWith('-');
+
         return (
           <div
             key={index}
@@ -48,10 +53,19 @@ const CompanyStatsRow = ({ stats }) => {
               >
                 <Icon className="w-6 h-6 text-white" />
               </div>
-              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#ECFDF3', color: '#16A34A' }}>
-                <TrendingUp size={12} />
-                {card.trend}
-              </div>
+              {hasTrend && (
+                <div
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium"
+                  style={
+                    isPositive
+                      ? { backgroundColor: '#ECFDF3', color: '#16A34A' }
+                      : { backgroundColor: '#FEF2F2', color: '#DC2626' }
+                  }
+                >
+                  <TrendingUp size={12} className={isPositive ? '' : 'rotate-180'} />
+                  {card.trend}
+                </div>
+              )}
             </div>
             <div>
               <div className="text-5xl font-bold text-gray-900">{card.value}</div>

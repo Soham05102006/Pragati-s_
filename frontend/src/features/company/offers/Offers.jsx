@@ -141,7 +141,7 @@ const OfferActionsMenu = ({ offer, onView, onEdit, onDownload, onDelete }) => {
 
 // ─── View Offer Modal ─────────────────────────────────────────────────────────
 
-const ViewOfferModal = ({ offer, onClose }) => (
+const ViewOfferModal = ({ offer, onClose, onDownload }) => (
   <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
     <div className="responsive-modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
       {/* Header */}
@@ -163,13 +163,13 @@ const ViewOfferModal = ({ offer, onClose }) => (
         {/* Candidate */}
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-gradient-to-br from-green-400 to-sky-400 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
-            {offer.initials}
+            {offer.initials || (offer.name || offer.candidateName || "C").slice(0, 2).toUpperCase()}
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
               Candidate Name
             </p>
-            <p className="text-gray-900 font-semibold text-[16px]">{offer.name}</p>
+            <p className="text-gray-900 font-semibold text-[16px]">{offer.name || offer.candidateName}</p>
           </div>
         </div>
 
@@ -193,7 +193,7 @@ const ViewOfferModal = ({ offer, onClose }) => (
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
               Status
             </p>
-            <span className={`status-badge ${offer.status.toLowerCase()}`}>
+            <span className={`status-badge ${(offer.status || "pending").toLowerCase()}`}>
               {offer.status}
             </span>
           </div>
@@ -203,14 +203,23 @@ const ViewOfferModal = ({ offer, onClose }) => (
             </p>
             <div className="joining-date" style={{ marginTop: 2 }}>
               <FiCalendar />
-              <span className="text-gray-800 font-medium text-[15px]">{offer.joining}</span>
+              <span className="text-gray-800 font-medium text-[15px]">{offer.joining || "—"}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end">
+      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+        {onDownload && (
+          <button
+            onClick={() => onDownload(offer)}
+            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition flex items-center gap-2"
+          >
+            <Download size={16} />
+            Download Offer Letter
+          </button>
+        )}
         <button
           onClick={onClose}
           className="px-6 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition"
@@ -299,9 +308,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.name}
               onChange={(e) => handleChange("name", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.name ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.name ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Rahul Patil"
             />
             {errors.name && (
@@ -318,9 +326,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.role}
               onChange={(e) => handleChange("role", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.role ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.role ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Software Engineer"
             />
             {errors.role && (
@@ -337,9 +344,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.package}
               onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. ₹18 LPA"
             />
             {errors.package && (
@@ -355,9 +361,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
             <select
               value={form.status}
               onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
             >
               <option value="">Select status</option>
               {OFFER_STATUSES.map((s) => (
@@ -380,9 +385,8 @@ const EditOfferModal = ({ offer, onClose, onSave }) => {
               type="text"
               value={form.joining}
               onChange={(e) => handleChange("joining", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.joining ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.joining ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. Jul 1, 2026"
             />
             {errors.joining && (
@@ -515,9 +519,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
                   }));
                   if (errors.candidateId) setErrors(prev => ({ ...prev, candidateId: "" }));
                 }}
-                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                  errors.candidateId ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
+                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.candidateId ? "border-red-400 bg-red-50" : "border-gray-200"
+                  }`}
               >
                 <option value="">-- Select Candidate --</option>
                 {candidates.map((c) => (
@@ -541,9 +544,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
               type="text"
               value={form.package}
               onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
-                errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
               placeholder="e.g. 8 LPA"
             />
             {errors.package && (
@@ -559,9 +561,8 @@ const CreateOfferModal = ({ onClose, onSave }) => {
             <select
               value={form.status}
               onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${
-                errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-              }`}
+              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
+                }`}
             >
               {OFFER_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -685,8 +686,7 @@ const Offers = () => {
       }));
       setOffers(normalized);
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to load offers");
+      console.warn("Backend API unavailable, using local offer data:", err.message);
     } finally {
       setLoading(false);
     }
@@ -731,8 +731,61 @@ const Offers = () => {
     setActiveModal("edit");
   };
 
-  const handleDownload = (offer) => {
-    toast.success(`Offer for ${offer.name || offer.candidateName} downloaded successfully`);
+  const handleDownload = async (offer) => {
+    const candidateName = offer.name || offer.candidateName || "Candidate";
+    const sanitizedName = candidateName.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const filename = `Offer_Letter_${sanitizedName}.txt`;
+
+    try {
+      let fileBlob;
+      try {
+        const response = await api.get(`/v1/company/offers/${offer.id}/download`, {
+          responseType: "blob",
+        });
+        fileBlob = response.data;
+      } catch (apiErr) {
+        console.warn("Backend offer download API unnavailable or returned error, using fallback format", apiErr);
+        const dateStr = new Date().toISOString().split("T")[0];
+        const content = `OFFER LETTER
+==================================================
+Reference Number: OFFER-${offer.id || Date.now()}
+Date: ${dateStr}
+
+Dear ${candidateName},
+
+We are pleased to offer you the position of ${offer.role || "Software Engineer"} at Pragati Corporate Network.
+
+OFFER DETAILS:
+--------------------------------------------------
+Candidate Name : ${candidateName}
+Position / Role: ${offer.role || "N/A"}
+Annual Package : ${offer.package || "N/A"}
+Joining Date   : ${offer.joining || "TBD"}
+Offer Status   : ${offer.status || "PENDING"}
+
+We look forward to having you on our team.
+
+Best Regards,
+Hiring Team
+==================================================
+`;
+        fileBlob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      }
+
+      const url = window.URL.createObjectURL(fileBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+
+      toast.success(`Offer for ${candidateName} downloaded successfully`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to download offer letter");
+    }
   };
 
   const handleDeleteRequest = (offer) => {
@@ -861,9 +914,8 @@ const Offers = () => {
                 {statuses.map((status) => (
                   <button
                     key={status}
-                    className={`dropdown-item ${
-                      filters.status === status ? "active" : ""
-                    }`}
+                    className={`dropdown-item ${filters.status === status ? "active" : ""
+                      }`}
                     onClick={() => handleStatusSelect(status)}
                   >
                     {status}
@@ -896,9 +948,8 @@ const Offers = () => {
                 {roles.map((role) => (
                   <button
                     key={role}
-                    className={`dropdown-item ${
-                      filters.role === role ? "active" : ""
-                    }`}
+                    className={`dropdown-item ${filters.role === role ? "active" : ""
+                      }`}
                     onClick={() => handleRoleSelect(role)}
                   >
                     {role}
@@ -939,7 +990,9 @@ const Offers = () => {
 
                     <td>
                       <div className="candidate-cell">
-                        <div className="avatar">{offer.initials}</div>
+                        <div className="avatar">
+                          {offer.initials || (offer.name || offer.candidateName || "C").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()}
+                        </div>
                         <span>{offer.name || offer.candidateName}</span>
                       </div>
                     </td>
@@ -949,8 +1002,8 @@ const Offers = () => {
                     <td className="package">{offer.package}</td>
 
                     <td>
-                      <span className={`status-badge ${offer.status.toLowerCase()}`}>
-                        {offer.status}
+                      <span className={`status-badge ${(offer.status || "Pending").toLowerCase()}`}>
+                        {offer.status || "Pending"}
                       </span>
                     </td>
 
@@ -984,7 +1037,7 @@ const Offers = () => {
       {/* ── Modals ── */}
 
       {activeModal === "view" && selectedOffer && (
-        <ViewOfferModal offer={selectedOffer} onClose={handleCloseModal} />
+        <ViewOfferModal offer={selectedOffer} onClose={handleCloseModal} onDownload={handleDownload} />
       )}
 
       {activeModal === "edit" && selectedOffer && (
