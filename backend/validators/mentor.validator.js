@@ -1,4 +1,4 @@
-export const validateUpdateProfile = (req, res, next) => {
+const validateUpdateProfile = (req, res, next) => {
   const { bio, expertiseTags, avatarUrl, availabilityJson } = req.body;
 
   if (bio && typeof bio !== "string") {
@@ -31,3 +31,5 @@ export const validateUpdateProfile = (req, res, next) => {
 
   next();
 };
+
+module.exports = { validateUpdateProfile };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   exportToCSV,
   exportToExcel,
@@ -8,6 +8,7 @@ import {
   formatQuizzesForExport,
   formatTasksForExport
 } from '../utils/exportUtils';
+import { mentorReportService } from '../services/mentorReportService';
 import {
   BarChart3,
   ListTodo,
@@ -33,15 +34,33 @@ const ExportReport = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
 
-  // Mock data - In production, this would come from API
-  const mockActivities = [
-    { date: '2026-05-15', type: 'Assignment', title: 'UI Design Task', studentName: 'Riya Sharma', status: 'Completed', score: 95, duration: 120, description: 'Completed UI design assignment' },
-    { date: '2026-05-16', type: 'Quiz', title: 'JavaScript Basics', studentName: 'Anjali Verma', status: 'Completed', score: 88, duration: 45, description: 'JavaScript quiz' },
-    { date: '2026-05-17', type: 'Practice', title: 'Coding Challenge', studentName: 'Neha Patel', status: 'In Progress', duration: 90, description: 'Coding practice session' },
-    { date: '2026-05-18', type: 'Assignment', title: 'Project Submission', studentName: 'Karan Singh', status: 'Pending', description: 'Project submission pending' },
-    { date: '2026-05-19', type: 'Session', title: 'Career Guidance', studentName: 'Riya Sharma', status: 'Completed', duration: 60, description: 'Career guidance session' },
-  ];
+  // Activities now come from the real backend (GET /api/mentor/activities).
+  const [activities, setActivities] = useState([]);
+  const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
+  const [activitiesError, setActivitiesError] = useState('');
 
+  useEffect(() => {
+    const fetchActivities = async () => {
+      setIsActivitiesLoading(true);
+      setActivitiesError('');
+      try {
+        const result = await mentorReportService.getActivities();
+        setActivities(result.data || []);
+      } catch (err) {
+        setActivitiesError('Failed to load activities from the server.');
+        setActivities([]);
+      } finally {
+        setIsActivitiesLoading(false);
+      }
+    };
+
+    fetchActivities();
+  }, []);
+
+  // Assignments, Quizzes, and Tasks still use mock data -- there is no
+  // backend for these data types yet. Do not remove the "Mock data" label
+  // below until a real endpoint exists for each.
+  // Mock data - In production, this would come from API
   const mockAssignments = [
     { title: 'Web Development Project', description: 'Build a responsive website', assignedDate: '2026-05-01', dueDate: '2026-05-15', status: 'Completed', submissions: 45, averageScore: 87 },
     { title: 'Mobile App Design', description: 'Design a mobile app UI', assignedDate: '2026-05-05', dueDate: '2026-05-20', status: 'In Progress', submissions: 38, averageScore: 82 },
@@ -66,7 +85,7 @@ const ExportReport = () => {
 
     switch (selectedDataType) {
       case 'activities':
-        data = mockActivities;
+        data = activities;
         formattedData = formatActivityDataForExport(data);
         break;
       case 'assignments':
@@ -136,6 +155,20 @@ const ExportReport = () => {
             Export your mentoring activities, assignments, quizzes, and tasks in your preferred format
           </p>
         </div>
+
+        {selectedDataType === 'activities' && activitiesError && (
+          <div style={{
+            padding: '12px 16px',
+            borderRadius: '8px',
+            marginBottom: '16px',
+            backgroundColor: '#fef2f2',
+            color: '#991b1b',
+            fontSize: '13px',
+            border: '1px solid #fca5a5'
+          }}>
+            {activitiesError}
+          </div>
+        )}
 
         {/* Main Content Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
@@ -262,7 +295,12 @@ const ExportReport = () => {
                 fontSize: '12px',
                 color: '#64748b'
               }}>
-                {getFilteredData().length > 0 ? (
+                {selectedDataType === 'activities' && isActivitiesLoading ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} />
+                    Loading activities...
+                  </div>
+                ) : getFilteredData().length > 0 ? (
                   <div>
                     <div style={{ fontWeight: '600', color: '#0f172a', marginBottom: '8px' }}>
                       Total Records: {getFilteredData().length}

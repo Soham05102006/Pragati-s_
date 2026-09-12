@@ -26,6 +26,7 @@ const companyRoutes = require('./routes/company.routes');
 const companyOfferRoutes = require('./modules/company/routes/companyOffer.routes');
 const trainingRoutes = require('./routes/trainingRoutes');
 const disputeRoutes = require('./routes/admin.dispute.routes');
+const mentorRoutes = require('./routes/mentor.routes');
 
 // Mount routes
 app.use('/api/auth', authRoutes);
@@ -38,6 +39,7 @@ app.use('/api/v1/company/offers', companyOfferRoutes);
 app.use('/api/v1/company', companyRoutes);
 app.use('/api/v1/company/training', trainingRoutes);
 app.use('/api/v1/admin/disputes', disputeRoutes);
+app.use('/api/mentor', mentorRoutes);
 
 // Landing endpoint
 app.get('/', (req, res) => {

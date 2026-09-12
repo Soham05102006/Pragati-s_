@@ -19,7 +19,7 @@ const getNotifications = (req, res) => {
   });
 };
 
-export {
+module.exports = {
   getDashboard,
   getLeaderboard,
   getNotifications,

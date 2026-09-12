@@ -1,20 +1,14 @@
-import express from "express";
-import authMiddleware from "../middleware/authMiddleware.js";
-import roleMiddleware from "../middleware/roleMiddleware.js";
-import { getProfile, updateProfile } from "../controllers/mentor.controller.js";
-import { getDashboard } from "../controllers/dashboardController.js";
-import { validateUpdateProfile } from "../validators/mentor.validator.js";
+const express = require("express");
+const mentorAuth = require("../middleware/mentorAuth.middleware");
+const { getProfile, updateProfile, getActivities } = require("../controllers/mentor.controller");
+const { getDashboard } = require("../controllers/dashboardController");
+const { validateUpdateProfile } = require("../validators/mentor.validator");
 
 const router = express.Router();
 
-router.get("/profile", authMiddleware, roleMiddleware("mentor"), getProfile);
-router.put(
-  "/profile",
-  authMiddleware,
-  roleMiddleware("mentor"),
-  validateUpdateProfile,
-  updateProfile,
-);
-router.get("/dashboard", authMiddleware, getDashboard);
+router.get("/profile", mentorAuth, getProfile);
+router.put("/profile", mentorAuth, validateUpdateProfile, updateProfile);
+router.get("/dashboard", mentorAuth, getDashboard);
+router.get("/activities", mentorAuth, getActivities);
 
-export default router;
+module.exports = router;
