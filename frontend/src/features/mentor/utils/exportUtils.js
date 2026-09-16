@@ -151,7 +151,7 @@ export const formatActivityDataForExport = (activities) => {
     'Date': new Date(activity.date).toLocaleDateString(),
     'Type': activity.type,
     'Title': activity.title,
-    'Student Name': activity.studentName,
+    'Student Name': activity.studentName || 'N/A',
     'Status': activity.status,
     'Score': activity.score !== undefined ? activity.score : 'N/A',
     'Duration': activity.duration ? `${activity.duration} mins` : 'N/A',
