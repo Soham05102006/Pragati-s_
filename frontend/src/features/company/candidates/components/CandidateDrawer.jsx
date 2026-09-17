@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X, Download } from 'lucide-react';
+import {  Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const getAvatarBgColor = (avatar) => {
@@ -109,6 +109,69 @@ export const CandidateDrawer = ({
           </div>
         </div>
       </div>
+
+      {/* Certifications */}
+<div className="mb-6">
+  <h3 className="text-lg font-semibold text-gray-900 mb-3">
+    Certifications
+  </h3>
+
+  {candidate.certifications && candidate.certifications.length > 0 ? (
+    <div className="space-y-3">
+      {candidate.certifications.map((certification) => (
+        <div
+          key={certification.id}
+          className="border border-gray-200 rounded-lg p-4"
+        >
+          <h4 className="font-semibold text-gray-900">
+            {certification.certification_name}
+          </h4>
+
+          {certification.issuing_organization && (
+            <p className="text-sm text-gray-600 mt-1">
+              Issued by: {certification.issuing_organization}
+            </p>
+          )}
+
+          {certification.issue_date && (
+            <p className="text-sm text-gray-600 mt-1">
+              Issue Date: {certification.issue_date}
+            </p>
+          )}
+
+          {certification.expiry_date && (
+            <p className="text-sm text-gray-600 mt-1">
+              Expiry Date: {certification.expiry_date}
+            </p>
+          )}
+
+          {certification.credential_id && (
+            <p className="text-sm text-gray-600 mt-1">
+              Credential ID: {certification.credential_id}
+            </p>
+          )}
+
+          {certification.credential_url && (
+            <a
+              href={certification.credential_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-sm text-blue-600 hover:underline mt-2"
+            >
+              View Credential
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center">
+      <p className="text-sm text-gray-500">
+        No certifications available.
+      </p>
+    </div>
+  )}
+</div>
 
       {/* Assessment Score */}
       <div>

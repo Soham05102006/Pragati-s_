@@ -11,6 +11,25 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
       COALESCE(s.gpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
+      COALESCE(
+        (
+          SELECT json_agg(
+            json_build_object(
+              'id', sc.id,
+              'certification_name', sc.certification_name,
+              'issuing_organization', sc.issuing_organization,
+              'issue_date', sc.issue_date,
+              'expiry_date', sc.expiry_date,
+              'credential_id', sc.credential_id,
+              'credential_url', sc.credential_url
+            )
+            ORDER BY sc.issue_date DESC NULLS LAST
+          )
+          FROM student_certifications sc
+          WHERE sc.student_id = s.id
+        ),
+        '[]'::json
+      ) AS "certifications",
       COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.current_stage AS "current_stage",
       sdp.stage AS "status",
@@ -135,6 +154,25 @@ export const getCandidateById = async (candidateId, companyId) => {
       COALESCE(s.gpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
+      COALESCE(
+        (
+          SELECT json_agg(
+            json_build_object(
+              'id', sc.id,
+              'certification_name', sc.certification_name,
+              'issuing_organization', sc.issuing_organization,
+              'issue_date', sc.issue_date,
+              'expiry_date', sc.expiry_date,
+              'credential_id', sc.credential_id,
+              'credential_url', sc.credential_url
+            )
+            ORDER BY sc.issue_date DESC NULLS LAST
+          )
+          FROM student_certifications sc
+          WHERE sc.student_id = s.id
+        ),
+        '[]'::json
+      ) AS "certifications",
       COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.current_stage AS "current_stage",
       sdp.stage AS "status",
