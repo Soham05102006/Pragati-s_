@@ -33,6 +33,7 @@ const normalize = (p) => {
 
 export const TrainingManagement = () => {
   const [trainingData, setTrainingData] = useState([]);
+  const [stats, setStats]               = useState(null);
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState(null);
   const [filters, setFilters]           = useState({ search: '', mentor: '', status: '' });
@@ -40,14 +41,20 @@ export const TrainingManagement = () => {
   const [activeModal, setActiveModal]         = useState(null);
   const [selectedProgram, setSelectedProgram] = useState(null);
 
-  //PRD: GET /api/v1/company/training 
+  //PRD: GET /api/v1/company/training & /api/v1/company/training/stats
   useEffect(() => {
     const fetchTraining = async () => {
       try {
         setLoading(true);
         setError(null);
-        const res = await api.get('/v1/company/training');
+        const [res, statsRes] = await Promise.all([
+          api.get('/v1/company/training'),
+          api.get('/v1/company/training/stats').catch(() => ({ data: { data: null } }))
+        ]);
         setTrainingData(res.data.data.map(normalize));
+        if (statsRes.data?.data) {
+          setStats(statsRes.data.data);
+        }
       } catch {
         setError('Failed to load training programs. Please try again.');
         toast.error('Failed to load training programs');
@@ -72,7 +79,7 @@ export const TrainingManagement = () => {
     return matchSearch && matchMentor && matchStatus;
   });
 
-  const handleMenuClick = (program, action) => {
+  const handleMenuClick = async (program, action) => {
     setSelectedProgram(program);
     if (action === 'view') {
       setActiveModal('view');
@@ -81,15 +88,20 @@ export const TrainingManagement = () => {
     } else if (action === 'manage') {
       setActiveModal('manage');
     } else if (action === 'complete') {
-      // local state only — no PRD endpoint for this on company panel
       if (program.status === 'Completed') {
         toast('Program is already marked as completed', { icon: 'ℹ️' });
         return;
       }
-      setTrainingData(prev =>
-        prev.map(p => p.id === program.id ? { ...p, status: 'Completed' } : p)
-      );
-      toast.success('Program marked as completed');
+      try {
+        await api.put(`/v1/company/training/${program.id}`, { status: 'COMPLETED' });
+        setTrainingData(prev =>
+          prev.map(p => p.id === program.id ? { ...p, status: 'Completed' } : p)
+        );
+        toast.success('Program marked as completed');
+      } catch (err) {
+        console.error(err);
+        toast.error('Failed to mark program as completed');
+      }
     } else if (action === 'delete') {
       setActiveModal('delete');
     }
@@ -100,23 +112,32 @@ export const TrainingManagement = () => {
     setSelectedProgram(null);
   };
 
-  // local state only — no PRD endpoint for edit on company panel
-  const handleSaveEdit = (updatedFields) => {
-    setTrainingData(prev =>
-      prev.map(p => p.id === selectedProgram.id ? { ...p, ...updatedFields } : p)
-    );
-    toast.success('Training program updated successfully');
-    closeModal();
+  const handleSaveEdit = async (updatedFields) => {
+    try {
+      await api.put(`/v1/company/training/${selectedProgram.id}`, updatedFields);
+      setTrainingData(prev =>
+        prev.map(p => p.id === selectedProgram.id ? { ...p, ...updatedFields } : p)
+      );
+      toast.success('Training program updated successfully');
+      closeModal();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to update training program');
+    }
   };
 
-  // local state only — no PRD endpoint for delete on company panel
-  const handleDelete = () => {
-    setTrainingData(prev => prev.filter(p => p.id !== selectedProgram.id));
-    toast.success('Training program deleted');
-    closeModal();
+  const handleDelete = async () => {
+    try {
+      await api.delete(`/v1/company/training/${selectedProgram.id}`);
+      setTrainingData(prev => prev.filter(p => p.id !== selectedProgram.id));
+      toast.success('Training program deleted');
+      closeModal();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to delete training program');
+    }
   };
 
-  // local state only — no PRD endpoint for manage students on company panel
   const handleUpdateStudents = (newStudentList) => {
     setTrainingData(prev =>
       prev.map(p => p.id === selectedProgram.id
@@ -175,7 +196,7 @@ export const TrainingManagement = () => {
     <div className="flex-1 overflow-auto">
       <div>
         <TrainingHeader />
-        <TrainingAnalyticsCards />
+        <TrainingAnalyticsCards stats={stats} />
         <TrainingFilters
           filters={filters}
           updateFilter={updateFilter}
@@ -695,27 +716,59 @@ const EditProgramModal = ({ program, onClose, onSave }) => {
   );
 };
 
-/* ─── Manage Students Modal (local state only) ───────────────────────────── */
-const generateDefaultStudents = (count) =>
-  Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `Student ${i + 1}` }));
-
+/* ─── Manage Students Modal (Connected to backend API) ───────────────────── */
 const ManageStudentsModal = ({ program, onClose, onUpdate }) => {
-  const [students, setStudents] = useState(() => generateDefaultStudents(program.students));
+  const [students, setStudents] = useState([]);
+  const [loadingStudents, setLoadingStudents] = useState(true);
   const [newName, setNewName]   = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const addStudent = () => {
+  useEffect(() => {
+    const fetchCandidates = async () => {
+      try {
+        setLoadingStudents(true);
+        const res = await api.get(`/v1/company/training/${program.id}/candidates`);
+        setStudents(res.data.data || []);
+      } catch (err) {
+        console.error("Error fetching candidates:", err);
+      } finally {
+        setLoadingStudents(false);
+      }
+    };
+    fetchCandidates();
+  }, [program.id]);
+
+  const addStudent = async () => {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    const updated = [...students, { id: Date.now(), name: trimmed }];
-    setStudents(updated);
-    onUpdate(updated);
-    setNewName('');
+    try {
+      setSubmitting(true);
+      const res = await api.post(`/v1/company/training/${program.id}/candidates`, { name: trimmed });
+      const added = res.data.data;
+      const updated = [...students, added];
+      setStudents(updated);
+      onUpdate(updated);
+      setNewName('');
+      toast.success('Candidate enrolled');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to add candidate');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const removeStudent = (id) => {
-    const updated = students.filter(s => s.id !== id);
-    setStudents(updated);
-    onUpdate(updated);
+  const removeStudent = async (id) => {
+    try {
+      await api.delete(`/v1/company/training/${program.id}/candidates/${id}`);
+      const updated = students.filter(s => s.id !== id);
+      setStudents(updated);
+      onUpdate(updated);
+      toast.success('Candidate removed');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to remove candidate');
+    }
   };
 
   return (
@@ -730,13 +783,21 @@ const ManageStudentsModal = ({ program, onClose, onUpdate }) => {
         </div>
         <div className="px-8 pt-6 flex gap-3">
           <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && addStudent()}
+            onKeyDown={e => e.key === 'Enter' && !submitting && addStudent()}
             placeholder="Enter student name..."
+            disabled={submitting}
             className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm" />
-          <button onClick={addStudent} className="px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition">Add</button>
+          <button onClick={addStudent} disabled={submitting} className="px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition flex items-center gap-1.5">
+            {submitting && <Loader2 size={14} className="animate-spin" />}
+            Add
+          </button>
         </div>
         <div className="p-8 max-h-[320px] overflow-y-auto space-y-2">
-          {students.length === 0 ? (
+          {loadingStudents ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+            </div>
+          ) : students.length === 0 ? (
             <p className="text-gray-400 text-sm text-center py-6">No students enrolled</p>
           ) : (
             students.map(s => (
@@ -745,9 +806,12 @@ const ManageStudentsModal = ({ program, onClose, onUpdate }) => {
                   <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
                     {s.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-sm font-medium text-gray-800">{s.name}</span>
+                  <div>
+                    <span className="text-sm font-medium text-gray-800 block">{s.name}</span>
+                    {s.email && <span className="text-xs text-gray-400">{s.email}</span>}
+                  </div>
                 </div>
-                <button onClick={() => removeStudent(s.id)} className="text-red-400 hover:text-red-600 text-xs font-medium transition">Remove</button>
+                <button onClick={() => removeStudent(s.id)} className="text-red-400 hover:text-red-600 text-xs font-medium transition cursor-pointer">Remove</button>
               </div>
             ))
           )}

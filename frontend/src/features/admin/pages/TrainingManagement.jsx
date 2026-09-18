@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ProgramStats from "../components/ProgramStats";
@@ -7,29 +7,7 @@ import ProgramCreateModal from "../components/ProgramCreateModal";
 import ProgramEditModal from "../components/ProgramEditModal";
 
 import useTrainingPrograms from "../hooks/useTrainingPrograms";
-
-const mentors = [
-  {
-    id: "mentor_001",
-    name: "Rohit Sharma",
-  },
-  {
-    id: "mentor_002",
-    name: "Priya Singh",
-  },
-  {
-    id: "mentor_003",
-    name: "Arjun Das",
-  },
-  {
-    id: "mentor_004",
-    name: "Sneha Verma",
-  },
-  {
-    id: "mentor_005",
-    name: "Rahul Kumar",
-  },
-];
+import { adminService } from "../services/adminService";
 
 const TrainingManagement = () => {
 
@@ -42,6 +20,16 @@ const {
   createProgram,
   updateProgram,
 } = useTrainingPrograms();
+
+  // Dynamic mentors list from API (replaces static hardcoded array)
+  const [mentors, setMentors] = useState([]);
+
+  useEffect(() => {
+    adminService.getMentors()
+      .then(data => setMentors(data))
+      .catch(() => setMentors([]));
+  }, []);
+
 
   const [search, setSearch] =
     useState("");

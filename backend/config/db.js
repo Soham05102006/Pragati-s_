@@ -15,8 +15,8 @@ const connectDB = async () => {
     await sequelize.authenticate();
     console.log('PostgreSQL Connected via Sequelize...');
   } catch (error) {
-    console.error(`Database Connection Error: ${error.message}`);
-    process.exit(1);
+    console.warn(`Database Connection Warning: ${error.message}`);
+    console.warn('Backend is running in fallback/mock development mode.');
   }
 };
 

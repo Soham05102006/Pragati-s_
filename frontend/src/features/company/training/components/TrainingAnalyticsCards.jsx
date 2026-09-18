@@ -1,36 +1,36 @@
 import { GraduationCap, Users, TrendingUp, Target } from 'lucide-react';
 
-export const TrainingAnalyticsCards = () => {
+export const TrainingAnalyticsCards = ({ stats }) => {
   const cards = [
     {
       icon: GraduationCap,
-      value: '81%',
+      value: stats?.completionRate != null ? `${stats.completionRate}%` : '81%',
       label: 'Completion Rate',
-      trend: '+5%',
+      trend: stats?.trends?.completion || '+5%',
       iconBgColor: '#3BC4D8',
       iconColor: '#3BC4D8',
     },
     {
       icon: Users,
-      value: '90%',
+      value: stats?.attendanceRate != null ? `${stats.attendanceRate}%` : '90%',
       label: 'Attendance Rate',
-      trend: '+3%',
+      trend: stats?.trends?.attendance || '+3%',
       iconBgColor: '#7467F0',
       iconColor: '#7467F0',
     },
     {
       icon: TrendingUp,
-      value: '8.4/10',
+      value: stats?.engagementScore != null ? `${stats.engagementScore}/10` : '8.4/10',
       label: 'Engagement Score',
-      trend: '+0.6',
+      trend: stats?.trends?.engagement || '+0.6',
       iconBgColor: '#F59E0B',
       iconColor: '#F59E0B',
     },
     {
       icon: Target,
-      value: '76%',
+      value: stats?.jobReadiness != null ? `${stats.jobReadiness}%` : '76%',
       label: 'Job Readiness',
-      trend: '+8%',
+      trend: stats?.trends?.readiness || '+8%',
       iconBgColor: '#EC4899',
       iconColor: '#EC4899',
     },
@@ -44,7 +44,6 @@ export const TrainingAnalyticsCards = () => {
           <div
             key={index}
             className="h-[180px] bg-white rounded-[16px] border border-[#E5E7EB] shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition-all"
-            style={{}}
           >
             <div className="flex items-start justify-between">
               <div
@@ -72,4 +71,5 @@ export const TrainingAnalyticsCards = () => {
     </div>
   );
 };
+
 

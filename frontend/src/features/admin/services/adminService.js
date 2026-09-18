@@ -135,24 +135,6 @@ export const exportStudents = async (params = {}) => {
   }
 };
 
-const mockPrograms = [
-  {
-    id: "course_201",
-    title: "MERN Full Stack",
-    targetRole: "Web Developer",
-    mentor: {
-      id: "mentor_001",
-      name: "Rohit Sharma",
-    },
-    modulesCount: 8,
-    enrollment: 48,
-    completionRate: "78%",
-    status: "active",
-  },
-];
-
-const USE_MOCK_LMS = true;
-
 export const adminService = {
 
   async getTrainingAnalytics(programId) {
@@ -160,7 +142,6 @@ export const adminService = {
       `/api/v1/admin/courses/${programId}/analytics`,
       getConfig(),
     );
-
     return response.data;
   },
 
@@ -170,25 +151,21 @@ export const adminService = {
       payload,
       getConfig(),
     );
-
     return response.data;
   },
 
   async getTrainingPrograms() {
-    if (USE_MOCK_LMS) {
-      return {
-        courses: mockPrograms,
-        total: mockPrograms.length,
-        page: 1,
-        limit: 20,
-      };
-    }
-
     const response = await API.get("/api/v1/admin/courses", getConfig());
     return response.data;
   },
 
+  async getMentors() {
+    const response = await API.get("/api/v1/admin/courses/mentors", getConfig());
+    return response.data?.data || [];
+  },
+
   async getTrainingProgramById(programId) {
+
     const response = await API.get(
       `/api/v1/admin/courses/${programId}`,
       getConfig(),
