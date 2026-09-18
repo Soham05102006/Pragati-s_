@@ -1,41 +1,42 @@
-import TrainingService from "../services/trainingService.js";
-import { pool } from "../config/db.js";
+const TrainingService = require("../services/trainingService");
+const { pool } = require("../config/db");
 
 const getCompanyIdFromUser = async (user) => {
   if (!user) return 1;
   if (user.companyId) return user.companyId;
 
   try {
-    const result = await pool.query(
-      `SELECT c.id 
-       FROM companies c
-       JOIN users u ON c.user_id = u.id
-       JOIN auth_users au ON u.auth_user_id = au.id
-       WHERE au.uuid_id = $1`,
-      [user.userId]
-    );
+    if (pool && user.userId) {
+      const result = await pool.query(
+        `SELECT c.id 
+         FROM companies c
+         JOIN users u ON c.user_id = u.id
+         JOIN auth_users au ON u.auth_user_id = au.id
+         WHERE au.uuid_id = $1`,
+        [user.userId]
+      );
 
-    if (result.rows.length > 0) {
-      return result.rows[0].id;
+      if (result.rows.length > 0) {
+        return result.rows[0].id;
+      }
     }
   } catch (error) {
-    console.error("Error resolving companyId from user:", error);
+    console.warn("Error resolving companyId from user:", error.message);
   }
 
   // Default fallback for testing / local development
   return 1;
 };
 
-export class TrainingController {
+class TrainingController {
   static async getTrainingPrograms(req, res) {
     try {
       const companyId = await getCompanyIdFromUser(req.user);
-      // req.validatedQuery has Joi-validated + defaulted values; fall back to req.query
-      const q = req.validatedQuery || req.query;
+      const q = req.validatedQuery || req.query || {};
       const filters = {
         status: q.status,
-        limit: q.limit,
-        offset: q.offset,
+        limit: q.limit || 10,
+        offset: q.offset || 0,
       };
 
       const result = await TrainingService.getTrainingPrograms(companyId, filters);
@@ -49,7 +50,24 @@ export class TrainingController {
         success: false,
         message: "Error fetching training programs",
         error: error.message,
-        stack: error.stack,
+      });
+    }
+  }
+
+  static async getTrainingStats(req, res) {
+    try {
+      const companyId = await getCompanyIdFromUser(req.user);
+      const data = await TrainingService.getTrainingStats(companyId);
+      return res.status(200).json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      console.error("Error in getTrainingStats:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Error fetching training statistics",
+        error: error.message,
       });
     }
   }
@@ -117,17 +135,102 @@ export class TrainingController {
     }
   }
 
-  static async getMentors(req, res) {
+  static async getCandidates(req, res) {
     try {
-      const result = await pool.query(
-        `SELECT id AS "mentorId", name, email 
-         FROM mentors 
-         WHERE is_active = true 
-         ORDER BY name ASC`
-      );
+      const companyId = await getCompanyIdFromUser(req.user);
+      const { id: trainingId } = req.params;
+
+      const candidates = await TrainingService.getCandidates(trainingId, companyId);
       return res.status(200).json({
         success: true,
-        data: result.rows,
+        data: candidates,
+      });
+    } catch (error) {
+      console.error("Error in getCandidates:", error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Error fetching candidates",
+      });
+    }
+  }
+
+  static async addCandidate(req, res) {
+    try {
+      const { id: trainingId } = req.params;
+      const { name } = req.body;
+
+      if (!name || !name.trim()) {
+        return res.status(400).json({ success: false, message: "Candidate name is required" });
+      }
+
+      const candidate = await TrainingService.addCandidate(trainingId, name);
+      return res.status(201).json({
+        success: true,
+        data: candidate,
+      });
+    } catch (error) {
+      console.error("Error in addCandidate:", error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Error adding candidate",
+      });
+    }
+  }
+
+  static async removeCandidate(req, res) {
+    try {
+      const { id: trainingId, candidateId } = req.params;
+      const result = await TrainingService.removeCandidate(trainingId, candidateId);
+      return res.status(200).json(result);
+    } catch (error) {
+      console.error("Error in removeCandidate:", error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Error removing candidate",
+      });
+    }
+  }
+
+  static async updateTrainingProgram(req, res) {
+    try {
+      const companyId = await getCompanyIdFromUser(req.user);
+      const { id: trainingId } = req.params;
+
+      const result = await TrainingService.updateTrainingProgram(trainingId, companyId, req.body);
+      return res.status(200).json(result);
+    } catch (error) {
+      console.error("Error in updateTrainingProgram:", error);
+      const status = error.status || 500;
+      return res.status(status).json({
+        success: false,
+        message: error.message || "Error updating training program",
+      });
+    }
+  }
+
+  static async deleteTrainingProgram(req, res) {
+    try {
+      const companyId = await getCompanyIdFromUser(req.user);
+      const { id: trainingId } = req.params;
+
+      const result = await TrainingService.deleteTrainingProgram(trainingId, companyId);
+      return res.status(200).json(result);
+    } catch (error) {
+      console.error("Error in deleteTrainingProgram:", error);
+      const status = error.status || 500;
+      return res.status(status).json({
+        success: false,
+        message: error.message || "Error deleting training program",
+      });
+    }
+  }
+
+  static async getMentors(req, res) {
+    try {
+      const data = await TrainingService.getMentors();
+      return res.status(200).json({
+        success: true,
+        data,
       });
     } catch (error) {
       console.error("Error in getMentors:", error);
@@ -139,4 +242,6 @@ export class TrainingController {
   }
 }
 
-export default TrainingController;
+module.exports = TrainingController;
+module.exports.TrainingController = TrainingController;
+module.exports.default = TrainingController;

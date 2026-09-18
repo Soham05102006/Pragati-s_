@@ -25,6 +25,7 @@ const assessmentRoutes = require('./routes/admin.assessment.routes');
 const companyRoutes = require('./routes/company.routes');
 const companyOfferRoutes = require('./modules/company/routes/companyOffer.routes');
 const trainingRoutes = require('./routes/trainingRoutes');
+const adminCourseRoutes = require('./routes/admin.course.routes');
 const disputeRoutes = require('./routes/admin.dispute.routes');
 const mentorRoutes = require('./routes/mentor.routes');
 
@@ -35,6 +36,7 @@ app.use('/api/v1/admin/dashboard', adminDashboardRoutes);
 app.use('/api/v1/admin/colleges', collegeRoutes);
 app.use('/api/v1/admin/assessments', assessmentRoutes);
 app.use('/api/v1/admin/company', companyRoutes);
+app.use('/api/v1/admin/courses', adminCourseRoutes);
 app.use('/api/v1/company/offers', companyOfferRoutes);
 app.use('/api/v1/company', companyRoutes);
 app.use('/api/v1/company/training', trainingRoutes);
