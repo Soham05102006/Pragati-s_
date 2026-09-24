@@ -10,7 +10,7 @@ export const TrainingTable = ({ programs, onMenuClick }) => {
   }
 
   return (
-    <div className="responsive-table-wrap bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+    <div className="responsive-table-wrap overflow-x-auto bg-white border border-slate-200 rounded-2xl shadow-sm">
       <table className="training-table-min w-full">
         <thead>
           <tr className="border-b border-slate-200 bg-gray-50">
