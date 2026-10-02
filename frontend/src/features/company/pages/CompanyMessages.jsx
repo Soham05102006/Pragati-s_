@@ -35,7 +35,7 @@ const previewData = {
 };
 
 const CompanyMessages = () => {
-  const [recipientGroup, setRecipientGroup] = useState('all');
+  const [recipientGroup, setRecipientGroup] = useState('');
   const [channels, setChannels] = useState({ email: true, sms: false, inApp: true });
   const [templateKey, setTemplateKey] = useState('custom');
   const [subject, setSubject] = useState('');
@@ -115,6 +115,11 @@ const CompanyMessages = () => {
   };
 
   const handleSend = async () => {
+    if (!recipientGroup || !recipientGroup.trim()) {
+      toast.error("Please select a recipient");
+      return;
+    }
+
     const activeChannels = Object.keys(channels).filter(k => channels[k]);
     if (activeChannels.length === 0) {
       toast.error("Please select at least one transmission channel (Email, SMS, or In-App).");
@@ -161,6 +166,7 @@ const CompanyMessages = () => {
       // Reset form
       setSubject('');
       setMessage('');
+      setRecipientGroup('');
       setTemplateKey('custom');
       setScheduleTime('');
       setIsImmediate(true);
@@ -195,6 +201,7 @@ const CompanyMessages = () => {
               onChange={(e) => setRecipientGroup(e.target.value)}
               className="block w-full pl-12 pr-10 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm appearance-none cursor-pointer"
             >
+              <option value="">Select a recipient...</option>
               <option value="all">All Applied Candidates</option>
               <option value="shortlisted">Shortlisted Candidates</option>
               <option value="interview">Interview Scheduled</option>
@@ -440,7 +447,7 @@ const CompanyMessages = () => {
         {/* Action Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100">
           <p className="text-sm font-semibold text-slate-500">
-            Dispatching to selected candidate segments
+            {recipientGroup ? "Dispatching to selected candidate segments" : "Please select a recipient to dispatch"}
           </p>
 
           <button

@@ -1,4 +1,18 @@
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+
 const Messages = () => {
+  const [recipient, setRecipient] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!recipient) {
+      toast.error("Please select a recipient");
+      return;
+    }
+    toast.success("Notification sent successfully!");
+  };
+
   return (
     <div
       style={{
@@ -53,6 +67,8 @@ const Messages = () => {
           </label>
 
           <select
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value)}
             style={{
               width: "100%",
               padding: "14px",
@@ -61,11 +77,12 @@ const Messages = () => {
               fontSize: "16px",
             }}
           >
-            <option>All Candidates</option>
-            <option>Shortlisted Candidates</option>
-            <option>Interview Scheduled</option>
-            <option>Offer Accepted</option>
-            <option>Custom Selection</option>
+            <option value="">Select a recipient...</option>
+            <option value="all">All Candidates</option>
+            <option value="shortlisted">Shortlisted Candidates</option>
+            <option value="interview">Interview Scheduled</option>
+            <option value="offer">Offer Accepted</option>
+            <option value="custom">Custom Selection</option>
           </select>
         </div>
 
@@ -221,6 +238,8 @@ const Messages = () => {
         {/* BUTTON */}
         <div style={{ textAlign: "right" }}>
           <button
+            type="button"
+            onClick={handleSubmit}
             style={{
               background: "#2563eb",
               color: "white",
