@@ -1,5 +1,5 @@
-import { pool } from '../../../config/db.js';
-import { Resend } from 'resend';
+const { pool } = require('../../../config/db');
+const { Resend } = require('resend');
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_dummy_123456789');
 const FROM = 'onboarding@resend.dev';
@@ -45,7 +45,7 @@ const getGroupCandidates = async (companyId, recipientGroup) => {
   return result.rows;
 };
 
-export const listNotifications = async (intUserId) => {
+const listNotifications = async (intUserId) => {
   const query = `
     SELECT 
       id AS "notificationId",
@@ -66,9 +66,14 @@ export const listNotifications = async (intUserId) => {
   return result.rows;
 };
 
-export const sendNotification = async (companyId, intUserId, payload) => {
-  const { title, message, recipientGroup = 'all', channels = ['email'] } = payload;
+const sendNotification = async (companyId, intUserId, payload) => {
+  const recipientGroup = payload.recipientGroup || payload.recipient || payload.recipientId;
+  const { title, message, channels = ['email'] } = payload;
   
+  if (!recipientGroup) {
+    throw new Error('Please select a recipient');
+  }
+
   if (!title || !message) {
     throw new Error('Title and message are required');
   }
@@ -122,9 +127,14 @@ export const sendNotification = async (companyId, intUserId, payload) => {
   return { success: true, message: 'Notification sent successfully', notificationId };
 };
 
-export const scheduleNotification = async (companyId, intUserId, payload) => {
-  const { title, message, recipientGroup = 'all', channels = ['email'], scheduleTime } = payload;
+const scheduleNotification = async (companyId, intUserId, payload) => {
+  const recipientGroup = payload.recipientGroup || payload.recipient || payload.recipientId;
+  const { title, message, channels = ['email'], scheduleTime } = payload;
   
+  if (!recipientGroup) {
+    throw new Error('Please select a recipient');
+  }
+
   if (!title || !message || !scheduleTime) {
     throw new Error('Title, message, and scheduleTime are required');
   }
@@ -148,7 +158,14 @@ export const scheduleNotification = async (companyId, intUserId, payload) => {
     scheduleTime,
     intUserId
   ]);
-  const notificationId = insertResult.rows[0].id;
 
+  const notificationId = insertResult.rows[0].id;
   return { success: true, message: 'Notification scheduled successfully', notificationId };
+};
+
+module.exports = {
+  listNotifications,
+  sendNotification,
+  scheduleNotification,
+  getGroupCandidates
 };

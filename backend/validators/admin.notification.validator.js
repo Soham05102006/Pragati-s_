@@ -1,5 +1,8 @@
 export const validateSendNotification = (req, res, next) => {
-  const { channel, subject, message } = req.body;
+  const { to, channel, subject, message } = req.body;
+
+  if (!to || (!to.group && !to.specificUserId && typeof to !== 'string'))
+    return res.status(400).json({ error: 'Please select a recipient' });
 
   if (!channel || !Array.isArray(channel) || channel.length === 0)
     return res.status(400).json({ error: 'At least one channel is required.' });
@@ -19,7 +22,10 @@ export const validateSendNotification = (req, res, next) => {
 };
 
 export const validateScheduleNotification = (req, res, next) => {
-  const { channel, subject, message, scheduledAt } = req.body;
+  const { to, channel, subject, message, scheduledAt } = req.body;
+
+  if (!to || (!to.group && !to.specificUserId && typeof to !== 'string'))
+    return res.status(400).json({ error: 'Please select a recipient' });
 
   if (!channel || !Array.isArray(channel) || channel.length === 0)
     return res.status(400).json({ error: 'At least one channel is required.' });
