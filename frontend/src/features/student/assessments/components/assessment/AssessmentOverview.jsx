@@ -1,21 +1,26 @@
-export default function AssessmentOverview({ durationMinutes, totalQuestions, passingPercentage }) {
-  const stats = [
-    { label: "Duration", value: `${durationMinutes} mins`, gradient: "from-sky-400 to-blue-500" },
-    { label: "Questions", value: totalQuestions, gradient: "from-violet-400 to-purple-500" },
-    { label: "Passing Criteria", value: `${passingPercentage}%`, gradient: "from-emerald-400 to-teal-500" },
-  ];
+import React from "react";
+
+export default function AssessmentOverview({ data }) {
+  if (!data) return null;
 
   return (
-    <div className="grid grid-cols-3 gap-3">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className={`rounded-xl p-4 text-center bg-gradient-to-br ${stat.gradient} text-white shadow-sm`}
-        >
-          <p className="text-lg font-bold">{stat.value}</p>
-          <p className="text-xs text-white/80 mt-1">{stat.label}</p>
-        </div>
-      ))}
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-xl">
+      <div>
+        <p className="text-xs text-gray-500 uppercase font-semibold">Duration</p>
+        <p className="text-lg font-bold text-gray-800">{data.durationMinutes ?? 0} Mins</p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-500 uppercase font-semibold">Total Marks</p>
+        <p className="text-lg font-bold text-gray-800">{data.totalMarks ?? 0}</p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-500 uppercase font-semibold">Passing Threshold</p>
+        <p className="text-lg font-bold text-gray-800">{data.passingMarks ?? 0} Marks</p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-500 uppercase font-semibold">Category</p>
+        <p className="text-lg font-bold text-blue-600">{data.category || "General"}</p>
+      </div>
     </div>
   );
 }

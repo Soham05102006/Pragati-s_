@@ -1,116 +1,102 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  getAssessmentById,
-  startAssessment,
-  saveAnswer,
-} from "../services/assessmentService";
-import { validateAssessmentId, validateAnswer } from "../validations/assessmentValidation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { recordTabSwitch, saveAssessmentAnswer } from "../services/assessmentService";
+import { isAnswerProvided } from "../utils/answerState";
 
-/**
- * Core hook for the assessment attempt lifecycle:
- * - Loads assessment details + questions (details page & attempt page)
- * - Starts an attempt (creates attemptId)
- * - Tracks the current question index
- * - Manages selected answers in memory and persists them via the service
- */
-export const useAssessmentAttempt = (assessmentId) => {
-  const [assessmentData, setAssessmentData] = useState(null);
-  const [questions, setQuestions] = useState([]);
-  const [attemptId, setAttemptId] = useState(null);
+const getTimeLeft = (attempt) => {
+  if (!attempt?.expiresAt) return 0;
+  return Math.max(0, Math.ceil((new Date(attempt.expiresAt).getTime() - Date.now()) / 1000));
+};
+
+export const useAssessmentAttempt = ({ assessment, attempt, onSubmit }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState(null);
+  const [answers, setAnswers] = useState(() => attempt?.answers || {});
+  const [timeLeft, setTimeLeft] = useState(() => getTimeLeft(attempt));
+  const [tabSwitchCount, setTabSwitchCount] = useState(() => Number(attempt?.tabSwitchCount || 0));
+  const [savingQuestionId, setSavingQuestionId] = useState(null);
+  const [saveError, setSaveError] = useState("");
 
-  const fetchDetails = useCallback(async () => {
-    const { valid, message } = validateAssessmentId(assessmentId);
-    if (!valid) {
-      setError(message);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
+  const answersRef = useRef(answers);
+  const submittingRef = useRef(false);
+  const expirySubmittedRef = useRef(false);
+  answersRef.current = answers;
+
+  const buildSubmissionAnswers = useCallback(() => {
+    return (assessment?.questions || []).map((question) => ({
+      questionId: question.id,
+      answer: answersRef.current[String(question.id)] ?? null,
+    }));
+  }, [assessment?.questions]);
+
+  const submitTest = useCallback(async (reason = "submitted") => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
-      const data = await getAssessmentById(assessmentId);
-      setAssessmentData(data?.assessment || null);
-      setQuestions(data?.questions || []);
-    } catch (err) {
-      setError(err.message || "Failed to load assessment details.");
+      await onSubmit?.(buildSubmissionAnswers(), reason, tabSwitchCount);
     } finally {
-      setLoading(false);
+      submittingRef.current = false;
     }
-  }, [assessmentId]);
+  }, [buildSubmissionAnswers, onSubmit, tabSwitchCount]);
 
   useEffect(() => {
-    fetchDetails();
-  }, [fetchDetails]);
+    setAnswers(attempt?.answers || {});
+    setCurrentIndex(0);
+    setTimeLeft(getTimeLeft(attempt));
+    setTabSwitchCount(Number(attempt?.tabSwitchCount || 0));
+    expirySubmittedRef.current = false;
+  }, [attempt]);
 
-  const start = useCallback(async () => {
-    setStarting(true);
-    setError(null);
-    try {
-      const res = await startAssessment(assessmentId);
-      setAttemptId(res?.attemptId || null);
-      setCurrentIndex(0);
-      setAnswers({});
-      return res?.attemptId;
-    } catch (err) {
-      setError(err.message || "Failed to start the assessment.");
-      return null;
-    } finally {
-      setStarting(false);
-    }
-  }, [assessmentId]);
-
-  const selectAnswer = useCallback(
-    async (questionId, answer) => {
-      const { valid } = validateAnswer(answer);
-      if (!valid) return;
-
-      // Update local state immediately for a responsive UI.
-      setAnswers((prev) => ({ ...prev, [questionId]: answer }));
-
-      // Persist in the background; do not block navigation on this.
-      try {
-        await saveAnswer(attemptId, questionId, answer);
-      } catch (err) {
-        setError(err.message || "Failed to save your answer. It is stored locally for now.");
+  useEffect(() => {
+    if (!attempt?.attemptId) return undefined;
+    const tick = () => {
+      const remaining = getTimeLeft(attempt);
+      setTimeLeft(remaining);
+      if (remaining <= 0 && !expirySubmittedRef.current) {
+        expirySubmittedRef.current = true;
+        void submitTest("timeout");
       }
-    },
-    [attemptId]
-  );
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt, submitTest]);
 
-  const goToQuestion = useCallback(
-    (index) => {
-      if (index < 0 || index >= questions.length) return;
-      setCurrentIndex(index);
-    },
-    [questions.length]
-  );
+  useEffect(() => {
+    if (!attempt?.attemptId) return undefined;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "hidden") return;
+      void recordTabSwitch(attempt.attemptId)
+        .then((result) => setTabSwitchCount(Number(result?.tabSwitchCount || 0)))
+        .catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [attempt?.attemptId]);
 
-  const goNext = useCallback(() => {
-    setCurrentIndex((prev) => Math.min(prev + 1, questions.length - 1));
-  }, [questions.length]);
-
-  const goPrevious = useCallback(() => {
-    setCurrentIndex((prev) => Math.max(prev - 1, 0));
-  }, []);
+  const handleChangeAnswer = useCallback((answer) => {
+    const question = assessment?.questions?.[currentIndex];
+    if (!question || !attempt?.attemptId) return;
+    setSaveError("");
+    setAnswers((prev) => {
+      const next = { ...prev };
+      if (isAnswerProvided(answer)) next[String(question.id)] = answer;
+      else delete next[String(question.id)];
+      return next;
+    });
+    setSavingQuestionId(question.id);
+    void saveAssessmentAnswer(attempt.attemptId, question.id, answer)
+      .catch((error) => setSaveError(error?.response?.data?.message || error?.message || "Answer could not be saved."))
+      .finally(() => setSavingQuestionId(null));
+  }, [assessment, attempt?.attemptId, currentIndex]);
 
   return {
-    assessmentData,
-    questions,
-    attemptId,
     currentIndex,
+    setCurrentIndex,
     answers,
-    loading,
-    starting,
-    error,
-    start,
-    selectAnswer,
-    goToQuestion,
-    goNext,
-    goPrevious,
+    handleChangeAnswer,
+    timeLeft,
+    tabSwitchCount,
+    submitTest,
+    savingQuestionId,
+    saveError,
   };
 };

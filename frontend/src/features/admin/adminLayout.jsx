@@ -5,6 +5,7 @@ import AdminNavbar from "./adminNavbar/AdminNavbar";
 import AdminSidebar from "./adminSidebar/AdminSidebar";
 import AdminFooter from "./adminFooter/AdminFooter";
 import { useAdminProfile } from "./hooks/useAdminProfile";
+import { useTheme } from "../../context/ThemeContext";
 
 const AdminLayout = () => {
   const {
@@ -17,17 +18,8 @@ const AdminLayout = () => {
   // Sidebar Toggle
   const [openSidebar, setOpenSidebar] = useState(false);
 
-  // Dark Mode
-  const [darkMode, setDarkMode] = useState(
-    localStorage.getItem("theme") === "dark"
-  );
-
-  useEffect(() => {
-    localStorage.setItem(
-      "theme",
-      darkMode ? "dark" : "light"
-    );
-  }, [darkMode]);
+  // Global Dark Mode
+  const { isDark: darkMode, toggleTheme: setDarkMode } = useTheme();
 
   return (
     <div
@@ -58,9 +50,9 @@ const AdminLayout = () => {
         />
 
         {/* Main Section */}
-        <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
+        <div className="flex-1 min-w-0 md:ml-[270px] flex flex-col min-h-screen overflow-x-hidden">
           {/* Page Content */}
-          <main className="flex-1 pt-20 p-6">
+          <main className="flex-1 min-w-0 pt-20 p-6">
             <Outlet
               context={{
                 profile,

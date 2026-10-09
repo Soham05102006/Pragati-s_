@@ -4,8 +4,13 @@ import studentImage from "./images/student.png";
 import manager from "./images/managers.png";
 import mentor from "./images/mentor.png";
 import { loginApi } from './services/auth.services';
+import { loginStudentApi } from './services/studentAuth.services';
+import {
+  getFirebaseIdToken,
+  signInStudentWithPassword,
+} from '../../firebase/studentFirebaseAuth';
 import { useAuth } from '../../context/AuthContext';
-import { getProfile } from '../college/services/collegeService';
+import ThemeToggle from '../../components/common/ThemeToggle';
 
 const AuthPage = () => {
   const navigate = useNavigate();
@@ -16,7 +21,6 @@ const AuthPage = () => {
   const [submitMessage, setSubmitMessage] = useState({ type: '', text: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, isAuthenticated, userRole } = useAuth();
-  const [profileData, setProfileData] = useState({});
 
   const getRedirectPath = (role) => (role === 'admin' ? '/admin' : `/${role}/dashboard`);
 
@@ -81,6 +85,20 @@ const AuthPage = () => {
     if (submitMessage.text) setSubmitMessage({ type: '', text: '' });
   };
 
+  const handleFirebaseStudentLogin = async () => {
+    await signInStudentWithPassword(formData.email.trim().toLowerCase(), formData.password);
+    const idToken = await getFirebaseIdToken();
+    const session = await loginStudentApi(idToken);
+
+    if (!session?.success || !session?.accessToken) {
+      throw new Error(session?.message || 'Unable to create a student session');
+    }
+
+    login('student', session.accessToken);
+    const nextStep = Number(session.student?.onboardingStep || 1);
+    navigate(nextStep < 4 ? '/student/onboarding' : '/student/dashboard', { replace: true });
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -110,17 +128,39 @@ const AuthPage = () => {
       });
 
       if (result.success) {
-        const userRole = result.user?.role;
         setSubmitMessage({ type: 'success', text: 'Signed in successfully.' });
         login(result.role, result.token);
-        if (result.role === 'college' && !profileData?.id) {
-          navigate(`/college/add-profile`);
-        } else {
-          navigate(getRedirectPath(result.role));
-        }
-      } else {
-        setSubmitMessage({ type: 'error', text: result.message || 'Login failed' });
+        navigate(getRedirectPath(result.role));
+        return;
       }
+
+      // Student authentication is owned by Firebase according to SM-01. The shared
+      // login page transparently falls through to the Firebase student flow without
+      // exposing implementation details to the user.
+      if (
+        result.message === 'Invalid credentials' ||
+        result.message === 'Student accounts must sign in with Firebase'
+      ) {
+        try {
+          await handleFirebaseStudentLogin();
+          return;
+        } catch (firebaseError) {
+          console.error('Firebase student login fallback failed:', firebaseError);
+          const firebaseCode = String(firebaseError?.code || '');
+          if (firebaseCode === 'auth/invalid-credential' || firebaseCode === 'auth/wrong-password' || firebaseCode === 'auth/user-not-found') {
+            setSubmitMessage({ type: 'error', text: 'Invalid email or password.' });
+            return;
+          }
+          if (firebaseCode === 'auth/too-many-requests') {
+            setSubmitMessage({ type: 'error', text: 'Too many sign-in attempts. Please try again later.' });
+            return;
+          }
+          setSubmitMessage({ type: 'error', text: firebaseError?.message || 'Unable to sign in with Firebase.' });
+          return;
+        }
+      }
+
+      setSubmitMessage({ type: 'error', text: result.message || 'Login failed' });
     } catch (err) {
       setSubmitMessage({ type: 'error', text: 'An unexpected error occurred. Please try again.' });
       console.error('Login error:', err);
@@ -130,8 +170,9 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#FFFBF7] p-4 md:p-8 font-sans antialiased">
-      <div className="max-w-4xl w-full bg-white rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col md:flex-row relative p-4 gap-4 border border-gray-100">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#FFFBF7] dark:bg-[#0b0f19] p-4 md:p-8 font-sans antialiased relative transition-colors duration-300">
+      <ThemeToggle variant="floating" />
+      <div className="max-w-4xl w-full bg-white dark:bg-[#111827] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col md:flex-row relative p-4 gap-4 border border-gray-100 dark:border-slate-800 transition-colors duration-300">
 
         {/* LEFT */}
         <div className={`w-full md:w-[48%] ${current.bgColor} rounded-[24px] p-6 md:p-8 flex flex-col justify-between text-white transition-all duration-700 ease-in-out relative min-h-[490px] md:min-h-[540px]`}>
@@ -179,21 +220,22 @@ const AuthPage = () => {
 
             <form className="space-y-4" onSubmit={handleSubmit} noValidate>
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider pl-1">Email Address</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Email Address</label>
                 <input
                   id="email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
-                  className={`block w-full px-4 py-3 bg-white border rounded-xl text-gray-900 placeholder-gray-400 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm ${errors.email ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 ${current.focusRing} ${current.focusBorder}`}`}
+                  className={`block w-full px-4 py-3 bg-white dark:bg-slate-800 border rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm ${errors.email ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 dark:border-slate-700 ${current.focusRing} ${current.focusBorder}`}`}
                 />
                 {errors.email && <p className="text-xs text-red-500 font-medium pl-1 mt-0.5">{errors.email}</p>}
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider pl-1">Password</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Password</label>
                 <div className="relative">
                   <input
                     id="password"
@@ -202,12 +244,13 @@ const AuthPage = () => {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className={`block w-full px-4 py-3 bg-white border rounded-xl text-gray-900 placeholder-gray-400 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm pr-12 ${errors.password ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 ${current.focusRing} ${current.focusBorder}`}`}
+                    autoComplete="current-password"
+                    className={`block w-full px-4 py-3 bg-white dark:bg-slate-800 border rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm pr-12 ${errors.password ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 dark:border-slate-700 ${current.focusRing} ${current.focusBorder}`}`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-bold text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors focus:outline-none"
                   >
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
@@ -230,7 +273,7 @@ const AuthPage = () => {
               </button>
             </form>
 
-            <div className="text-center">
+            <div className="text-center space-y-2">
               <p className="text-sm text-gray-400 font-medium">
                 Don't have an account?{' '}
                 <button
@@ -240,6 +283,13 @@ const AuthPage = () => {
                   Sign up for free
                 </button>
               </p>
+              <button
+                type="button"
+                onClick={() => navigate('/student/login')}
+                className="text-xs font-semibold text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                Student / Firebase login
+              </button>
             </div>
           </div>
         </div>

@@ -1,11 +1,10 @@
-export default function SectionHeader({ title, subtitle, actions }) {
+import React from "react";
+
+export default function SectionHeader({ title, subtitle }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-      <div>
-        <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-        {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    <div className="mb-4">
+      <h2 className="text-lg font-bold text-gray-800">{title}</h2>
+      {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
     </div>
   );
 }

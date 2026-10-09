@@ -1,598 +1,118 @@
-import { jsPDF } from "jspdf";
+import api from '../../../../services/api';
 
-import {
-  certificates,
-  certificateEligibility,
-  certificateApiResponse,
-} from "../types/certificateDummyData";
+const unwrap = (response) => response?.data?.data ?? response?.data;
 
-import {
-  MOCK_API_CONFIG,
-  DOWNLOAD_STATUS,
-  CERTIFICATE_MESSAGES,
-} from "../constants/certificateConstants";
-
-import {
-  normalizeCertificate,
-  normalizeCertificates,
-  normalizeCertificateId,
-  getCertificateFileName,
-} from "../utils/certificateHelpers";
-
-import {
-  validateCertificateId,
-  validateDownloadRequest,
-} from "../validations/certificateValidation";
-
-/* -------------------------------------------------------------------------- */
-/* Mock service helpers                                                       */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Simulates backend response latency.
- *
- * @param {*} data
- * @param {number} delay
- * @returns {Promise<*>}
- */
-const simulateResponse = (
-  data,
-  delay = MOCK_API_CONFIG.DELAY
-) => {
-  return new Promise((resolve) => {
-    window.setTimeout(() => {
-      resolve(data);
-    }, delay);
-  });
-};
-
-/**
- * Simulates an asynchronous service failure.
- *
- * @param {string} message
- * @param {number} delay
- * @returns {Promise<never>}
- */
-const simulateError = (
-  message,
-  delay = MOCK_API_CONFIG.DELAY
-) => {
-  return new Promise((_, reject) => {
-    window.setTimeout(() => {
-      reject(new Error(message));
-    }, delay);
-  });
-};
-
-/**
- * Find a certificate in the approved dummy certificate collection.
- *
- * @param {string} certificateId
- * @returns {Object|null}
- */
-const findMockCertificateById = (certificateId) => {
-  const normalizedId =
-    normalizeCertificateId(certificateId);
-
-  if (!normalizedId || !Array.isArray(certificates)) {
-    return null;
-  }
-
-  return (
-    certificates.find(
-      (certificate) =>
-        normalizeCertificateId(certificate?.id) ===
-        normalizedId
-    ) || null
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/* Service-local mock responses                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * These mocks intentionally remain inside the service layer because the
- * backend certificate contract is not finalized yet.
- *
- * They are NOT separate dummy-data files.
- */
-
-const getMockCertificateDetails = (certificate) => {
-  if (!certificate) {
-    return null;
-  }
-
+const normalize = (certificate) => {
+  if (!certificate) return null;
   return {
     ...certificate,
-
-    courseName:
-      certificate.courseName ||
-      certificate.title,
-
-    description:
-      "Successfully completed the certification requirements for this program.",
-
-    student: {
-      name: "Student",
-    },
-
-    issuer: {
-      name: "Pragati",
-    },
+    id: String(certificate.id ?? certificate.certificateId),
+    certificateId: certificate.certificateId ?? certificate.id,
+    title: certificate.title || certificate.driveTitle || certificate.driveName || 'Certificate of Completion',
+    issueDate: certificate.issuedAt,
+    status: certificate.status || (certificate.revoked ? 'Revoked' : 'Issued'),
+    verificationStatus: certificate.revoked ? 'Revoked' : 'Verified',
+    verificationCode: certificate.verificationCode || certificate.verifyUuid,
+    verificationUrl: certificate.verificationUrl || certificate.verifyUrl,
   };
 };
 
-const getMockCertificateHistory = () => {
-  if (!Array.isArray(certificates)) {
-    return [];
+export const getCertificates = async () => {
+  try {
+    const response = await api.get('/student/certificates');
+    const data = unwrap(response);
+    const certificates = Array.isArray(data) ? data : data?.certificates || [];
+    return { success: true, certificates: certificates.map(normalize) };
+  } catch (error) {
+    if (error?.response?.status === 404) return { success: true, certificates: [] };
+    throw error;
   }
-
-  return certificates.map((certificate) => ({
-    id: `HISTORY-${certificate.id}`,
-    certificateId: certificate.id,
-    title: certificate.title,
-    issueDate: certificate.issueDate,
-    status: certificate.status,
-    verificationStatus:
-      certificate.verificationStatus,
-  }));
 };
 
-const getMockDownloadHistory = () => {
-  if (!Array.isArray(certificates)) {
-    return [];
-  }
-
-  return certificates.map((certificate) => ({
-    certificateId: certificate.id,
-    downloadedAt: certificate.issueDate,
-    status: DOWNLOAD_STATUS.SUCCESS,
-  }));
+export const getCertificateById = async (certificateId) => {
+  const response = await api.get(`/student/certificates/${certificateId}`);
+  return { success: true, certificate: normalize(unwrap(response)) };
 };
 
-/* -------------------------------------------------------------------------- */
-/* PDF generation                                                             */
-/* -------------------------------------------------------------------------- */
+export const getCertificateEligibility = async (driveId = null) => {
+  const path = driveId
+    ? `/student/certificates/eligibility?driveId=${encodeURIComponent(driveId)}`
+    : '/student/certificates/eligibility';
+  const response = await api.get(path);
+  return { success: true, eligibility: unwrap(response) };
+};
 
-/**
- * Generate a mock PDF locally for frontend development.
- *
- * This exists only because the backend download contract is not finalized.
- *
- * @param {Object} certificate
- * @returns {{ blob: Blob, filename: string }}
- */
-const generateMockCertificatePdf = (certificate) => {
-  const pdf = new jsPDF({
-    orientation: "landscape",
-    unit: "mm",
-    format: "a4",
+export const verifyCertificate = async (verificationCode) => {
+  const code = encodeURIComponent(String(verificationCode || '').trim());
+  if (!code) throw new Error('Verification code is required.');
+  const response = await api.get(`/verify/${code}`);
+  return response.data;
+};
+
+export const downloadCertificate = async (certificateId) => {
+  const response = await api.get(`/student/certificates/${certificateId}/download`, {
+    responseType: 'blob',
   });
+  const contentType = String(response.headers?.['content-type'] || '').toLowerCase();
 
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-
-  const title =
-    certificate?.title || "Certificate";
-
-  const certificateId =
-    certificate?.id || "N/A";
-
-  const issueDate =
-    certificate?.issueDate || "N/A";
-
-  pdf.setDrawColor(37, 99, 235);
-  pdf.setLineWidth(1.5);
-
-  pdf.rect(
-    10,
-    10,
-    pageWidth - 20,
-    pageHeight - 20
-  );
-
-  pdf.setTextColor(37, 99, 235);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(28);
-
-  pdf.text(
-    "CERTIFICATE",
-    pageWidth / 2,
-    45,
-    {
-      align: "center",
+  let blob = response.data;
+  if (contentType.includes('application/json')) {
+    const text = await response.data.text();
+    let payload;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new Error('Certificate download response was invalid.');
     }
-  );
-
-  pdf.setTextColor(55, 65, 81);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(14);
-
-  pdf.text(
-    "This certificate is awarded for successful completion of",
-    pageWidth / 2,
-    70,
-    {
-      align: "center",
+    if (!payload?.success || !payload?.downloadUrl) {
+      throw new Error(payload?.message || 'Certificate download is not available.');
     }
-  );
-
-  pdf.setTextColor(17, 24, 39);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(22);
-
-  const wrappedTitle = pdf.splitTextToSize(
-    title,
-    pageWidth - 80
-  );
-
-  pdf.text(
-    wrappedTitle,
-    pageWidth / 2,
-    95,
-    {
-      align: "center",
+    const signedResponse = await fetch(payload.downloadUrl);
+    if (!signedResponse.ok) {
+      throw new Error('Unable to download certificate.');
     }
-  );
+    blob = await signedResponse.blob();
+  }
 
-  pdf.setTextColor(75, 85, 99);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(11);
+  if (!(blob instanceof Blob) || blob.size === 0) {
+    throw new Error('Certificate download returned an empty file.');
+  }
 
-  pdf.text(
-    `Certificate ID: ${certificateId}`,
-    30,
-    pageHeight - 30
-  );
-
-  pdf.text(
-    `Issue Date: ${issueDate}`,
-    pageWidth - 30,
-    pageHeight - 30,
-    {
-      align: "right",
-    }
-  );
-
-  return {
-    blob: pdf.output("blob"),
-    filename:
-      getCertificateFileName(certificate),
-  };
-};
-
-/**
- * Trigger browser download for a Blob.
- *
- * @param {Blob} blob
- * @param {string} filename
- */
-const triggerBrowserDownload = (
-  blob,
-  filename
-) => {
-  const objectUrl = URL.createObjectURL(blob);
-
-  const anchor =
-    document.createElement("a");
-
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.style.display = "none";
-
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `certificate-${String(certificateId)}.pdf`;
   document.body.appendChild(anchor);
   anchor.click();
-  document.body.removeChild(anchor);
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-  window.setTimeout(() => {
-    URL.revokeObjectURL(objectUrl);
-  }, 1000);
+  return { success: true, certificateId: String(certificateId) };
 };
 
-/* -------------------------------------------------------------------------- */
-/* Required service functions                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Get all earned certificates.
- *
- * Future:
- * Replace this mock implementation with the real API call.
- *
- * @returns {Promise<Object>}
- */
-export const getCertificates = async () => {
-  if (!Array.isArray(certificates)) {
-    return simulateError(
-      CERTIFICATE_MESSAGES.FETCH_ERROR
-    );
-  }
-
-  return simulateResponse({
-    success:
-      certificateApiResponse?.success === true,
-    certificates:
-      normalizeCertificates(certificates),
-  });
-};
-
-/**
- * Get a certificate by ID.
- *
- * The current approved dummy data only contains the certificate
- * listing fields. Additional detail information is kept as a
- * service-level mock until the backend contract is finalized.
- *
- * @param {string} certificateId
- * @returns {Promise<Object>}
- */
-export const getCertificateById = async (
-  certificateId
-) => {
-  const validation =
-    validateCertificateId(certificateId);
-
-  if (!validation.isValid) {
-    return simulateError(
-      validation.message
-    );
-  }
-
-  const certificate =
-    findMockCertificateById(
-      validation.value
-    );
-
-  if (!certificate) {
-    return simulateError(
-      CERTIFICATE_MESSAGES.CERTIFICATE_NOT_FOUND
-    );
-  }
-
-  const details =
-    getMockCertificateDetails(certificate);
-
-  return simulateResponse({
-    success: true,
-    certificate:
-      normalizeCertificate(details),
-  });
-};
-
-/**
- * Get certificate eligibility.
- *
- * This uses the exact eligibility structure
- * provided by the captain.
- *
- * @returns {Promise<Object>}
- */
-export const getCertificateEligibility =
-  async () => {
-    if (!certificateEligibility) {
-      return simulateError(
-        CERTIFICATE_MESSAGES.ELIGIBILITY_ERROR
-      );
-    }
-
-    return simulateResponse({
-      success: true,
-
-      eligibility: {
-        courseCompletion:
-          certificateEligibility.courseCompletion,
-
-        assessmentCompletion:
-          certificateEligibility.assessmentCompletion,
-
-        projectCompletion:
-          certificateEligibility.projectCompletion,
-
-        eligible:
-          certificateEligibility.eligible,
-      },
-    });
+export const getCertificateHistory = async () => {
+  const result = await getCertificates();
+  return {
+    success: result.success,
+    history: result.certificates.map((certificate) => ({
+      id: `HISTORY-${certificate.id}`,
+      certificateId: certificate.id,
+      title: certificate.title,
+      issueDate: certificate.issueDate,
+      status: certificate.status,
+      verificationStatus: certificate.verificationStatus,
+    })),
   };
-
-/**
- * Verify a certificate.
- *
- * Current mock behavior:
- * - Valid certificate ID + existing certificate => verified
- * - Valid certificate ID + missing certificate => invalid
- *
- * @param {string} certificateId
- * @returns {Promise<Object>}
- */
-export const verifyCertificate = async (
-  certificateId
-) => {
-  const validation =
-    validateCertificateId(certificateId);
-
-  if (!validation.isValid) {
-    return simulateError(
-      validation.message
-    );
-  }
-
-  const certificate =
-    findMockCertificateById(
-      validation.value
-    );
-
-  if (!certificate) {
-    return simulateResponse({
-      success: false,
-      verified: false,
-      certificate: null,
-      message:
-        CERTIFICATE_MESSAGES.VERIFICATION_INVALID,
-    });
-  }
-
-  const verified =
-    certificate.verificationStatus ===
-    "Verified";
-
-  if (!verified) {
-    return simulateResponse({
-      success: false,
-      verified: false,
-      certificate:
-        normalizeCertificate(
-          certificate
-        ),
-      message:
-        CERTIFICATE_MESSAGES.VERIFICATION_INVALID,
-    });
-  }
-
-  return simulateResponse({
-    success: true,
-    verified: true,
-    certificate:
-      normalizeCertificate(
-        certificate
-      ),
-    message:
-      CERTIFICATE_MESSAGES.VERIFICATION_SUCCESS,
-  });
 };
 
-/**
- * Download a certificate.
- *
- * Current mock behavior:
- * - validates certificate
- * - generates a local PDF
- * - triggers browser download
- *
- * Future:
- * Replace PDF generation with the backend download/blob response.
- *
- * @param {string} certificateId
- * @returns {Promise<Object>}
- */
-export const downloadCertificate = async (
-  certificateId
-) => {
-  const certificate =
-    findMockCertificateById(
-      certificateId
-    );
+export const getDownloadHistory = async () => ({ success: true, history: [] });
 
-  const validation =
-    validateDownloadRequest({
-      certificateId,
-      certificate,
-    });
-
-  if (!validation.isValid) {
-    const firstError =
-      Object.values(
-        validation.errors
-      )[0];
-
-    return simulateError(
-      firstError ||
-        CERTIFICATE_MESSAGES.DOWNLOAD_ERROR
-    );
-  }
-
-  if (certificate.status !== "Issued") {
-    return simulateError(
-      "Only issued certificates can be downloaded."
-    );
-  }
-
-  try {
-    const normalizedCertificate =
-      normalizeCertificate(
-        certificate
-      );
-
-    const generatedPdf =
-      generateMockCertificatePdf(
-        normalizedCertificate
-      );
-
-    await simulateResponse(null);
-
-    triggerBrowserDownload(
-      generatedPdf.blob,
-      generatedPdf.filename
-    );
-
-    return {
-      success: true,
-      certificateId:
-        normalizedCertificate.id,
-      status:
-        DOWNLOAD_STATUS.SUCCESS,
-      filename:
-        generatedPdf.filename,
-      message:
-        CERTIFICATE_MESSAGES.DOWNLOAD_SUCCESS,
-    };
-  } catch (error) {
-    console.error(
-      "Certificate download error:",
-      error
-    );
-
-    throw new Error(
-      CERTIFICATE_MESSAGES.DOWNLOAD_ERROR
-    );
-  }
+export default {
+  getCertificates,
+  getCertificateById,
+  getCertificateEligibility,
+  verifyCertificate,
+  downloadCertificate,
+  getCertificateHistory,
+  getDownloadHistory,
 };
-
-/**
- * Get certificate history.
- *
- * The task requires certificate history, but the captain-approved
- * dummy-data contract does not define a separate history export.
- * Therefore history is derived from the approved certificates array
- * inside the service layer.
- *
- * @returns {Promise<Object>}
- */
-export const getCertificateHistory =
-  async () => {
-    if (!Array.isArray(certificates)) {
-      return simulateError(
-        CERTIFICATE_MESSAGES.HISTORY_ERROR
-      );
-    }
-
-    return simulateResponse({
-      success: true,
-      history:
-        getMockCertificateHistory(),
-    });
-  };
-
-/**
- * Get download history.
- *
- * The task requires download history, but the approved
- * dummy-data contract does not define a separate download-history
- * export. It is therefore kept as a service-level mock.
- *
- * @returns {Promise<Object>}
- */
-export const getDownloadHistory =
-  async () => {
-    if (!Array.isArray(certificates)) {
-      return simulateError(
-        CERTIFICATE_MESSAGES.HISTORY_ERROR
-      );
-    }
-
-    return simulateResponse({
-      success: true,
-      history:
-        getMockDownloadHistory(),
-    });
-  };

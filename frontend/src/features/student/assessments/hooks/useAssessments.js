@@ -1,31 +1,48 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { getAssessments } from "../services/assessmentService";
 
-/**
- * Fetches the list of available assessments.
- * Returns loading/error state alongside the data.
- */
+const normalizeAssessment = (assessment) => ({
+  ...assessment,
+  category: assessment?.type,
+  description: assessment?.description || `${assessment?.type || "Assessment"} assessment at ${assessment?.difficulty || "standard"} difficulty.`,
+  durationMinutes: assessment?.timeLimitMinutes,
+  totalQuestions: assessment?.questionsCount,
+});
+
 export const useAssessments = () => {
   const [assessments, setAssessments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchAssessments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAssessments();
-      setAssessments(data?.assessments || []);
-    } catch (err) {
-      setError(err.message || "Failed to load assessments.");
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    let isMounted = true;
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await getAssessments();
+        const list = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.assessments)
+            ? response.assessments
+            : [];
+
+        if (isMounted) setAssessments(list.map(normalizeAssessment));
+      } catch (err) {
+        if (isMounted) {
+          setError(err?.response?.data?.message || err?.message || "Failed to load assessments");
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  useEffect(() => {
-    fetchAssessments();
-  }, [fetchAssessments]);
-
-  return { assessments, loading, error, refetch: fetchAssessments };
+  return { assessments, loading, error };
 };

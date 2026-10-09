@@ -1,23 +1,32 @@
 import { useState, useEffect, useRef } from "react";
 import { Outlet, useNavigate, useLocation, Link } from "react-router-dom";
+import NotificationBell from "../../components/NotificationBell";
 import { jwtDecode } from "jwt-decode";
 import {
   LayoutDashboard,
   LineChart,
+  MonitorCheck,
   Settings,
   Search,
   Bell,
   HelpCircle,
   Briefcase,
+  GitBranch,
+  MessageSquare,
   BookOpen,
   Activity,
   Database,
   FlaskConical,
-  History,
   Users,
   LogOut,
+  CalendarDays,
+  FileText,
+  PieChart,
+  Menu,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../../../context/AuthContext";
+import ThemeToggle from "../../../../components/common/ThemeToggle";
 
 export default function MentorLayout() {
   const { logout } = useAuth();
@@ -26,6 +35,7 @@ export default function MentorLayout() {
   const dropdownRef = useRef(null);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -38,11 +48,17 @@ export default function MentorLayout() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Close sidebar on route change for mobile
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [location.pathname]);
+
   const handleLogout = () => {
     logout();
     navigate("/login", { replace: true });
   };
 
+  // Updated to match the nested routes in your mentorRoute.jsx
   const menuItems = [
     {
       name: "Dashboard",
@@ -51,8 +67,8 @@ export default function MentorLayout() {
     },
     {
       name: "Mentees",
-      path: "/mentor/mentees",
-      icon: <Users className="w-5, h-5" />,
+      path: "/mentor/mentees", // Note: Add this route to your router if it doesn't exist yet
+      icon: <Users className="w-5 h-5" />,
     },
     {
       name: "Courses",
@@ -61,7 +77,7 @@ export default function MentorLayout() {
     },
     {
       name: "Projects",
-      path: "/mentor/projects/create",
+      path: "/mentor/projects-dashboard",
       icon: <Briefcase className="w-5 h-5" />,
     },
     {
@@ -70,14 +86,19 @@ export default function MentorLayout() {
       icon: <Activity className="w-5 h-5" />,
     },
     {
+      name: "Sessions",
+      path: "/mentor/slots",
+      icon: <CalendarDays className="w-5 h-5" />,
+    },
+    {
+      name: "Discussion Forum",
+      path: "/mentor/discussion-forum",
+      icon: <MessageSquare className="w-5 h-5" />,
+    },
+    {
       name: "Question Bank",
       path: "/mentor/question-bank",
       icon: <Database className="w-5 h-5" />,
-    },
-    {
-      name: "Attempt History",
-      path: "/mentor/question-bank/attempts",
-      icon: <History className="w-5 h-5" />,
     },
     {
       name: "Challenge Creator",
@@ -85,31 +106,67 @@ export default function MentorLayout() {
       icon: <FlaskConical className="w-5 h-5" />,
     },
     {
-      name: "Reports & Analytics",
+      name: "Submissions",
+      path: "/mentor/submissions/monitoring",
+      icon: <MonitorCheck className="w-5 h-5" />,
+    },
+    {
+      name: "Analytics",
+      path: "/mentor/analytics",
+      icon: <PieChart className="w-5 h-5" />,
+    },
+    {
+      name: "Reports",
       path: "/mentor/export-report",
-      icon: <LineChart className="w-5 h-5" />,
+      icon: <FileText className="w-5 h-5" />,
+    },
+    {
+      name: "Notifications",
+      path: "/mentor/notifications",
+      icon: <Bell className="w-5 h-5" />,
+    },
+    {
+      name: "Hiring Pipeline",
+      path: "/mentor/hiring-pipeline",
+      icon: <GitBranch className="w-5 h-5" />,
     },
     {
       name: "Settings",
       path: "/mentor/settings",
       icon: <Settings className="w-5 h-5" />,
     },
-    // You can add as many items here as you want; the sidebar will now scroll!
   ];
 
+  // Updated to dynamically handle nested route highlighting
   const isItemActive = (item) => {
     const path = location.pathname;
+
     if (item.path === "#") return false;
+
     if (item.path === "/mentor/dashboard") {
       return path === "/mentor/dashboard" || path === "/mentor";
     }
-    if (
-      item.path === "/mentor/question-bank" ||
-      item.path === "/mentor/courses" ||
-      item.path === "/mentor/activities"
-    ) {
-      return path.startsWith(item.path);
+
+    // Specially handle grouping for Submissions (monitoring & review)
+    if (item.path === "/mentor/submissions/monitoring") {
+      return path.startsWith("/mentor/submissions");
     }
+
+    // Keep parent active if we navigate to a child route (e.g. /mentor/courses/create)
+    const nestedRoutes = [
+      "/mentor/courses",
+      "/mentor/activities",
+      "/mentor/question-bank",
+      "/mentor/projects",
+      "/mentor/challenge-creator",
+    ];
+
+    if (nestedRoutes.some((route) => item.path.startsWith(route))) {
+      // Split the path to check the base feature route to prevent matching overlapping strings
+      const basePath = item.path.split("/").slice(0, 3).join("/");
+      return path.startsWith(basePath);
+    }
+
     return path === item.path;
   };
 
@@ -150,11 +207,23 @@ export default function MentorLayout() {
   });
 
   return (
-    <div className="flex min-h-screen bg-slate-50 font-sans m-0 p-0 box-border">
+    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans m-0 p-0 box-border">
+      {/* Mobile Sidebar Overlay */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden transition-opacity"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* 1. FIXED LEFT SIDEBAR */}
-      <aside className="fixed left-0 top-0 z-30 flex h-screen w-[260px] flex-col border-r border-slate-200 bg-white">
+      <aside
+        className={`fixed left-0 top-0 z-40 flex h-screen w-[260px] flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         {/* Logo - Sticky at the top */}
-        <div className="shrink-0 p-6 pb-4">
+        <div className="shrink-0 p-6 pb-4 flex justify-between items-center">
           <div className="flex items-center gap-2.5 pl-1">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 font-extrabold text-white">
               U
@@ -163,6 +232,12 @@ export default function MentorLayout() {
               UPTOSKILLS
             </span>
           </div>
+          <button
+            className="lg:hidden text-slate-500 hover:text-slate-700"
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Menu Items - Scrollable Middle Section */}
@@ -209,26 +284,34 @@ export default function MentorLayout() {
       </aside>
 
       {/* 2. RIGHT SIDE CONTENT CANVAS */}
-      <div className="ml-[260px] flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto w-full lg:ml-[260px]">
         {/* Top Header Navigation Bar */}
-        <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-slate-200 bg-white px-6">
-          {/* Search */}
-          <div className="relative w-[320px]">
-            <input
-              type="text"
-              placeholder="Search for opportunities, profiles, faqs..."
-              className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-            />
-            <span className="absolute left-3.5 top-2.5 text-slate-400">
-              <Search className="h-4 w-4 mt-0.5" />
-            </span>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f172a] p-3 lg:px-6 transition-colors duration-300">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="lg:hidden p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+            {/* Search */}
+            <div className="relative hidden sm:block w-[240px] md:w-[320px]">
+              <span className="absolute left-3.5 top-2.5 text-slate-400 dark:text-slate-500">
+                <Search className="h-4 w-4 mt-0.5" />
+              </span>
+              <input
+                type="text"
+                placeholder="Search for opportunities, profiles..."
+                className="w-full rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-2.5 pl-10 pr-4 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+              />
+            </div>
           </div>
 
-          {/* User Profile */}
-          <div className="flex items-center gap-6">
-            <button className="text-slate-500 hover:text-slate-700 transition-colors">
-              <Bell className="h-5 w-5" />
-            </button>
+          {/* User Profile & Actions */}
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <ThemeToggle />
+            {/* Added the notification bell option */}
+            <NotificationBell />
 
             <div className="relative" ref={dropdownRef}>
               <button
@@ -238,7 +321,7 @@ export default function MentorLayout() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-500 text-sm font-bold text-white">
                   {initials}
                 </div>
-                <div className="text-left">
+                <div className="text-left hidden sm:block">
                   <div className="text-sm font-bold leading-tight text-slate-800">
                     {mentorName}
                   </div>
@@ -267,7 +350,7 @@ export default function MentorLayout() {
         </header>
 
         {/* Inner Content Injection Frame */}
-        <main className="w-full p-6">
+        <main className="w-full p-4 sm:p-6">
           <Outlet />
         </main>
       </div>
