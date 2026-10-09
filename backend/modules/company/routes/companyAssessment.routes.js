@@ -1,31 +1,16 @@
-import express from "express";
-import authMiddleware from "../../../middleware/authMiddleware.js";
-
-import {
-  getAssessments,
-  getAssessmentById,
-  createAssessment,
-  updateAssessment,
-  deleteAssessment,
-  assignAssessment,
-} from "../controllers/companyAssessment.controller.js";
+const express = require('express');
+const { protect, authorize } = require('../../../middleware/auth.middleware');
+const controller = require('../controllers/companyAssessment.controller');
 
 const router = express.Router();
 
-router.get("/", authMiddleware, getAssessments);
+router.use(protect, authorize('company'));
 
-router.post("/", authMiddleware, createAssessment);
+router.get('/', controller.getAssessments);
+router.post('/', controller.createAssessment);
+router.get('/:id', controller.getAssessmentById);
+router.put('/:id', controller.updateAssessment);
+router.delete('/:id', controller.deleteAssessment);
+router.patch('/:id/assign', controller.assignAssessment);
 
-router.get("/:id", authMiddleware, getAssessmentById);
-
-router.put("/:id", authMiddleware, updateAssessment);
-
-router.delete("/:id", authMiddleware, deleteAssessment);
-
-router.patch(
-  "/:id/assign",
-  authMiddleware,
-  assignAssessment
-);
-
-export default router;
+module.exports = router;

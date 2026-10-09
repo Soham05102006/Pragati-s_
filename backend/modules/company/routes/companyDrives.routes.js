@@ -1,12 +1,10 @@
-import express from 'express';
-import authMiddleware from '../../../middleware/authMiddleware.js';
-import roleMiddleware from '../../../middleware/roleMiddleware.js';
-import * as controller from '../controllers/companyDrives.controller.js';
+const express = require('express');
+const { protect, authorize } = require('../../../middleware/auth.middleware');
+const controller = require('../controllers/companyDrives.controller');
 
 const router = express.Router();
 
-// Apply auth and company role check
-router.use(authMiddleware, roleMiddleware('company'));
+router.use(protect, authorize('company'));
 
 router.get('/', controller.listDrives);
 router.post('/', controller.createDrive);
@@ -16,4 +14,4 @@ router.patch('/:id/close', controller.closeDrive);
 router.patch('/:id/pause', controller.pauseDrive);
 router.get('/:id/candidates', controller.listCandidates);
 
-export default router;
+module.exports = router;

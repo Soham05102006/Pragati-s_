@@ -1,6 +1,6 @@
-import * as service from "../services/companyAssessment.service.js";
+const service = require("../services/companyAssessment.service");
 
-export const getAssessments = async (req, res, next) => {
+const getAssessments = async (req, res, next) => {
   try {
     const data = await service.getAssessmentsService({
       page: Number(req.query.page) || 1,
@@ -19,7 +19,7 @@ export const getAssessments = async (req, res, next) => {
   }
 };
 
-export const getAssessmentById = async (
+const getAssessmentById = async (
   req,
   res,
   next
@@ -46,7 +46,7 @@ export const getAssessmentById = async (
   }
 };
 
-export const createAssessment = async (
+const createAssessment = async (
   req,
   res,
   next
@@ -54,7 +54,7 @@ export const createAssessment = async (
   try {
     const data =
       await service.createAssessmentService(
-        req.body
+        { ...req.body, createdBy: req.user.id || req.user.userId || req.user.uid }
       );
 
     res.status(201).json({
@@ -68,7 +68,7 @@ export const createAssessment = async (
   }
 };
 
-export const updateAssessment = async (
+const updateAssessment = async (
   req,
   res,
   next
@@ -89,7 +89,7 @@ export const updateAssessment = async (
   }
 };
 
-export const deleteAssessment = async (
+const deleteAssessment = async (
   req,
   res,
   next
@@ -109,7 +109,7 @@ export const deleteAssessment = async (
   }
 };
 
-export const assignAssessment = async (
+const assignAssessment = async (
   req,
   res,
   next
@@ -128,4 +128,13 @@ export const assignAssessment = async (
   } catch (error) {
     next(error);
   }
+};
+
+module.exports = {
+  getAssessments,
+  getAssessmentById,
+  createAssessment,
+  updateAssessment,
+  deleteAssessment,
+  assignAssessment
 };

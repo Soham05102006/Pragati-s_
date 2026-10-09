@@ -19,37 +19,24 @@ exports.createOffer = async (companyId, data) => {
     }
   }
 
-  const offerLetterNumber = data.offer_letter_number || `OFFER-${Date.now()}`;
-  const pckg = data.package || "8 LPA";
-  
-  let joiningDate = data.joining_date || data.joining;
-  if (!joiningDate) {
-    const d = new Date();
-    d.setDate(d.getDate() + 30); // 30 days from now default
-    joiningDate = d.toISOString().split('T')[0];
-  }
-
-  const status = data.offer_status || data.status || "PENDING";
+  const jobTitle = data.role || data.job_title || data.title || "Software Engineer";
+  const salary = data.package || data.salary || "8 LPA";
+  const status = data.offer_status || data.status || "sent";
 
   const query = `
     INSERT INTO offers (
+      company_id,
       drive_id,
       student_id,
-      offer_letter_number,
-      package,
-      joining_date,
-      offer_status
+      job_title,
+      salary,
+      status
     )
     VALUES ($1, $2, $3, $4, $5, $6)
-    ON CONFLICT (drive_id, student_id) 
-    DO UPDATE SET 
-      package = EXCLUDED.package,
-      joining_date = EXCLUDED.joining_date,
-      offer_status = EXCLUDED.offer_status,
-      updated_at = NOW()
+    ON CONFLICT DO NOTHING
     RETURNING *;
   `;
-  const values = [driveId, studentId, offerLetterNumber, pckg, joiningDate, status.toUpperCase()];
+  const values = [companyId, driveId, studentId, jobTitle, salary, status.toLowerCase()];
   const { rows } = await pool.query(query, values);
   return rows[0];
 };
@@ -63,14 +50,15 @@ exports.getAllOffers = async (companyId) => {
       o.student_id AS "studentId",
       s.name AS "name",
       s.name AS "candidateName",
-      d.title AS "role",
-      o.package AS "package",
-      to_char(o.joining_date, 'YYYY-MM-DD') AS "joining",
-      o.offer_status AS "status"
+      COALESCE(d.title, o.job_title) AS "role",
+      o.salary AS "package",
+      o.status AS "status",
+      o.offer_letter_url AS "offerLetterUrl",
+      o.created_at AS "createdAt"
     FROM offers o
-    JOIN students s ON s.id = o.student_id
-    JOIN recruitment_drives d ON d.id = o.drive_id
-    WHERE d.company_id = $1
+    LEFT JOIN students s ON s.id = o.student_id
+    LEFT JOIN recruitment_drives d ON d.id = o.drive_id
+    WHERE o.company_id = $1
     ORDER BY o.created_at DESC
   `;
   const { rows } = await pool.query(query, [companyId]);
@@ -86,14 +74,14 @@ exports.getOfferById = async (id, companyId) => {
       o.student_id AS "studentId",
       s.name AS "name",
       s.name AS "candidateName",
-      d.title AS "role",
-      o.package AS "package",
-      to_char(o.joining_date, 'YYYY-MM-DD') AS "joining",
-      o.offer_status AS "status"
+      COALESCE(d.title, o.job_title) AS "role",
+      o.salary AS "package",
+      o.status AS "status",
+      o.offer_letter_url AS "offerLetterUrl"
     FROM offers o
-    JOIN students s ON s.id = o.student_id
-    JOIN recruitment_drives d ON d.id = o.drive_id
-    WHERE o.id = $1 AND d.company_id = $2
+    LEFT JOIN students s ON s.id = o.student_id
+    LEFT JOIN recruitment_drives d ON d.id = o.drive_id
+    WHERE o.id = $1 AND o.company_id = $2
   `;
   const { rows } = await pool.query(query, [id, companyId]);
   return rows[0];
@@ -103,22 +91,21 @@ exports.getOfferForDownload = async (id, companyId) => {
   const query = `
     SELECT 
       o.id AS "id",
-      o.offer_letter_number AS "offerLetterNumber",
+      o.id AS "offerLetterNumber",
       o.drive_id AS "driveId",
       o.student_id AS "studentId",
       s.name AS "candidateName",
       s.email AS "candidateEmail",
-      d.title AS "role",
+      COALESCE(d.title, o.job_title) AS "role",
       c.name AS "companyName",
-      o.package AS "package",
-      to_char(o.joining_date, 'YYYY-MM-DD') AS "joiningDate",
-      o.offer_status AS "status",
+      o.salary AS "package",
+      o.status AS "status",
       to_char(o.created_at, 'YYYY-MM-DD') AS "createdAt"
     FROM offers o
-    JOIN students s ON s.id = o.student_id
-    JOIN recruitment_drives d ON d.id = o.drive_id
-    JOIN companies c ON c.id = d.company_id
-    WHERE o.id = $1 AND d.company_id = $2
+    LEFT JOIN students s ON s.id = o.student_id
+    LEFT JOIN recruitment_drives d ON d.id = o.drive_id
+    LEFT JOIN companies c ON c.id = o.company_id
+    WHERE o.id = $1 AND o.company_id = $2
   `;
   const { rows } = await pool.query(query, [id, companyId]);
   return rows[0];
@@ -126,24 +113,20 @@ exports.getOfferForDownload = async (id, companyId) => {
 
 exports.updateOfferStatus = async (id, status, companyId) => {
   const query = `
-    UPDATE offers o
-    SET 
-      offer_status = $2,
-      updated_at = NOW()
-    FROM recruitment_drives d
-    WHERE o.id = $1 AND d.id = o.drive_id AND d.company_id = $3
-    RETURNING o.id, o.offer_status AS "status";
+    UPDATE offers
+    SET status = $2
+    WHERE id = $1 AND company_id = $3
+    RETURNING id, status;
   `;
-  const { rows } = await pool.query(query, [id, status.toUpperCase(), companyId]);
+  const { rows } = await pool.query(query, [id, status.toLowerCase(), companyId]);
   return rows[0];
 };
 
 exports.deleteOffer = async (id, companyId) => {
   const query = `
-    DELETE FROM offers o
-    USING recruitment_drives d
-    WHERE o.id = $1 AND d.id = o.drive_id AND d.company_id = $2
-    RETURNING o.id;
+    DELETE FROM offers
+    WHERE id = $1 AND company_id = $2
+    RETURNING id;
   `;
   const { rows } = await pool.query(query, [id, companyId]);
   return rows[0];

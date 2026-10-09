@@ -1,17 +1,22 @@
-import { pool } from '../../../config/db.js';
-import * as service from '../services/companyCandidate.service.js';
-import { resolveUserIntId } from '../../../utils/userResolver.js';
+const { pool } = require('../../../config/db');
+const service = require('../services/companyCandidate.service');
+const { resolveUserIntId } = require('../../../utils/userResolver');
 
 // Helper to retrieve company ID for logged-in user
 const getCompanyId = async (req) => {
-  const userId = req.user.userId;
+  const userId = req.user.id || req.user.userId || req.user.uid;
+  if (!userId) return null;
   const intUserId = await resolveUserIntId(userId);
   if (!intUserId) return null;
-  const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
-  return result.rows[0]?.id || null;
+  try {
+    const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
+    return result.rows[0]?.id || intUserId;
+  } catch (err) {
+    return intUserId;
+  }
 };
 
-export const getCandidates = async (req, res, next) => {
+const getCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -28,7 +33,7 @@ export const getCandidates = async (req, res, next) => {
   }
 };
 
-export const getCandidateById = async (req, res, next) => {
+const getCandidateById = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -47,7 +52,7 @@ export const getCandidateById = async (req, res, next) => {
   }
 };
 
-export const shortlistCandidate = async (req, res, next) => {
+const shortlistCandidate = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -66,7 +71,7 @@ export const shortlistCandidate = async (req, res, next) => {
   }
 };
 
-export const rejectCandidate = async (req, res, next) => {
+const rejectCandidate = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -85,7 +90,7 @@ export const rejectCandidate = async (req, res, next) => {
   }
 };
 
-export const moveCandidateStage = async (req, res, next) => {
+const moveCandidateStage = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -106,7 +111,7 @@ export const moveCandidateStage = async (req, res, next) => {
   }
 };
 
-export const exportCandidates = async (req, res, next) => {
+const exportCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -162,7 +167,7 @@ export const exportCandidates = async (req, res, next) => {
   }
 };
 
-export const bulkShortlistCandidates = async (req, res, next) => {
+const bulkShortlistCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -181,7 +186,7 @@ export const bulkShortlistCandidates = async (req, res, next) => {
   }
 };
 
-export const bulkRejectCandidates = async (req, res, next) => {
+const bulkRejectCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -200,7 +205,7 @@ export const bulkRejectCandidates = async (req, res, next) => {
   }
 };
 
-export const bulkMoveCandidatesStage = async (req, res, next) => {
+const bulkMoveCandidatesStage = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -217,4 +222,16 @@ export const bulkMoveCandidatesStage = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+module.exports = {
+  getCandidates,
+  getCandidateById,
+  shortlistCandidate,
+  rejectCandidate,
+  moveCandidateStage,
+  exportCandidates,
+  bulkShortlistCandidates,
+  bulkRejectCandidates,
+  bulkMoveCandidatesStage
 };

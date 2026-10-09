@@ -1,19 +1,19 @@
-import { pool } from '../../../config/db.js';
+const { pool } = require('../../../config/db');
 
-export const listCompanyDrives = async (companyId) => {
+const listCompanyDrives = async (companyId) => {
   const query = `
     SELECT 
       id::text AS "driveId",
-      job_title AS "jobTitle",
-      department,
-      required_skills AS "requiredSkills",
-      salary_package AS "salaryPackage",
-      work_mode AS "workMode",
-      location,
-      deadline,
+      title AS "jobTitle",
+      '' AS "department",
+      '[]'::json AS "requiredSkills",
+      '' AS "salaryPackage",
+      'Onsite' AS "workMode",
+      '' AS "location",
+      NULL AS "deadline",
       UPPER(status) AS "status",
-      UPPER(current_stage) AS "currentStage",
-      frozen,
+      'OPEN' AS "currentStage",
+      false AS "frozen",
       (SELECT COUNT(*)::int FROM student_drive_progress WHERE drive_id = recruitment_drives.id) AS "candidateCount"
     FROM recruitment_drives
     WHERE company_id = $1
@@ -23,41 +23,35 @@ export const listCompanyDrives = async (companyId) => {
   return result.rows;
 };
 
-export const createCompanyDrive = async (companyId, driveData) => {
+const createCompanyDrive = async (companyId, driveData) => {
   const query = `
     INSERT INTO recruitment_drives (
-      company_id, title, job_title, department, required_skills, salary_package, work_mode, location, deadline
+      company_id, title
     )
-    VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8)
+    VALUES ($1, $2)
     RETURNING id::text AS "driveId"
   `;
   const result = await pool.query(query, [
     companyId,
-    driveData.jobTitle,
-    driveData.department || '',
-    driveData.requiredSkills || [],
-    driveData.salaryPackage || '',
-    driveData.workMode || 'Onsite',
-    driveData.location || '',
-    driveData.deadline || null
+    driveData.jobTitle || 'New Drive'
   ]);
   return result.rows[0];
 };
 
-export const getCompanyDriveById = async (companyId, driveId) => {
+const getCompanyDriveById = async (companyId, driveId) => {
   const query = `
     SELECT 
       id::text AS "driveId",
-      job_title AS "jobTitle",
-      department,
-      required_skills AS "requiredSkills",
-      salary_package AS "salaryPackage",
-      work_mode AS "workMode",
-      location,
-      deadline,
+      title AS "jobTitle",
+      '' AS "department",
+      '[]'::json AS "requiredSkills",
+      '' AS "salaryPackage",
+      'Onsite' AS "workMode",
+      '' AS "location",
+      NULL AS "deadline",
       UPPER(status) AS "status",
-      UPPER(current_stage) AS "currentStage",
-      frozen,
+      'OPEN' AS "currentStage",
+      false AS "frozen",
       (SELECT COUNT(*)::int FROM student_drive_progress WHERE drive_id = recruitment_drives.id) AS "candidateCount"
     FROM recruitment_drives
     WHERE company_id = $1 AND id = $2
@@ -66,40 +60,26 @@ export const getCompanyDriveById = async (companyId, driveId) => {
   return result.rows[0] || null;
 };
 
-export const updateCompanyDrive = async (companyId, driveId, driveData) => {
+const updateCompanyDrive = async (companyId, driveId, driveData) => {
   const query = `
     UPDATE recruitment_drives
     SET 
-      title = COALESCE($3, title),
-      job_title = COALESCE($3, job_title),
-      department = COALESCE($4, department),
-      required_skills = COALESCE($5, required_skills),
-      salary_package = COALESCE($6, salary_package),
-      work_mode = COALESCE($7, work_mode),
-      location = COALESCE($8, location),
-      deadline = COALESCE($9, deadline),
-      updated_at = NOW()
+      title = COALESCE($3, title)
     WHERE company_id = $1 AND id = $2
     RETURNING id::text AS "driveId"
   `;
   const result = await pool.query(query, [
     companyId,
     driveId,
-    driveData.jobTitle || null,
-    driveData.department || null,
-    driveData.requiredSkills || null,
-    driveData.salaryPackage || null,
-    driveData.workMode || null,
-    driveData.location || null,
-    driveData.deadline || null
+    driveData.jobTitle || null
   ]);
   return result.rows.length > 0;
 };
 
-export const closeCompanyDrive = async (companyId, driveId) => {
+const closeCompanyDrive = async (companyId, driveId) => {
   const query = `
     UPDATE recruitment_drives
-    SET status = 'closed', updated_at = NOW()
+    SET status = 'closed'
     WHERE company_id = $1 AND id = $2
     RETURNING id::text AS "driveId"
   `;
@@ -107,10 +87,10 @@ export const closeCompanyDrive = async (companyId, driveId) => {
   return result.rows.length > 0;
 };
 
-export const pauseCompanyDrive = async (companyId, driveId) => {
+const pauseCompanyDrive = async (companyId, driveId) => {
   const query = `
     UPDATE recruitment_drives
-    SET status = 'paused', updated_at = NOW()
+    SET status = 'paused'
     WHERE company_id = $1 AND id = $2
     RETURNING id::text AS "driveId"
   `;
@@ -118,7 +98,7 @@ export const pauseCompanyDrive = async (companyId, driveId) => {
   return result.rows.length > 0;
 };
 
-export const listCompanyDriveCandidates = async (companyId, driveId) => {
+const listCompanyDriveCandidates = async (companyId, driveId) => {
   const query = `
     SELECT 
       s.id::text AS "candidateId",
@@ -130,4 +110,14 @@ export const listCompanyDriveCandidates = async (companyId, driveId) => {
   `;
   const result = await pool.query(query, [companyId, driveId]);
   return result.rows;
+};
+
+module.exports = {
+  listCompanyDrives,
+  createCompanyDrive,
+  getCompanyDriveById,
+  updateCompanyDrive,
+  closeCompanyDrive,
+  pauseCompanyDrive,
+  listCompanyDriveCandidates
 };
