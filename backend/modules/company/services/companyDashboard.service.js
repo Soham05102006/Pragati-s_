@@ -1,4 +1,4 @@
-const { pool } = require('../../../config/db');
+import { pool } from '../../../config/db.js';
 
 const getDashboardStats = async (companyId) => {
   // Query active drives
@@ -193,7 +193,7 @@ const getRecentActivities = async (companyId) => {
   }
 };
 
-module.exports = {
+export {
   getDashboardStats,
   getDashboardFunnel,
   getCollegeStats,

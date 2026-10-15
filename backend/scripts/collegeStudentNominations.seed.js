@@ -1,3 +1,5 @@
+import dns from 'dns';
+dns.setDefaultResultOrder('ipv4first');
 import { pool } from '../config/db.js';
 
 const seedData = async () => {
@@ -36,13 +38,14 @@ const seedData = async () => {
     console.log('Inserting student nominations...');
     await client.query(`
       INSERT INTO student_nominations
-        (student_id, company_id, company_name, nominated_by, status, remarks)
+        (student_id, company_id, company_name, nominated_by, status, remarks, role)
       VALUES
-        (1, 1, 'TechCorp', 101, 'Approved', 'Strong candidate'),
-        (2, 1, 'TechCorp', 101, 'Approved', 'Good projects'),
-        (3, 1, 'TechCorp', 102, 'Pending', 'Awaiting review'),
-        (1, 2, 'Innovate Ltd', 101, 'Approved', 'Excellent skills'),
-        (4, 2, 'Innovate Ltd', 103, 'Rejected', 'GPA too low')
+        (1, 1, 'TechCorp', 101, 'Shortlisted', 'Strong candidate', 'Software Engineer'),
+        (2, 1, 'TechCorp', 101, 'Selected', 'Good projects', 'Software Engineer'),
+        (3, 1, 'TechCorp', 102, 'Nominated', 'Awaiting review', 'QA Engineer'),
+        (1, 2, 'Innovate Ltd', 101, 'Nominated', 'Excellent skills', 'Full Stack Developer'),
+        (4, 2, 'Innovate Ltd', 103, 'Rejected', 'GPA too low', 'Frontend Developer')
+      ON CONFLICT DO NOTHING
     `);
 
     console.log('Inserting shortlisted students...');

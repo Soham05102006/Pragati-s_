@@ -68,21 +68,34 @@ const useAdminDashboard = () => {
         ]);
 
       // Safe Fallbacks
-      setStats(statsRes);
-      setFunnel(funnelRes.funnel);
-      setCompanies(companyRes.companies);
-      setColleges(collegeRes.colleges);
-      setActivities(activityRes.activities);
+      setStats(statsRes || mockStats);
+      setFunnel(
+        funnelRes?.funnel && funnelRes.funnel.some((f) => f.count > 0)
+          ? funnelRes.funnel
+          : mockFunnel
+      );
+      setCompanies(
+        companyRes?.companies && companyRes.companies.length > 0
+          ? companyRes.companies
+          : mockCompanies
+      );
+      setColleges(
+        collegeRes?.colleges && collegeRes.colleges.length > 0
+          ? collegeRes.colleges
+          : mockColleges
+      );
+      setActivities(
+        activityRes?.activities && activityRes.activities.length > 0
+          ? activityRes.activities
+          : mockActivities
+      );
       setError(null);
     } catch (err) {
-      // Falling back to Mock Data
-      // setStats(mockStats);
-      // setFunnel(mockFunnel);
-      // setCompanies(mockCompanies);
-      // setColleges(mockColleges);
-      // setActivities(mockActivities);
-
-      // setError('Failed to load dashboard data.');
+      setStats(mockStats);
+      setFunnel(mockFunnel);
+      setCompanies(mockCompanies);
+      setColleges(mockColleges);
+      setActivities(mockActivities);
       setError(null);
     } finally {
       setLoading(false);

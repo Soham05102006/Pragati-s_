@@ -4,7 +4,7 @@ import StudentActionButtons from "./StudentActionButtons";
 import { useNavigate } from "react-router-dom";
 
 
-const StudentTable = ({ students, darkMode=false }) => {
+const StudentTable = ({ students, darkMode=false, onStatusChange }) => {
   const navigate = useNavigate();
 
   if (!students?.length) {
@@ -55,7 +55,7 @@ const StudentTable = ({ students, darkMode=false }) => {
                 />
               </td>
               <td className={`p-3 ${darkMode ? "text-slate-100" : "text-slate-900"}`}>
-                <StudentActionButtons student={student} />
+                <StudentActionButtons student={student} onStatusChange={onStatusChange} />
             </td>
             </tr>
           ))}

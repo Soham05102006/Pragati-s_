@@ -53,15 +53,14 @@ const handleAuthError = () => {
  * Falls back to mock data if the API request fails or backend isn't ready.
  */
 export const fetchNotificationsAPI = async () => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
 
   if (!token) {
-    handleAuthError();
     return [];
   }
 
   try {
-    const response = await fetch("/api/student/notifications", {
+    const response = await fetch("/api/v1/notifications", {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -69,29 +68,25 @@ export const fetchNotificationsAPI = async () => {
       },
     });
 
-    if (response.status === 401) {
-      handleAuthError();
+    if (response.status === 401 || response.status === 403) {
       return [];
     }
 
     if (!response.ok) {
-      throw new Error(
-        `Failed to fetch notifications: ${response.status} ${response.statusText}`,
-      );
+      return [];
     }
 
     // CHECK 1: Ensure the response is actually JSON before parsing
     const contentType = response.headers.get("content-type");
     if (!contentType || !contentType.includes("application/json")) {
-      const text = await response.text();
-      throw new Error(`Expected JSON but received: ${text.slice(0, 100)}...`);
+      return [];
     }
 
-    return await response.json();
+    const resData = await response.json();
+    return resData?.data?.notifications || resData?.notifications || (Array.isArray(resData) ? resData : []);
   } catch (error) {
-    console.error("API Error:", error.message || error);
-    // Return a clean copy of the mock data for development while backend is building
-    return mockNotificationData.map((item) => ({ ...item }));
+    console.warn("Notifications API notice:", error.message || error);
+    return [];
   }
 };
 /**

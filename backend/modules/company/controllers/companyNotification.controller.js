@@ -1,6 +1,6 @@
-const { pool } = require('../../../config/db');
-const { resolveUserIntId } = require('../../../utils/userResolver');
-const service = require('../services/companyNotification.service');
+import { pool } from '../../../config/db.js';
+import { resolveUserIntId } from '../../../utils/userResolver.js';
+import * as service from '../services/companyNotification.service.js';
 
 const VALID_RECIPIENT_GROUPS = ['all', 'shortlisted', 'interview', 'offer', 'custom'];
 
@@ -121,7 +121,7 @@ const scheduleNotification = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getCompanyIdAndUser,
   validateRecipient,
   getNotifications,

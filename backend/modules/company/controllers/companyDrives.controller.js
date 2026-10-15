@@ -1,7 +1,7 @@
-const service = require('../services/companyDrives.service');
+import * as service from '../services/companyDrives.service.js';
 
-const { pool } = require('../../../config/db');
-const { resolveUserIntId } = require('../../../utils/userResolver');
+import { pool } from '../../../config/db.js';
+import { resolveUserIntId } from '../../../utils/userResolver.js';
 
 const getCompanyId = async (req) => {
   const userId = req.user.id || req.user.userId || req.user.uid;
@@ -143,7 +143,7 @@ const listCandidates = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   listDrives,
   createDrive,
   getDriveById,

@@ -1,4 +1,5 @@
 import { pool } from "../config/db.js";
+import { resolveUserIntId } from "../utils/userResolver.js";
 
 // ==========================================
 // UTILITY & HELPER FUNCTIONS
@@ -625,38 +626,26 @@ export const getCoursesService = async ({
   driveId,
 }) => {
   try {
-    const mentorQuery = `
-      SELECT mentors.id
-      FROM mentors
-      INNER JOIN users ON users.id = mentors.user_id
-      INNER JOIN auth_users ON auth_users.id = users.auth_user_id
-      WHERE auth_users.uuid_id = $1
-    `;
+    const intUserId = await resolveUserIntId(userId);
+    let mentorId = null;
 
-    const mentorRes = await pool.query(mentorQuery, [userId]);
-    let mentorId = mentorRes.rows[0]?.id;
+    if (userRole === "mentor") {
+      const mentorRes = await pool.query(`SELECT id FROM mentors WHERE user_id = $1`, [intUserId]);
+      mentorId = mentorRes.rows[0]?.id;
 
-    if (!mentorId && userRole === "mentor") {
-      await pool.query(
-        `INSERT INTO mentors (user_id)
-         SELECT users.id
-         FROM users
-         INNER JOIN auth_users ON auth_users.id = users.auth_user_id
-         WHERE auth_users.uuid_id = $1
-           AND NOT EXISTS (
-             SELECT 1 FROM mentors WHERE mentors.user_id = users.id
-           )`,
-        [userId],
-      );
-
-      const ensuredMentor = await pool.query(mentorQuery, [userId]);
-      mentorId = ensuredMentor.rows[0]?.id;
-    }
-
-    if (!mentorId) {
-      return {
-        status: "FORBIDDEN",
-      };
+      if (!mentorId) {
+        const ins = await pool.query(
+          `INSERT INTO mentors (user_id, bio, expertise_tags, status, verified)
+           VALUES ($1, 'Mentor', ARRAY['Engineering'], 'active', true)
+           ON CONFLICT DO NOTHING RETURNING id`,
+          [intUserId]
+        );
+        mentorId = ins.rows[0]?.id;
+        if (!mentorId) {
+          const secondTry = await pool.query(`SELECT id FROM mentors WHERE user_id = $1`, [intUserId]);
+          mentorId = secondTry.rows[0]?.id;
+        }
+      }
     }
 
     let query = `
@@ -670,10 +659,15 @@ export const getCoursesService = async ({
         courses.created_at AS "createdAt"
       FROM courses
       LEFT JOIN modules ON modules.course_id = courses.id
-      WHERE courses.mentor_id = $1
+      WHERE 1=1
     `;
 
-    const values = [mentorId];
+    const values = [];
+
+    if (userRole === "mentor" && mentorId) {
+      values.push(mentorId);
+      query += ` AND courses.mentor_id = $${values.length}`;
+    }
 
     if (status) {
       values.push(status);

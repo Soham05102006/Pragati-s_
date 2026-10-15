@@ -1,12 +1,12 @@
-const Assessment = require('../models/Assessment');
-const StudentProfile = require('../models/StudentProfile');
-const User = require('../models/User');
-const Joi = require('joi');
+import Assessment from '../models/Assessment.js';
+import StudentProfile from '../models/StudentProfile.js';
+import User from '../models/User.js';
+import Joi from 'joi';
 
 // @desc    Create a new assessment
 // @route   POST /api/v1/admin/assessments
 // @access  Private (Admin or Mentor only)
-exports.createAssessment = async (req, res) => {
+export const createAssessment = async (req, res) => {
   const schema = Joi.object({
     title: Joi.string().required(),
     description: Joi.string().allow(''),
@@ -55,7 +55,7 @@ exports.createAssessment = async (req, res) => {
 // @desc    Get all assessments
 // @route   GET /api/v1/admin/assessments
 // @access  Private
-exports.listAssessments = async (req, res) => {
+export const listAssessments = async (req, res) => {
   try {
     const assessments = await Assessment.findAll({
       include: [{
@@ -77,7 +77,7 @@ exports.listAssessments = async (req, res) => {
 // @desc    Submit assessment answers
 // @route   POST /api/v1/admin/assessments/submit
 // @access  Private (Student only)
-exports.submitAssessment = async (req, res) => {
+export const submitAssessment = async (req, res) => {
   const schema = Joi.object({
     assessmentId: Joi.number().integer().required(),
     score: Joi.number().min(0).max(100).required()

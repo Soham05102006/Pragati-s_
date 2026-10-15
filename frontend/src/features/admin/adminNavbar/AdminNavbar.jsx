@@ -137,6 +137,7 @@ import {
   FaBars,
 } from "react-icons/fa";
 import ThemeToggle from "../../../components/common/ThemeToggle";
+import RoleSwitcher from "../../../components/common/RoleSwitcher";
 
 
 function AdminNavbar({
@@ -219,6 +220,9 @@ function AdminNavbar({
 
       {/* RIGHT */}
       <div className="flex items-center gap-4">
+
+        {/* Role Switcher */}
+        <RoleSwitcher />
 
         {/* Dark Mode Toggle */}
         <ThemeToggle />

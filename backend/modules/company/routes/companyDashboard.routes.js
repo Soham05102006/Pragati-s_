@@ -1,15 +1,16 @@
-const express = require('express');
-const controller = require('../controllers/companyDashboard.controller');
-const { protect, authorize } = require('../../../middleware/auth.middleware');
+import express from 'express';
+import * as controller from '../controllers/companyDashboard.controller.js';
+import authMiddleware from '../../../middleware/authMiddleware.js';
+import roleMiddleware from '../../../middleware/roleMiddleware.js';
 
 const router = express.Router();
 
 // Apply auth and company role check
-router.use(protect, authorize('company'));
+router.use(authMiddleware, roleMiddleware('company'));
 
 router.get('/stats', controller.getStats);
 router.get('/funnel', controller.getFunnel);
 router.get('/college-stats', controller.getCollegeStats);
 router.get('/activity', controller.getActivity);
 
-module.exports = router;
+export default router;

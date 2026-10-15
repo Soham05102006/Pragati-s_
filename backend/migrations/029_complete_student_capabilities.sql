@@ -9,7 +9,7 @@ CREATE INDEX IF NOT EXISTS idx_live_sessions_drive_id ON live_sessions(drive_id)
 CREATE TABLE IF NOT EXISTS student_projects (
   id SERIAL PRIMARY KEY,
   student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  title VARCHAR(255) NOT NULL,
+  title VARCHAR(255),
   description TEXT,
   objectives JSONB NOT NULL DEFAULT '[]'::jsonb,
   requirements JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS student_projects (
   tech_stack JSONB NOT NULL DEFAULT '[]'::jsonb,
   resources JSONB NOT NULL DEFAULT '[]'::jsonb,
   evaluation_criteria JSONB NOT NULL DEFAULT '[]'::jsonb,
-  deadline TIMESTAMPTZ NOT NULL,
+  deadline TIMESTAMPTZ,
   assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   status VARCHAR(50) NOT NULL DEFAULT 'NOT_STARTED',
   mentor_name VARCHAR(255),
@@ -26,6 +26,23 @@ CREATE TABLE IF NOT EXISTS student_projects (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE student_projects
+  ALTER COLUMN project_title DROP NOT NULL,
+  ADD COLUMN IF NOT EXISTS title VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS description TEXT,
+  ADD COLUMN IF NOT EXISTS objectives JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS requirements JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS deliverables JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS tech_stack JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS resources JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS evaluation_criteria JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '14 days'),
+  ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS status VARCHAR(50) NOT NULL DEFAULT 'NOT_STARTED',
+  ADD COLUMN IF NOT EXISTS mentor_name VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS batch_name VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS duration_weeks INTEGER;
 
 CREATE TABLE IF NOT EXISTS project_milestones (
   id SERIAL PRIMARY KEY,

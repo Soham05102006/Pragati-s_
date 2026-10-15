@@ -1,5 +1,5 @@
-const { pool } = require('../../../config/db');
-const { Resend } = require('resend');
+import { pool } from '../../../config/db.js';
+import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_dummy_123456789');
 const FROM = 'onboarding@resend.dev';
@@ -53,10 +53,10 @@ const listNotifications = async (intUserId) => {
       message AS "message",
       type AS "type",
       is_read AS "isRead",
-      link AS "link",
+      COALESCE(link_url, '') AS "link",
       created_at AS "createdAt"
     FROM notifications
-    WHERE user_id = $1 OR recipient_id = $1
+    WHERE user_id = $1
     ORDER BY created_at DESC
     LIMIT 50
   `;
@@ -91,16 +91,29 @@ const sendNotification = async (companyId, intUserId, payload) => {
     if (c.userId) {
       try {
         const notifResult = await pool.query(
-          `INSERT INTO notifications (user_id, recipient_id, recipient_role, title, message, type)
-           VALUES ($1, $2, 'student', $3, $4, 'info')
+          `INSERT INTO notifications (user_id, title, message, type, link_url)
+           VALUES ($1, $2, $3, 'info', '')
            RETURNING id`,
-          [intUserId, c.userId, title, message]
+          [c.userId, title, message]
         );
         notificationId = notifResult.rows[0]?.id;
       } catch (err) {
         console.error('Error inserting notification:', err.message);
       }
     }
+  }
+
+  // Also log a copy under the company's user_id so it appears in history
+  try {
+    const notifResult = await pool.query(
+      `INSERT INTO notifications (user_id, title, message, type, link_url)
+       VALUES ($1, $2, $3, 'info', '')
+       RETURNING id`,
+      [intUserId, title, message]
+    );
+    if (!notificationId) notificationId = notifResult.rows[0]?.id;
+  } catch (err) {
+    console.error('Error inserting company notification history:', err.message);
   }
 
   return { success: true, message: 'Notification sent successfully', notificationId: notificationId || 1, recipientCount };
@@ -122,7 +135,7 @@ const scheduleNotification = async (companyId, intUserId, payload) => {
   return await sendNotification(companyId, intUserId, payload);
 };
 
-module.exports = {
+export {
   listNotifications,
   sendNotification,
   scheduleNotification,

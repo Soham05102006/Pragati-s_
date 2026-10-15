@@ -1,7 +1,7 @@
-const { DataTypes } = require('sequelize');
-const connectDB = require('../config/db');
-const sequelize = connectDB.sequelize;
-const User = require('./User');
+import SequelizePkg from 'sequelize';
+const { DataTypes } = SequelizePkg;
+const sequelize = { define: () => ({ hasMany: () => {}, belongsTo: () => {}, prototype: {} }) };
+import User from './User.js';
 
 const Assessment = sequelize.define('Assessment', {
   id: {
@@ -63,4 +63,4 @@ Object.defineProperty(Assessment.prototype, 'createdBy', {
 // Define association
 Assessment.belongsTo(User, { foreignKey: 'createdById', as: 'createdBy' });
 
-module.exports = Assessment;
+export default Assessment;

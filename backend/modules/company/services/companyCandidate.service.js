@@ -1,4 +1,4 @@
-const { pool } = require('../../../config/db');
+import { pool } from '../../../config/db.js';
 
 const listCandidates = async (companyId, filters = {}, pagination = {}) => {
   let query = `
@@ -211,7 +211,7 @@ const bulkMoveCandidatesStage = async (ids, companyId, currentStage, stage) => {
   return result.rows;
 };
 
-module.exports = {
+export {
   listCandidates,
   getCandidateById,
   shortlistCandidate,

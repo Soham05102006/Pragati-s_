@@ -10,14 +10,15 @@ import {
 
 const handle = (serviceFn) => async (req, res) => {
   try {
-    const result = await serviceFn({ userId: req.user.uid, ...req.params, ...req.body });
+    const rawUserId = req.user?.id || req.user?.userId || req.user?.uid;
+    const result = await serviceFn({ userId: rawUserId, ...req.params, ...req.body });
     return res.status(result.status).json(
       result.status === 200
         ? { success: true, ...result.data }
         : { success: false, message: result.message }
     );
   } catch (err) {
-    console.error(err);
+    console.error("mentorHiring handler error:", err);
     return res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };
@@ -48,12 +49,13 @@ export const saveRecommendation = handle(({ userId, id, recommendation }) =>
 
 export const getShortlistedStudents = async (req, res) => {
   try {
-    const result = await getShortlistedStudentsService({ userId: req.user.uid });
+    const rawUserId = req.user?.id || req.user?.userId || req.user?.uid;
+    const result = await getShortlistedStudentsService({ userId: rawUserId });
     if (result.status !== 200)
       return res.status(result.status).json({ success: false, message: result.message });
     return res.status(200).json({ success: true, students: result.data ?? [] });
   } catch (err) {
-    console.error(err);
+    console.error("mentorHiring getShortlistedStudents error:", err);
     return res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };

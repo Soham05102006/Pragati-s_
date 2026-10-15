@@ -46,7 +46,7 @@ const aggregateDashboardPayload = (payload = {}) => {
   };
 };
 
-module.exports = {
+export {
   processNotifications,
   handleZeroTasks,
   sanitizeReadinessScore,

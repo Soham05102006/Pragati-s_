@@ -1,4 +1,4 @@
-const { validate: isUUID } = require("uuid");
+import { validate: isUUID } from 'uuid';
 
 const createResponse = (success, status, message, data = null) => ({
   success,
@@ -64,7 +64,7 @@ const validateResourceAccess = (resourceId) => {
   return validateUUIDField("Resource ID", resourceId);
 };
 
-module.exports = {
+export {
   verifyCourseAccess,
   validateEnrollment,
   validateLessonAccess,

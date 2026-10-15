@@ -1,12 +1,12 @@
-const Course = require('../models/Course');
-const StudentProfile = require('../models/StudentProfile');
-const User = require('../models/User');
-const Joi = require('joi');
+import Course from '../models/Course.js';
+import StudentProfile from '../models/StudentProfile.js';
+import User from '../models/User.js';
+import Joi from 'joi';
 
 // @desc    Create a new course (curriculum)
 // @route   POST /api/v1/company/training/course
 // @access  Private (Mentor or Admin only)
-exports.createCourse = async (req, res) => {
+export const createCourse = async (req, res) => {
   const schema = Joi.object({
     title: Joi.string().required(),
     description: Joi.string().allow(''),
@@ -58,7 +58,7 @@ exports.createCourse = async (req, res) => {
 // @desc    List all courses
 // @route   GET /api/v1/company/training/courses
 // @access  Private
-exports.listCourses = async (req, res) => {
+export const listCourses = async (req, res) => {
   try {
     const courses = await Course.findAll({
       include: [{
@@ -80,7 +80,7 @@ exports.listCourses = async (req, res) => {
 // @desc    Submit course assignment
 // @route   POST /api/v1/company/training/assignment/submit
 // @access  Private (Student only)
-exports.submitAssignment = async (req, res) => {
+export const submitAssignment = async (req, res) => {
   const schema = Joi.object({
     courseId: Joi.number().integer().required(),
     assignmentId: Joi.string().required(),

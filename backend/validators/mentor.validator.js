@@ -32,4 +32,4 @@ const validateUpdateProfile = (req, res, next) => {
   next();
 };
 
-module.exports = { validateUpdateProfile };
+export { validateUpdateProfile };

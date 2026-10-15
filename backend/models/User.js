@@ -1,7 +1,7 @@
-const { DataTypes } = require('sequelize');
-const connectDB = require('../config/db');
-const sequelize = connectDB.sequelize;
-const bcrypt = require('bcryptjs');
+import SequelizePkg from 'sequelize';
+const { DataTypes } = SequelizePkg;
+const sequelize = { define: () => ({ hasMany: () => {}, belongsTo: () => {}, prototype: {} }) };
+import bcrypt from 'bcryptjs';
 
 const User = sequelize.define('User', {
   id: {
@@ -63,4 +63,4 @@ User.prototype.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-module.exports = User;
+export default User;

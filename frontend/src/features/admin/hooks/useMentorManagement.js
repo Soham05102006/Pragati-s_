@@ -8,6 +8,36 @@ import {
 } from "../services/adminService";
 import toast from "react-hot-toast";
 
+const mockMentors = [
+  {
+    id: "mentor_001",
+    name: "Rohit Sharma",
+    email: "rohit@uptoskills.com",
+    expertise: ["MERN", "React", "Node.js"],
+    rating: 4.8,
+    activeBatches: 3,
+    isActive: true,
+  },
+  {
+    id: "mentor_002",
+    name: "Priya Singh",
+    email: "priya@uptoskills.com",
+    expertise: ["AI/ML", "Python"],
+    rating: 4.2,
+    activeBatches: 1,
+    isActive: true,
+  },
+  {
+    id: "mentor_003",
+    name: "Arjun Das",
+    email: "arjun@uptoskills.com",
+    expertise: ["Java", "Spring Boot"],
+    rating: 3.8,
+    activeBatches: 0,
+    isActive: false,
+  },
+];
+
 export default function useMentorManagement() {
   const [loading, setLoading] = useState(true);
   const [mentors, setMentors] = useState([]);
@@ -20,45 +50,34 @@ export default function useMentorManagement() {
 
   const itemsPerPage = 5;
 
-  const mockMentors = [
-    {
-      id: "mentor_001",
-      name: "Rohit Sharma",
-      email: "rohit@uptoskills.com",
-      expertise: ["MERN", "React", "Node.js"],
-      rating: 4.8,
-      activeBatches: 3,
-      isActive: true,
-    },
-    {
-      id: "mentor_002",
-      name: "Priya Singh",
-      email: "priya@uptoskills.com",
-      expertise: ["AI/ML", "Python"],
-      rating: 4.2,
-      activeBatches: 1,
-      isActive: true,
-    },
-    {
-      id: "mentor_003",
-      name: "Arjun Das",
-      email: "arjun@uptoskills.com",
-      expertise: ["Java", "Spring Boot"],
-      rating: 3.8,
-      activeBatches: 0,
-      isActive: false,
-    },
-  ];
-
   const fetchMentors = async () => {
     try {
       setLoading(true);
       const data = await getMentors();
-      setMentors(data);
-    } catch (error) {
-      console.warn("Backend unavailable, using mock mentors");
-      console.error("Original error:", error);
-      // Use mock data if backend is unavailable
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.mentors)
+        ? data.mentors
+        : mockMentors;
+
+      const normalized = list.map((m) => ({
+        ...m,
+        id: m.id,
+        name: m.name || "Mentor",
+        email: m.email || "-",
+        expertise: Array.isArray(m.expertise)
+          ? m.expertise
+          : typeof m.expertise === "string"
+          ? [m.expertise]
+          : [],
+        rating: Number(m.rating) || 0,
+        activeBatches: Number(m.activeBatches ?? m.active_batches ?? 0),
+        isActive: m.isActive !== undefined ? Boolean(m.isActive) : Boolean(m.is_active),
+      }));
+
+      setMentors(normalized);
+    } catch (err) {
+      console.warn("Backend unavailable, using mock mentors:", err?.message);
       setMentors(mockMentors);
     } finally {
       setLoading(false);
@@ -66,48 +85,104 @@ export default function useMentorManagement() {
   };
 
   useEffect(() => {
-    fetchMentors();
+    let isMounted = true;
+    const loadMentors = async () => {
+      try {
+        const data = await getMentors();
+        if (!isMounted) return;
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.mentors)
+          ? data.mentors
+          : mockMentors;
+
+        const normalized = list.map((m) => ({
+          ...m,
+          id: m.id,
+          name: m.name || "Mentor",
+          email: m.email || "-",
+          expertise: Array.isArray(m.expertise)
+          ? m.expertise
+          : typeof m.expertise === "string"
+          ? [m.expertise]
+          : [],
+          rating: Number(m.rating) || 0,
+          activeBatches: Number(m.activeBatches ?? m.active_batches ?? 0),
+          isActive: m.isActive !== undefined ? Boolean(m.isActive) : Boolean(m.is_active),
+        }));
+
+        setMentors(normalized);
+      } catch (err) {
+        console.warn("Backend unavailable, using mock mentors:", err?.message);
+        if (isMounted) setMentors(mockMentors);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadMentors();
+    return () => { isMounted = false; };
   }, []);
 
-  const filteredMentors = mentors.filter((mentor) => {
+  const mentorList = Array.isArray(mentors)
+    ? mentors
+    : Array.isArray(mentors?.mentors)
+    ? mentors.mentors
+    : [];
+
+  const filteredMentors = mentorList.filter((mentor) => {
+    if (!mentor) return false;
     const searchTerm = search.trim().toLowerCase();
+
+    const mentorId = String(mentor.id || "");
+    const mentorName = String(mentor.name || "");
+    const mentorEmail = String(mentor.email || "");
+    const mentorExpertise = Array.isArray(mentor.expertise)
+      ? mentor.expertise
+      : typeof mentor.expertise === "string"
+      ? [mentor.expertise]
+      : [];
 
     const matchesSearch =
       searchTerm === "" ||
-      mentor.id.toLowerCase().includes(searchTerm) ||
-      mentor.name.toLowerCase().includes(searchTerm) ||
-      mentor.email.toLowerCase().includes(searchTerm) ||
-      mentor.expertise.join(" ").toLowerCase().includes(searchTerm);
+      mentorId.toLowerCase().includes(searchTerm) ||
+      mentorName.toLowerCase().includes(searchTerm) ||
+      mentorEmail.toLowerCase().includes(searchTerm) ||
+      mentorExpertise.join(" ").toLowerCase().includes(searchTerm);
 
     const matchesExpertise =
       expertise === "all"
         ? true
-        : mentor.expertise.includes(expertise);
+        : mentorExpertise.includes(expertise);
+
+    const isActive =
+      mentor.isActive !== undefined
+        ? mentor.isActive
+        : mentor.is_active !== undefined
+        ? mentor.is_active
+        : true;
 
     const matchesStatus =
       status === "all"
         ? true
         : status === "active"
-        ? mentor.isActive
-        : !mentor.isActive;
+        ? isActive
+        : !isActive;
 
     return matchesSearch && matchesExpertise && matchesStatus;
   });
 
-  const totalPages = Math.ceil(filteredMentors.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredMentors.length / itemsPerPage) || 1;
 
   const currentMentors = filteredMentors.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, expertise, status]);
-
   const getNextMentorId = () => {
-    const highestId = mentors.reduce((max, mentor) => {
-      const match = mentor.id?.match(/^mentor_(\d+)$/i);
+    const mentorListForId = Array.isArray(mentors) ? mentors : [];
+    const highestId = mentorListForId.reduce((max, mentor) => {
+      const match = String(mentor.id || "").match(/(\d+)/);
       if (!match) {
         return max;
       }
@@ -132,7 +207,7 @@ export default function useMentorManagement() {
       await createMentor(mentorData);
       setMentors((current) => [...current, newMentor]);
       toast.success("Mentor added successfully");
-    } catch (error) {
+    } catch {
       console.warn("Mentor added locally (mock)");
       setMentors((current) => [...current, newMentor]);
       toast.success("Mentor added successfully");
@@ -144,7 +219,7 @@ export default function useMentorManagement() {
       await deleteMentor(mentorId);
       setMentors((current) => current.filter((m) => m.id !== mentorId));
       toast.success("Mentor removed successfully");
-    } catch (error) {
+    } catch {
       console.warn("Mentor removed locally (mock)");
       setMentors((current) => current.filter((m) => m.id !== mentorId));
       toast.success("Mentor removed successfully");
@@ -155,7 +230,7 @@ export default function useMentorManagement() {
     try {
       await assignMentorApi(mentorId, batchId);
       toast.success("Mentor assigned successfully");
-    } catch (error) {
+    } catch {
       console.warn("Mentor assigned locally (mock)");
       toast.success("Mentor assigned successfully");
     }
@@ -165,7 +240,7 @@ export default function useMentorManagement() {
     try {
       await replaceMentorApi(mentorId, newMentorId);
       toast.success("Mentor replaced successfully");
-    } catch (error) {
+    } catch {
       console.warn("Mentor replaced locally (mock)");
       toast.success("Mentor replaced successfully");
     }

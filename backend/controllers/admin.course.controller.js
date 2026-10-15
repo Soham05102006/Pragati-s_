@@ -1,6 +1,6 @@
 // admin.course.controller.js — CommonJS compatible with full CRUD + fallback data
 
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
 // In-memory fallback courses for when DB is not configured
 let inMemoryCourses = [
@@ -366,7 +366,7 @@ const deleteModule = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   listCourses,
   getCourseById,
   getCourseAnalytics,

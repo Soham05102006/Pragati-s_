@@ -1,4 +1,4 @@
-const { pool } = require('../../../config/db');
+import { pool } from '../../../config/db.js';
 
 const listCompanyDrives = async (companyId) => {
   const query = `
@@ -112,7 +112,7 @@ const listCompanyDriveCandidates = async (companyId, driveId) => {
   return result.rows;
 };
 
-module.exports = {
+export {
   listCompanyDrives,
   createCompanyDrive,
   getCompanyDriveById,

@@ -6,6 +6,7 @@ import {
   UserCircle2,
 } from "lucide-react";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
+import RoleSwitcher from "../../../../components/common/RoleSwitcher";
 
 const Navbar = ({
   openSidebar,
@@ -61,6 +62,9 @@ const Navbar = ({
 
         {/* Right */}
         <div className="flex items-center gap-4">
+
+          {/* Role Switcher */}
+          <RoleSwitcher />
 
           {/* Theme Toggle */}
           <ThemeToggle />

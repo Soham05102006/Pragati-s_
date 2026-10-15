@@ -1,4 +1,4 @@
-const { pool } = require('../../../config/db');
+import { pool } from '../../../config/db.js';
 
 const getReportsKPIs = async (companyId) => {
   const appsRes = await pool.query(
@@ -149,4 +149,4 @@ const getCollegePerformance = async (companyId) => {
   });
 };
 
-module.exports = { getReportsKPIs, getReportsFunnel, getReportsTrends, getCollegePerformance };
+export { getReportsKPIs, getReportsFunnel, getReportsTrends, getCollegePerformance };

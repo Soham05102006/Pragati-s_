@@ -1,4 +1,4 @@
-const { pool } = require("../../../config/db");
+import { pool } from '../../../config/db.js';
 
 const getAssessmentsRepo = async ({
   page = 1,
@@ -29,7 +29,7 @@ const getAssessmentsRepo = async ({
   const total = countResult.rows[0].total;
 
   const result = await pool.query(
-    `SELECT * FROM assessments WHERE ${whereClause} ORDER BY "createdAt" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    `SELECT * FROM assessments WHERE ${whereClause} ORDER BY created_at DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
     [...values, limit, offset]
   );
 
@@ -55,7 +55,7 @@ const getAssessmentByIdRepo = async (id) => {
 
 const createAssessmentRepo = async (data) => {
   const result = await pool.query(
-    `INSERT INTO assessments (title, type, description, questions, "createdBy", "createdAt", "updatedAt") 
+    `INSERT INTO assessments (title, type, description, questions, created_by, created_at, updated_at) 
      VALUES ($1, $2, $3, $4, $5, NOW(), NOW()) RETURNING *`,
     [
       data.title,
@@ -70,7 +70,7 @@ const createAssessmentRepo = async (data) => {
 
 const updateAssessmentRepo = async (id, data) => {
   const result = await pool.query(
-    `UPDATE assessments SET title = $1, type = $2, description = $3, questions = $4, "updatedAt" = NOW() WHERE id = $5 RETURNING *`,
+    `UPDATE assessments SET title = $1, type = $2, description = $3, questions = $4, updated_at = NOW() WHERE id = $5 RETURNING *`,
     [
       data.title,
       data.type || 'quiz',
@@ -98,7 +98,7 @@ const assignAssessmentRepo = async (assessmentId, driveId) => {
   return result.rows[0];
 };
 
-module.exports = {
+export {
   getAssessmentsRepo,
   getAssessmentByIdRepo,
   createAssessmentRepo,

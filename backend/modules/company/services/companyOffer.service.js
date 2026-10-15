@@ -1,22 +1,22 @@
-const offerRepository = require("../repositories/companyOffer.repository");
+import * as offerRepository from '../repositories/companyOffer.repository.js';
 
-exports.createOffer = async (companyId, payload) => {
+export const createOffer = async (companyId, payload) => {
   return await offerRepository.createOffer(companyId, payload);
 };
 
-exports.getOffers = async (companyId) => {
+export const getOffers = async (companyId) => {
   return await offerRepository.getAllOffers(companyId);
 };
 
-exports.getOfferById = async (id, companyId) => {
+export const getOfferById = async (id, companyId) => {
   return await offerRepository.getOfferById(id, companyId);
 };
 
-exports.updateOfferStatus = async (id, status, companyId) => {
+export const updateOfferStatus = async (id, status, companyId) => {
   return await offerRepository.updateOfferStatus(id, status, companyId);
 };
 
-exports.deleteOffer = async (id, companyId) => {
+export const deleteOffer = async (id, companyId) => {
   return await offerRepository.deleteOffer(id, companyId);
 };
 
@@ -57,9 +57,9 @@ ${companyName} Hiring Team
 `;
 };
 
-exports.generateOfferLetterText = generateOfferLetterText;
+export { generateOfferLetterText };
 
-exports.getOfferForDownload = async (id, companyId) => {
+export const getOfferForDownload = async (id, companyId) => {
   const offer = await offerRepository.getOfferForDownload(id, companyId);
   if (!offer) return null;
 

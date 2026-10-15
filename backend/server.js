@@ -143,7 +143,7 @@ app.use("/api/v1/company/assessments", companyAssessmentRoutes);
 app.use("/api/v1/company/interviews", companyInterviewRoutes);
 app.use("/api/v1/company/notifications", companyNotificationRoutes);
 app.use("/api/v1/company/offers", companyOfferRoutes);
-app.use("/api/v1/admin/company/interviews", interviewRoutes);
+// // app.use("/api/v1/admin/company/interviews", interviewRoutes);
 app.use("/api/v1/company/training", trainingRoutes);
 app.use("/api/v1/company/jobs", collegeJobsRoutes);
 app.use("/api/assignments", assignmentRoutes);
@@ -184,6 +184,9 @@ connectDB()
     console.log("✅ Certificate auto-generation scheduler started");
     app.listen(PORT, () => console.log(`✅ Server running on PORT : ${PORT}`));
   })
-  .catch((err) => console.error("⚠️ PostgreSQL connection failed:", err.message));
+  .catch((err) => {
+    console.error("⚠️ PostgreSQL connection failed:", err.message);
+    app.listen(PORT, () => console.log(`✅ Server running on PORT : ${PORT} (without DB)`));
+  });
 
 export default app;

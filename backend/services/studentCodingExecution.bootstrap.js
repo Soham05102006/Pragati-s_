@@ -20,7 +20,7 @@ const splitInputLines = (stdin) => String(stdin ?? '').trim().split(/\r?\n/).map
 
 const javascriptWrapper = (source) => {
   if (/process\.stdin|readFileSync\s*\(\s*0\)|require\s*\(\s*['"]fs['"]\s*\)/.test(source)) return source;
-  return `${source}\n\nconst __input = require('fs').readFileSync(0, 'utf8').trim().split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);\nconst __parse = (line) => {\n  try { return JSON.parse(line); }\n  catch {\n    const n = Number(line);\n    return Number.isNaN(n) ? line : n;\n  }\n};\nconst __args = __input.map(__parse);\nconst __result = solution(...__args);\nprocess.stdout.write(typeof __result === 'string' ? __result : JSON.stringify(__result));\n`;
+  return `${source}\n\nimport __input from 'fs';.readFileSync(0, 'utf8').trim().split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);\nconst __parse = (line) => {\n  try { return JSON.parse(line); }\n  catch {\n    const n = Number(line);\n    return Number.isNaN(n) ? line : n;\n  }\n};\nconst __args = __input.map(__parse);\nconst __result = solution(...__args);\nprocess.stdout.write(typeof __result === 'string' ? __result : JSON.stringify(__result));\n`;
 };
 
 const pythonWrapper = (source) => {

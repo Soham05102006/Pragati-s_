@@ -128,8 +128,8 @@ export const getCompanyDrives = async (id) => {
 export const getActiveDrives = async () => {
   try {
     // const response = await api.get("/companies/active-drives");
-    const response = await api.get("/v1/admin/company/active-drives")
-    return response.data?.drives ?? response.data ?? mockActiveDrives;
+    const response = await api.get("/v1/admin/company/active-drives");
+    return response.data?.companies ?? response.data?.drives ?? response.data ?? mockActiveDrives;
   } catch (error) {
     console.warn("Active drives API unavailable, using mock data", error?.message);
     return mockActiveDrives;

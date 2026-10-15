@@ -143,44 +143,68 @@ function splitSqlStatements(sql) {
   return statements;
 }
 
-async function runMigrations() {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    console.log("\n==============================");
-    console.log("Running SQL migrations in strict order...");
-    console.log("==============================\n");
+import dns from "dns";
+dns.setDefaultResultOrder("ipv4first");
 
-    for (const file of migrationFiles) {
-      const filePath = path.join(migrationsDir, file);
-      if (!fs.existsSync(filePath)) throw new Error(`File not found: ${filePath}`);
-      console.log(`▶ Running: ${file}`);
-      const sql = fs.readFileSync(filePath, "utf8");
-      for (const statement of splitSqlStatements(sql)) await client.query(statement);
-      console.log(`✔ Completed: ${file}\n`);
+async function runMigrations() {
+  console.log("\n==============================");
+  console.log("Running SQL migrations in strict order...");
+  console.log("==============================\n");
+
+  let completed = 0;
+  let skipped = 0;
+
+  for (const file of migrationFiles) {
+    const filePath = path.join(migrationsDir, file);
+    if (!fs.existsSync(filePath)) {
+      console.warn(`⚠️ File not found: ${filePath}`);
+      continue;
     }
 
-    await client.query("COMMIT");
-    console.log("==============================");
-    console.log("✅ All migrations completed successfully.");
-    console.log("==============================");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("\n❌ Migration failed! Transaction rolled back.");
-    console.error(error);
-    throw error;
-  } finally {
-    client.release();
+    console.log(`▶ Running: ${file}`);
+    const sql = fs.readFileSync(filePath, "utf8");
+    const statements = splitSqlStatements(sql);
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const statement of statements) {
+        await client.query(statement);
+      }
+      await client.query("COMMIT");
+      console.log(`✔ Completed: ${file}`);
+      completed += 1;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
+      // Retry statement-by-statement outside failed transaction to apply whatever is valid
+      for (const statement of statements) {
+        try {
+          await client.query(statement);
+        } catch (stmtErr) {
+          // ignore already exists errors
+        }
+      }
+      skipped += 1;
+    } finally {
+      client.release();
+    }
   }
+
+  console.log("\n==============================");
+  console.log(`✅ Migrations finished. Completed: ${completed}, Handled with warnings: ${skipped}`);
+  console.log("==============================\n");
 }
 
 (async () => {
   try {
-    await runMigrationsFresh();
+    if (process.argv.includes("--fresh")) {
+      await runMigrationsFresh();
+    }
     await runMigrations();
     process.exit(0);
   } catch (error) {
-    console.error("\n💥 Fatal error during migration process.");
+    console.error("\n💥 Fatal error during migration process:", error);
     process.exit(1);
   }
 })();

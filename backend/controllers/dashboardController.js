@@ -36,7 +36,7 @@ const getNotifications = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getDashboard,
   getLeaderboard,
   getNotifications,

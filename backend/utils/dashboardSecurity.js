@@ -1,4 +1,4 @@
-const { validate: isUUID } = require("uuid");
+import { validate: isUUID } from 'uuid';
 
 const createResponse = (success, status, message, data = null) => ({
   success,
@@ -67,7 +67,7 @@ const handleExpiredToken = (error) => {
   return null;
 };
 
-module.exports = {
+export {
   verifyDashboardAccess,
   validateOwnership,
   validateDriveId,

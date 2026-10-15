@@ -1,13 +1,13 @@
-const CompanyProfile = require('../models/CompanyProfile');
-const StudentProfile = require('../models/StudentProfile');
-const Interview = require('../models/Interview');
-const User = require('../models/User');
-const Joi = require('joi');
+import CompanyProfile from '../models/CompanyProfile.js';
+import StudentProfile from '../models/StudentProfile.js';
+import Interview from '../models/Interview.js';
+import User from '../models/User.js';
+import Joi from 'joi';
 
 // @desc    List all corporate admin profiles
 // @route   GET /api/v1/admin/company
 // @access  Private (Admin only)
-exports.listCompanies = async (req, res) => {
+export const listCompanies = async (req, res) => {
   try {
     const companies = await CompanyProfile.findAll({
       include: [{
@@ -29,7 +29,7 @@ exports.listCompanies = async (req, res) => {
 // @desc    Approve or decline corporate account
 // @route   PUT /api/v1/admin/company/:id/approve
 // @access  Private (Admin only)
-exports.approveCompany = async (req, res) => {
+export const approveCompany = async (req, res) => {
   const schema = Joi.object({
     approve: Joi.boolean().required()
   });
@@ -73,7 +73,7 @@ exports.approveCompany = async (req, res) => {
 // @desc    Create recruitment drive
 // @route   POST /api/v1/admin/company/drive
 // @access  Private (Company Admin only)
-exports.createRecruitmentDrive = async (req, res) => {
+export const createRecruitmentDrive = async (req, res) => {
   const schema = Joi.object({
     title: Joi.string().required(),
     jobDescription: Joi.string().required(),
@@ -137,7 +137,7 @@ exports.createRecruitmentDrive = async (req, res) => {
 // @desc    Get all active recruitment drives
 // @route   GET /api/v1/admin/company/drives
 // @access  Private
-exports.listDrives = async (req, res) => {
+export const listDrives = async (req, res) => {
   try {
     const companies = await CompanyProfile.findAll({
       include: [{
@@ -181,7 +181,7 @@ exports.listDrives = async (req, res) => {
 // @desc    Apply to recruitment drive
 // @route   POST /api/v1/admin/company/drives/:id/apply
 // @access  Private (Student only)
-exports.applyToDrive = async (req, res) => {
+export const applyToDrive = async (req, res) => {
   try {
     const driveId = req.params.id;
     const studentId = req.user.id;
@@ -234,7 +234,7 @@ exports.applyToDrive = async (req, res) => {
 // @desc    Assign/Schedule an interview
 // @route   POST /api/v1/admin/company/interview or /api/v1/company/interview
 // @access  Private (Company Admin or Admin)
-exports.scheduleInterview = async (req, res) => {
+export const scheduleInterview = async (req, res) => {
   const schema = Joi.object({
     studentId: Joi.number().integer().required(),
     driveId: Joi.string().required(),
@@ -320,7 +320,7 @@ exports.scheduleInterview = async (req, res) => {
 // @desc    Edit/Update interview details
 // @route   PUT /api/v1/admin/company/interview/:id or /api/v1/company/interview/:id
 // @access  Private (Company Admin or Admin)
-exports.updateInterview = async (req, res) => {
+export const updateInterview = async (req, res) => {
   const schema = Joi.object({
     dateTime: Joi.date().iso(),
     status: Joi.string().valid('scheduled', 'completed', 'cancelled'),
@@ -407,7 +407,7 @@ exports.updateInterview = async (req, res) => {
 // @desc    List interviews
 // @route   GET /api/v1/admin/company/interviews or /api/v1/company/interviews
 // @access  Private (Company, Admin, Student)
-exports.listInterviews = async (req, res) => {
+export const listInterviews = async (req, res) => {
   try {
     const where = {};
     if (req.user.role === 'company') {
@@ -445,7 +445,7 @@ exports.listInterviews = async (req, res) => {
 // @desc    Get single interview details
 // @route   GET /api/v1/admin/company/interview/:id or /api/v1/company/interview/:id
 // @access  Private (Company, Admin, Student)
-exports.getInterview = async (req, res) => {
+export const getInterview = async (req, res) => {
   try {
     const interview = await Interview.findByPk(req.params.id, {
       include: [
@@ -478,7 +478,7 @@ exports.getInterview = async (req, res) => {
 // @desc    Delete/Cancel interview
 // @route   DELETE /api/v1/admin/company/interview/:id or /api/v1/company/interview/:id
 // @access  Private (Company Admin or Admin)
-exports.deleteInterview = async (req, res) => {
+export const deleteInterview = async (req, res) => {
   try {
     const interviewId = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(interviewId) || interviewId <= 0) {
@@ -508,7 +508,7 @@ exports.deleteInterview = async (req, res) => {
 // @desc    Get company settings
 // @route   GET /api/v1/company/settings
 // @access  Private (Company Admin only)
-exports.getCompanySettings = async (req, res) => {
+export const getCompanySettings = async (req, res) => {
   try {
     const companyProfile = await CompanyProfile.findOne({
       where: { userId: req.user.id }
@@ -527,7 +527,7 @@ exports.getCompanySettings = async (req, res) => {
 // @desc    Update company settings
 // @route   PUT /api/v1/company/settings
 // @access  Private (Company Admin only)
-exports.updateCompanySettings = async (req, res) => {
+export const updateCompanySettings = async (req, res) => {
   try {
     const companyProfile = await CompanyProfile.findOne({
       where: { userId: req.user.id }

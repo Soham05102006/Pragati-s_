@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
+import RoleSwitcher from "../../../../components/common/RoleSwitcher";
 
 export default function MentorLayout() {
   const { logout } = useAuth();
@@ -309,6 +310,7 @@ export default function MentorLayout() {
 
           {/* User Profile & Actions */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <RoleSwitcher />
             <ThemeToggle />
             {/* Added the notification bell option */}
             <NotificationBell />

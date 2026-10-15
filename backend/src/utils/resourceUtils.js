@@ -1,5 +1,5 @@
-const crypto = require("crypto");
-const { validate: isUUID } = require("uuid");
+import crypto from 'crypto';
+import { validate: isUUID } from 'uuid';
 
 const getResourceTokenSecret = (secret = null) => {
   const resolvedSecret = secret ?? process.env.RESOURCE_TOKEN_SECRET;
@@ -65,7 +65,7 @@ const verifySecureResourceToken = (resourceId, token, expiresAt, secret = null) 
   }
 };
 
-module.exports = {
+export {
   generateSecureResourceUrl,
   generateSecureResourceToken,
   verifySecureResourceToken,

@@ -1,4 +1,4 @@
-const service = require("../services/companyAssessment.service");
+import * as service from '../services/companyAssessment.service.js';
 
 const getAssessments = async (req, res, next) => {
   try {
@@ -130,7 +130,7 @@ const assignAssessment = async (
   }
 };
 
-module.exports = {
+export {
   getAssessments,
   getAssessmentById,
   createAssessment,

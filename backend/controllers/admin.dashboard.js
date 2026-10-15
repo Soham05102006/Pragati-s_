@@ -1,11 +1,11 @@
-const User = require('../models/User');
-const CompanyProfile = require('../models/CompanyProfile');
-const Dispute = require('../models/Dispute');
+import User from '../models/User.js';
+import CompanyProfile from '../models/CompanyProfile.js';
+import Dispute from '../models/Dispute.js';
 
 // @desc    Get Admin Dashboard Stats
 // @route   GET /api/v1/admin/dashboard
 // @access  Private (Admin only)
-exports.getSystemStats = async (req, res) => {
+export const getSystemStats = async (req, res) => {
   try {
     // Count roles
     const totalStudents = await User.count({ where: { role: 'student' } });

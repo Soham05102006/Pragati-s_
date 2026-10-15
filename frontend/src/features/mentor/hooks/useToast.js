@@ -76,7 +76,7 @@ export default function useToast() {
 
     try {
       await dismissNotification(id);
-    } catch (error) {
+    } catch {
       // Fail silently as required
     }
   }, []);
@@ -94,7 +94,6 @@ export default function useToast() {
         sessionStorage.getItem("token");
 
       if (!token) {
-        navigate("/login");
         return;
       }
 

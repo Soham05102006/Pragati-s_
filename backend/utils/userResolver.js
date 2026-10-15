@@ -1,4 +1,4 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
 const resolveUserIntId = async (uuid) => {
   if (!uuid) return null;
@@ -20,6 +20,4 @@ const resolveUserIntId = async (uuid) => {
   }
 };
 
-module.exports = {
-  resolveUserIntId
-};
+export { resolveUserIntId };

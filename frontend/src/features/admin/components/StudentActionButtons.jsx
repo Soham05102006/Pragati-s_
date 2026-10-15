@@ -1,15 +1,7 @@
-import { useState } from "react";
 import toast from "react-hot-toast";
-import Modal from "react-modal";
 import { verifyStudent, blockStudent, unblockStudent, resetStudentPassword } from "../services/adminService";
 
-Modal.setAppElement("#root");
-
-const StudentActionButtons = ({ student }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [actionType, setActionType] = useState("");
-    const [reason, setReason] = useState("");
-
+const StudentActionButtons = ({ student, onStatusChange }) => {
     const handleVerify = async () => {
         const confirmVerify =
             window.confirm( `Are you sure you want to verify ${student.name}?` );
@@ -18,16 +10,14 @@ const StudentActionButtons = ({ student }) => {
         try {
             await verifyStudent(student.id);
             toast.success( "Student verified successfully" );
+            if (onStatusChange) {
+                onStatusChange(student.id, "Verified");
+            }
         } catch (error) {
+            console.error("Error verifying student:", error);
             toast.error( "Failed to verify student" );
         }
     };
-
-    const openModal = (type) => {
-        setActionType(type);
-        setReason("");
-        setIsOpen(true);
-    }
 
     const handleBlock = async () => {
         const confirmBlock =
@@ -36,9 +26,13 @@ const StudentActionButtons = ({ student }) => {
         if (!confirmBlock)
             return;
         try {
-            await blockStudent(student.id);
+            await blockStudent(student.id, "Blocked by administrator");
             toast.success( "Student blocked successfully" );
+            if (onStatusChange) {
+                onStatusChange(student.id, "Blocked");
+            }
         } catch (error) {
+            console.error("Error blocking student:", error);
             toast.error( "Failed to block student" );
         }
     };
@@ -51,7 +45,11 @@ const StudentActionButtons = ({ student }) => {
         try {
             await unblockStudent(student.id);
             toast.success( "Student unblocked successfully" );
+            if (onStatusChange) {
+                onStatusChange(student.id, "Verified");
+            }
         } catch (error) {
+            console.error("Error unblocking student:", error);
             toast.error( "Failed to unblock student" );
         }
     };
@@ -65,6 +63,7 @@ const StudentActionButtons = ({ student }) => {
             await resetStudentPassword(student.id);
             toast.success( "Password reset successfully" );
         } catch (error) {
+            console.error("Error resetting password:", error);
             toast.error( "Failed to reset password" );
         }
     };

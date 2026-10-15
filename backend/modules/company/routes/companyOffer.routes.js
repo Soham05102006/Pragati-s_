@@ -1,9 +1,10 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const offerController = require('../controllers/companyOffer.controller');
-const { protect, authorize } = require('../../../middleware/auth.middleware');
+import * as offerController from '../controllers/companyOffer.controller.js';
+import authMiddleware from '../../../middleware/authMiddleware.js';
+import roleMiddleware from '../../../middleware/roleMiddleware.js';
 
-router.use(protect, authorize('company'));
+router.use(authMiddleware, roleMiddleware('company'));
 
 router.post("/", offerController.createOffer);
 router.get("/", offerController.getOffers);
@@ -13,4 +14,4 @@ router.patch("/:id/status", offerController.updateOfferStatus);
 router.put("/:id/status", offerController.updateOfferStatus);
 router.delete("/:id", offerController.deleteOffer);
 
-module.exports = router;
+export default router;

@@ -56,7 +56,7 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                   border-b
                   transition-colors duration-500
                   ${darkMode ? "hover:bg-slate-900" : "hover:bg-gray-50"}
-                  ${college.rank === 1
+                  ${Number(college.rank) === 1
                     ? "border-l-4 border-yellow-400"
                     : ""
                   }
@@ -77,21 +77,21 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                 <td className="py-5 px-4">
                   <div className="flex items-center gap-4 min-w-[220px]">
                     <div className="w-32 h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                      <div className={`h-full ${getColor(college.selectionRate)}`}
+                      <div className={`h-full ${getColor(Number(college.selectionRate || 0))}`}
                         style={{
-                          width: `${college.selectionRate}%`
+                          width: `${Math.min(100, Math.max(0, Number(college.selectionRate || 0)))}%`
                         }}
                       />
                     </div>
                     <span className="font-medium">
-                      {college.selectionRate.toFixed(1)}%
+                      {Number(college.selectionRate || 0).toFixed(1)}%
                     </span>
                   </div>
                 </td>
 
                 {/* Participation Rate */}
                 <td className="py-5 px-4 font-medium">
-                  {college.participationRate.toFixed(1)}%
+                  {Number(college.participationRate || 0).toFixed(1)}%
                 </td>
 
                 {/* Total Selected */}

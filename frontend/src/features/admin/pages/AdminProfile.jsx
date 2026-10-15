@@ -7,7 +7,7 @@ const AdminProfilePage = () => {
 
   const handleLogout = () => {
     logout();
-    navigate("/login", { replace: true });x
+    navigate("/login", { replace: true });
   };
 
   return (

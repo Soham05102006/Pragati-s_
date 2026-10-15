@@ -24,10 +24,7 @@ export const listCertificates = async (req, res, next) => {
       apiBaseUrl,
       clientBaseUrl: process.env.CLIENT_URL,
     });
-    if (!certificates.length) {
-      return res.status(404).json({ success: false, message: "No certificates earned yet" });
-    }
-    return res.json({ success: true, certificates, data: certificates });
+    return res.json({ success: true, certificates: certificates || [], data: certificates || [] });
   } catch (error) {
     return next(error);
   }

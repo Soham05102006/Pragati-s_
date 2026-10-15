@@ -5,36 +5,36 @@ import { pool } from '../config/db.js';
 const listColleges = async ({ search, status, department, page=1, limit=20 }) => {
     page = parseInt(page) || 1;
     limit = parseInt(limit) || 20;
-    const offset =(page-1)*limit;
+    const offset = (page - 1) * limit;
 
-    let query=`SELECT * FROM colleges WHERE 1=1`;
-    let values=[];
+    let query = `SELECT * FROM colleges WHERE 1=1`;
+    let values = [];
 
-    //status filter
-    if(status){
+    // status filter
+    if (status && status !== 'all') {
         values.push(status);
-        query+=`AND status = $${values.length}`;
+        query += ` AND status = $${values.length}`;
     }
 
-    //search filter
-    if(search){
+    // search filter
+    if (search) {
         values.push(`%${search}%`);
-        query+=`AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length})`;
+        query += ` AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length})`;
     }
 
-    // deparment filter
-    if(department){
+    // department filter
+    if (department) {
         values.push(department);
-        query+=`AND $${values.length} = ANY(departments)`;
+        query += ` AND $${values.length} = ANY(departments)`;
     }
 
-    //pagination
+    // pagination
     values.push(limit);
     values.push(offset);
 
     query += ` ORDER BY id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`;
 
-    const result = await pool.query(query,values);
+    const result = await pool.query(query, values);
 
     return result.rows;
 };
@@ -110,12 +110,12 @@ const approveCollege = async (id) => {
 
         if (college.status === 'approved') {
             await client.query('ROLLBACK');
-            return { alreadyApproved: true };
+            return { alreadyApproved: true, collegeId: college.id, status: college.status };
         }
 
-        if (college.status !== 'pending') {
+        if (college.status !== 'pending' && college.status !== 'suspended' && college.status !== 'rejected') {
             await client.query('ROLLBACK');
-            throw new Error('Only pending colleges can be approved.');
+            throw new Error('Only pending, suspended, or rejected colleges can be approved.');
         }
 
         const result = await client.query(
@@ -260,12 +260,12 @@ const getCollegeRankings = async () => {
     const result = await pool.query(
         `
         SELECT
-            ROW_NUMBER() OVER (ORDER BY s.selection_rate DESC) AS rank,
+            ROW_NUMBER() OVER (ORDER BY s.selection_rate DESC)::int AS rank,
             c.id AS "collegeId",
             c.name,
-            s.selection_rate AS "selectionRate",
-            s.participation_rate AS "participationRate",
-            s.total_selected AS "totalSelected"
+            COALESCE(s.selection_rate, 0)::float AS "selectionRate",
+            COALESCE(s.participation_rate, 0)::float AS "participationRate",
+            COALESCE(s.total_selected, 0)::int AS "totalSelected"
 
         FROM colleges c
 
@@ -287,16 +287,17 @@ const getCollegesNeedingDrives = async () => {
             c.id AS "collegeId",
             c.name,
             c.email,
-            c.student_strength AS "studentStrength"
+            COALESCE(c.student_strength, 0)::int AS "studentStrength",
+            COALESCE(c.verified_at, c.created_at) AS "lastDriveAt"
 
         FROM colleges c
 
-        JOIN college_stats s
+        LEFT JOIN college_stats s
         ON c.id = s.college_id
 
         WHERE
             c.status = 'approved'
-            AND s.active_drive_count = 0
+            AND COALESCE(s.active_drive_count, 0) = 0
     `);
 
     return result.rows;

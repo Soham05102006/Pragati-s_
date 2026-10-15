@@ -1,4 +1,4 @@
-const repository = require("../repositories/companyAssessment.repository");
+import * as repository from '../repositories/companyAssessment.repository.js';
 
 const getAssessmentsService = async (params) => {
   return await repository.getAssessmentsRepo(params);
@@ -33,7 +33,7 @@ const assignAssessmentService = async (
   );
 };
 
-module.exports = {
+export {
   getAssessmentsService,
   getAssessmentByIdService,
   createAssessmentService,

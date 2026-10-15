@@ -4,11 +4,16 @@ import { resolveUserIntId } from '../../../utils/userResolver.js';
 
 // Helper to retrieve company ID for logged-in user
 const getCompanyId = async (req) => {
-  const userId = req.user.userId;
+  const userId = req.user?.id || req.user?.userId || req.user?.uid;
+  if (!userId) return null;
   const intUserId = await resolveUserIntId(userId);
   if (!intUserId) return null;
-  const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
-  return result.rows[0]?.id || null;
+  try {
+    const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
+    return result.rows[0]?.id || intUserId;
+  } catch (err) {
+    return intUserId;
+  }
 };
 
 export const getInterviews = async (req, res, next) => {

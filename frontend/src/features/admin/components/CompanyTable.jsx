@@ -58,14 +58,13 @@ export default function CompanyTable(props) {
                   }`}
                 >
                   <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center font-semibold">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-semibold text-sm">
                         {companyName.charAt(0).toUpperCase()}
                       </div>
-
-                      <td className="p-4 text-red-600 font-bold text-xl">
-  {JSON.stringify(company.name)}
-</td>
+                      <span className={`font-medium ${darkMode ? "text-white" : "text-slate-900"}`}>
+                        {companyName}
+                      </span>
                     </div>
                   </td>
 

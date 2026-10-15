@@ -240,4 +240,4 @@ export const getDriveStatistics = async () => {
   `);
 
   return result.rows;
-};
+};

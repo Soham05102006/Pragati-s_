@@ -1,12 +1,12 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const {
+import {
   createCourse,
   listCourses,
   submitAssignment
-} = require('../controllers/training.controller');
-const { protect, authorize } = require('../middleware/auth.middleware');
-const TrainingController = require('../controllers/trainingController');
+} from '../controllers/training.controller.js';
+import { protect, authorize } from '../middleware/auth.middleware.js';
+import TrainingController from '../controllers/trainingController.js';
 
 // Legacy LMS & Course routes
 router.post('/course', protect, authorize('mentor', 'admin'), createCourse);
@@ -34,4 +34,4 @@ router.put('/:id', TrainingController.updateTrainingProgram);
 router.patch('/:id', TrainingController.updateTrainingProgram);
 router.delete('/:id', TrainingController.deleteTrainingProgram);
 
-module.exports = router;
+export default router;

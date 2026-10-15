@@ -1,4 +1,4 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
 // In-memory persistent fallback store in case DB tables are not yet migrated or empty
 let inMemoryTrainings = [
@@ -399,5 +399,4 @@ class TrainingService {
   }
 }
 
-module.exports = TrainingService;
-module.exports.default = TrainingService;
+export default TrainingService;

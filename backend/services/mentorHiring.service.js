@@ -1,15 +1,15 @@
 import { pool } from "../config/db.js";
 import notificationService from "./notification.service.js";
+import { resolveUserIntId } from "../utils/userResolver.js";
 
 const getMentorId = async (uid) => {
+  const intUserId = await resolveUserIntId(uid);
+  if (!intUserId) return null;
   const res = await pool.query(
-    `SELECT mentors.id FROM mentors
-     INNER JOIN users ON users.id = mentors.user_id
-     INNER JOIN auth_users ON auth_users.id = users.auth_user_id
-     WHERE auth_users.uuid_id = $1`,
-    [uid]
+    `SELECT id FROM mentors WHERE user_id = $1`,
+    [intUserId]
   );
-  return res.rows[0]?.id ?? null;
+  return res.rows[0]?.id ?? intUserId;
 };
 
 export const updateCourseHiringRelevantService = async ({ userId, courseId, hiringRelevant }) => {
@@ -92,7 +92,8 @@ export const getShortlistedStudentsService = async ({ userId }) => {
      FROM student_drive_progress sdp
      INNER JOIN students s ON s.id = sdp.student_id
      INNER JOIN recruitment_drives rd ON rd.id = sdp.drive_id
-     WHERE rd.mentor_id = $1 AND sdp.is_shortlisted = TRUE`,
+     WHERE (rd.mentor_id = $1 OR rd.mentor_id IN (SELECT user_id FROM mentors WHERE id = $1))
+       AND sdp.is_shortlisted = TRUE`,
     [mentorId]
   );
   return { status: 200, data: res.rows };

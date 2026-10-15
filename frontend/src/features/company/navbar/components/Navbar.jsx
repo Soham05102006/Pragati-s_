@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { GlobalSearch } from "./GlobalSearch";
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
+import RoleSwitcher from "../../../../components/common/RoleSwitcher";
 
 import { FiBell, FiSettings, FiSearch, FiMenu } from "react-icons/fi";
 import {
@@ -613,6 +614,7 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
 
         {/* Right */}
         <div className="navbar-right">
+          <RoleSwitcher />
 
           {/* Bell */}
           <div ref={bellRef} style={{ position: "relative" }}>

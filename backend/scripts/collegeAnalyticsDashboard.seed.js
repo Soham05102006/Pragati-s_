@@ -1,6 +1,8 @@
 /**
  * Location: backend/scripts/collegeAnalyticsDashboard.seed.js
  */
+import dns from 'dns';
+dns.setDefaultResultOrder('ipv4first');
 import { pool } from "../config/db.js";
 import bcrypt from "bcrypt";
 

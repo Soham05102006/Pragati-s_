@@ -1,14 +1,15 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const {
+import {
   createDispute,
   listDisputes,
   resolveDispute
-} = require('../controllers/admin.dispute');
-const { protect, authorize } = require('../middleware/auth.middleware');
+} from '../controllers/admin.dispute.js';
+import authMiddleware from '../middleware/authMiddleware.js';
+import roleMiddleware from '../middleware/roleMiddleware.js';
 
-router.post('/', protect, authorize('student'), createDispute);
-router.get('/', protect, authorize('admin', 'student'), listDisputes);
-router.put('/:id/resolve', protect, authorize('admin'), resolveDispute);
+router.post('/', authMiddleware, roleMiddleware('student'), createDispute);
+router.get('/', authMiddleware, roleMiddleware('admin', 'student'), listDisputes);
+router.put('/:id/resolve', authMiddleware, roleMiddleware('admin'), resolveDispute);
 
-module.exports = router;
+export default router;

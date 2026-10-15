@@ -1,15 +1,15 @@
 require('dotenv').config();
-const connectDB = require('../config/db');
+import connectDB from '../config/db.js';
 const sequelize = connectDB.sequelize;
 
-const User = require('../models/User');
-const StudentProfile = require('../models/StudentProfile');
-const CompanyProfile = require('../models/CompanyProfile');
-const CollegeProfile = require('../models/CollegeProfile');
-const Course = require('../models/Course');
-const Assessment = require('../models/Assessment');
-const Dispute = require('../models/Dispute');
-const Interview = require('../models/Interview');
+import User from '../models/User.js';
+import StudentProfile from '../models/StudentProfile.js';
+import CompanyProfile from '../models/CompanyProfile.js';
+import CollegeProfile from '../models/CollegeProfile.js';
+import Course from '../models/Course.js';
+import Assessment from '../models/Assessment.js';
+import Dispute from '../models/Dispute.js';
+import Interview from '../models/Interview.js';
 
 const seedDB = async () => {
   try {

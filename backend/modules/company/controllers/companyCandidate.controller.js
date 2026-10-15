@@ -1,6 +1,6 @@
-const { pool } = require('../../../config/db');
-const service = require('../services/companyCandidate.service');
-const { resolveUserIntId } = require('../../../utils/userResolver');
+import { pool } from '../../../config/db.js';
+import * as service from '../services/companyCandidate.service.js';
+import { resolveUserIntId } from '../../../utils/userResolver.js';
 
 // Helper to retrieve company ID for logged-in user
 const getCompanyId = async (req) => {
@@ -224,7 +224,7 @@ const bulkMoveCandidatesStage = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getCandidates,
   getCandidateById,
   shortlistCandidate,
