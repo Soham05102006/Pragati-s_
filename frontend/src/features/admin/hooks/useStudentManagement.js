@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getStudents } from "../services/adminService";
 
 const mockStudents = [
   {
@@ -37,6 +38,37 @@ const useStudentManagement = () => {
     
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        let isMounted = true;
+        const fetchStudents = async () => {
+            try {
+                setLoading(true);
+                const data = await getStudents();
+                const list = data?.students || (Array.isArray(data) ? data : []);
+                if (isMounted && Array.isArray(list) && list.length > 0) {
+                    const formatted = list.map((s) => ({
+                        id: s.id,
+                        name: s.name || s.full_name || "Student",
+                        email: s.email || "-",
+                        college: s.college?.name ? s.college : { name: s.college || s.college_name || "-" },
+                        gpa: s.cgpa || s.gpa || "-",
+                        status: s.status ? s.status.charAt(0).toUpperCase() + s.status.slice(1).toLowerCase() : "Pending",
+                    }));
+                    setStudents(formatted);
+                }
+            } catch (err) {
+                console.warn("Using mock student data:", err?.message);
+                setError(err?.message || "Failed to load students");
+            } finally {
+                if (isMounted) setLoading(false);
+            }
+        };
+
+        fetchStudents();
+        return () => { isMounted = false; };
+    }, []);
+
     // 300ms debounce
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -46,19 +78,27 @@ const useStudentManagement = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
+    const handleStatusChange = (studentId, newStatus) => {
+        setStudents((prev) =>
+            prev.map((s) =>
+                s.id === studentId ? { ...s, status: newStatus } : s
+            )
+        );
+    };
+
     const filteredStudents = students.filter((student) => {
         const matchesSearch =
-        student.name
+        (student.name || "")
             .toLowerCase()
             .includes(debouncedSearch.toLowerCase()) ||
-        student.email
+        (student.email || "")
             .toLowerCase()
             .includes(debouncedSearch.toLowerCase());
 
         const matchesStatus =
-        !statusFilter || student.status === statusFilter;
+        !statusFilter || (student.status || "").toLowerCase() === statusFilter.toLowerCase();
 
-        return matchesSearch && matchesStatus ;
+        return matchesSearch && matchesStatus;
     });
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -83,7 +123,10 @@ const useStudentManagement = () => {
         filteredStudents,
         totalPages: Math.ceil(
             filteredStudents.length / studentsPerPage
-        ),
+        ) || 1,
+        handleStatusChange,
+        loading,
+        error,
     };
 };
 

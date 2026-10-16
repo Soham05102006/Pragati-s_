@@ -4,6 +4,7 @@ import Step1BasicInfo from "../../components/mentor/courses/steps/Step1BasicInfo
 import Step2Curriculum from "../../components/mentor/courses/steps/Step2Curriculum";
 import Step4AdditionalSettings from "../../components/mentor/courses/steps/Step4AdditionalSettings";
 import Step3Pricing from "../../components/mentor/courses/steps/Step3Pricing";
+import { useCourses } from "../../hooks/useCourses.js";
 
 const STEPS = [
   { id: 1, label: "Basic Information" },
@@ -14,6 +15,7 @@ const STEPS = [
 
 export default function CreateCourse() {
   const [currentStep, setCurrentStep] = useState(1);
+  const { handleCreateCourse } = useCourses();
   const [courseData, setCourseData] = useState({
     title: "",
     shortDescription: "",
@@ -60,6 +62,27 @@ export default function CreateCourse() {
     );
   };
 
+  const handleStartCurriculum = async () => {
+    try {
+      const result = await handleCreateCourse(courseData);
+      handleUpdate({
+        courseId: result.courseId,
+        modules: [
+          {
+            id: result.firstModuleId,
+            title: "Module 1",
+            status: "Draft",
+            duration: "00m",
+            lectures: [],
+          },
+        ],
+      });
+      setCurrentStep(2);
+    } catch (error) {
+      console.error("Failed to create course:", error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f8fafc] p-1">
       <div className="text-sm">
@@ -78,18 +101,18 @@ export default function CreateCourse() {
         <div>
           <button
             type="button"
-            class="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer"
+            className="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer"
           >
-            <div class="flex items-center space-x-4">
-              <span class="text-base font-medium">Save as Draft</span>
+            <div className="flex items-center space-x-4">
+              <span className="text-base font-medium">Save as Draft</span>
             </div>
           </button>
           <button
             type="button"
-            class="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer"
+            className="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer"
           >
-            <div class="flex items-center space-x-4">
-              <span class="text-base font-medium text-white">
+            <div className="flex items-center space-x-4">
+              <span className="text-base font-medium text-white">
                 Publish Course
               </span>
             </div>
@@ -132,7 +155,7 @@ export default function CreateCourse() {
           <Step1BasicInfo
             courseData={courseData}
             onUpdate={handleUpdate}
-            onNext={() => setCurrentStep(2)}
+            onNext={handleStartCurriculum}
             isValid={isStep1Valid()}
           />
         )}

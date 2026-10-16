@@ -1,168 +1,126 @@
-import { useState, useCallback, useEffect } from "react";
+import React, { Component, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useAssessmentAttempt } from "../hooks/useAssessmentAttempt";
-import { useAssessmentTimer } from "../hooks/useAssessmentTimer";
-import { useAssessmentSubmission } from "../hooks/useAssessmentSubmission";
-import { minutesToSeconds, countAnswered, countUnanswered } from "../utils/assessmentHelpers";
-
-import AssessmentHeader from "../components/assessment/AssessmentHeader";
-import QuestionCard from "../components/question/QuestionCard";
-import QuestionNavigator from "../components/question/QuestionNavigator";
-import QuestionPalette from "../components/question/QuestionPalette";
+import QuestionCard from "../components/questions/QuestionCard";
+import QuestionPalette from "../components/questions/QuestionPalette";
+import QuestionProgress from "../components/questions/QuestionProgress";
+import QuestionNavigator from "../components/questions/QuestionNavigator";
 import AssessmentTimer from "../components/timer/AssessmentTimer";
-import TimerWarning from "../components/timer/TimerWarning";
-import TimeProgressBar from "../components/timer/TimeProgressBar";
-import SubmitAssessmentButton from "../components/submission/SubmitAssessmentButton";
-import SubmitConfirmation from "../components/submission/SubmitConfirmation";
-import SubmissionStatus from "../components/submission/SubmissionStatus";
+import AutoSubmitModal from "../components/timer/AutoSubmitModal";
+import ConfirmationModal from "../components/common/ConfirmationModal";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import ErrorState from "../components/common/ErrorState";
+import { getAssessmentById, startAssessment, submitAssessment } from "../services/assessmentService";
+import { useAssessmentAttempt } from "../hooks/useAssessmentAttempt";
+import { isAnswerProvided } from "../utils/answerState";
+
+const normalizeAttempt = (attempt) => ({ ...attempt, answers: attempt?.answers || {}, questions: attempt?.questions || [] });
+
+class AssessmentAttemptErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { hasError: false, error: null }; }
+  static getDerivedStateFromError(error) { return { hasError: true, error }; }
+  componentDidCatch(error, info) { console.error("[AssessmentAttemptErrorBoundary] Rendering error:", error, info); }
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    const message = import.meta.env.DEV && this.state.error?.message ? `Assessment page error: ${this.state.error.message}` : "The assessment page could not be rendered. Please return to the assessment list and try again.";
+    return <div className="min-h-[calc(100vh-4rem)] bg-gray-50 p-6"><div className="mx-auto max-w-3xl rounded-2xl border border-rose-200 bg-white p-8 shadow-sm"><ErrorState message={message} /></div></div>;
+  }
+}
 
 export default function AssessmentAttemptPage() {
+  return <AssessmentAttemptErrorBoundary><AssessmentAttemptContent /></AssessmentAttemptErrorBoundary>;
+}
+
+function AssessmentAttemptContent() {
   const { assessmentId } = useParams();
   const navigate = useNavigate();
-
-  const {
-    assessmentData,
-    questions,
-    attemptId,
-    currentIndex,
-    answers,
-    loading,
-    error: attemptError,
-    selectAnswer,
-    goToQuestion,
-    goNext,
-    goPrevious,
-  } = useAssessmentAttempt(assessmentId);
-
+  const [assessment, setAssessment] = useState(null);
+  const [attempt, setAttempt] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
-  const { status, error: submissionError, submit } = useAssessmentSubmission(attemptId);
+  const [submitted, setSubmitted] = useState(false);
 
-  const handleAutoSubmit = useCallback(() => {
-    submit(answers).then((res) => {
-      if (res.success) {
-        navigate(`/assessments/${assessmentId}/result?resultId=${res.resultId}`);
-      }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers, assessmentId]);
-
-  const durationSeconds = minutesToSeconds(assessmentData?.durationMinutes);
-  const { remainingSeconds, isExpired, isWarning, progressPercentage, start, isRunning } =
-    useAssessmentTimer(durationSeconds, handleAutoSubmit);
-
-  // Start the countdown once the assessment data (and duration) is ready.
   useEffect(() => {
-    if (!loading && durationSeconds > 0 && !isRunning && !isExpired) {
-      start();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, durationSeconds]);
+    let active = true;
+    const initialize = async () => {
+      try {
+        setLoading(true); setError(null);
+        const details = await getAssessmentById(assessmentId);
+        const started = normalizeAttempt(await startAssessment(assessmentId));
+        if (!started.questions.length) throw new Error("This assessment is not configured with any questions yet.");
+        if (!active) return;
+        setAssessment({ ...details, questions: started.questions, timeLimitMinutes: started.timeLimitMinutes || details?.timeLimitMinutes, totalMarks: details?.totalMarks ?? started.questions.reduce((sum, q) => sum + Number(q.marks || 0), 0) });
+        setAttempt(started);
+      } catch (err) {
+        if (active) setError(err?.response?.data?.message || err?.message || "Unable to start assessment");
+      } finally { if (active) setLoading(false); }
+    };
+    initialize();
+    return () => { active = false; };
+  }, [assessmentId]);
 
-  const isLocked = isExpired || status === "submitting" || status === "submitted";
+  const handleSubmit = useCallback(async (answers, reason = "submitted", tabSwitchCount) => {
+    if (!attempt?.attemptId || submitted) return;
+    try {
+      const result = await submitAssessment(attempt.attemptId, { answers, reason, tabSwitchCount });
+      setSubmitted(true);
+      const resultAttemptId = result?.attemptId || attempt.attemptId;
+      navigate(`/student/assessments/${assessmentId}/result?attemptId=${encodeURIComponent(resultAttemptId)}`, { replace: true });
+    } catch (err) { setError(err?.response?.data?.message || err?.message || "Unable to submit assessment"); }
+  }, [assessmentId, attempt?.attemptId, navigate, submitted]);
 
-  const handleManualSubmit = async () => {
-    setShowConfirm(false);
-    const res = await submit(answers);
-    if (res.success) {
-      navigate(`/assessments/${assessmentId}/result?resultId=${res.resultId}`);
-    }
-  };
+  const { currentIndex, setCurrentIndex, answers, handleChangeAnswer, timeLeft, tabSwitchCount, submitTest, savingQuestionId, saveError } = useAssessmentAttempt({ assessment, attempt, onSubmit: handleSubmit });
 
-  if (loading) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <LoadingSpinner label="Preparing your assessment..." />
-      </div>
-    );
-  }
+  if (loading) return <LoadingSpinner message="Starting assessment..." />;
+  if (error) return <ErrorState message={error} />;
+  if (!assessment || !attempt) return <ErrorState message="Assessment attempt is unavailable." />;
 
-  if (attemptError && questions.length === 0) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <ErrorState message={attemptError} onRetry={() => navigate(0)} />
-      </div>
-    );
-  }
+  const questions = assessment.questions || [];
+  const currentQuestion = questions[currentIndex] || null;
+  if (!currentQuestion) return <ErrorState message="This assessment has no questions." />;
 
-  if (questions.length === 0) return null;
-
-  const currentQuestion = questions[currentIndex];
-  const answeredCount = countAnswered(questions, answers);
-  const unansweredCount = countUnanswered(questions, answers);
+  const answeredCount = questions.filter((question) => isAnswerProvided(answers[String(question.id)])).length;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <AssessmentHeader title={assessmentData.title} />
-
-      <div className="flex items-center justify-between gap-4 mb-4">
-        <TimeProgressBar progressPercentage={progressPercentage} isWarning={isWarning} />
-        <AssessmentTimer remainingSeconds={remainingSeconds} isWarning={isWarning} />
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+        <div className="space-y-1"><h1 className="text-xl font-bold text-gray-800">{assessment.title}</h1><QuestionProgress current={currentIndex + 1} total={questions.length} /></div>
+        <div className="flex items-center gap-4"><span className="text-xs font-semibold text-slate-500">Answered {answeredCount}/{questions.length} • Tab switches {tabSwitchCount}</span><AssessmentTimer timeLeft={timeLeft} /></div>
       </div>
 
-      {isWarning && !isExpired && (
-        <div className="mb-4">
-          <TimerWarning remainingSeconds={remainingSeconds} />
-        </div>
-      )}
+      {saveError && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{saveError}</div>}
+      {savingQuestionId && <div className="text-xs font-medium text-slate-400">Saving answer…</div>}
 
-      {isExpired && (
-        <div className="mb-4 px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
-          Time's up. Your assessment is being submitted automatically.
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2">
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="space-y-4 md:col-span-2">
           <QuestionCard
             question={currentQuestion}
-            index={currentIndex}
-            total={questions.length}
-            selectedAnswer={answers[currentQuestion.id]}
-            onSelect={selectAnswer}
-            disabled={isLocked}
+            questionIndex={currentIndex}
+            answer={answers[String(currentQuestion.id)] || null}
+            onChangeAnswer={handleChangeAnswer}
           />
           <QuestionNavigator
-            currentIndex={currentIndex}
-            total={questions.length}
-            onPrevious={goPrevious}
-            onNext={goNext}
-            disabled={isLocked}
-          />
-
-          {submissionError && (
-            <p className="text-sm text-red-600 mt-4">{submissionError}</p>
-          )}
-          <SubmissionStatus status={status} error={submissionError} />
-
-          <div className="mt-6">
-            <SubmitAssessmentButton
-              onClick={() => setShowConfirm(true)}
-              disabled={isLocked}
-              answeredCount={answeredCount}
-              totalQuestions={questions.length}
-            />
-          </div>
-        </div>
-
-        <div className="lg:col-span-1">
-          <QuestionPalette
-            questions={questions}
-            answers={answers}
-            currentIndex={currentIndex}
-            onJump={goToQuestion}
-            disabled={isLocked}
+            onPrev={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+            onNext={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+            onSubmit={() => setShowConfirm(true)}
+            isFirst={currentIndex === 0}
+            isLast={currentIndex === questions.length - 1}
           />
         </div>
+        <QuestionPalette
+          totalQuestions={questions.length}
+          currentIndex={currentIndex}
+          answers={answers}
+          questions={questions}
+          onSelectQuestion={setCurrentIndex}
+        />
       </div>
 
-      <SubmitConfirmation
+      <AutoSubmitModal isOpen={timeLeft === 0 && !submitted && questions.length > 0} />
+      <ConfirmationModal
         isOpen={showConfirm}
-        unansweredCount={unansweredCount}
-        onConfirm={handleManualSubmit}
+        onConfirm={() => { setShowConfirm(false); void submitTest("submitted"); }}
         onCancel={() => setShowConfirm(false)}
-        isProcessing={status === "submitting"}
       />
     </div>
   );

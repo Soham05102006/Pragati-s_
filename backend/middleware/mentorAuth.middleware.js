@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+import jwt from 'jsonwebtoken';
 
 const mentorAuth = (req, res, next) => {
   try {
@@ -31,4 +31,4 @@ const mentorAuth = (req, res, next) => {
   }
 };
 
-module.exports = mentorAuth;
+export default mentorAuth;

@@ -13,11 +13,18 @@ export default function ActiveDrives() {
     useEffect(() => {
         const fetchDrives = async () => {
             try {
-                const data =
-                    await getActiveDrives();
-                setDrives(data);
+                const data = await getActiveDrives();
+                const list = Array.isArray(data)
+                    ? data
+                    : Array.isArray(data?.companies)
+                    ? data.companies
+                    : Array.isArray(data?.drives)
+                    ? data.drives
+                    : [];
+                setDrives(list);
             } catch (error) {
-                console.error(error);
+                console.error("Error fetching active drives:", error);
+                setDrives([]);
             } finally {
                 setLoading(false);
             }
@@ -36,6 +43,8 @@ export default function ActiveDrives() {
         );
     }
 
+    const driveList = Array.isArray(drives) ? drives : [];
+
     return (
         <div
             className={`p-4 ${darkMode
@@ -53,16 +62,15 @@ export default function ActiveDrives() {
                 active recruitment drives.
             </p>
             <p className="font-medium mb-4">
-                Showing {drives.length} active drives
+                Showing {driveList.length} active drives
             </p>
             {
-                drives.length === 0 ? (
-                    <div className="bg-white rounded-lg shadow p-8 text-center">
+                driveList.length === 0 ? (
+                    <div className="bg-white rounded-lg shadow p-8 text-center text-gray-500">
                         No active drives found.
                     </div>
                 ) : (
-
-                    <ActiveDrivesTable drives={drives} darkMode={darkMode} />
+                    <ActiveDrivesTable drives={driveList} darkMode={darkMode} />
                 )
             }
             <button

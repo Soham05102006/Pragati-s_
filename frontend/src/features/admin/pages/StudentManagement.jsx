@@ -17,7 +17,8 @@ const StudentManagement = () => {
     currentPage,
     setCurrentPage,
     totalPages,
-    filteredStudents
+    filteredStudents,
+    handleStatusChange,
     } = useStudentManagement();
   if (loading) {
     return (
@@ -72,7 +73,7 @@ const StudentManagement = () => {
                     : `Showing ${filteredStudents.length} students`
             }
         </p>
-        <StudentTable students={students} darkMode={darkMode} />
+        <StudentTable students={students} darkMode={darkMode} onStatusChange={handleStatusChange} />
    </div>
     {
         filteredStudents.length > 0 && (

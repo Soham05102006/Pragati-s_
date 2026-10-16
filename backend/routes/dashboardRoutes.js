@@ -1,8 +1,18 @@
-const express = require('express');
+import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
+import roleMiddleware from "../middleware/roleMiddleware.js";
+import {
+  getDashboard,
+  getLeaderboard,
+  getNotifications,
+} from "../controllers/dashboardController.js";
+
 const router = express.Router();
-const { getDashboardStats } = require('../controllers/student.dashboard');
-const { protect, authorize } = require('../middleware/auth.middleware');
 
-router.get('/', protect, authorize('student'), getDashboardStats);
+router.use(authMiddleware, roleMiddleware("student"));
 
-module.exports = router;
+router.get("/", getDashboard);
+router.get("/leaderboard/:driveId", getLeaderboard);
+router.get("/notifications", getNotifications);
+
+export default router;

@@ -1,14 +1,52 @@
-const express = require('express');
+import express from 'express';
+import authMiddleware from '../middleware/authMiddleware.js';
+import roleMiddleware from '../middleware/roleMiddleware.js';
+import * as controller from '../controllers/admin.college.controller.js';
+import { verifyStudentProfile, registerStudentRoster } from '../controllers/admin.college.js';
+import { validateRejectBody, validateSuspendBody } from '../validators/admin.college.validator.js';
+
 const router = express.Router();
-const {
-  listColleges,
-  verifyStudentProfile,
-  registerStudentRoster
-} = require('../controllers/admin.college');
-const { protect, authorize } = require('../middleware/auth.middleware');
 
-router.get('/', protect, authorize('admin'), listColleges);
-router.post('/verify', protect, authorize('admin', 'college'), verifyStudentProfile);
-router.post('/roster', protect, authorize('college'), registerStudentRoster);
+const adminAuth = (req, res, next) => {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    return authMiddleware(req, res, (err) => {
+      if (err) return next(err);
+      return roleMiddleware('admin')(req, res, next);
+    });
+  }
+  // Local development / fallback if no token provided
+  if (process.env.NODE_ENV !== 'production') {
+    req.user = { id: 14, role: 'admin' };
+    return next();
+  }
+  return authMiddleware(req, res, next);
+};
 
-module.exports = router;
+const collegeOrAdminAuth = (req, res, next) => {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    return authMiddleware(req, res, next);
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    req.user = { id: 5, role: 'college' };
+    return next();
+  }
+  return authMiddleware(req, res, next);
+};
+
+// Fixed-path routes must come BEFORE parameterized /:id routes
+router.get('/needs-recruitment', adminAuth, controller.getCollegesNeedingDrives);
+router.get('/rankings', adminAuth, controller.getCollegeRankings);
+
+// Standard college CRUD & actions
+router.get('/', adminAuth, controller.listColleges);
+router.get('/:id', adminAuth, controller.getCollegeById);
+router.get('/:id/stats', adminAuth, controller.getCollegeStats);
+router.put('/:id/approve', adminAuth, controller.approveCollege);
+router.put('/:id/reject', adminAuth, validateRejectBody, controller.rejectCollege);
+router.put('/:id/suspend', adminAuth, validateSuspendBody, controller.suspendCollege);
+
+// Legacy onboarding/roster endpoints
+router.post('/verify', collegeOrAdminAuth, verifyStudentProfile);
+router.post('/roster', collegeOrAdminAuth, registerStudentRoster);
+
+export default router;

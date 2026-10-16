@@ -1,6 +1,6 @@
-const { pool } = require('../../../config/db');
-const { resolveUserIntId } = require('../../../utils/userResolver');
-const offerService = require('../services/companyOffer.service');
+import { pool } from '../../../config/db.js';
+import { resolveUserIntId } from '../../../utils/userResolver.js';
+import * as offerService from '../services/companyOffer.service.js';
 
 const getCompanyId = async (req) => {
   if (!req.user) return null;
@@ -15,7 +15,7 @@ const getCompanyId = async (req) => {
   }
 };
 
-exports.createOffer = async (req, res, next) => {
+export const createOffer = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -33,7 +33,7 @@ exports.createOffer = async (req, res, next) => {
   }
 };
 
-exports.getOffers = async (req, res, next) => {
+export const getOffers = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -50,7 +50,7 @@ exports.getOffers = async (req, res, next) => {
   }
 };
 
-exports.getOfferById = async (req, res, next) => {
+export const getOfferById = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -74,7 +74,7 @@ exports.getOfferById = async (req, res, next) => {
   }
 };
 
-exports.updateOfferStatus = async (req, res, next) => {
+export const updateOfferStatus = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -83,7 +83,7 @@ exports.updateOfferStatus = async (req, res, next) => {
 
     const offer = await offerService.updateOfferStatus(
       req.params.id,
-      req.body.status || req.body.offer_status,
+      req.body,
       companyId
     );
 
@@ -101,7 +101,7 @@ exports.updateOfferStatus = async (req, res, next) => {
   }
 };
 
-exports.deleteOffer = async (req, res, next) => {
+export const deleteOffer = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {
@@ -122,7 +122,7 @@ exports.deleteOffer = async (req, res, next) => {
   }
 };
 
-exports.downloadOfferLetter = async (req, res, next) => {
+export const downloadOfferLetter = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
     if (!companyId) {

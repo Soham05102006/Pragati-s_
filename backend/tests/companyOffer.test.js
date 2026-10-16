@@ -1,9 +1,9 @@
-const { test, after } = require("node:test");
-const assert = require("node:assert/strict");
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
 
-const { pool } = require("../config/db");
-const offerService = require("../modules/company/services/companyOffer.service");
-const companyOfferRoutes = require("../modules/company/routes/companyOffer.routes");
+import { pool } from '../config/db.js';
+import offerService from '../modules/company/services/companyOffer.service.js';
+import companyOfferRoutes from '../modules/company/routes/companyOffer.routes.js';
 
 after(() => {
   pool.end().catch(() => {});

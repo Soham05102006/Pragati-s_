@@ -4,6 +4,7 @@ import CompanyFooter from "../components/CompanyFooter";
 import CompanySideBar from "../components/CompanySideBar";
 import CompanyNavBar from "../navbar/components/Navbar";
 import { useCompanyProfile } from "../hooks/useCompanyProfile";
+import { useTheme } from "../../../context/ThemeContext";
 
 const CompanyLayout = () => {
 
@@ -17,14 +18,14 @@ const CompanyLayout = () => {
   // Sidebar Toggle
   const [openSidebar, setOpenSidebar] = useState(false);
 
-  // Dark Mode
-  const [darkMode, setDarkMode] = useState(false);
+  // Global Dark Mode
+  const { isDark: darkMode, toggleTheme: setDarkMode } = useTheme();
 
   return (
     <div
       className={`
-        min-h-screen transition-all duration-300
-        ${darkMode ? "bg-gray-900 text-white" : "bg-gray-100 text-black"}
+        company-shell min-h-screen transition-all duration-300
+        ${darkMode ? "bg-[#0b0f19] text-white" : "bg-slate-100 text-slate-900"}
       `}
     >
 

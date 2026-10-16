@@ -1,6 +1,6 @@
 import { pool } from '../../../config/db.js';
 
-export const listCandidates = async (companyId, filters = {}, pagination = {}) => {
+const listCandidates = async (companyId, filters = {}, pagination = {}) => {
   let query = `
     SELECT 
       sdp.id AS "id",
@@ -8,32 +8,14 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
       s.name AS "name",
       s.email AS "email",
       s.phone AS "phone",
-      COALESCE(s.gpa, 0.00) AS "gpa",
+      COALESCE(s.cgpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
-      COALESCE(
-        (
-          SELECT json_agg(
-            json_build_object(
-              'id', sc.id,
-              'certification_name', sc.certification_name,
-              'issuing_organization', sc.issuing_organization,
-              'issue_date', sc.issue_date,
-              'expiry_date', sc.expiry_date,
-              'credential_id', sc.credential_id,
-              'credential_url', sc.credential_url
-            )
-            ORDER BY sc.issue_date DESC NULLS LAST
-          )
-          FROM student_certifications sc
-          WHERE sc.student_id = s.id
-        ),
-        '[]'::json
-      ) AS "certifications",
-      COALESCE(sdp.assessment_score, 0.00) AS "score",
-      sdp.current_stage AS "current_stage",
+      '[]'::json AS "certifications",
+      0.00 AS "score",
+      sdp.stage AS "current_stage",
       sdp.stage AS "status",
-      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress"
+      0.00 AS "trainingProgress"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
     LEFT JOIN colleges c ON c.id = s.college_id
@@ -58,14 +40,8 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
 
   if (filters.gpa) {
     paramCount++;
-    query += ` AND s.gpa >= $${paramCount}`;
+    query += ` AND s.cgpa >= $${paramCount}`;
     values.push(parseFloat(filters.gpa));
-  }
-
-  if (filters.assessmentScore) {
-    paramCount++;
-    query += ` AND sdp.assessment_score >= $${paramCount}`;
-    values.push(parseFloat(filters.assessmentScore));
   }
 
   if (filters.search) {
@@ -80,11 +56,10 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
     values.push(filters.status);
   }
 
-  query += ` ORDER BY sdp.stage_updated_at DESC`;
+  query += ` ORDER BY sdp.updated_at DESC`;
 
   if (!pagination.page || !pagination.limit) {
     const result = await pool.query(query, values);
-    
     return result.rows.map(row => {
       const avatar = row.name
         ? row.name.split(' ').map(n => n[0]).join('').toUpperCase()
@@ -126,7 +101,6 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
     const avatar = row.name
       ? row.name.split(' ').map(n => n[0]).join('').toUpperCase()
       : 'C';
-
     return { ...row, avatar };
   });
 
@@ -143,7 +117,7 @@ export const listCandidates = async (companyId, filters = {}, pagination = {}) =
   };
 };
 
-export const getCandidateById = async (candidateId, companyId) => {
+const getCandidateById = async (candidateId, companyId) => {
   const query = `
     SELECT 
       sdp.id AS "id",
@@ -151,32 +125,14 @@ export const getCandidateById = async (candidateId, companyId) => {
       s.name AS "name",
       s.email AS "email",
       s.phone AS "phone",
-      COALESCE(s.gpa, 0.00) AS "gpa",
+      COALESCE(s.cgpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
-      COALESCE(
-        (
-          SELECT json_agg(
-            json_build_object(
-              'id', sc.id,
-              'certification_name', sc.certification_name,
-              'issuing_organization', sc.issuing_organization,
-              'issue_date', sc.issue_date,
-              'expiry_date', sc.expiry_date,
-              'credential_id', sc.credential_id,
-              'credential_url', sc.credential_url
-            )
-            ORDER BY sc.issue_date DESC NULLS LAST
-          )
-          FROM student_certifications sc
-          WHERE sc.student_id = s.id
-        ),
-        '[]'::json
-      ) AS "certifications",
-      COALESCE(sdp.assessment_score, 0.00) AS "score",
-      sdp.current_stage AS "current_stage",
+      '[]'::json AS "certifications",
+      0.00 AS "score",
+      sdp.stage AS "current_stage",
       sdp.stage AS "status",
-      COALESCE(sdp.training_completion, 0.00) AS "trainingProgress"
+      0.00 AS "trainingProgress"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
     LEFT JOIN colleges c ON c.id = s.college_id
@@ -194,10 +150,10 @@ export const getCandidateById = async (candidateId, companyId) => {
   return { ...row, avatar };
 };
 
-export const shortlistCandidate = async (candidateId, companyId) => {
+const shortlistCandidate = async (candidateId, companyId) => {
   const query = `
     UPDATE student_drive_progress
-    SET current_stage = 'shortlist', stage = 'Shortlisted', stage_updated_at = NOW()
+    SET stage = 'Shortlisted', updated_at = NOW()
     WHERE id = $1 AND company_id = $2
     RETURNING *
   `;
@@ -205,10 +161,10 @@ export const shortlistCandidate = async (candidateId, companyId) => {
   return result.rows[0] || null;
 };
 
-export const rejectCandidate = async (candidateId, companyId) => {
+const rejectCandidate = async (candidateId, companyId) => {
   const query = `
     UPDATE student_drive_progress
-    SET stage = 'Rejected', stage_updated_at = NOW()
+    SET stage = 'Rejected', updated_at = NOW()
     WHERE id = $1 AND company_id = $2
     RETURNING *
   `;
@@ -216,47 +172,16 @@ export const rejectCandidate = async (candidateId, companyId) => {
   return result.rows[0] || null;
 };
 
-export const moveCandidateStage = async (candidateId, companyId, currentStage, stage, notes) => {
-  let query = `UPDATE student_drive_progress SET stage_updated_at = NOW()`;
-  const values = [];
-  let count = 0;
-
-  if (currentStage) {
-    count++;
-    query += `, current_stage = $${count}`;
-    values.push(currentStage);
-  }
-
-  if (stage) {
-    count++;
-    query += `, stage = $${count}`;
-    values.push(stage);
-  }
-
-  if (notes !== undefined) {
-    count++;
-    query += `, notes = $${count}`;
-    values.push(notes);
-  }
-
-  count++;
-  query += ` WHERE id = $${count}`;
-  values.push(candidateId);
-
-  count++;
-  query += ` AND company_id = $${count}`;
-  values.push(companyId);
-
-  query += ` RETURNING *`;
-
-  const result = await pool.query(query, values);
+const moveCandidateStage = async (candidateId, companyId, currentStage, stage, notes) => {
+  let query = `UPDATE student_drive_progress SET updated_at = NOW(), stage = $1 WHERE id = $2 AND company_id = $3 RETURNING *`;
+  const result = await pool.query(query, [stage || currentStage, candidateId, companyId]);
   return result.rows[0] || null;
 };
 
-export const bulkShortlistCandidates = async (ids, companyId) => {
+const bulkShortlistCandidates = async (ids, companyId) => {
   const query = `
     UPDATE student_drive_progress
-    SET current_stage = 'shortlist', stage = 'Shortlisted', stage_updated_at = NOW()
+    SET stage = 'Shortlisted', updated_at = NOW()
     WHERE id = ANY($1::int[]) AND company_id = $2
     RETURNING id
   `;
@@ -264,10 +189,10 @@ export const bulkShortlistCandidates = async (ids, companyId) => {
   return result.rows;
 };
 
-export const bulkRejectCandidates = async (ids, companyId) => {
+const bulkRejectCandidates = async (ids, companyId) => {
   const query = `
     UPDATE student_drive_progress
-    SET stage = 'Rejected', stage_updated_at = NOW()
+    SET stage = 'Rejected', updated_at = NOW()
     WHERE id = ANY($1::int[]) AND company_id = $2
     RETURNING id
   `;
@@ -275,15 +200,24 @@ export const bulkRejectCandidates = async (ids, companyId) => {
   return result.rows;
 };
 
-export const bulkMoveCandidatesStage = async (ids, companyId, currentStage, stage) => {
+const bulkMoveCandidatesStage = async (ids, companyId, currentStage, stage) => {
   const query = `
     UPDATE student_drive_progress
-    SET current_stage = COALESCE($1, current_stage), 
-        stage = COALESCE($2, stage), 
-        stage_updated_at = NOW()
-    WHERE id = ANY($3::int[]) AND company_id = $4
+    SET stage = COALESCE($1, stage), updated_at = NOW()
+    WHERE id = ANY($2::int[]) AND company_id = $3
     RETURNING id
   `;
-  const result = await pool.query(query, [currentStage, stage, ids, companyId]);
+  const result = await pool.query(query, [stage, ids, companyId]);
   return result.rows;
+};
+
+export {
+  listCandidates,
+  getCandidateById,
+  shortlistCandidate,
+  rejectCandidate,
+  moveCandidateStage,
+  bulkShortlistCandidates,
+  bulkRejectCandidates,
+  bulkMoveCandidatesStage
 };

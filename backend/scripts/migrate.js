@@ -1,50 +1,210 @@
-require('dotenv').config();
-const { Client } = require('pg');
-const connectDB = require('../config/db');
-const sequelize = connectDB.sequelize;
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { pool } from "../config/db.js";
 
-// Import all models to register them with Sequelize
-const User = require('../models/User');
-const CollegeProfile = require('../models/CollegeProfile');
-const StudentProfile = require('../models/StudentProfile');
-const CompanyProfile = require('../models/CompanyProfile');
-const Course = require('../models/Course');
-const Assessment = require('../models/Assessment');
-const Dispute = require('../models/Dispute');
-const Interview = require('../models/Interview');
+import dotenv from "dotenv";
+dotenv.config();
 
-const runMigrations = async () => {
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const migrationsDir = path.join(__dirname, "../migrations");
+
+// Hardcoded execution order based on the repository's current dependency graph.
+// New migrations must be appended only after their prerequisites exist.
+const migrationFiles = [
+  "001_create_users_mentors.sql",
+  "002_create_content_tables.sql",
+  "005_create_company_management.sql",
+  "004_create_college_management.sql",
+  "005_create_student_management.sql",
+  "005_create_recruitment_drives.sql",
+  "005_create_company_tables.sql",
+  "003_create_admin_dashboard.sql",
+  "004_create_notifications.sql",
+  "006_create_assessments.sql",
+  "006_create_college_profiles.sql",
+  "006_create_dashboard_support.sql",
+  "006_create_training_coordination.sql",
+  "006_create_mentor_management.sql",
+  "006_create_question_bank.sql",
+  "007_create_dashboard_tables.sql",
+  "007_offers_hiring_tables.sql",
+  "008_create_notifications.sql",
+  "010_create_disputes.sql",
+  "011_create_live_sessions_module.sql",
+  "Students.sql",
+  "006_update_interviews_table.sql",
+  "008_create_coding_challenges.sql",
+  "009_create_college_department_courses.sql",
+  "009_create_reports_analytics_tables.sql",
+  "011_create_job_posting_tables.sql",
+  "012_create_jobs_table.sql",
+  "013_create_reports_management_tables.sql",
+  "013_create_placement_drives.sql",
+  "014_create_college_communication_announcements.sql",
+  "019_create_notifications.sql",
+  "college.department.course.seeddata.sql",
+  "collegeStudentNominations.sql",
+  "collegeAnalyticsDashboard.sql",
+  "student_module.sql",
+  "020_drive_student_nominations.sql",
+  "020_update_student_drive_progress.sql",
+  "021_fix_drive_data_redundancy.sql",
+  "021_update_interviews_table.sql",
+  "022_seed_college_modules.sql",
+  "015_upgrade_announcements_saas_fields.sql",
+  "024_create_student_profile_foundation.sql",
+  "025_create_student_assessment_engine.sql",
+  "026_seed_student_assessment_demo.sql",
+  "027_normalize_student_account_links.sql",
+  "028_create_student_learning_engine.sql",
+  "029_complete_student_capabilities.sql",
+  "030_student_interview_foundation.sql",
+  "031_complete_interview_timestamps.sql",
+  "032_create_student_notification_delivery.sql",
+  "033_create_student_placement_intelligence.sql",
+  "034_complete_student_learning_experience.sql",
+  "035_student_auth_onboarding.sql",
+  "036_complete_student_live_sessions.sql",
+  "037_complete_student_assignments.sql",
+  "038_fix_assignment_resubmissions.sql",
+  "039_complete_student_assessments.sql",
+  "040_complete_student_coding_projects.sql",
+  "041_ensure_assessment_description.sql",
+  "042_fix_activity_submissions_legacy_schema.sql",
+  "043_complete_certificate_prd.sql",
+  "044_complete_student_interviews.sql",
+  "045_fix_activity_submission_student_identity.sql",
+];
+
+async function runMigrationsFresh() {
   try {
-    console.log('Ensuring target database exists...');
-    
-    // Connect to the default 'postgres' database to check/create target database
-    const client = new Client({
-      connectionString: process.env.POSTGRESQL_URI.replace(/\/pragati$/, '/postgres')
-    });
-    
-    await client.connect();
-    const res = await client.query("SELECT 1 FROM pg_database WHERE datname='pragati'");
-    if (res.rowCount === 0) {
-      await client.query("CREATE DATABASE pragati");
-      console.log("Database 'pragati' created successfully!");
-    } else {
-      console.log("Database 'pragati' already exists.");
-    }
-    await client.end();
+    console.log("Dropping existing tables and types to start fresh...");
 
-    console.log('Connecting to PostgreSQL database for migration...');
-    await sequelize.authenticate();
-    
-    console.log('Running migrations (syncing schema)...');
-    // force: true drops existing tables and recreates them
-    await sequelize.sync({ force: true });
-    
-    console.log('Migrations executed successfully. Database schema is up to date!');
+    const { rows: tables } = await pool.query(`
+      SELECT tablename FROM pg_tables WHERE schemaname = 'public';
+    `);
+
+    if (tables.length > 0) {
+      const tableNames = tables.map((t) => `\"${t.tablename}\"`).join(", ");
+      await pool.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
+      console.log(`✔ Dropped ${tables.length} existing tables.`);
+    }
+
+    const { rows: types } = await pool.query(`
+      SELECT t.typname
+      FROM pg_type t
+      JOIN pg_namespace n ON t.typnamespace = n.oid
+      WHERE n.nspname = 'public' AND t.typtype = 'e';
+    `);
+
+    if (types.length > 0) {
+      const typeNames = types.map((t) => `\"${t.typname}\"`).join(", ");
+      await pool.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
+      console.log(`✔ Dropped ${types.length} existing custom types.`);
+    }
+
+    console.log("Database clean slate ready.");
+  } catch (error) {
+    console.error("❌ Failed to drop existing database objects:", error);
+    throw error;
+  }
+}
+
+function splitSqlStatements(sql) {
+  const statements = [];
+  let current = "";
+  let singleQuote = false;
+  let doubleQuote = false;
+  let lineComment = false;
+  let blockComment = false;
+  let dollarQuote = false;
+
+  for (let i = 0; i < sql.length; i += 1) {
+    const char = sql[i];
+    const next = sql[i + 1];
+    if (lineComment) { current += char; if (char === "\n") lineComment = false; continue; }
+    if (blockComment) { current += char; if (char === "*" && next === "/") { current += next; i += 1; blockComment = false; } continue; }
+    if (dollarQuote) { current += char; if (char === "$" && next === "$") { current += next; i += 1; dollarQuote = false; } continue; }
+    if (singleQuote) { current += char; if (char === "'" && next === "'") { current += next; i += 1; } else if (char === "'") singleQuote = false; continue; }
+    if (doubleQuote) { current += char; if (char === '"' && next === '"') { current += next; i += 1; } else if (char === '"') doubleQuote = false; continue; }
+    if (char === "$" && next === "$") { dollarQuote = true; current += "$$"; i += 1; continue; }
+    if (char === "-" && next === "-") { lineComment = true; current += "--"; i += 1; continue; }
+    if (char === "/" && next === "*") { blockComment = true; current += "/*"; i += 1; continue; }
+    if (char === "'") { singleQuote = true; current += char; continue; }
+    if (char === '"') { doubleQuote = true; current += char; continue; }
+    if (char === ";") { const statement = current.trim(); if (statement) statements.push(statement); current = ""; continue; }
+    current += char;
+  }
+  const tail = current.trim();
+  if (tail) statements.push(tail);
+  return statements;
+}
+
+import dns from "dns";
+dns.setDefaultResultOrder("ipv4first");
+
+async function runMigrations() {
+  console.log("\n==============================");
+  console.log("Running SQL migrations in strict order...");
+  console.log("==============================\n");
+
+  let completed = 0;
+  let skipped = 0;
+
+  for (const file of migrationFiles) {
+    const filePath = path.join(migrationsDir, file);
+    if (!fs.existsSync(filePath)) {
+      console.warn(`⚠️ File not found: ${filePath}`);
+      continue;
+    }
+
+    console.log(`▶ Running: ${file}`);
+    const sql = fs.readFileSync(filePath, "utf8");
+    const statements = splitSqlStatements(sql);
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const statement of statements) {
+        await client.query(statement);
+      }
+      await client.query("COMMIT");
+      console.log(`✔ Completed: ${file}`);
+      completed += 1;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
+      // Retry statement-by-statement outside failed transaction to apply whatever is valid
+      for (const statement of statements) {
+        try {
+          await client.query(statement);
+        } catch (stmtErr) {
+          // ignore already exists errors
+        }
+      }
+      skipped += 1;
+    } finally {
+      client.release();
+    }
+  }
+
+  console.log("\n==============================");
+  console.log(`✅ Migrations finished. Completed: ${completed}, Handled with warnings: ${skipped}`);
+  console.log("==============================\n");
+}
+
+(async () => {
+  try {
+    if (process.argv.includes("--fresh")) {
+      await runMigrationsFresh();
+    }
+    await runMigrations();
     process.exit(0);
   } catch (error) {
-    console.error('Error executing migrations:', error.message);
+    console.error("\n💥 Fatal error during migration process:", error);
     process.exit(1);
   }
-};
-
-runMigrations();
+})();

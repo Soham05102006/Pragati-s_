@@ -1,14 +1,14 @@
-const { Op } = require('sequelize');
-const StudentProfile = require('../models/StudentProfile');
-const Interview = require('../models/Interview');
-const Course = require('../models/Course');
-const Assessment = require('../models/Assessment');
-const User = require('../models/User');
+import { Op } from 'sequelize';
+import StudentProfile from '../models/StudentProfile.js';
+import Interview from '../models/Interview.js';
+import Course from '../models/Course.js';
+import Assessment from '../models/Assessment.js';
+import User from '../models/User.js';
 
 // @desc    Get Student Dashboard Stats
 // @route   GET /api/student/dashboard
 // @access  Private (Student only)
-exports.getDashboardStats = async (req, res) => {
+export const getDashboardStats = async (req, res) => {
   try {
     const studentId = req.user.id;
 

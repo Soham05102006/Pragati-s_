@@ -1,6 +1,6 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const {
+import {
   listCompanies,
   approveCompany,
   createRecruitmentDrive,
@@ -13,8 +13,8 @@ const {
   deleteInterview,
   getCompanySettings,
   updateCompanySettings
-} = require('../controllers/company.controller');
-const { protect, authorize } = require('../middleware/auth.middleware');
+} from '../controllers/company.controller.js';
+import { protect, authorize } from '../middleware/auth.middleware.js';
 
 router.get('/', protect, authorize('admin'), listCompanies);
 router.put('/:id/approve', protect, authorize('admin'), approveCompany);
@@ -38,5 +38,5 @@ router.put('/interviews/:id', protect, authorize('company', 'admin'), updateInte
 router.delete('/interview/:id', protect, authorize('company', 'admin'), deleteInterview);
 router.delete('/interviews/:id', protect, authorize('company', 'admin'), deleteInterview);
 
-module.exports = router;
+export default router;
 

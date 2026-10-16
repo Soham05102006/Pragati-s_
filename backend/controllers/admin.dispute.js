@@ -1,11 +1,11 @@
-const Dispute = require('../models/Dispute');
-const User = require('../models/User');
-const Joi = require('joi');
+import Dispute from '../models/Dispute.js';
+import User from '../models/User.js';
+import Joi from 'joi';
 
 // @desc    Create/Open a placement dispute
 // @route   POST /api/v1/admin/disputes
 // @access  Private (Student only)
-exports.createDispute = async (req, res) => {
+export const createDispute = async (req, res) => {
   const schema = Joi.object({
     subject: Joi.string().required(),
     description: Joi.string().required()
@@ -38,7 +38,7 @@ exports.createDispute = async (req, res) => {
 // @desc    List disputes
 // @route   GET /api/v1/admin/disputes
 // @access  Private (Admin or Student)
-exports.listDisputes = async (req, res) => {
+export const listDisputes = async (req, res) => {
   try {
     let disputes;
 
@@ -69,7 +69,7 @@ exports.listDisputes = async (req, res) => {
 // @desc    Resolve a dispute
 // @route   PUT /api/v1/admin/disputes/:id/resolve
 // @access  Private (Admin only)
-exports.resolveDispute = async (req, res) => {
+export const resolveDispute = async (req, res) => {
   const schema = Joi.object({
     resolutionNotes: Joi.string().required()
   });

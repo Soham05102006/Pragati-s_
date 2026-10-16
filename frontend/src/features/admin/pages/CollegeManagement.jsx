@@ -111,21 +111,13 @@ export default function CollegeManagement() {
                     )
                 }
                 <NeedsRecruitmentList
-                    colleges={mockNeedsRecruitment}
+                    colleges={needsRecruitment && needsRecruitment.length > 0 ? needsRecruitment : mockNeedsRecruitment}
                     darkMode={darkMode}
                 />
-                {/* Use this when backend is prepared
-                <NeedsRecruitmentList
-                    colleges={needsRecruitment}
-                /> */}
                 <CollegeRankingTable
-                    rankings={mockRankings}
+                    rankings={rankings && rankings.length > 0 ? rankings : mockRankings}
                     darkMode={darkMode}
                 />
-                {/* Use when backend is ready
-                <CollegeRankingTable
-                    rankings={rankings}
-                /> */}
             </div>
         </div>
     );

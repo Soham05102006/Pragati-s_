@@ -1,12 +1,12 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
-const {
+import {
   validateRecipient,
   sendNotification,
   scheduleNotification
-} = require("../modules/company/controllers/companyNotification.controller");
-const companyNotificationRoutes = require("../modules/company/routes/companyNotification.routes");
+} from '../modules/company/controllers/companyNotification.controller.js';
+import companyNotificationRoutes from '../modules/company/routes/companyNotification.routes.js';
 
 test("validateRecipient rejects missing, null, or empty recipient with 400 validation error message", () => {
   const missingResult = validateRecipient({});

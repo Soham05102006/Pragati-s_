@@ -40,11 +40,9 @@ function NeedsRecruitmentList({ colleges = [], darkMode = false }) {
                                             <p className={`text-sm ${darkMode ? "text-slate-400" : "text-gray-500"}`}>
                                                 Last Drive:
                                                 {" "}
-                                                {
-                                                    new Date(
-                                                        college.lastDriveAt
-                                                    ).toLocaleDateString()
-                                                }
+                                                {college.lastDriveAt
+                                                    ? new Date(college.lastDriveAt).toLocaleDateString()
+                                                    : "No previous drives"}
                                             </p>
                                         </div>
                                     </div>

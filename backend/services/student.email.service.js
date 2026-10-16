@@ -1,4 +1,4 @@
-const { Resend } = require('resend');
+import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 const sendPasswordResetEmail = async (studentEmail, studentName, resetLink) => {
 await resend.emails.send({

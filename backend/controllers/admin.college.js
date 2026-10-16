@@ -1,12 +1,12 @@
-const CollegeProfile = require('../models/CollegeProfile');
-const StudentProfile = require('../models/StudentProfile');
-const User = require('../models/User');
-const Joi = require('joi');
+import CollegeProfile from '../models/CollegeProfile.js';
+import StudentProfile from '../models/StudentProfile.js';
+import User from '../models/User.js';
+import Joi from 'joi';
 
 // @desc    List all colleges
 // @route   GET /api/v1/admin/colleges
 // @access  Private (Admin only)
-exports.listColleges = async (req, res) => {
+export const listColleges = async (req, res) => {
   try {
     const colleges = await CollegeProfile.findAll({
       include: [{
@@ -28,7 +28,7 @@ exports.listColleges = async (req, res) => {
 // @desc    Verify student profile onboarding status
 // @route   POST /api/v1/admin/colleges/verify
 // @access  Private (Admin or College)
-exports.verifyStudentProfile = async (req, res) => {
+export const verifyStudentProfile = async (req, res) => {
   const schema = Joi.object({
     studentId: Joi.number().integer().required(),
     onboardingComplete: Joi.boolean().required()
@@ -71,7 +71,7 @@ exports.verifyStudentProfile = async (req, res) => {
 // @desc    Register a list/roster of student emails that belong to the college
 // @route   POST /api/v1/admin/colleges/roster
 // @access  Private (College only)
-exports.registerStudentRoster = async (req, res) => {
+export const registerStudentRoster = async (req, res) => {
   const schema = Joi.object({
     students: Joi.array().items(
       Joi.object({

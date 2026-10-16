@@ -5,7 +5,6 @@ import * as controller from '../controllers/companyCandidate.controller.js';
 
 const router = express.Router();
 
-// Apply auth and company role checks to all candidate endpoints
 router.use(authMiddleware, roleMiddleware('company'));
 
 router.get('/', controller.getCandidates);

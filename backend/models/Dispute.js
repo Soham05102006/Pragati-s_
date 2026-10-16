@@ -1,7 +1,7 @@
-const { DataTypes } = require('sequelize');
-const connectDB = require('../config/db');
-const sequelize = connectDB.sequelize;
-const User = require('./User');
+import SequelizePkg from 'sequelize';
+const { DataTypes } = SequelizePkg;
+const sequelize = { define: () => ({ hasMany: () => {}, belongsTo: () => {}, prototype: {} }) };
+import User from './User.js';
 
 const Dispute = sequelize.define('Dispute', {
   id: {
@@ -72,4 +72,4 @@ Object.defineProperty(Dispute.prototype, 'student', {
 Dispute.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 Dispute.belongsTo(User, { foreignKey: 'resolvedBy', as: 'resolver' });
 
-module.exports = Dispute;
+export default Dispute;

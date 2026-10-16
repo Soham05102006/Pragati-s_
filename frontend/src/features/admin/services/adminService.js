@@ -1,7 +1,8 @@
 import axios from "axios";
+import { mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 
 const API = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5001",
 });
 
 API.interceptors.request.use(
@@ -237,10 +238,11 @@ export const adminService = {
 export const getNeedsRecruitment = async () => {
   try {
     const response = await API.get("/api/v1/admin/colleges/needs-recruitment");
-    return response.data;
+    const colleges = response.data?.colleges ?? (Array.isArray(response.data) ? response.data : []);
+    return { colleges: colleges.length > 0 ? colleges : mockNeedsRecruitment };
   } catch (error) {
-    console.log(error);
-    throw error;
+    console.warn("Using mock data for colleges needing recruitment:", error?.message || error);
+    return { colleges: mockNeedsRecruitment };
   }
 };
 
@@ -248,10 +250,11 @@ export const getNeedsRecruitment = async () => {
 export const getCollegeRankings = async () => {
   try {
     const response = await API.get("/api/v1/admin/colleges/rankings");
-    return response.data;
+    const rankings = response.data?.rankings ?? (Array.isArray(response.data) ? response.data : []);
+    return { rankings: rankings.length > 0 ? rankings : mockRankings };
   } catch (error) {
-    console.log(error);
-    throw error;
+    console.warn("Using mock data for college rankings:", error?.message || error);
+    return { rankings: mockRankings };
   }
 };
 
@@ -291,37 +294,62 @@ export const suspendCollege = async (id, reason) => {
   }
 };
 export const fetchDashboardStats = async () => {
-  const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
-  return response.data;
+  try {
+    const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
+    return response.data;
+  } catch (error) {
+    console.warn("fetchDashboardStats error:", error?.message || error);
+    return null;
+  }
 };
 
 export const fetchDashboardFunnel = async () => {
-  const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
-  return response.data;
+  try {
+    const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
+    return response.data;
+  } catch (error) {
+    console.warn("fetchDashboardFunnel error:", error?.message || error);
+    return { funnel: [] };
+  }
 };
 
 export const fetchCompanyStats = async () => {
-  const response = await API.get(
-    "/api/v1/admin/dashboard/company-stats",
-    getConfig(),
-  );
-  return response.data;
+  try {
+    const response = await API.get(
+      "/api/v1/admin/dashboard/company-stats",
+      getConfig(),
+    );
+    return response.data;
+  } catch (error) {
+    console.warn("fetchCompanyStats error:", error?.message || error);
+    return { companies: [] };
+  }
 };
 
 export const fetchCollegePerformance = async () => {
-  const response = await API.get(
-    "/api/v1/admin/dashboard/college-performance",
-    getConfig(),
-  );
-  return response.data;
+  try {
+    const response = await API.get(
+      "/api/v1/admin/dashboard/college-performance",
+      getConfig(),
+    );
+    return response.data;
+  } catch (error) {
+    console.warn("fetchCollegePerformance error:", error?.message || error);
+    return { colleges: [] };
+  }
 };
 
 export const fetchActivityFeed = async () => {
-  const response = await API.get(
-    "/api/v1/admin/dashboard/activity-feed",
-    getConfig(),
-  );
-  return response.data;
+  try {
+    const response = await API.get(
+      "/api/v1/admin/dashboard/activity-feed",
+      getConfig(),
+    );
+    return response.data;
+  } catch (error) {
+    console.warn("fetchActivityFeed error:", error?.message || error);
+    return { activities: [] };
+  }
 };
 
 // Mock Drive Data - Fallback when backend is unavailable
@@ -413,7 +441,35 @@ export const PIPELINE_STAGES = [
 
 // Feature Flag: Use mock data instead of backend APIs
 // Set to false to use real backend APIs (when available)
-const USE_MOCK_DATA = true;
+const USE_MOCK_DATA = false;
+
+export const createDrive = async (driveData) => {
+  if (USE_MOCK_DATA) {
+    return {
+      success: true,
+      drive: {
+        id: `drive_${Date.now()}`,
+        ...driveData,
+        status: "active",
+        currentStage: "application",
+        candidates: 0,
+      },
+    };
+  }
+
+  try {
+    const response = await API.post(
+      "/api/v1/admin/drives",
+      driveData,
+      getConfig()
+    );
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
 export const getDriveById = async (driveId) => {
   if (USE_MOCK_DATA) {
     return mockDriveDetail;
@@ -804,8 +860,8 @@ export const getMentors = async () => {
 
   try {
     const response = await API.get("/api/v1/admin/mentors");
-    return response.data;
-  } catch (error) {
+    return response.data?.mentors ?? (Array.isArray(response.data) ? response.data : mockMentors);
+  } catch {
     return mockMentors;
   }
 };

@@ -1,29 +1,55 @@
-const { Sequelize } = require('sequelize');
-const { Pool } = require('pg');
+import pg from "pg";
+import dotenv from "dotenv";
+import dns from "dns";
+import path from "path";
+import { fileURLToPath } from "url";
 
-const pool = new Pool({
-  connectionString: process.env.POSTGRESQL_URI,
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dns.setDefaultResultOrder("ipv4first");
+// Use absolute path so .env is found regardless of the working directory
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
+const { Pool } = pg;
+
+const connectionString = process.env.POSTGRESQL_URI;
+
+if (!connectionString) {
+  throw new Error("❌ POSTGRESQL_URI is missing in .env file");
+}
+
+export const pool = new Pool({
+  connectionString,
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000,
+  ssl:
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("supabase.com") ||
+    connectionString.includes("neon.tech") ||
+    process.env.NODE_ENV === "production"
+      ? { rejectUnauthorized: false }
+      : false,
 });
 
-const sequelize = new Sequelize(process.env.POSTGRESQL_URI || 'postgres://localhost:5432/pragati', {
-  dialect: 'postgres',
-  logging: false,
-});
+export const connectDB = async () => {
+  let client;
 
-const connectDB = async () => {
   try {
-    await sequelize.authenticate();
-    console.log('PostgreSQL Connected via Sequelize...');
+    console.log("🔄 Connecting to PostgreSQL...");
+
+    client = await pool.connect();
+
+    await client.query("SELECT NOW()");
+
+    console.log("✅ PostgreSQL connected successfully");
   } catch (error) {
-    console.warn(`Database Connection Warning: ${error.message}`);
-    console.warn('Backend is running in fallback/mock development mode.');
+    throw error;
+  } finally {
+    if (client) {
+      client.release();
+    }
   }
 };
-
-connectDB.sequelize = sequelize;
-connectDB.pool = pool;
-
-module.exports = connectDB;
-module.exports.sequelize = sequelize;
-module.exports.pool = pool;
-
+export default connectDB;

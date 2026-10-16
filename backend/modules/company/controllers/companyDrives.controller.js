@@ -1,10 +1,24 @@
 import * as service from '../services/companyDrives.service.js';
 
-const getCompanyId = (req) => req.user?.companyId || null;
+import { pool } from '../../../config/db.js';
+import { resolveUserIntId } from '../../../utils/userResolver.js';
 
-export const listDrives = async (req, res, next) => {
+const getCompanyId = async (req) => {
+  const userId = req.user.id || req.user.userId || req.user.uid;
+  if (!userId) return null;
+  const intUserId = await resolveUserIntId(userId);
+  if (!intUserId) return null;
   try {
-    const companyId = getCompanyId(req);
+    const result = await pool.query('SELECT id FROM companies WHERE user_id = $1', [intUserId]);
+    return result.rows[0]?.id || intUserId;
+  } catch (err) {
+    return intUserId;
+  }
+};
+
+const listDrives = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -16,9 +30,9 @@ export const listDrives = async (req, res, next) => {
   }
 };
 
-export const createDrive = async (req, res, next) => {
+const createDrive = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -34,9 +48,9 @@ export const createDrive = async (req, res, next) => {
   }
 };
 
-export const getDriveById = async (req, res, next) => {
+const getDriveById = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -52,9 +66,9 @@ export const getDriveById = async (req, res, next) => {
   }
 };
 
-export const updateDrive = async (req, res, next) => {
+const updateDrive = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -73,9 +87,9 @@ export const updateDrive = async (req, res, next) => {
   }
 };
 
-export const closeDrive = async (req, res, next) => {
+const closeDrive = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -94,9 +108,9 @@ export const closeDrive = async (req, res, next) => {
   }
 };
 
-export const pauseDrive = async (req, res, next) => {
+const pauseDrive = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -115,9 +129,9 @@ export const pauseDrive = async (req, res, next) => {
   }
 };
 
-export const listCandidates = async (req, res, next) => {
+const listCandidates = async (req, res, next) => {
   try {
-    const companyId = getCompanyId(req);
+    const companyId = await getCompanyId(req);
     if (!companyId) {
       return res.status(403).json({ success: false, error: 'Company profile not found' });
     }
@@ -127,4 +141,14 @@ export const listCandidates = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export {
+  listDrives,
+  createDrive,
+  getDriveById,
+  updateDrive,
+  closeDrive,
+  pauseDrive,
+  listCandidates
 };

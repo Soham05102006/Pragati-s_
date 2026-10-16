@@ -1,10 +1,13 @@
 // MentorDashboard.jsx
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import useMentorDashboard from "../hooks/useMentorDashboard";
 import StatsRow from "../components/StatsRow";
 import UpcomingSessionsList from "../components/UpcomingSessionsList";
 import TopStudentsLeaderboard from "../components/TopStudentsLeaderboard";
 import NotificationsFeed from "../components/NotificationsFeed";
+import { useTheme } from "../../../context/ThemeContext";
+
 import {
   PieChart,
   Pie,
@@ -21,7 +24,9 @@ const PIE_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444"];
 const BAR_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6"];
 
 const MentorDashboard = () => {
+  const navigate = useNavigate();
   const { data, loading, error } = useMentorDashboard();
+  const { isDark: darkMode } = useTheme();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [windowWidth, setWindowWidth] = React.useState(window.innerWidth);
 
@@ -39,7 +44,7 @@ const MentorDashboard = () => {
           justifyContent: "center",
           alignItems: "center",
           height: "100vh",
-          background: "#f8f9fc",
+          background: darkMode ? "#0b0f19" : "#f8f9fc",
         }}
       >
         <div style={{ textAlign: "center" }}>
@@ -54,7 +59,7 @@ const MentorDashboard = () => {
               margin: "0 auto 12px",
             }}
           ></div>
-          <p style={{ color: "#6B7280", fontSize: "14px" }}>
+          <p style={{ color: darkMode ? "#94a3b8" : "#6B7280", fontSize: "14px" }}>
             Loading dashboard...
           </p>
         </div>
@@ -65,12 +70,12 @@ const MentorDashboard = () => {
     return (
       <div
         style={{
-          background: "#FEF2F2",
-          color: "#DC2626",
+          background: darkMode ? "rgba(239, 68, 68, 0.15)" : "#FEF2F2",
+          color: darkMode ? "#fca5a5" : "#DC2626",
           padding: "12px",
           margin: "24px",
           borderRadius: "12px",
-          border: "1px solid #FCA5A5",
+          border: darkMode ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid #FCA5A5",
         }}
       >
         ❌ {error}
@@ -81,8 +86,8 @@ const MentorDashboard = () => {
     <div
       style={{
         minHeight: "100%",
-        width:"100%",
-        background: "#f8f9fc",
+        width: "100%",
+        background: darkMode ? "#0b0f19" : "#f8f9fc",
         fontFamily: "'Segoe UI', sans-serif",
         position: "relative",
       }}
@@ -101,27 +106,29 @@ const MentorDashboard = () => {
       )}
 
       {/* Main Content */}
-      <div
-        style={{ width: "100%"}}
-      >
-
-
+      <div style={{ width: "100%" }}>
         {/* Dashboard Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "6px 8px" }}>
           {/* Welcome Banner */}
           <div
             style={{
-              background:
-                "linear-gradient(135deg, #EEF2FF 0%, #FAF5FF 50%, #FFF7ED 100%)",
+              background: darkMode
+                ? "linear-gradient(135deg, #111827 0%, #1e1b4b 50%, #0f172a 100%)"
+                : "linear-gradient(135deg, #EEF2FF 0%, #FAF5FF 50%, #FFF7ED 100%)",
               borderRadius: "16px",
-              padding: "8px 10px",
-              marginBottom: "6px",
+              padding: "14px 18px",
+              marginBottom: "12px",
+              border: darkMode ? "1px solid #1f293d" : "1px solid #e0e7ff",
               position: "relative",
               overflow: "hidden",
             }}
           >
             <p
-              style={{ fontSize: "11px", color: "#6B7280", margin: "0 0 2px" }}
+              style={{
+                fontSize: "11px",
+                color: darkMode ? "#94a3b8" : "#6B7280",
+                margin: "0 0 2px",
+              }}
             >
               Welcome back, Arjun Sharma! 👋
             </p>
@@ -137,16 +144,16 @@ const MentorDashboard = () => {
             >
               Mentor Dashboard
             </h1>
-            <p style={{ fontSize: "10px", color: "#6B7280", margin: 0 }}>
+            <p style={{ fontSize: "11px", color: darkMode ? "#94a3b8" : "#6B7280", margin: 0 }}>
               Empower. Guide. Transform Careers.
             </p>
-            <p style={{ fontSize: "10px", color: "#6B7280", margin: 0 }}>
+            <p style={{ fontSize: "11px", color: darkMode ? "#64748b" : "#6B7280", margin: 0 }}>
               Track progress, engage mentees, and drive success.
             </p>
             <div
               style={{
                 fontSize: "60px",
-                opacity: 0.1,
+                opacity: darkMode ? 0.07 : 0.1,
                 position: "absolute",
                 right: "10px",
                 top: "-5px",
@@ -163,6 +170,7 @@ const MentorDashboard = () => {
             assessments={data?.assessments}
             tasksAssigned={data?.tasksAssigned}
             placementProgress={data?.placementProgress}
+            darkMode={darkMode}
           />
 
           {/* Middle Row */}
@@ -170,17 +178,18 @@ const MentorDashboard = () => {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: "6px",
-              marginBottom: "6px",
+              gap: "10px",
+              marginBottom: "10px",
             }}
           >
             {/* Pie Chart */}
             <div
               style={{
-                background: "#fff",
+                background: darkMode ? "#111827" : "#fff",
                 borderRadius: "12px",
-                padding: "12px",
-                boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+                padding: "14px",
+                boxShadow: darkMode ? "0 4px 12px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
+                border: darkMode ? "1px solid #1f293d" : "1px solid #edf2f7",
               }}
             >
               <div
@@ -194,7 +203,7 @@ const MentorDashboard = () => {
                   style={{
                     fontSize: "12px",
                     fontWeight: "600",
-                    color: "#1F2937",
+                    color: darkMode ? "#ffffff" : "#1F2937",
                     margin: 0,
                   }}
                 >
@@ -249,13 +258,13 @@ const MentorDashboard = () => {
                       style={{
                         fontSize: "14px",
                         fontWeight: "800",
-                        color: "#1F2937",
+                        color: darkMode ? "#ffffff" : "#1F2937",
                         margin: 0,
                       }}
                     >
                       48
                     </p>
-                    <p style={{ fontSize: "8px", color: "#6B7280", margin: 0 }}>
+                    <p style={{ fontSize: "8px", color: darkMode ? "#94a3b8" : "#6B7280", margin: 0 }}>
                       Mentees
                     </p>
                   </div>
@@ -286,8 +295,8 @@ const MentorDashboard = () => {
                           flexShrink: 0,
                         }}
                       ></div>
-                      <span style={{ color: "#374151" }}>{item.name}</span>
-                      <span style={{ color: "#9CA3AF" }}>
+                      <span style={{ color: darkMode ? "#cbd5e1" : "#374151" }}>{item.name}</span>
+                      <span style={{ color: darkMode ? "#94a3b8" : "#9CA3AF" }}>
                         {item.value} ({item.percent}%)
                       </span>
                     </div>
@@ -296,8 +305,8 @@ const MentorDashboard = () => {
               </div>
             </div>
 
-            <UpcomingSessionsList sessions={data?.upcomingSessions} />
-            <NotificationsFeed notifications={data?.recentNotifications} />
+            <UpcomingSessionsList sessions={data?.upcomingSessions} darkMode={darkMode} />
+            <NotificationsFeed notifications={data?.recentNotifications} darkMode={darkMode} />
           </div>
 
           {/* Bottom Row */}
@@ -311,10 +320,11 @@ const MentorDashboard = () => {
             {/* Mentees by Domain */}
             <div
               style={{
-                background: "#fff",
+                background: darkMode ? "#111827" : "#fff",
                 borderRadius: "12px",
-                padding: "12px",
-                boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+                padding: "14px",
+                boxShadow: darkMode ? "0 4px 12px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
+                border: darkMode ? "1px solid #1f293d" : "1px solid #edf2f7",
               }}
             >
               <div
@@ -328,7 +338,7 @@ const MentorDashboard = () => {
                   style={{
                     fontSize: "12px",
                     fontWeight: "600",
-                    color: "#1F2937",
+                    color: darkMode ? "#ffffff" : "#1F2937",
                     margin: 0,
                   }}
                 >
@@ -354,7 +364,7 @@ const MentorDashboard = () => {
                   <YAxis
                     type="category"
                     dataKey="domain"
-                    tick={{ fontSize: 9 }}
+                    tick={{ fontSize: 9, fill: darkMode ? "#94a3b8" : "#6B7280" }}
                     width={100}
                   />
                   <Bar dataKey="count" radius={4}>
@@ -365,7 +375,15 @@ const MentorDashboard = () => {
                       />
                     ))}
                   </Bar>
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: darkMode ? "#1f293d" : "#ffffff",
+                      borderColor: darkMode ? "#374151" : "#e5e7eb",
+                      borderRadius: "8px",
+                      color: darkMode ? "#f8fafc" : "#111827",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                    }}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -373,10 +391,11 @@ const MentorDashboard = () => {
             {/* Job Readiness Score */}
             <div
               style={{
-                background: "#fff",
+                background: darkMode ? "#111827" : "#fff",
                 borderRadius: "12px",
-                padding: "12px",
-                boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+                padding: "14px",
+                boxShadow: darkMode ? "0 4px 12px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
+                border: darkMode ? "1px solid #1f293d" : "1px solid #edf2f7",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -394,7 +413,7 @@ const MentorDashboard = () => {
                   style={{
                     fontSize: "12px",
                     fontWeight: "600",
-                    color: "#1F2937",
+                    color: darkMode ? "#ffffff" : "#1F2937",
                     margin: 0,
                   }}
                 >
@@ -425,14 +444,14 @@ const MentorDashboard = () => {
                   dataKey="value"
                 >
                   <Cell fill="#10B981" />
-                  <Cell fill="#E5E7EB" />
+                  <Cell fill={darkMode ? "#1f293d" : "#E5E7EB"} />
                 </Pie>
               </PieChart>
               <p
                 style={{
                   fontSize: "28px",
                   fontWeight: "800",
-                  color: "#1F2937",
+                  color: darkMode ? "#ffffff" : "#1F2937",
                   margin: "4px 0 0",
                 }}
               >
@@ -451,7 +470,7 @@ const MentorDashboard = () => {
               <p
                 style={{
                   fontSize: "10px",
-                  color: "#6B7280",
+                  color: darkMode ? "#94a3b8" : "#6B7280",
                   margin: "4px 0 0",
                   textAlign: "center",
                 }}
@@ -469,7 +488,7 @@ const MentorDashboard = () => {
               </p>
             </div>
 
-            <TopStudentsLeaderboard students={data?.topStudents} />
+            <TopStudentsLeaderboard students={data?.topStudents} darkMode={darkMode} />
           </div>
 
           {/* Bottom padding for mobile */}
@@ -490,3 +509,4 @@ const MentorDashboard = () => {
 };
 
 export default MentorDashboard;
+

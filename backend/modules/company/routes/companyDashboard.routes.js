@@ -1,7 +1,7 @@
 import express from 'express';
+import * as controller from '../controllers/companyDashboard.controller.js';
 import authMiddleware from '../../../middleware/authMiddleware.js';
 import roleMiddleware from '../../../middleware/roleMiddleware.js';
-import * as controller from '../controllers/companyDashboard.controller.js';
 
 const router = express.Router();
 

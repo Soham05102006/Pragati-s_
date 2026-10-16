@@ -1,8 +1,8 @@
 // admin.course.routes.js — CommonJS compatible
 
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const AdminCourseController = require('../controllers/admin.course.controller');
+import * as AdminCourseController from '../controllers/admin.course.controller.js';
 
 // GET /api/v1/admin/courses          - list all courses
 router.get('/', AdminCourseController.listCourses);
@@ -39,4 +39,4 @@ router.post('/:id/modules', AdminCourseController.addModule);
 router.put('/:id/modules/:moduleId', AdminCourseController.updateModule);
 router.delete('/:id/modules/:moduleId', AdminCourseController.deleteModule);
 
-module.exports = router;
+export default router;

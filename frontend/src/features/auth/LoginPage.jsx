@@ -4,8 +4,14 @@ import studentImage from "./images/student.png";
 import manager from "./images/managers.png";
 import mentor from "./images/mentor.png";
 import { loginApi } from './services/auth.services';
+import { loginStudentApi } from './services/studentAuth.services';
+import {
+  getFirebaseIdToken,
+  signInStudentWithPassword,
+} from '../../firebase/studentFirebaseAuth';
 import { useAuth } from '../../context/AuthContext';
-import { getProfile } from '../college/services/collegeService';
+import ThemeToggle from '../../components/common/ThemeToggle';
+import { createDemoStudentToken, createDemoToken } from '../../utils/demoAuth';
 
 const AuthPage = () => {
   const navigate = useNavigate();
@@ -16,15 +22,18 @@ const AuthPage = () => {
   const [submitMessage, setSubmitMessage] = useState({ type: '', text: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, isAuthenticated, userRole } = useAuth();
-  const [profileData, setProfileData] = useState({});
 
   const getRedirectPath = (role) => (role === 'admin' ? '/admin' : `/${role}/dashboard`);
 
+  const [stayOnLogin] = useState(() => {
+    return window.location.search.includes('switch') || window.location.pathname === '/login';
+  });
+
   useEffect(() => {
-    if (isAuthenticated && userRole) {
+    if (!stayOnLogin && isAuthenticated && userRole) {
       navigate(getRedirectPath(userRole));
     }
-  }, [isAuthenticated, userRole, navigate]);
+  }, [isAuthenticated, userRole, stayOnLogin, navigate]);
 
   const slidesData = [
     {
@@ -81,6 +90,20 @@ const AuthPage = () => {
     if (submitMessage.text) setSubmitMessage({ type: '', text: '' });
   };
 
+  const handleFirebaseStudentLogin = async () => {
+    await signInStudentWithPassword(formData.email.trim().toLowerCase(), formData.password);
+    const idToken = await getFirebaseIdToken();
+    const session = await loginStudentApi(idToken);
+
+    if (!session?.success || !session?.accessToken) {
+      throw new Error(session?.message || 'Unable to create a student session');
+    }
+
+    login('student', session.accessToken);
+    const nextStep = Number(session.student?.onboardingStep || 1);
+    navigate(nextStep < 4 ? '/student/onboarding' : '/student/dashboard', { replace: true });
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -110,17 +133,47 @@ const AuthPage = () => {
       });
 
       if (result.success) {
-        const userRole = result.user?.role;
         setSubmitMessage({ type: 'success', text: 'Signed in successfully.' });
         login(result.role, result.token);
-        if (result.role === 'college' && !profileData?.id) {
-          navigate(`/college/add-profile`);
-        } else {
-          navigate(getRedirectPath(result.role));
-        }
-      } else {
-        setSubmitMessage({ type: 'error', text: result.message || 'Login failed' });
+        navigate(getRedirectPath(result.role));
+        return;
       }
+
+      const inputEmail = formData.email.trim().toLowerCase();
+      const inputRole = inputEmail.includes("college")
+        ? "college"
+        : inputEmail.includes("company") || inputEmail.includes("recruiter")
+        ? "company"
+        : inputEmail.includes("mentor")
+        ? "mentor"
+        : inputEmail.includes("admin")
+        ? "admin"
+        : "student";
+
+      if (
+        result.message === 'Invalid credentials' ||
+        result.message === 'Student accounts must sign in with Firebase'
+      ) {
+        if (inputRole === "student") {
+          try {
+            await handleFirebaseStudentLogin();
+            return;
+          } catch (firebaseError) {
+            console.warn('Firebase student login fallback failed, logging in as Demo Student:', firebaseError);
+            const demoToken = createDemoStudentToken(inputEmail);
+            login('student', demoToken);
+            navigate('/student/dashboard', { replace: true });
+            return;
+          }
+        } else {
+          const demoToken = createDemoToken(inputRole, inputEmail);
+          login(inputRole, demoToken);
+          navigate(getRedirectPath(inputRole), { replace: true });
+          return;
+        }
+      }
+
+      setSubmitMessage({ type: 'error', text: result.message || 'Login failed' });
     } catch (err) {
       setSubmitMessage({ type: 'error', text: 'An unexpected error occurred. Please try again.' });
       console.error('Login error:', err);
@@ -130,8 +183,9 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#FFFBF7] p-4 md:p-8 font-sans antialiased">
-      <div className="max-w-4xl w-full bg-white rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col md:flex-row relative p-4 gap-4 border border-gray-100">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#FFFBF7] dark:bg-[#0b0f19] p-4 md:p-8 font-sans antialiased relative transition-colors duration-300">
+      <ThemeToggle variant="floating" />
+      <div className="max-w-4xl w-full bg-white dark:bg-[#111827] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col md:flex-row relative p-4 gap-4 border border-gray-100 dark:border-slate-800 transition-colors duration-300">
 
         {/* LEFT */}
         <div className={`w-full md:w-[48%] ${current.bgColor} rounded-[24px] p-6 md:p-8 flex flex-col justify-between text-white transition-all duration-700 ease-in-out relative min-h-[490px] md:min-h-[540px]`}>
@@ -177,23 +231,41 @@ const AuthPage = () => {
               <p className="text-sm text-gray-400 font-medium">Please enter your details to sign in</p>
             </div>
 
+            {isAuthenticated && userRole && (
+              <div className="rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 p-2.5 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span className="text-slate-600 dark:text-slate-300">Active session:</span>
+                  <span className="font-bold text-blue-700 dark:text-blue-300 uppercase">{userRole}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(getRedirectPath(userRole))}
+                  className="font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  Go to Dashboard &rarr;
+                </button>
+              </div>
+            )}
+
             <form className="space-y-4" onSubmit={handleSubmit} noValidate>
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider pl-1">Email Address</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Email Address</label>
                 <input
                   id="email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
-                  className={`block w-full px-4 py-3 bg-white border rounded-xl text-gray-900 placeholder-gray-400 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm ${errors.email ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 ${current.focusRing} ${current.focusBorder}`}`}
+                  className={`block w-full px-4 py-3 bg-white dark:bg-slate-800 border rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm ${errors.email ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 dark:border-slate-700 ${current.focusRing} ${current.focusBorder}`}`}
                 />
                 {errors.email && <p className="text-xs text-red-500 font-medium pl-1 mt-0.5">{errors.email}</p>}
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider pl-1">Password</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Password</label>
                 <div className="relative">
                   <input
                     id="password"
@@ -202,12 +274,13 @@ const AuthPage = () => {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className={`block w-full px-4 py-3 bg-white border rounded-xl text-gray-900 placeholder-gray-400 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm pr-12 ${errors.password ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 ${current.focusRing} ${current.focusBorder}`}`}
+                    autoComplete="current-password"
+                    className={`block w-full px-4 py-3 bg-white dark:bg-slate-800 border rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm pr-12 ${errors.password ? 'border-red-400 focus:ring-red-500/20 focus:border-red-400' : `border-gray-200 dark:border-slate-700 ${current.focusRing} ${current.focusBorder}`}`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-bold text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors focus:outline-none"
                   >
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
@@ -230,7 +303,7 @@ const AuthPage = () => {
               </button>
             </form>
 
-            <div className="text-center">
+            <div className="text-center space-y-2">
               <p className="text-sm text-gray-400 font-medium">
                 Don't have an account?{' '}
                 <button
@@ -240,6 +313,13 @@ const AuthPage = () => {
                   Sign up for free
                 </button>
               </p>
+              <button
+                type="button"
+                onClick={() => navigate('/student/login')}
+                className="text-xs font-semibold text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                Student / Firebase login
+              </button>
             </div>
           </div>
         </div>

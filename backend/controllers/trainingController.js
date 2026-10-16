@@ -1,5 +1,5 @@
-const TrainingService = require("../services/trainingService");
-const { pool } = require("../config/db");
+import TrainingService from '../services/trainingService.js';
+import { pool } from '../config/db.js';
 
 const getCompanyIdFromUser = async (user) => {
   if (!user) return 1;
@@ -242,6 +242,4 @@ class TrainingController {
   }
 }
 
-module.exports = TrainingController;
-module.exports.TrainingController = TrainingController;
-module.exports.default = TrainingController;
+export default TrainingController;

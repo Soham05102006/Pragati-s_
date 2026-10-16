@@ -5,7 +5,6 @@ import * as controller from '../controllers/companyDrives.controller.js';
 
 const router = express.Router();
 
-// Apply auth and company role check
 router.use(authMiddleware, roleMiddleware('company'));
 
 router.get('/', controller.listDrives);

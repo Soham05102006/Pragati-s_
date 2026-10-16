@@ -1,35 +1,44 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { getAssessmentResult } from "../services/assessmentService";
 
-/**
- * Fetches the server-generated result for a completed attempt.
- * The frontend never computes the score itself.
- */
-export const useAssessmentResult = (resultId) => {
+export const useAssessmentResult = (attemptId) => {
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(attemptId));
   const [error, setError] = useState(null);
 
-  const fetchResult = useCallback(async () => {
-    if (!resultId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAssessmentResult(resultId);
-      setResult(data?.result || null);
-    } catch (err) {
-      setError(err.message || "Failed to load result.");
-    } finally {
-      setLoading(false);
-    }
-  }, [resultId]);
-
   useEffect(() => {
-    fetchResult();
-  }, [fetchResult]);
+    let isMounted = true;
 
-  return { result, loading, error, refetch: fetchResult };
+    if (!attemptId) {
+      setResult(null);
+      setError("Attempt id is required");
+      setLoading(false);
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await getAssessmentResult(attemptId);
+        if (isMounted) setResult(data);
+      } catch (err) {
+        if (isMounted) {
+          setError(err?.response?.data?.message || err?.message || "Unable to load result");
+          setResult(null);
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, [attemptId]);
+
+  return { result, loading, error };
 };

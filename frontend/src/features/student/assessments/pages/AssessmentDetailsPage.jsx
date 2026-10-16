@@ -1,74 +1,41 @@
+import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useAssessmentAttempt } from "../hooks/useAssessmentAttempt";
 import AssessmentHeader from "../components/assessment/AssessmentHeader";
-import AssessmentOverview from "../components/assessment/AssessmentOverview";
 import AssessmentInstructions from "../components/assessment/AssessmentInstructions";
+import AssessmentOverview from "../components/assessment/AssessmentOverview";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import ErrorState from "../components/common/ErrorState";
+import { useAssessment } from "../hooks/useAssessment";
 
 export default function AssessmentDetailsPage() {
   const { assessmentId } = useParams();
   const navigate = useNavigate();
-  const { assessmentData, loading, starting, error, start } = useAssessmentAttempt(assessmentId);
+  const { assessment, loading, error } = useAssessment(assessmentId);
 
-  const handleStart = async () => {
-    const attemptId = await start();
-    if (attemptId) {
-      navigate(`/assessments/${assessmentId}/attempt`);
-    }
-  };
+  if (loading) return <LoadingSpinner message="Fetching assessment details..." />;
+  if (error || !assessment) return <ErrorState message={error || "Assessment not found"} />;
 
-  if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        <LoadingSpinner label="Loading assessment details..." />
-      </div>
-    );
-  }
-
-  if (error && !assessmentData) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        <ErrorState message={error} onRetry={() => navigate(0)} />
-      </div>
-    );
-  }
-
-  if (!assessmentData) return null;
+  const duration = assessment.timeLimitMinutes ?? 0;
+  const questions = Array.isArray(assessment.questions) ? assessment.questions : [];
+  const hasQuestions = questions.length > 0;
+  const passingPercentage = Number(assessment.passingPercentage ?? 40);
+  const passingMarks = Math.ceil((Number(assessment.totalMarks) || 0) * (passingPercentage / 100));
+  const instructions = assessment.instructions || [
+    `You have ${assessment.maxAttempts ?? 1} attempt(s) available for this assessment.`,
+    "Do not refresh or close the assessment window while attempting the test.",
+    "Your answers are saved to the server as you move through the assessment.",
+    "The server-side timer is authoritative and the attempt auto-submits at expiry.",
+    assessment.reviewEnabled ? "Answer review becomes available according to the assessment review policy." : "Question-level answer review is disabled for this assessment.",
+  ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      <AssessmentHeader
-        title={assessmentData.title}
-        status={assessmentData.status}
-        onBack={() => navigate("/assessments")}
-      />
-
-      {assessmentData.description && (
-        <p className="text-sm text-gray-600 mb-6">{assessmentData.description}</p>
-      )}
-
-      <div className="mb-6">
-        <AssessmentOverview
-          durationMinutes={assessmentData.durationMinutes}
-          totalQuestions={assessmentData.totalQuestions}
-          passingPercentage={assessmentData.passingPercentage}
-        />
-      </div>
-
-      <div className="mb-6">
-        <AssessmentInstructions description={null} />
-      </div>
-
-      {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
-
-      <button
-        onClick={handleStart}
-        disabled={starting}
-        className="w-full sm:w-auto px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 rounded-xl hover:from-indigo-600 hover:via-violet-600 hover:to-fuchsia-600 transition disabled:opacity-50 shadow-md"
-      >
-        {starting ? "Starting..." : "Start Assessment"}
-      </button>
+    <div className="mx-auto max-w-4xl space-y-6 rounded-xl border bg-white p-8 shadow-sm">
+      <AssessmentHeader title={assessment.title} category={assessment.type} />
+      <p className="text-gray-600">{assessment.description || `${assessment.type} assessment at ${assessment.difficulty} difficulty.`}</p>
+      <AssessmentOverview data={{ ...assessment, durationMinutes: duration, category: assessment.type, passingMarks, attempts: assessment.maxAttempts, passingPercentage }} />
+      {!hasQuestions && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><p className="font-semibold">This assessment is not ready yet.</p><p className="mt-1">No questions are currently configured for this assessment, so it cannot be started safely.</p></div>}
+      <AssessmentInstructions instructions={instructions} />
+      <button type="button" disabled={!hasQuestions} onClick={() => navigate(`/student/assessments/${assessment.id}/attempt`)} className="w-full rounded-lg bg-blue-600 py-3 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300">{hasQuestions ? "Start Assessment Now" : "Assessment Unavailable"}</button>
     </div>
   );
 }

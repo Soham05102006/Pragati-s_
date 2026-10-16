@@ -80,7 +80,7 @@ export default function MentorTable({
           </thead>
 
           <tbody>
-            {mentors.length === 0 ? (
+            {(!mentors || mentors.length === 0) ? (
               <tr>
                 <td
                   colSpan={8}
@@ -92,7 +92,7 @@ export default function MentorTable({
                 </td>
               </tr>
             ) : (
-              mentors.map((mentor) => (
+              (Array.isArray(mentors) ? mentors : []).map((mentor) => (
                 <tr
                   key={mentor.id}
                   onClick={() => navigate(`/admin/mentors/${mentor.id}`)}
@@ -168,7 +168,7 @@ export default function MentorTable({
                   <td className="px-2 py-4">
                     <div className="flex justify-center">
                       <MentorStatusBadge
-                        isActive={mentor.isActive}
+                        isActive={mentor.isActive !== undefined ? mentor.isActive : mentor.is_active}
                         onToggle={() => onStatusToggle(mentor.id)}
                       />
                     </div>

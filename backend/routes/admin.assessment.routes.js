@@ -1,14 +1,15 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const {
+import {
   createAssessment,
   listAssessments,
   submitAssessment
-} = require('../controllers/admin.assessment');
-const { protect, authorize } = require('../middleware/auth.middleware');
+} from '../controllers/admin.assessment.js';
+import authMiddleware from '../middleware/authMiddleware.js';
+import roleMiddleware from '../middleware/roleMiddleware.js';
 
-router.post('/', protect, authorize('admin', 'mentor'), createAssessment);
-router.get('/', protect, listAssessments);
-router.post('/submit', protect, authorize('student'), submitAssessment);
+router.post('/', authMiddleware, roleMiddleware('admin', 'mentor'), createAssessment);
+router.get('/', authMiddleware, listAssessments);
+router.post('/submit', authMiddleware, roleMiddleware('student'), submitAssessment);
 
-module.exports = router;
+export default router;

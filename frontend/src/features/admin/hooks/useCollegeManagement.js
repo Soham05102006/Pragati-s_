@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { mockColleges } from "../mockCollegeData";
+import { mockColleges, mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 import { useEffect } from "react";
 import { getNeedsRecruitment } from "../services/adminService";
 import { getCollegeRankings } from "../services/adminService";
@@ -11,8 +11,8 @@ function useCollegeManagement() {
     const [department, setDepartment] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [debouncedSearch, setDebouncedSearch] = useState(search);
-    const [needsRecruitment, setNeedsRecruitment] = useState([]);
-    const [rankings, setRankings] = useState([]);
+    const [needsRecruitment, setNeedsRecruitment] = useState(mockNeedsRecruitment);
+    const [rankings, setRankings] = useState(mockRankings);
 
     const fetchColleges = async () => {
         try {
@@ -42,15 +42,16 @@ function useCollegeManagement() {
     useEffect(() => {
         const fetchNeedsRecruitment = async () => {
             try {
-                setLoading(true)
+                setLoading(true);
                 const data = await getNeedsRecruitment();
-                setNeedsRecruitment(data.colleges);
+                setNeedsRecruitment(data?.colleges?.length > 0 ? data.colleges : mockNeedsRecruitment);
             }
             catch (error) {
-                console.error(
-                    "Failed to fetch Needs recuitment:",
-                    error
+                console.warn(
+                    "Failed to fetch Needs recruitment:",
+                    error?.message || error
                 );
+                setNeedsRecruitment(mockNeedsRecruitment);
             }
             finally {
                 setLoading(false);
@@ -65,13 +66,14 @@ function useCollegeManagement() {
             try {
                 setLoading(true);
                 const data = await getCollegeRankings();
-                setRankings(data.rankings);
+                setRankings(data?.rankings?.length > 0 ? data.rankings : mockRankings);
             }
             catch (error) {
-                console.error(
+                console.warn(
                     "Failed to fetch rankings:",
-                    error
+                    error?.message || error
                 );
+                setRankings(mockRankings);
             }
             finally {
                 setLoading(false);

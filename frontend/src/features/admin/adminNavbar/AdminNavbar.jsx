@@ -135,9 +135,8 @@ import {
   FaBell,
   FaSearch,
   FaBars,
-  FaMoon,
-  FaSun,
 } from "react-icons/fa";
+import ThemeToggle from "../../../components/common/ThemeToggle";
 
 
 function AdminNavbar({
@@ -157,14 +156,14 @@ function AdminNavbar({
   return (
     <header
       className={`
-        fixed top-0 md:left-64 left-0 right-0 h-16
+        fixed top-0 md:left-[270px] left-0 right-0 h-16
         flex items-center justify-between
         px-4 md:px-6 z-50 border-b transition-all duration-300
 
         ${
           darkMode
-            ? "bg-gray-900 border-gray-700"
-            : "bg-white border-gray-200"
+            ? "bg-[#111827] border-gray-800 text-white"
+            : "bg-white border-gray-200 text-gray-900"
         }
       `}
     >
@@ -222,20 +221,7 @@ function AdminNavbar({
       <div className="flex items-center gap-4">
 
         {/* Dark Mode Toggle */}
-        
-           <button
-         onClick={() => setDarkMode(!darkMode)}
-        className={`
-        p-2 rounded-full border transition-all duration-300
-        ${
-         darkMode
-           ? "bg-gray-800 border-gray-600 text-yellow-400"
-           : "bg-white border-gray-300 text-gray-600"
-         }
-       `}
-       >
-        {darkMode ? <FaSun size={16} /> : <FaMoon size={16} />}
-       </button>
+        <ThemeToggle />
           
 
         {/* Notification */}
