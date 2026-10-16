@@ -103,23 +103,6 @@ export default function StudentLoginPage() {
         <h1 className="text-3xl font-black text-slate-900 dark:text-white mt-2">Welcome back</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 mb-4">Sign in with your student account.</p>
 
-        <div className="mb-4 rounded-xl border border-dashed border-blue-200 dark:border-blue-900/40 bg-blue-50/60 dark:bg-blue-950/30 p-3 text-xs flex items-center justify-between">
-          <div>
-            <span className="font-bold text-blue-900 dark:text-blue-300 block">Dummy Credentials</span>
-            <span className="text-slate-500 dark:text-slate-400">student@pragati.com / student123</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("student@pragati.com");
-              setPassword("student123");
-            }}
-            className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            Auto-fill
-          </button>
-        </div>
-
         {error && <div className="mb-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-400">{error}</div>}
 
         <form onSubmit={submit} className="space-y-4">
@@ -143,19 +126,6 @@ export default function StudentLoginPage() {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-
-        <button
-          type="button"
-          onClick={() => {
-            const token = createDemoStudentToken(email || "student@pragati.com");
-            login("student", token);
-            toast.success("Entered Student Workspace (Demo Mode)");
-            navigate("/student/dashboard", { replace: true });
-          }}
-          className="w-full mt-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3 shadow-md transition-all flex items-center justify-center gap-2"
-        >
-          ⚡ Instant Demo Access (Bypass DB & Firebase)
-        </button>
 
         <button disabled={loading} onClick={googleLogin} className="w-full mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-3 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors">Continue with Google</button>
         <button disabled={loading} onClick={useExistingSession} className="w-full mt-3 text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">Restore existing student session</button>

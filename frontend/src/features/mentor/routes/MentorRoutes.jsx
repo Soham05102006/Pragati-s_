@@ -66,50 +66,25 @@ const mentorRoute = (
       <Route path="mentor" element={<MentorLayout />}>
         {/* Core */}
         <Route index element={<Navigate to="dashboard" replace />} />
-
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="projects-dashboard" element={<ProjectsDashboard />} />
+        <Route path="projects" element={<Navigate to="/mentor/projects-dashboard" replace />} />
 
-        {/* Existing Mentee Route */}
+        {/* Mentees */}
         <Route path="mentees" element={<MenteeManagementPage />} />
 
-        {/* Courses */}
-        <Route path="courses" element={<Courses />} />
-        <Route path="courses/create" element={<CreateCourse />} />
-
-        {/* Settings */}
-        <Route path="settings" element={<SettingsPage />} />
-
-        {/* Reports */}
-        <Route path="export-report" element={<ExportReport />} />
-
-        {/* Projects */}
-        <Route path="projects/create" element={<ProjectCreationPage />} />
-
-        {/* Challenges */}
-        <Route path="challenge-creator" element={<ChallengeCreatorPage />} />
-        <Route
-          path="challenge-workspace"
-          element={<ChallengeWorkspacePage />}
-        />
-
-        {/* Submission */}
-        <Route path="hiring-pipeline" element={<HiringPipelinePage />} />
-
-        <Route path="settings" element={<SettingsPage />} />
-
-        {/* Courses & Projects */}
+        {/* Courses & Content */}
         <Route path="courses" element={<Courses />} />
         <Route path="courses/create" element={<CreateCourse />} />
         <Route path="courses/:courseId/preview" element={<CoursePreview />} />
         <Route path="courses/:courseId/edit" element={<EditCourse />} />
+
+        {/* Projects */}
         <Route path="projects/create" element={<ProjectCreationPage />} />
-        <Route
-          path="certificates/template"
-          element={<CertificateTemplatePage />}
-        />
-        <Route path="review-grading" element={<ReviewGradingPage />} />
         <Route path="project-analytics" element={<AnalyticsDashboardPage />} />
+
+        {/* Certificates & Templates */}
+        <Route path="certificates/template" element={<CertificateTemplatePage />} />
 
         {/* Activities */}
         <Route element={<ActivityProvider />}>
@@ -121,27 +96,19 @@ const mentorRoute = (
         <Route path="question-bank" element={<QuestionBankPage />} />
         <Route path="question-bank/create" element={<CreateQuestionPage />} />
         <Route path="question-bank/edit/:id" element={<EditQuestionPage />} />
-        <Route
-          path="question-bank/preview/:id"
-          element={<QuestionPreviewPage />}
-        />
-        <Route
-          path="question-bank/quiz-builder"
-          element={<QuestionBankPageQuizBuilder />}
-        />
+        <Route path="question-bank/preview/:id" element={<QuestionPreviewPage />} />
+        <Route path="question-bank/quiz-builder" element={<QuestionBankPageQuizBuilder />} />
         <Route path="question-bank/attempts" element={<AttemptHistoryPage />} />
 
         {/* Challenges, Submissions & Grading */}
         <Route path="challenge-creator" element={<ChallengeCreatorPage />} />
-        <Route
-          path="challenge-workspace"
-          element={<ChallengeWorkspacePage />}
-        />
-        <Route
-          path="submissions/monitoring"
-          element={<SubmissionMonitoringPage />}
-        />
+        <Route path="challenge-workspace" element={<ChallengeWorkspacePage />} />
+        <Route path="submissions/monitoring" element={<SubmissionMonitoringPage />} />
         <Route path="submissions/review" element={<ReviewGradingPage />} />
+        <Route path="review-grading" element={<ReviewGradingPage />} />
+
+        {/* Pipeline & Hiring */}
+        <Route path="hiring-pipeline" element={<HiringPipelinePage />} />
 
         {/* Analytics & Reports */}
         <Route path="analytics" element={<AnalyticsDashboardPage />} />
@@ -151,6 +118,9 @@ const mentorRoute = (
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="discussion-forum" element={<DiscussionForumPage />} />
         <Route path="slots" element={<SlotsCalendarPage />} />
+
+        {/* Settings */}
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
 
       {/* ==========================================

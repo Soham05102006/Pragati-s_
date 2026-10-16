@@ -101,18 +101,18 @@ export default function CreateCourse() {
         <div>
           <button
             type="button"
-            class="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer"
+            className="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer"
           >
-            <div class="flex items-center space-x-4">
-              <span class="text-base font-medium">Save as Draft</span>
+            <div className="flex items-center space-x-4">
+              <span className="text-base font-medium">Save as Draft</span>
             </div>
           </button>
           <button
             type="button"
-            class="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer"
+            className="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer"
           >
-            <div class="flex items-center space-x-4">
-              <span class="text-base font-medium text-white">
+            <div className="flex items-center space-x-4">
+              <span className="text-base font-medium text-white">
                 Publish Course
               </span>
             </div>

@@ -39,17 +39,17 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
         <p className="text-xs text-gray-400">Status breakdown of applied companies</p>
       </div>
 
-      <div className="h-56 relative flex items-center justify-center my-2">
+      <div className="h-56 w-full relative my-2">
         {totalApplications === 0 ? (
-          <div className="text-xs text-gray-400">No applications tracked</div>
+          <div className="h-full flex items-center justify-center text-xs text-gray-400">No applications tracked</div>
         ) : (
           <>
             {/* Center Label */}
-            <div className="absolute text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className={`block text-2xl font-black ${darkMode ? 'text-white' : 'text-gray-800'}`}>{totalApplications}</span>
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Applied</span>
             </div>
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <ResponsiveContainer width="100%" height={224} minWidth={100} minHeight={224}>
               <PieChart>
                 <Pie
                   data={chartData}

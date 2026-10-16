@@ -44,7 +44,7 @@ const CompanyStatsRow = ({ stats }) => {
         return (
           <div
             key={index}
-            className="h-[190px] bg-white rounded-[16px] border border-[#E5E7EB] shadow-sm p-6 hover:shadow-md transition-all flex flex-col justify-between"
+            className="h-[190px] bg-white dark:bg-[#111827] rounded-[16px] border border-[#E5E7EB] dark:border-gray-800 shadow-sm p-6 hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div className="flex items-start justify-between">
               <div
@@ -68,8 +68,8 @@ const CompanyStatsRow = ({ stats }) => {
               )}
             </div>
             <div>
-              <div className="text-5xl font-bold text-gray-900">{card.value}</div>
-              <div className="text-base font-medium text-gray-600 mt-2">{card.label}</div>
+              <div className="text-5xl font-bold text-gray-900 dark:text-white">{card.value}</div>
+              <div className="text-base font-medium text-gray-600 dark:text-gray-400 mt-2">{card.label}</div>
             </div>
           </div>
         );

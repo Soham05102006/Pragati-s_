@@ -3,7 +3,7 @@ import { GraduationCap } from "lucide-react";
 export default function MentorResourcesSection() {
   return (
     <div
-      class="
+      className="
   rounded-3xl
   bg-gradient-to-br
   from-[#16181d]

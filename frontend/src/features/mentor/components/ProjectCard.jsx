@@ -1,11 +1,18 @@
+import { useState, useRef, useEffect } from "react";
 import {
   MoreVertical,
   ClipboardList,
   AlarmClock,
   Pencil,
+  Eye,
+  BarChart2,
+  RefreshCw,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 
 export default function ProjectCard({
+  project,
   title,
   status,
   progress,
@@ -14,8 +21,57 @@ export default function ProjectCard({
   deadline,
   avatars = [],
   showIssuesButton = false,
+  onView = () => {},
+  onViewIssues = () => {},
+  onAnalytics = () => {},
+  onEdit = () => {},
+  onToggleStatus = () => {},
+  onDelete = () => {},
 }) {
-  const isActive = status === "active";
+  // Support both passing full project object or individual props
+  const p = project || {
+    title,
+    status: status || "active",
+    progress: progress ?? 0,
+    students: students ?? 0,
+    tasks: tasks ?? 0,
+    deadline: deadline || "N/A",
+    avatars: avatars || [],
+    showIssuesButton: showIssuesButton || status === "risk",
+  };
+
+  const currentStatus = p.status || status || "active";
+  const isActive = currentStatus === "active";
+  const isRisk = currentStatus === "risk";
+  const isCompleted = currentStatus === "completed";
+
+  const hasIssues = p.showIssuesButton || isRisk;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const badgeConfig = isRisk
+    ? { text: "AT RISK", bg: "bg-orange-100 text-orange-700" }
+    : isCompleted
+    ? { text: "COMPLETED", bg: "bg-blue-100 text-blue-700" }
+    : { text: "ACTIVE", bg: "bg-green-100 text-green-700" };
+
+  const progressBarColor = isRisk
+    ? "bg-orange-500"
+    : isCompleted
+    ? "bg-green-600"
+    : "bg-[#004AC6]";
 
   return (
     <div
@@ -29,34 +85,112 @@ export default function ProjectCard({
         hover:-translate-y-1
         transition-all
         duration-300
+        relative
       "
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between relative">
         <span
-          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-            isActive
-              ? "bg-green-100 text-green-700"
-              : "bg-orange-100 text-orange-700"
-          }`}
+          className={`px-3 py-1 rounded-full text-xs font-semibold ${badgeConfig.bg}`}
         >
-          {isActive ? "ACTIVE" : "AT RISK"}
+          {badgeConfig.text}
         </span>
 
-        <button className="text-gray-500 hover:text-black transition">
-          <MoreVertical className="w-5 h-5" />
-        </button>
+        {/* Three dots menu */}
+        <div className="relative" ref={menuRef}>
+          <button
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="More options"
+            className="text-gray-500 hover:text-black p-1.5 rounded-full hover:bg-gray-100 transition"
+          >
+            <MoreVertical className="w-5 h-5" />
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 top-8 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-20 animate-in fade-in zoom-in-95 duration-150">
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onView(p);
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              >
+                <Eye className="w-3.5 h-3.5 text-gray-500" />
+                View Details
+              </button>
+
+              {hasIssues && (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onViewIssues(p);
+                  }}
+                  className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+                  View Blockers & Issues
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onAnalytics(p);
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              >
+                <BarChart2 className="w-3.5 h-3.5 text-gray-500" />
+                Project Analytics
+              </button>
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onEdit(p);
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              >
+                <Pencil className="w-3.5 h-3.5 text-gray-500" />
+                Edit Project
+              </button>
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onToggleStatus(p);
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-gray-500" />
+                Toggle Status
+              </button>
+
+              <div className="border-t my-1 border-gray-100"></div>
+
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDelete(p);
+                }}
+                className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                Archive Project
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Title */}
       <h2 className="text-[20px] font-bold text-[#141b2b] mt-5 leading-snug">
-        {title}
+        {p.title}
       </h2>
 
       {/* Students */}
       <div className="flex items-center gap-3 mt-5">
         <div className="flex -space-x-2">
-          {avatars.slice(0, 2).map((avatar, index) => (
+          {(p.avatars || []).slice(0, 2).map((avatar, index) => (
             <img
               key={index}
               src={avatar}
@@ -65,7 +199,7 @@ export default function ProjectCard({
             />
           ))}
 
-          {students > 2 && (
+          {p.students > 2 && (
             <div
               className="
                 w-8
@@ -82,13 +216,13 @@ export default function ProjectCard({
                 text-[#141b2b]
               "
             >
-              +{students - 2}
+              +{p.students - 2}
             </div>
           )}
         </div>
 
         <p className="text-gray-500 text-[15px]">
-          {students} Students Enrolled
+          {p.students} Students Enrolled
         </p>
       </div>
 
@@ -100,16 +234,14 @@ export default function ProjectCard({
           </span>
 
           <span className="font-semibold">
-            {progress}%
+            {p.progress}%
           </span>
         </div>
 
         <div className="w-full h-2 bg-[#EDF1F7] rounded-full overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all ${
-              isActive ? "bg-[#004AC6]" : "bg-orange-500"
-            }`}
-            style={{ width: `${progress}%` }}
+            className={`h-full rounded-full transition-all duration-500 ${progressBarColor}`}
+            style={{ width: `${Math.min(100, Math.max(0, p.progress))}%` }}
           />
         </div>
       </div>
@@ -118,20 +250,20 @@ export default function ProjectCard({
       <div className="flex items-center justify-between mt-7 text-sm">
         <div
           className={`flex items-center gap-2 font-medium ${
-            isActive ? "text-gray-600" : "text-red-600"
+            isRisk ? "text-red-600" : "text-gray-600"
           }`}
         >
           <ClipboardList className="w-4 h-4" />
-          <span>{tasks} Tasks</span>
+          <span>{p.tasks} Tasks</span>
         </div>
 
         <div
           className={`flex items-center gap-2 font-medium ${
-            isActive ? "text-gray-600" : "text-red-600"
+            isRisk ? "text-red-600" : "text-gray-600"
           }`}
         >
           <AlarmClock className="w-4 h-4" />
-          <span>{deadline}</span>
+          <span>{p.deadline}</span>
         </div>
       </div>
 
@@ -139,17 +271,24 @@ export default function ProjectCard({
 
       {/* Buttons */}
       <div className="flex items-center gap-3">
-        <button
-          className={`flex-1 py-3 rounded-full font-medium transition ${
-            showIssuesButton
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : "bg-[#F3F5FB] hover:bg-gray-200 text-[#141b2b]"
-          }`}
-        >
-          {showIssuesButton ? "View Issues" : "View"}
-        </button>
+        {hasIssues ? (
+          <button
+            onClick={() => onViewIssues(p)}
+            className="flex-1 py-3 rounded-full font-medium transition bg-red-600 text-white hover:bg-red-700 shadow-sm"
+          >
+            View Issues
+          </button>
+        ) : (
+          <button
+            onClick={() => onView(p)}
+            className="flex-1 py-3 rounded-full font-medium transition bg-[#F3F5FB] hover:bg-gray-200 text-[#141b2b]"
+          >
+            View
+          </button>
+        )}
 
         <button
+          onClick={() => onAnalytics(p)}
           className="
             flex-1
             py-3
@@ -165,6 +304,8 @@ export default function ProjectCard({
         </button>
 
         <button
+          onClick={() => onEdit(p)}
+          title="Edit project"
           className="
             w-12
             h-12
@@ -176,9 +317,10 @@ export default function ProjectCard({
             justify-center
             hover:bg-gray-100
             transition
+            shrink-0
           "
         >
-          <Pencil className="w-4 h-4" />
+          <Pencil className="w-4 h-4 text-gray-700" />
         </button>
       </div>
     </div>

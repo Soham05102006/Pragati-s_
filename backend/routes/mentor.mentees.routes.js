@@ -10,13 +10,13 @@ import {
 const router = express.Router();
 
 // Fetch all mentees, stats, and progress
-router.get("/mentees", authMiddleware, roleMiddleware("mentor"), getMentees);
+router.get("/mentees", authMiddleware, roleMiddleware("mentor", "admin"), getMentees);
 
 // Fetch detailed profile for the slide drawer
 router.get(
   "/mentees/:id/profile",
   authMiddleware,
-  roleMiddleware("mentor"),
+  roleMiddleware("mentor", "admin"),
   getMenteeProfile
 );
 
@@ -24,7 +24,7 @@ router.get(
 router.put(
   "/mentees/:id/notes",
   authMiddleware,
-  roleMiddleware("mentor"),
+  roleMiddleware("mentor", "admin"),
   updateMenteeNotes
 );
 

@@ -11,16 +11,21 @@
 .dashboard-header h1 {
   font-size: 30px;
   font-weight: 700;
-
   color: #111827;
+}
+
+html.dark .dashboard-header h1 {
+  color: #ffffff;
 }
 
 .dashboard-header p {
   margin-top: 4px;
-
   font-size: 14px;
-
   color: #6b7280;
+}
+
+html.dark .dashboard-header p {
+  color: #94a3b8;
 }
 
 /* Top Grid */

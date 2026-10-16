@@ -248,54 +248,6 @@ const AuthPage = () => {
               </div>
             )}
 
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 text-xs">
-              <div className="font-bold text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between">
-                <span>⚡ Demo Credentials (Click to Auto-fill)</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setFormData({ email: 'student@pragati.com', password: 'Pragati123' })}
-                  className="rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 p-1.5 text-left font-medium transition-colors"
-                >
-                  <span className="font-bold block">🎓 Student</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">student@pragati.com</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ email: 'college@pragati.com', password: 'Pragati123' })}
-                  className="rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-900/30 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 p-1.5 text-left font-medium transition-colors"
-                >
-                  <span className="font-bold block">🏫 College</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">college@pragati.com</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ email: 'mentor@pragati.com', password: 'Pragati123' })}
-                  className="rounded-lg bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/50 text-orange-700 dark:text-orange-300 p-1.5 text-left font-medium transition-colors"
-                >
-                  <span className="font-bold block">🧑‍🏫 Mentor</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">mentor@pragati.com</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ email: 'company@pragati.com', password: 'Pragati123' })}
-                  className="rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 p-1.5 text-left font-medium transition-colors"
-                >
-                  <span className="font-bold block">💼 Company</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">company@pragati.com</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFormData({ email: 'admin@pragati.com', password: 'Pragati123' })}
-                className="w-full mt-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 p-1.5 text-left font-medium transition-colors"
-              >
-                <span className="font-bold block">🛡️ Master Admin</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">admin@pragati.com</span>
-              </button>
-            </div>
-
             <form className="space-y-4" onSubmit={handleSubmit} noValidate>
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Email Address</label>
@@ -348,31 +300,6 @@ const AuthPage = () => {
                 className={`w-full mt-2 flex justify-center py-3 px-4 rounded-xl shadow-md text-sm font-bold text-white ${current.bgColor} opacity-90 hover:opacity-100 active:scale-[0.99] transition-all duration-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed`}
               >
                 {isSubmitting ? 'Signing in...' : 'Sign In'}
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  setIsSubmitting(true);
-                  try {
-                    const result = await loginApi({ email: 'student@pragati.com', password: 'Pragati123' });
-                    if (result && result.success && result.token) {
-                      login('student', result.token);
-                      navigate('/student/dashboard', { replace: true });
-                      return;
-                    }
-                  } catch (e) {
-                    console.warn('Backend login fallback to demo token:', e);
-                  } finally {
-                    setIsSubmitting(false);
-                  }
-                  const demoToken = createDemoStudentToken(formData.email || 'student@pragati.com');
-                  login('student', demoToken);
-                  navigate('/student/dashboard', { replace: true });
-                }}
-                className="w-full mt-2 flex justify-center items-center gap-2 py-3 px-4 rounded-xl shadow-md text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] transition-all outline-none"
-              >
-                ⚡ Instant Student Access (Bypass Login)
               </button>
             </form>
 

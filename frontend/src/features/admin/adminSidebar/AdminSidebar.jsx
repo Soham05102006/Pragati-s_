@@ -604,6 +604,7 @@ import logo from "../../../assets/logo.png";
 function AdminSidebar({
   openSidebar,
   setOpenSidebar,
+  darkMode,
 }) {
   const menuSections = [
     {
@@ -705,10 +706,12 @@ function AdminSidebar({
         fixed top-0 left-0 z-50
         h-screen w-[270px]
         overflow-y-auto
-        bg-[#f7f7f8]
-        border-r border-gray-200
-        transition-all duration-300
-
+        border-r transition-all duration-300
+        ${
+          darkMode
+            ? "bg-[#111827] border-gray-800 text-white"
+            : "bg-white border-gray-200 text-gray-800"
+        }
         ${openSidebar ? "translate-x-0" : "-translate-x-full"}
         md:translate-x-0
       `}
@@ -716,38 +719,46 @@ function AdminSidebar({
       {/* Mobile Close */}
       <button
         onClick={() => setOpenSidebar(false)}
-        className="
-          md:hidden absolute top-5 right-5
-          text-gray-500 text-2xl
-        "
+        className={`
+          md:hidden absolute top-5 right-5 text-2xl transition-colors
+          ${darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-800"}
+        `}
       >
         <RiCloseLine />
       </button>
 
       {/* Logo */}
-      <div className="flex justify-start px-5 pt-4 pb-7">
-        <img
-          src={logo}
-          alt="logo"
-          className="h-12 object-contain"
-        />
+      <div className={`flex items-center gap-3 px-6 pt-5 pb-6 border-b ${
+        darkMode ? "border-gray-800" : "border-gray-100"
+      }`}>
+        <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center font-extrabold text-white text-lg shadow-sm">
+          P
+        </div>
+        <div>
+          <h1 className={`font-bold text-base leading-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
+            Pragati Admin
+          </h1>
+          <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+            Management Console
+          </p>
+        </div>
       </div>
 
       {/* Menu */}
-      <div className="px-3 pb-10">
+      <div className="px-3 pt-5 pb-10">
         {menuSections.map((section, sectionIndex) => (
-          <div key={sectionIndex} className="mb-7">
+          <div key={sectionIndex} className="mb-6">
             {/* Heading */}
             <h2
-              className="
-                text-[13px]
+              className={`
+                text-[12px]
                 uppercase
                 font-bold
                 tracking-wider
-                text-[#9ca3af]
-                mb-3
-                px-2
-              "
+                mb-2
+                px-3
+                ${darkMode ? "text-gray-400" : "text-gray-500"}
+              `}
             >
               {section.heading}
             </h2>
@@ -762,27 +773,31 @@ function AdminSidebar({
                   onClick={() => setOpenSidebar(false)}
                   className={({ isActive }) => `
                     flex items-center justify-between
-                    px-4 py-3
-                    rounded-none
-                    transition-all duration-300
-
+                    px-4 py-2.5
+                    rounded-xl
+                    transition-all duration-200
                     ${
                       isActive
-                        ? "bg-[#dff4fb]"
-                        : "hover:bg-white"
+                        ? darkMode
+                          ? "bg-emerald-500/20 text-emerald-400 font-semibold shadow-sm"
+                          : "bg-emerald-50 text-emerald-700 font-semibold shadow-sm"
+                        : darkMode
+                        ? "text-gray-300 hover:bg-gray-800/70 hover:text-white font-medium"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-medium"
                     }
                   `}
                 >
                   {({ isActive }) => (
                     <>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3.5">
                         {/* Icon */}
                         <div
                           className={`
-                            h-9 w-9
-                            rounded-xl
+                            h-8 w-8
+                            rounded-lg
                             flex items-center justify-center
-                            text-white text-[18px]
+                            text-white text-[16px]
+                            shadow-sm
                             ${item.color}
                           `}
                         >
@@ -790,17 +805,7 @@ function AdminSidebar({
                         </div>
 
                         {/* Title */}
-                        <span
-                          className={`
-                            text-[17px]
-                            font-medium
-                            ${
-                              isActive
-                                ? "text-[#4b5563]"
-                                : "text-[#4b5563]"
-                            }
-                          `}
-                        >
+                        <span className="text-[14px]">
                           {item.title}
                         </span>
                       </div>
@@ -809,13 +814,13 @@ function AdminSidebar({
                       {item.badge && (
                         <div
                           className="
-                            min-w-[24px]
-                            h-6
-                            px-2
+                            min-w-[22px]
+                            h-5
+                            px-1.5
                             rounded-full
                             bg-[#ff6b35]
                             text-white
-                            text-[12px]
+                            text-[11px]
                             font-semibold
                             flex items-center justify-center
                           "

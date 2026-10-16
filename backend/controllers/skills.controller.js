@@ -1,18 +1,40 @@
 const skills = [
   "React",
   "Node.js",
-  "Express",
   "MongoDB",
-  "PostgreSQL",
-  "JavaScript",
+  "Express",
   "TypeScript",
-  "Java",
-  "Python",
-  "HTML",
-  "CSS",
   "Tailwind CSS",
+  "PostgreSQL",
+  "Next.js",
+  "GraphQL",
+  "Docker",
+  "Python",
+  "Flask",
+  "Django",
+  "AWS",
+  "Figma",
+  "UI/UX",
   "Git",
   "GitHub",
+  "Redux",
+  "SQL",
+  "Jest",
+  "Java",
+  "HTML",
+  "CSS",
+  "Kubernetes",
+  "C++",
+  "Spring Boot",
+  "Redis",
+  "FastAPI",
+  "Vue.js",
+  "Angular",
+  "CI/CD",
+  "Kafka",
+  "Microservices",
+  "System Design",
+  "Data Structures & Algorithms"
 ];
 
 export const getSkills = (req, res) => {
@@ -24,3 +46,5 @@ export const getSkills = (req, res) => {
 
   res.json(filtered);
 };
+
+export default { getSkills };

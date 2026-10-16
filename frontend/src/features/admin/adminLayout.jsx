@@ -24,11 +24,11 @@ const AdminLayout = () => {
   return (
     <div
       className={`
-        min-h-screen transition-all duration-300
+        admin-shell min-h-screen transition-all duration-300
         ${
           darkMode
-            ? "bg-gray-900 text-white"
-            : "bg-gray-100 text-black"
+            ? "bg-[#0b0f19] text-white"
+            : "bg-gray-100 text-gray-900"
         }
       `}
     >

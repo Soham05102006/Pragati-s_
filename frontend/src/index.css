@@ -578,3 +578,246 @@ html.dark .shadow-sm {
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
 }
 
+/*
+ * Pragati Multi-Module Shell Foundation (Company, Mentor, Admin)
+ * -----------------------------------------------------------------
+ * Guarantees visual harmony across company, mentor, and admin modules
+ * matching the quality, crisp contrast, and consistency of Student and College.
+ */
+.company-shell,
+.mentor-shell,
+.admin-shell {
+  --shell-bg: #f8fafc;
+  --shell-surface: #ffffff;
+  --shell-surface-muted: #f1f5f9;
+  --shell-border: #e2e8f0;
+  --shell-border-soft: #f1f5f9;
+  --shell-text: #0f172a;
+  --shell-text-strong: #1e293b;
+  --shell-text-muted: #64748b;
+  color: var(--shell-text);
+  background-color: var(--shell-bg);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.dark .company-shell,
+html.dark .mentor-shell,
+html.dark .admin-shell,
+.dark .company-shell,
+.dark .mentor-shell,
+.dark .admin-shell {
+  --shell-bg: #0b0f19;
+  --shell-surface: #111827;
+  --shell-surface-muted: #1e293b;
+  --shell-border: #1f293d;
+  --shell-border-soft: #1e293b;
+  --shell-text: #f1f5f9;
+  --shell-text-strong: #ffffff;
+  --shell-text-muted: #94a3b8;
+  color: var(--shell-text);
+  background-color: var(--shell-bg);
+}
+
+/* Dark mode surface overrides for Company, Mentor, and Admin modules */
+html.dark .company-shell .bg-white,
+html.dark .mentor-shell .bg-white,
+html.dark .admin-shell .bg-white {
+  background-color: #111827 !important;
+}
+
+html.dark .company-shell .bg-gray-50,
+html.dark .company-shell .bg-slate-50,
+html.dark .mentor-shell .bg-gray-50,
+html.dark .mentor-shell .bg-slate-50,
+html.dark .admin-shell .bg-gray-50,
+html.dark .admin-shell .bg-slate-50 {
+  background-color: #0b0f19 !important;
+}
+
+html.dark .company-shell .bg-gray-100,
+html.dark .company-shell .bg-slate-100,
+html.dark .mentor-shell .bg-gray-100,
+html.dark .mentor-shell .bg-slate-100,
+html.dark .admin-shell .bg-gray-100,
+html.dark .admin-shell .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+html.dark .company-shell .bg-gray-200,
+html.dark .company-shell .bg-slate-200,
+html.dark .mentor-shell .bg-gray-200,
+html.dark .mentor-shell .bg-slate-200,
+html.dark .admin-shell .bg-gray-200,
+html.dark .admin-shell .bg-slate-200 {
+  background-color: #1f293d !important;
+}
+
+/* Dark mode typography overrides for Company, Mentor, and Admin */
+html.dark .company-shell .text-gray-900,
+html.dark .company-shell .text-slate-900,
+html.dark .mentor-shell .text-gray-900,
+html.dark .mentor-shell .text-slate-900,
+html.dark .admin-shell .text-gray-900,
+html.dark .admin-shell .text-slate-900 {
+  color: #ffffff !important;
+}
+
+html.dark .company-shell .text-gray-800,
+html.dark .company-shell .text-slate-800,
+html.dark .mentor-shell .text-gray-800,
+html.dark .mentor-shell .text-slate-800,
+html.dark .admin-shell .text-gray-800,
+html.dark .admin-shell .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .company-shell .text-gray-700,
+html.dark .company-shell .text-slate-700,
+html.dark .mentor-shell .text-gray-700,
+html.dark .mentor-shell .text-slate-700,
+html.dark .admin-shell .text-gray-700,
+html.dark .admin-shell .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .company-shell .text-gray-600,
+html.dark .company-shell .text-slate-600,
+html.dark .mentor-shell .text-gray-600,
+html.dark .mentor-shell .text-slate-600,
+html.dark .admin-shell .text-gray-600,
+html.dark .admin-shell .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+html.dark .company-shell .text-gray-500,
+html.dark .company-shell .text-slate-500,
+html.dark .mentor-shell .text-gray-500,
+html.dark .mentor-shell .text-slate-500,
+html.dark .admin-shell .text-gray-500,
+html.dark .admin-shell .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+/* Dark mode border overrides */
+html.dark .company-shell .border-gray-200,
+html.dark .company-shell .border-gray-100,
+html.dark .company-shell .border-slate-200,
+html.dark .company-shell .border-slate-100,
+html.dark .mentor-shell .border-gray-200,
+html.dark .mentor-shell .border-gray-100,
+html.dark .mentor-shell .border-slate-200,
+html.dark .mentor-shell .border-slate-100,
+html.dark .admin-shell .border-gray-200,
+html.dark .admin-shell .border-gray-100,
+html.dark .admin-shell .border-slate-200,
+html.dark .admin-shell .border-slate-100 {
+  border-color: #1f293d !important;
+}
+
+/* Dark mode inputs, selects, and textareas */
+html.dark .company-shell input:not([type="checkbox"]):not([type="radio"]),
+html.dark .company-shell select,
+html.dark .company-shell textarea,
+html.dark .mentor-shell input:not([type="checkbox"]):not([type="radio"]),
+html.dark .mentor-shell select,
+html.dark .mentor-shell textarea,
+html.dark .admin-shell input:not([type="checkbox"]):not([type="radio"]),
+html.dark .admin-shell select,
+html.dark .admin-shell textarea {
+  background-color: #1a233a !important;
+  color: #f1f5f9 !important;
+  border-color: #1f293d !important;
+}
+
+html.dark .company-shell input::placeholder,
+html.dark .company-shell textarea::placeholder,
+html.dark .mentor-shell input::placeholder,
+html.dark .mentor-shell textarea::placeholder,
+html.dark .admin-shell input::placeholder,
+html.dark .admin-shell textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Dark mode table overrides */
+html.dark .company-shell table th,
+html.dark .mentor-shell table th,
+html.dark .admin-shell table th {
+  background-color: #111827 !important;
+  color: #94a3b8 !important;
+  border-color: #1f293d !important;
+}
+
+html.dark .company-shell table td,
+html.dark .mentor-shell table td,
+html.dark .admin-shell table td {
+  border-color: #1e293b !important;
+}
+
+html.dark .company-shell tbody tr:hover,
+html.dark .mentor-shell tbody tr:hover,
+html.dark .admin-shell tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.4) !important;
+}
+
+/* Dark mode feedback and badge surfaces */
+html.dark .company-shell .bg-emerald-50,
+html.dark .company-shell [class*="bg-emerald-50"],
+html.dark .mentor-shell .bg-emerald-50,
+html.dark .mentor-shell [class*="bg-emerald-50"],
+html.dark .admin-shell .bg-emerald-50,
+html.dark .admin-shell [class*="bg-emerald-50"] {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+html.dark .company-shell .text-emerald-700,
+html.dark .mentor-shell .text-emerald-700,
+html.dark .admin-shell .text-emerald-700 {
+  color: #34d399 !important;
+}
+
+html.dark .company-shell .bg-red-50,
+html.dark .company-shell [class*="bg-red-50"],
+html.dark .mentor-shell .bg-red-50,
+html.dark .mentor-shell [class*="bg-red-50"],
+html.dark .admin-shell .bg-red-50,
+html.dark .admin-shell [class*="bg-red-50"] {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+}
+
+html.dark .company-shell .text-red-700,
+html.dark .mentor-shell .text-red-700,
+html.dark .admin-shell .text-red-700 {
+  color: #f87171 !important;
+}
+
+html.dark .company-shell .bg-blue-50,
+html.dark .company-shell [class*="bg-blue-50"],
+html.dark .mentor-shell .bg-blue-50,
+html.dark .mentor-shell [class*="bg-blue-50"],
+html.dark .admin-shell .bg-blue-50,
+html.dark .admin-shell [class*="bg-blue-50"] {
+  background-color: rgba(59, 130, 246, 0.12) !important;
+}
+
+html.dark .company-shell .text-blue-700,
+html.dark .mentor-shell .text-blue-700,
+html.dark .admin-shell .text-blue-700 {
+  color: #60a5fa !important;
+}
+
+html.dark .company-shell .bg-amber-50,
+html.dark .company-shell [class*="bg-amber-50"],
+html.dark .mentor-shell .bg-amber-50,
+html.dark .mentor-shell [class*="bg-amber-50"],
+html.dark .admin-shell .bg-amber-50,
+html.dark .admin-shell [class*="bg-amber-50"] {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+html.dark .company-shell .text-amber-700,
+html.dark .mentor-shell .text-amber-700,
+html.dark .admin-shell .text-amber-700 {
+  color: #fbbf24 !important;
+}
+
+

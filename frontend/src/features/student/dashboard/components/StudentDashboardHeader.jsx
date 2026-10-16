@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
-import RoleSwitcher from "../../../../components/common/RoleSwitcher";
 import { useTheme } from "../../../../context/ThemeContext";
 
 export default function StudentDashboardHeader({
@@ -44,7 +43,6 @@ export default function StudentDashboardHeader({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-        <RoleSwitcher />
         <ThemeToggle />
         <NotificationBell unreadCount={unreadCount} />
         <ProfileMenu

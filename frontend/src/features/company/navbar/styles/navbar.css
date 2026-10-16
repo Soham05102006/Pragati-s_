@@ -12,6 +12,13 @@
   justify-content: space-between;
   padding: 0 24px;
   z-index: 40;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+html.dark .navbar {
+  background-color: #111827;
+  border-bottom: 1px solid #1f293d;
+  color: #f8fafc;
 }
 
 /* Left Section */
@@ -39,6 +46,10 @@
   font-weight: 700;
   color: #1f2937;
   margin: 0;
+}
+
+html.dark .navbar-left h2 {
+  color: #ffffff;
 }
 
 /* Center Section (Search Box) */
@@ -75,10 +86,22 @@
   transition: all 0.2s ease-in-out;
 }
 
+html.dark .navbar-search-input {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  color: #f8fafc;
+}
+
 .navbar-search-input:focus {
   background-color: #ffffff;
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+html.dark .navbar-search-input:focus {
+  background-color: #0f172a;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
 }
 
 /* Right Section */
@@ -101,9 +124,19 @@
   background-color: #f3f4f6;
 }
 
+html.dark .nav-icon {
+  background-color: #1e293b;
+  color: #94a3b8;
+}
+
 .nav-icon:hover {
   background-color: #e5e7eb;
   color: #111827;
+}
+
+html.dark .nav-icon:hover {
+  background-color: #334155;
+  color: #ffffff;
 }
 
 .nav-icon .badge {
