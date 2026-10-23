@@ -1,4 +1,6 @@
 import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
+import roleMiddleware from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
@@ -122,13 +124,13 @@ let projectsDatabase = [
   },
 ];
 
-// GET /templates or /project/templates
+// GET /templates or /project/templates (Templates discovery preserved for students and mentors)
 router.get("/templates", (req, res) => {
   return res.status(200).json(PROJECT_TEMPLATES);
 });
 
 // GET / - List all projects
-router.get("/", (req, res) => {
+router.get("/", authMiddleware, (req, res) => {
   return res.status(200).json({
     success: true,
     data: projectsDatabase,
@@ -136,7 +138,7 @@ router.get("/", (req, res) => {
 });
 
 // GET /:id - Get project by ID
-router.get("/:id", (req, res) => {
+router.get("/:id", authMiddleware, (req, res) => {
   if (req.params.id === "templates") {
     return res.status(200).json(PROJECT_TEMPLATES);
   }
@@ -147,25 +149,36 @@ router.get("/:id", (req, res) => {
   return res.status(200).json({ success: true, data: project });
 });
 
-// POST / - Create a new project
-router.post("/", (req, res) => {
+// POST / - Create a new project (Mentor/Admin only)
+router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), (req, res) => {
   try {
     const projectData = req.body || {};
+
+    if (!projectData.title || typeof projectData.title !== "string" || !projectData.title.trim()) {
+      return res.status(400).json({ success: false, message: "Project title is required" });
+    }
+
+    const allowedTypes = ["individual", "team"];
+    if (projectData.type && !allowedTypes.includes(projectData.type)) {
+      return res.status(400).json({ success: false, message: "Invalid project type. Must be 'individual' or 'team'" });
+    }
+
     const newProject = {
       id: `proj_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 5)}`,
-      title: projectData.title || "Untitled Project",
+      title: projectData.title.trim(),
       status: projectData.status || "active",
-      progress: projectData.progress ?? 0,
-      students: projectData.students ?? 0,
-      tasks: projectData.tasks ?? (projectData.deliverables?.length || 5),
+      progress: Number.isFinite(Number(projectData.progress)) ? Number(projectData.progress) : 0,
+      students: Number.isFinite(Number(projectData.students)) ? Number(projectData.students) : 0,
+      tasks: Number.isFinite(Number(projectData.tasks)) ? Number(projectData.tasks) : (Array.isArray(projectData.deliverables) ? projectData.deliverables.length : 5),
       deadline: projectData.deadline || projectData.endDate || "In 4 Weeks",
       category: projectData.category || "General",
-      skills: projectData.skills || projectData.skillTags || [],
+      skills: Array.isArray(projectData.skills) ? projectData.skills : (Array.isArray(projectData.skillTags) ? projectData.skillTags : []),
       type: projectData.type || "individual",
       problemStatement: projectData.problemStatement || "",
-      deliverables: projectData.deliverables || [],
-      rubrics: projectData.rubrics || [],
-      settings: projectData.settings || {},
+      deliverables: Array.isArray(projectData.deliverables) ? projectData.deliverables : [],
+      rubrics: Array.isArray(projectData.rubrics) ? projectData.rubrics : [],
+      settings: typeof projectData.settings === "object" && projectData.settings !== null ? projectData.settings : {},
+      createdBy: req.user?.id,
       createdAt: new Date().toISOString(),
     };
 

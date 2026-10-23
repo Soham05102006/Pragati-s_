@@ -12,14 +12,9 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:5001',
+        target: 'http://127.0.0.1:5000',
         changeOrigin: true,
       },
-    },
-    hmr: {
-      host: 'localhost',
-      protocol: 'ws',
-      clientPort: 5173,
     },
   },
 })

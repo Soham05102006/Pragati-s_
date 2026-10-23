@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Calendar, ChevronDown } from "lucide-react";
 import { useActivityContext } from "../../context/ActivityContext";
 import ActivityStatsRow from "./ActivityStatsRow";
@@ -8,6 +9,7 @@ import ActivitySidebar from "./ActivitySidebar";
 import { formatDateRange } from "../../../../utils/dateUtils";
 
 const ActivityFeed = () => {
+  const navigate = useNavigate();
   const { activities, stats, loading, error, removeActivity } =
     useActivityContext();
   const [activeTab, setActiveTab] = useState("feed");
@@ -294,6 +296,17 @@ const ActivityFeed = () => {
                   <p className="text-2xl font-bold mt-2">85/100</p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/mentor/analytics?context=assessment", {
+                    state: { contextType: "assessment" },
+                  })
+                }
+                className="mt-5 inline-flex items-center justify-center px-4 py-2.5 bg-[#004ac6] text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition shadow-xs cursor-pointer"
+              >
+                Open Detailed Assessment Analytics →
+              </button>
             </div>
           )}
         </div>

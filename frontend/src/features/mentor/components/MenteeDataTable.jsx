@@ -1,5 +1,6 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, User } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, User, LineChart } from "lucide-react";
 
 export default function MenteeDataTable({
   mentees = [],
@@ -11,6 +12,7 @@ export default function MenteeDataTable({
   totalEntries,
   itemsPerPage
 }) {
+  const navigate = useNavigate();
   const getProgressColor = (progress, status) => {
     if (progress === 100 || status === "COMPLETED") {
       return {
@@ -198,15 +200,37 @@ export default function MenteeDataTable({
 
                     {/* Action trigger */}
                     <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onViewProfile(student.id);
-                        }}
-                        className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-100 transition-colors hover:bg-[#004ac6] hover:text-white hover:border-[#004ac6]"
-                      >
-                        View Profile
-                      </button>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewProfile(student.id);
+                          }}
+                          className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 border border-slate-100 transition-colors hover:bg-[#004ac6] hover:text-white hover:border-[#004ac6] cursor-pointer"
+                        >
+                          View Profile
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/mentor/analytics?menteeId=${encodeURIComponent(student.id)}&context=mentee`, {
+                              state: {
+                                contextType: "mentee",
+                                menteeId: student.id,
+                                studentId: student.id,
+                                menteeName: student.name,
+                                studentName: student.name,
+                              },
+                            });
+                          }}
+                          className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-[#004ac6] border border-blue-100 transition-colors hover:bg-[#004ac6] hover:text-white hover:border-[#004ac6] cursor-pointer"
+                          title={`Open Analytics for ${student.name}`}
+                        >
+                          Analytics
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

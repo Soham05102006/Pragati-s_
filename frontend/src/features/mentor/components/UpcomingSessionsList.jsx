@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 const avatarColors = ["#FEE2E2", "#DBEAFE", "#D1FAE5", "#FEF3C7"];
 const avatarTextColors = ["#EF4444", "#3B82F6", "#10B981", "#F59E0B"];
@@ -12,15 +13,26 @@ const UpcomingSessionsList = ({ sessions, darkMode }) => {
       boxShadow: darkMode ? "0 4px 12px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
       border: darkMode ? "1px solid #1f293d" : "1px solid #edf2f7"
     }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
         <p style={{ fontSize: "12px", fontWeight: "600", color: darkMode ? "#ffffff" : "#1F2937", margin: 0 }}>📅 Upcoming Sessions</p>
-        <span style={{ fontSize: "10px", color: "#4F46E5", cursor: "pointer" }}>View Calendar</span>
+        <Link
+          to="/mentor/slots"
+          style={{
+            fontSize: "10px",
+            color: "#4F46E5",
+            cursor: "pointer",
+            textDecoration: "none",
+            fontWeight: "600",
+          }}
+        >
+          View Calendar
+        </Link>
       </div>
       {!sessions || sessions.length === 0 ? (
         <p style={{ color: darkMode ? "#94a3b8" : "#9CA3AF", fontSize: "12px" }}>No upcoming sessions</p>
       ) : (
         sessions.map((session, index) => (
-          <div key={session.sessionId} style={{
+          <div key={session.sessionId || index} style={{
             display: "flex", alignItems: "center", gap: "10px",
             padding: "8px 0",
             borderBottom: index < sessions.length - 1 ? (darkMode ? "1px solid #1f293d" : "1px solid #F3F4F6") : "none"
@@ -45,6 +57,24 @@ const UpcomingSessionsList = ({ sessions, darkMode }) => {
                 })}
               </p>
             </div>
+            <Link
+              to="/mentor/slots"
+              style={{
+                fontSize: "10px",
+                fontWeight: "600",
+                color: darkMode ? "#818cf8" : "#4F46E5",
+                background: darkMode ? "rgba(79, 70, 229, 0.15)" : "#EEF2FF",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                textDecoration: "none",
+                flexShrink: 0,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "background 0.15s ease",
+              }}
+            >
+              View Slot
+            </Link>
           </div>
         ))
       )}

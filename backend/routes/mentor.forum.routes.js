@@ -1,4 +1,5 @@
 import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -81,65 +82,88 @@ let threads = [
   }
 ];
 
-// GET /api/v1/forum/threads
+// GET /api/v1/forum/threads (Public-read preserved per existing design)
 router.get("/threads", (req, res) => {
   const { category } = req.query;
   if (category && category !== "All") {
-    const filtered = threads.filter(t => t.category.toLowerCase() === category.toLowerCase());
+    const filtered = threads.filter(t => t.category.toLowerCase() === String(category).toLowerCase());
     return res.json(filtered);
   }
   res.json(threads);
 });
 
 // POST /api/v1/forum/threads/:threadId/reply
-router.post("/threads/:threadId/reply", (req, res) => {
+router.post("/threads/:threadId/reply", authMiddleware, (req, res) => {
   const { threadId } = req.params;
-  const { content, isAnonymous, author } = req.body;
+  const { content, isAnonymous } = req.body || {};
+
+  if (!content || typeof content !== "string" || !content.trim()) {
+    return res.status(400).json({ success: false, message: "Reply content is required" });
+  }
 
   const thread = threads.find(t => t.id === threadId);
+  if (!thread) {
+    return res.status(404).json({ success: false, message: "Thread not found" });
+  }
+
+  // Derive author and isMentor from verified server identity, preventing impersonation
+  const isMentor = req.user?.role === "mentor" || req.user?.role === "admin";
+  const verifiedAuthor = isAnonymous ? "Anonymous Student" : (req.user?.name || (isMentor ? "Mentor" : "Student"));
+
   const newPost = {
     id: `post-${Date.now()}`,
-    author: isAnonymous ? "Anonymous Student" : (author || "Dr. Ramesh Sharma"),
+    author: verifiedAuthor,
     isAnonymous: Boolean(isAnonymous),
-    isMentor: !isAnonymous,
+    isMentor: !isAnonymous && isMentor,
     time: "Just now",
-    content: content || "",
+    content: content.trim(),
     votes: 0,
     voted: null
   };
 
-  if (thread) {
-    thread.posts.push(newPost);
-    thread.repliesCount = thread.posts.length - 1;
-  }
+  thread.posts.push(newPost);
+  thread.repliesCount = thread.posts.length - 1;
 
   res.status(201).json(newPost);
 });
 
 // POST /api/v1/forum/threads
-router.post("/threads", (req, res) => {
+router.post("/threads", authMiddleware, (req, res) => {
+  const { title, category, description } = req.body || {};
+
+  if (!title || typeof title !== "string" || !title.trim()) {
+    return res.status(400).json({ success: false, message: "Thread title is required" });
+  }
+  if (!description || typeof description !== "string" || !description.trim()) {
+    return res.status(400).json({ success: false, message: "Thread description is required" });
+  }
+
+  const isMentor = req.user?.role === "mentor" || req.user?.role === "admin";
+  const verifiedAuthor = req.user?.name || (isMentor ? "Mentor User" : "Student User");
+
   const newThread = {
     id: `thread-${Date.now()}`,
-    title: req.body.title || "New Discussion",
-    category: req.body.category || "General",
-    startedBy: req.body.startedBy || "Mentor User",
+    title: title.trim(),
+    category: category && typeof category === "string" ? category.trim() : "General",
+    startedBy: verifiedAuthor,
     startedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
     timeAgo: "Just now",
     repliesCount: 0,
-    description: req.body.description || "",
+    description: description.trim(),
     posts: [
       {
         id: `post-${Date.now()}`,
-        author: req.body.startedBy || "Mentor User",
+        author: verifiedAuthor,
         isAnonymous: false,
-        isMentor: true,
+        isMentor,
         time: "Just now",
-        content: req.body.description || "",
+        content: description.trim(),
         votes: 0,
         voted: null
       }
     ]
   };
+
   threads.unshift(newThread);
   res.status(201).json(newThread);
 });

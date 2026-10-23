@@ -99,5 +99,19 @@ export const schedulingService = {
         status: "Available"
       };
     }
+  },
+
+  // 5. Book an available slot for a student
+  bookSlot: async (bookingData) => {
+    try {
+      const response = await api.post("/v1/slots/bookings", bookingData);
+      return response.data;
+    } catch (error) {
+      console.warn("API bookSlot call failed:", error.message);
+      return {
+        success: false,
+        error: error.response?.data?.message || error.message || "Failed to book slot"
+      };
+    }
   }
 };

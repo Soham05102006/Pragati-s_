@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Outlet, useNavigate, useLocation, Link } from "react-router-dom";
 import NotificationBell from "../../components/NotificationBell";
+import MentorGlobalSearch from "../../components/MentorGlobalSearch";
 import { jwtDecode } from "jwt-decode";
 import {
   LayoutDashboard,
@@ -9,7 +10,6 @@ import {
   Settings,
   Search,
   Bell,
-  HelpCircle,
   Briefcase,
   GitBranch,
   MessageSquare,
@@ -30,7 +30,7 @@ import ThemeToggle from "../../../../components/common/ThemeToggle";
 import { useTheme } from "../../../../context/ThemeContext";
 
 export default function MentorLayout() {
-  const { logout } = useAuth();
+  const { logout, user, token } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
@@ -172,41 +172,81 @@ export default function MentorLayout() {
     return path === item.path;
   };
 
-  const [{ mentorName, initials }] = useState(() => {
+  const { mentorName, initials } = useMemo(() => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return { mentorName: "Mentor User", initials: "MU" };
+      const activeToken = token || localStorage.getItem("token");
+      if (activeToken) {
+        const decoded = jwtDecode(activeToken);
 
-      const decoded = jwtDecode(token);
+        if (decoded?.name) {
+          const trimmed = decoded.name.trim();
+          return {
+            mentorName: trimmed,
+            initials: trimmed
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .substring(0, 2)
+              .toUpperCase(),
+          };
+        }
 
-      if (decoded.name) {
-        return {
-          mentorName: decoded.name,
-          initials: decoded.name
-            .split(" ")
-            .map((n) => n[0])
-            .join("")
-            .substring(0, 2)
-            .toUpperCase(),
-        };
-      }
+        if (decoded?.fullName) {
+          const trimmed = decoded.fullName.trim();
+          return {
+            mentorName: trimmed,
+            initials: trimmed
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .substring(0, 2)
+              .toUpperCase(),
+          };
+        }
 
-      if (decoded.email) {
-        const emailName = decoded.email.split("@")[0];
-        const formattedName =
-          emailName.charAt(0).toUpperCase() +
-          emailName.slice(1).replace(/[^a-zA-Z0-9]/g, " ");
+        if (decoded?.email) {
+          const emailName = decoded.email.split("@")[0];
+          const formattedName =
+            emailName.charAt(0).toUpperCase() +
+            emailName.slice(1).replace(/[^a-zA-Z0-9]/g, " ");
 
-        return {
-          mentorName: formattedName,
-          initials: formattedName.substring(0, 2).toUpperCase(),
-        };
+          return {
+            mentorName: formattedName,
+            initials: formattedName.substring(0, 2).toUpperCase(),
+          };
+        }
       }
     } catch (e) {
       console.error("Failed to decode token", e);
     }
+
+    if (user?.name && user.name !== "Student") {
+      const trimmed = user.name.trim();
+      return {
+        mentorName: trimmed,
+        initials: trimmed
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+          .substring(0, 2)
+          .toUpperCase(),
+      };
+    }
+
+    if (user?.email) {
+      const emailName = user.email.split("@")[0];
+      const formattedName =
+        emailName.charAt(0).toUpperCase() +
+        emailName.slice(1).replace(/[^a-zA-Z0-9]/g, " ");
+
+      return {
+        mentorName: formattedName,
+        initials: formattedName.substring(0, 2).toUpperCase(),
+      };
+    }
+
     return { mentorName: "Mentor User", initials: "MU" };
-  });
+  }, [user, token]);
 
   return (
     <div
@@ -232,7 +272,10 @@ export default function MentorLayout() {
       >
         {/* Logo - Sticky at the top */}
         <div className="shrink-0 p-6 pb-4 flex justify-between items-center">
-          <div className="flex items-center gap-2.5 pl-1">
+          <Link
+            to="/mentor/dashboard"
+            className="flex items-center gap-2.5 pl-1 no-underline"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 font-extrabold text-white">
               U
             </div>
@@ -243,8 +286,9 @@ export default function MentorLayout() {
             >
               UPTOSKILLS
             </span>
-          </div>
+          </Link>
           <button
+            type="button"
             className={`lg:hidden transition-colors ${
               darkMode ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-700"
             }`}
@@ -282,41 +326,6 @@ export default function MentorLayout() {
           </div>
         </nav>
 
-        {/* Support Vector Box - Sticky at the bottom */}
-        <div
-          className={`shrink-0 border-t p-4 ${
-            darkMode ? "border-gray-800" : "border-slate-100"
-          }`}
-        >
-          <div
-            className={`rounded-xl p-4 text-center border ${
-              darkMode
-                ? "bg-slate-800/80 border-slate-700/60"
-                : "bg-sky-50 border-sky-100"
-            }`}
-          >
-            <div className="mb-2 flex justify-center">
-              <HelpCircle className="h-8 w-8 text-sky-500" />
-            </div>
-            <h4
-              className={`mb-1 text-[13px] font-bold ${
-                darkMode ? "text-white" : "text-slate-900"
-              }`}
-            >
-              Need Help?
-            </h4>
-            <p
-              className={`mb-3 text-[11px] ${
-                darkMode ? "text-slate-400" : "text-slate-500"
-              }`}
-            >
-              Our Support Desk is open
-            </p>
-            <button className="w-full rounded-lg bg-sky-500 p-2 text-xs font-semibold text-white transition-colors hover:bg-sky-600">
-              Get Support
-            </button>
-          </div>
-        </div>
       </aside>
 
       {/* 2. RIGHT SIDE CONTENT CANVAS */}
@@ -331,6 +340,7 @@ export default function MentorLayout() {
         >
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setIsSidebarOpen(true)}
               className={`lg:hidden p-2 focus:outline-none transition-colors ${
                 darkMode
@@ -340,25 +350,8 @@ export default function MentorLayout() {
             >
               <Menu className="w-6 h-6" />
             </button>
-            {/* Search */}
-            <div className="relative hidden sm:block w-[240px] md:w-[320px]">
-              <span
-                className={`absolute left-3.5 top-2.5 ${
-                  darkMode ? "text-slate-500" : "text-slate-400"
-                }`}
-              >
-                <Search className="h-4 w-4 mt-0.5" />
-              </span>
-              <input
-                type="text"
-                placeholder="Search for opportunities, profiles..."
-                className={`w-full rounded-full border py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-sky-500 focus:ring-1 focus:ring-sky-500 ${
-                  darkMode
-                    ? "border-slate-700 bg-slate-800/80 text-slate-100 placeholder-slate-500"
-                    : "border-slate-200 bg-slate-50 text-slate-800 placeholder-slate-400"
-                }`}
-              />
-            </div>
+            {/* Mentor Global Search */}
+            <MentorGlobalSearch />
           </div>
 
           {/* User Profile & Actions */}
@@ -369,6 +362,7 @@ export default function MentorLayout() {
 
             <div className="relative" ref={dropdownRef}>
               <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 className="flex items-center gap-3 focus:outline-none"
               >
@@ -404,6 +398,7 @@ export default function MentorLayout() {
                 >
                   <div className="p-2">
                     <button
+                      type="button"
                       onClick={handleLogout}
                       className={`flex w-full items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
                         darkMode

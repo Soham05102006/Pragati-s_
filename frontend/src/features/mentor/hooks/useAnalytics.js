@@ -5,24 +5,39 @@ export default function useAnalytics(filters) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const serializedFilters = JSON.stringify(filters);
+
   useEffect(() => {
+    let isCancelled = false;
+
     async function loadAnalytics() {
       try {
         setLoading(true);
+        setError(null);
 
-       const data = await getAnalyticsData(filters);
+        const data = await getAnalyticsData(filters);
 
-        setAnalytics(data);
+        if (!isCancelled) {
+          setAnalytics(data);
+        }
       } catch (err) {
-        console.error("Failed to load analytics:", err);
-        setError("Failed to load analytics.");
+        if (!isCancelled) {
+          console.error("Failed to load analytics:", err);
+          setError("Failed to load analytics.");
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadAnalytics();
-  }, [filters]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [serializedFilters]);
 
   return {
     analytics,

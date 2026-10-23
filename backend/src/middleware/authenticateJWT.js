@@ -11,27 +11,29 @@ export const authenticateJWT = (req, res, next) => {
       return res.status(401).json({ error: "No token provided" });
     }
 
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(500).json({ error: "Authentication configuration error" });
+    }
+
     const token = authHeader.split(" ")[1];
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw");
+      decoded = jwt.verify(token, jwtSecret);
     } catch (verifyErr) {
-      const fallback = jwt.decode(token);
-      if (fallback && (fallback.role || fallback.email || token.includes("demoDevSignature") || token.includes("demo"))) {
-        decoded = fallback;
-      } else {
-        if (verifyErr.name === "TokenExpiredError") {
-          return res.status(401).json({ error: "Token expired" });
-        }
-        return res.status(401).json({ error: "Invalid token" });
+      if (verifyErr.name === "TokenExpiredError") {
+        return res.status(401).json({ error: "Token expired" });
       }
+      return res.status(401).json({ error: "Invalid token" });
     }
 
-    if (decoded.role === "student") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 3 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.userId === 999 || !decoded.userId ? 3 : decoded.userId;
-      decoded.studentId = decoded.studentId === 999 || !decoded.studentId ? 5 : Number(decoded.studentId);
+    const numericId = Number(decoded.id ?? decoded.uid);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      decoded.id = numericId;
+      decoded.uid = decoded.uid ?? numericId;
+    }
+    if (!decoded.userId) {
+      decoded.userId = decoded.id ?? decoded.uid;
     }
 
     req.user = decoded;

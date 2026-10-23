@@ -31,8 +31,50 @@ const CertificateTemplatePage = () => {
 
   return (
     <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-white">
+      {/* Print Specific CSS to ensure ONLY the certificate is exported/printed */}
+      <style>{`
+        @media print {
+          @page {
+            size: landscape;
+            margin: 0;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            width: 100% !important;
+            height: 100% !important;
+            overflow: hidden !important;
+          }
+          /* Hide all application shells, sidebars, headers, toolbars, and controls */
+          body * {
+            visibility: hidden !important;
+          }
+          /* Only the certificate container and its contents are made visible */
+          #certificate-print-root,
+          #certificate-print-root * {
+            visibility: visible !important;
+          }
+          #certificate-print-root {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            background-color: transparent !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          aside, header, nav, .mentor-shell > aside, .mentor-shell > div > header {
+            display: none !important;
+          }
+        }
+      `}</style>
+
       {/* Left Panel */}
-      <div className="flex w-[420px] flex-col border-r border-gray-200 bg-white shadow-sm z-10">
+      <div className="flex w-[420px] flex-col border-r border-gray-200 bg-white shadow-sm z-10 print:hidden">
         <div className="border-b p-6">
           <h1 className="text-xl font-bold text-gray-900">
             Template Configuration
@@ -52,7 +94,7 @@ const CertificateTemplatePage = () => {
 
       {/* Right Panel */}
       <div className="relative flex-1 overflow-hidden bg-[#283142]">
-        <div className="absolute top-6 left-6 right-6 z-20">
+        <div className="absolute top-6 left-6 right-6 z-20 print:hidden">
           <PreviewToolbar
             onZoomIn={handleZoomIn}
             onZoomOut={handleZoomOut}
@@ -62,6 +104,7 @@ const CertificateTemplatePage = () => {
 
         <div className="flex h-full w-full items-center justify-center overflow-auto p-12">
           <div
+            id="certificate-print-root"
             className="transition-transform duration-300"
             style={{
               transform: `scale(${zoomLevel})`,

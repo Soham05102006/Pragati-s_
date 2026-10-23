@@ -1,6 +1,14 @@
 import { pool } from "../config/db.js";
 import { autoIssueCertificatesForStudent } from "../services/certificate.service.js";
 
+const isPositiveInteger = (val) => {
+    if (val === undefined || val === null || val === "" || typeof val === "boolean") {
+        return false;
+    }
+    const num = Number(val);
+    return Number.isInteger(num) && num > 0;
+};
+
 /*
 POST /api/activity/assessments
 Create a new assessment
@@ -13,15 +21,54 @@ export const createAssessment = async (req, res) => {
             difficulty,
             time_limit_minutes,
             total_marks,
-            status,
-            created_by
-        } = req.body;
+            status
+        } = req.body || {};
 
-        if (!title || !type || !created_by) {
+        if (!title || typeof title !== "string" || !title.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "title, type and created_by are required"
+                message: "Valid title is required"
             });
+        }
+
+        if (!type || typeof type !== "string" || !type.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid type is required"
+            });
+        }
+
+        // Derive created_by exclusively from verified authenticated user.
+        // Never fall back to client-supplied req.body.created_by.
+        const authUserId = Number(req.user?.id ?? req.user?.uid);
+        if (!Number.isInteger(authUserId) || authUserId <= 0) {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden: Canonical creator identity could not be verified"
+            });
+        }
+        const creatorId = authUserId;
+
+        let parsedTimeLimit = 30;
+        if (time_limit_minutes !== undefined) {
+            if (!isPositiveInteger(time_limit_minutes)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "time_limit_minutes must be a positive integer"
+                });
+            }
+            parsedTimeLimit = Number(time_limit_minutes);
+        }
+
+        let parsedTotalMarks = 100;
+        if (total_marks !== undefined) {
+            if (!isPositiveInteger(total_marks)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "total_marks must be a positive integer"
+                });
+            }
+            parsedTotalMarks = Number(total_marks);
         }
 
         const result = await pool.query(
@@ -39,13 +86,13 @@ export const createAssessment = async (req, res) => {
             RETURNING *;
             `,
             [
-                title,
-                type,
+                title.trim(),
+                type.trim(),
                 difficulty || "Easy",
-                time_limit_minutes || 30,
-                total_marks || 100,
+                parsedTimeLimit,
+                parsedTotalMarks,
                 status || "draft",
-                created_by
+                creatorId
             ]
         );
 
@@ -66,15 +113,54 @@ export const createAssessment = async (req, res) => {
 
 /*
 GET /api/activity/assessments
-Fetch all assessments
+Fetch assessments with role-based and ownership visibility controls
 */
 export const getAssessments = async (req, res) => {
     try {
-        const result = await pool.query(`
-            SELECT *
-            FROM assessments
-            ORDER BY created_at DESC;
-        `);
+        const userRole = req.user?.role;
+        const userId = Number(req.user?.id ?? req.user?.uid);
+
+        let queryText = "";
+        let queryParams = [];
+
+        if (userRole === "admin") {
+            // Admins have global oversight across all statuses and creators
+            queryText = `
+                SELECT *
+                FROM assessments
+                ORDER BY created_at DESC;
+            `;
+        } else if (userRole === "mentor" || userRole === "company") {
+            // Mentors and companies can view active published assessments (excluding archived) plus their own created assessments (including drafts)
+            if (!Number.isInteger(userId) || userId <= 0) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Forbidden: Canonical user identity could not be verified"
+                });
+            }
+            queryText = `
+                SELECT *
+                FROM assessments
+                WHERE (status = 'active' AND (archived IS FALSE OR archived IS NULL)) OR created_by = $1
+                ORDER BY created_at DESC;
+            `;
+            queryParams = [userId];
+        } else if (userRole === "student" || userRole === "college") {
+            // Students and colleges can only view active/published assessments (drafts and unpublished are strictly forbidden)
+            queryText = `
+                SELECT *
+                FROM assessments
+                WHERE status = 'active' AND (archived IS FALSE OR archived IS NULL)
+                ORDER BY created_at DESC;
+            `;
+        } else {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden: Insufficient role permissions"
+            });
+        }
+
+        const result = await pool.query(queryText, queryParams);
 
         res.status(200).json({
             success: true,
@@ -103,13 +189,104 @@ export const createSubmission = async (req, res) => {
             activity_type,
             status,
             score
-        } = req.body;
+        } = req.body || {};
 
-        if (!student_id || !drive_id || !activity_title) {
+        if (!isPositiveInteger(drive_id)) {
             return res.status(400).json({
                 success: false,
-                message: "student_id, drive_id, and activity_title are required"
+                message: "drive_id must be a valid positive integer"
             });
+        }
+        const parsedDriveId = Number(drive_id);
+
+        if (!activity_title || typeof activity_title !== "string" || !activity_title.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "activity_title must be a non-empty string"
+            });
+        }
+
+        let submissionStudentId = null;
+
+        if (req.user?.role === "student") {
+            let canonicalStudentId = null;
+
+            // 1. Authoritative check: if studentId claim exists in verified token
+            if (isPositiveInteger(req.user.studentId)) {
+                canonicalStudentId = Number(req.user.studentId);
+            } else {
+                // 2. Resolve canonical student profile ID from database via users.id
+                const authUserId = Number(req.user?.id ?? req.user?.uid);
+                if (Number.isInteger(authUserId) && authUserId > 0) {
+                    try {
+                        const studentQuery = await pool.query(
+                            "SELECT id FROM students WHERE user_id = $1 LIMIT 1",
+                            [authUserId]
+                        );
+                        if (studentQuery.rows[0]?.id && isPositiveInteger(studentQuery.rows[0].id)) {
+                            canonicalStudentId = Number(studentQuery.rows[0].id);
+                        }
+                    } catch (dbErr) {
+                        console.error("[activity] Database lookup error resolving student profile:", dbErr);
+                        return res.status(503).json({
+                            success: false,
+                            message: "Database error resolving student identity"
+                        });
+                    }
+                }
+            }
+
+            // Reject if canonical student-profile ID cannot be resolved
+            if (!canonicalStudentId) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Forbidden: Canonical student profile could not be resolved"
+                });
+            }
+
+            // Never let a student select another student's identity through student_id
+            if (student_id !== undefined && student_id !== null && student_id !== "") {
+                if (!isPositiveInteger(student_id)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "student_id must be a valid positive integer"
+                    });
+                }
+                if (Number(student_id) !== canonicalStudentId) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "Forbidden: You cannot submit on behalf of another student"
+                    });
+                }
+            }
+
+            submissionStudentId = canonicalStudentId;
+        } else if (req.user && ["mentor", "admin"].includes(req.user.role)) {
+            // Mentor or Admin can record submission on behalf of a student, but student_id is required
+            if (!isPositiveInteger(student_id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "student_id must be a valid positive integer"
+                });
+            }
+            submissionStudentId = Number(student_id);
+        } else {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden: Insufficient role permissions"
+            });
+        }
+
+        let parsedScore = null;
+        if (score !== undefined && score !== null && score !== "") {
+            const numScore = Number(score);
+            if (typeof score === "boolean" || isNaN(numScore) || numScore < 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "score must be a non-negative number"
+                });
+            }
+            parsedScore = numScore;
         }
 
         const result = await pool.query(
@@ -126,18 +303,18 @@ export const createSubmission = async (req, res) => {
             RETURNING *;
             `,
             [
-                student_id,
-                drive_id,
-                activity_title,
+                submissionStudentId,
+                parsedDriveId,
+                activity_title.trim(),
                 activity_type || null,
                 status || "submitted",
-                score || null
+                parsedScore
             ]
         );
 
         try {
             await autoIssueCertificatesForStudent({
-                studentProfileId: Number(student_id),
+                studentProfileId: submissionStudentId,
                 reason: 'activity-submission-updated',
             });
         } catch (certificateError) {
@@ -166,10 +343,10 @@ export const getSubmissions = async (req, res) => {
     try {
         const { driveId } = req.params;
 
-        if (!driveId) {
+        if (!isPositiveInteger(driveId)) {
             return res.status(400).json({
                 success: false,
-                message: "driveId is required"
+                message: "Valid positive integer driveId is required"
             });
         }
 
@@ -180,7 +357,7 @@ export const getSubmissions = async (req, res) => {
             WHERE drive_id = $1
             ORDER BY created_at DESC;
             `,
-            [driveId]
+            [Number(driveId)]
         );
 
         res.status(200).json({

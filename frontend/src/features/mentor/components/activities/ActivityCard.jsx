@@ -1,5 +1,6 @@
 import React from 'react';
-import { FileText, HelpCircle, BookOpen, Code, File } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileText, HelpCircle, BookOpen, Code, File, BarChart2 } from 'lucide-react';
 
 const ICONS = {
   assignment: { icon: FileText, color: 'bg-red-100 text-red-600' },
@@ -27,6 +28,7 @@ const formatDate = (dateString) => {
 
 
 const ActivityCard = ({ activity, removeActivity }) => {
+  const navigate = useNavigate();
   const { icon: Icon, color } = ICONS[activity.type] || { icon: File, color: 'bg-gray-100 text-gray-600' };
   const statusStyle = STATUS_STYLES[activity.status] || STATUS_STYLES.draft;
 
@@ -56,6 +58,23 @@ const ActivityCard = ({ activity, removeActivity }) => {
                   Remove
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(`/mentor/analytics?assessmentId=${encodeURIComponent(activity.id)}&context=assessment`, {
+                    state: {
+                      contextType: "assessment",
+                      assessmentId: activity.id,
+                      activityId: activity.id,
+                      assessmentTitle: activity.title,
+                      activityTitle: activity.title,
+                    },
+                  })
+                }
+                className="px-3 py-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition cursor-pointer"
+              >
+                Analytics
+              </button>
               <button className="px-3 py-1 text-sm font-medium text-indigo-600 bg-indigo-100 rounded-md hover:bg-indigo-200">
                 View Submissions
               </button>

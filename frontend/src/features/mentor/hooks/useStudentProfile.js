@@ -16,8 +16,8 @@ export default function useStudentProfile() {
     setError(null);
     try {
       const data = await menteeManagementService.getMenteeProfile(id);
-      setProfile(data);
-      setNotes(data.notes || "");
+      setProfile(data ? { ...data, id: data.id ?? id } : null);
+      setNotes(data?.notes || "");
     } catch (err) {
       console.error(`Error fetching student profile for ID ${id}:`, err);
       setError(err.message || "Failed to load student profile");

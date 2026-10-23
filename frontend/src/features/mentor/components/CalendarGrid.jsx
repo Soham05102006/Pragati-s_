@@ -9,7 +9,7 @@ const DAYS_OF_WEEK = [
   { key: "Fri", label: "FRI", date: "27" }
 ];
 
-export default function CalendarGrid({ slots, onSlotClick, onAddSlotClick }) {
+export default function CalendarGrid({ slots, onSlotClick, onAddSlotClick, onAvailableSlotClick }) {
   // Group slots by day
   const slotsByDay = DAYS_OF_WEEK.reduce((acc, day) => {
     acc[day.key] = slots.filter((s) => s.day === day.key);
@@ -40,11 +40,17 @@ export default function CalendarGrid({ slots, onSlotClick, onAddSlotClick }) {
                   return (
                     <div
                       key={slot.id}
-                      onClick={() => isBooked && onSlotClick(slot.id)}
-                      className={`group p-3.5 rounded-xl border text-left transition-all duration-300 ${
+                      onClick={() => {
+                        if (isBooked) {
+                          onSlotClick(slot.id);
+                        } else if (onAvailableSlotClick) {
+                          onAvailableSlotClick(slot);
+                        }
+                      }}
+                      className={`group p-3.5 rounded-xl border text-left transition-all duration-300 cursor-pointer ${
                         isBooked
-                          ? "bg-slate-50 border-slate-200 cursor-pointer hover:bg-slate-100 hover:shadow-sm"
-                          : "bg-blue-50/40 border-blue-200 hover:bg-blue-50 hover:border-blue-300"
+                          ? "bg-slate-50 border-slate-200 hover:bg-slate-100 hover:shadow-sm"
+                          : "bg-blue-50/40 border-blue-200 hover:bg-blue-100/60 hover:border-blue-400 hover:shadow-sm"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1.5">
@@ -74,6 +80,9 @@ export default function CalendarGrid({ slots, onSlotClick, onAddSlotClick }) {
                         <div className="flex items-center justify-between mt-2">
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-700">
                             Available
+                          </span>
+                          <span className="text-[10px] font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                            Book Slot →
                           </span>
                         </div>
                       )}

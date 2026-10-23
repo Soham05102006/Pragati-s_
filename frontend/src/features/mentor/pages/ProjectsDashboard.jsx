@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   X,
@@ -251,6 +251,7 @@ const INITIAL_PROJECTS = [
 
 export default function ProjectsDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // State
   const [projects, setProjects] = useState(INITIAL_PROJECTS);
@@ -261,6 +262,25 @@ export default function ProjectsDashboard() {
   const [viewingProject, setViewingProject] = useState(null);
   const [issuesProject, setIssuesProject] = useState(null);
   const [editingProject, setEditingProject] = useState(null);
+
+  // Automatically open project detail modal when arriving from search navigation
+  useEffect(() => {
+    if (location.state?.projectId) {
+      const match = projects.find(
+        (p) => String(p.id) === String(location.state.projectId)
+      );
+      if (match) {
+        setViewingProject(match);
+      } else if (location.state.projectTitle) {
+        const titleMatch = projects.find(
+          (p) => p.title.toLowerCase() === location.state.projectTitle.toLowerCase()
+        );
+        if (titleMatch) {
+          setViewingProject(titleMatch);
+        }
+      }
+    }
+  }, [location.state?.projectId, location.state?.projectTitle, projects]);
 
   // Dynamic statistics
   const stats = useMemo(() => {
@@ -584,7 +604,13 @@ export default function ProjectsDashboard() {
                   onView={(p) => setViewingProject(p)}
                   onViewIssues={(p) => setIssuesProject(p)}
                   onAnalytics={(p) =>
-                    navigate(`/mentor/project-analytics?projectId=${p.id}`)
+                    navigate(`/mentor/analytics?projectId=${encodeURIComponent(p.id)}&context=project`, {
+                      state: {
+                        contextType: "project",
+                        projectId: p.id,
+                        projectTitle: p.title,
+                      },
+                    })
                   }
                   onEdit={(p) => setEditingProject({ ...p })}
                   onToggleStatus={handleToggleStatus}
@@ -760,7 +786,13 @@ export default function ProjectsDashboard() {
                 onClick={() => {
                   const proj = viewingProject;
                   setViewingProject(null);
-                  navigate(`/mentor/project-analytics?projectId=${proj.id}`);
+                  navigate(`/mentor/analytics?projectId=${encodeURIComponent(proj.id)}&context=project`, {
+                    state: {
+                      contextType: "project",
+                      projectId: proj.id,
+                      projectTitle: proj.title,
+                    },
+                  });
                 }}
                 className="px-5 py-2.5 rounded-xl bg-[#004ac6] text-white hover:bg-blue-700 font-medium text-sm transition"
               >

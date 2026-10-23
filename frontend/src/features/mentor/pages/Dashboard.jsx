@@ -1,12 +1,14 @@
 // MentorDashboard.jsx
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import useMentorDashboard from "../hooks/useMentorDashboard";
 import StatsRow from "../components/StatsRow";
 import UpcomingSessionsList from "../components/UpcomingSessionsList";
 import TopStudentsLeaderboard from "../components/TopStudentsLeaderboard";
 import NotificationsFeed from "../components/NotificationsFeed";
 import { useTheme } from "../../../context/ThemeContext";
+import { useAuth } from "../../../context/AuthContext";
+import { jwtDecode } from "jwt-decode";
 
 import {
   PieChart,
@@ -25,10 +27,47 @@ const BAR_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6"];
 
 const MentorDashboard = () => {
   const navigate = useNavigate();
+  const { user, token } = useAuth();
   const { data, loading, error } = useMentorDashboard();
   const { isDark: darkMode } = useTheme();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [windowWidth, setWindowWidth] = React.useState(window.innerWidth);
+
+  const mentorName = React.useMemo(() => {
+    // 1. Attempt extracting name from decoded active token (consistent with MentorLayout)
+    try {
+      const activeToken = token || localStorage.getItem("token");
+      if (activeToken) {
+        const decoded = jwtDecode(activeToken);
+        if (decoded?.name) return decoded.name.trim();
+        if (decoded?.fullName) return decoded.fullName.trim();
+        if (decoded?.email) {
+          const emailName = decoded.email.split("@")[0];
+          return (
+            emailName.charAt(0).toUpperCase() +
+            emailName.slice(1).replace(/[^a-zA-Z0-9]/g, " ")
+          );
+        }
+      }
+    } catch {
+      // fallback below
+    }
+
+    // 2. Attempt extracting from auth user state
+    if (user?.name && user.name !== "Student") {
+      return user.name.trim();
+    }
+
+    if (user?.email) {
+      const emailName = user.email.split("@")[0];
+      return (
+        emailName.charAt(0).toUpperCase() +
+        emailName.slice(1).replace(/[^a-zA-Z0-9]/g, " ")
+      );
+    }
+
+    return "Mentor";
+  }, [user, token]);
 
   React.useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
@@ -130,7 +169,7 @@ const MentorDashboard = () => {
                 margin: "0 0 2px",
               }}
             >
-              Welcome back, Arjun Sharma! 👋
+              Welcome back, {mentorName}! 👋
             </p>
             <h1
               style={{
@@ -209,15 +248,18 @@ const MentorDashboard = () => {
                 >
                   Mentees Progress Overview
                 </p>
-                <span
+                <Link
+                  to="/mentor/mentees"
                   style={{
                     fontSize: "10px",
                     color: "#4F46E5",
                     cursor: "pointer",
+                    textDecoration: "none",
+                    fontWeight: "600",
                   }}
                 >
                   View All
-                </span>
+                </Link>
               </div>
               <div
                 style={{
@@ -344,15 +386,18 @@ const MentorDashboard = () => {
                 >
                   Mentees by Domain
                 </p>
-                <span
+                <Link
+                  to="/mentor/export-report"
                   style={{
                     fontSize: "10px",
                     color: "#4F46E5",
                     cursor: "pointer",
+                    textDecoration: "none",
+                    fontWeight: "600",
                   }}
                 >
                   View Report
-                </span>
+                </Link>
               </div>
               <ResponsiveContainer width="100%" height={130}>
                 <BarChart
@@ -419,15 +464,18 @@ const MentorDashboard = () => {
                 >
                   Job Readiness Score
                 </p>
-                <span
+                <Link
+                  to="/mentor/analytics"
                   style={{
                     fontSize: "10px",
                     color: "#4F46E5",
                     cursor: "pointer",
+                    textDecoration: "none",
+                    fontWeight: "600",
                   }}
                 >
                   View Analytics
-                </span>
+                </Link>
               </div>
               <PieChart width={140} height={80}>
                 <Pie
