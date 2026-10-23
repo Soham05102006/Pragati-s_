@@ -4,14 +4,8 @@ import studentImage from "./images/student.png";
 import manager from "./images/managers.png";
 import mentor from "./images/mentor.png";
 import { loginApi } from './services/auth.services';
-import { loginStudentApi } from './services/studentAuth.services';
-import {
-  getFirebaseIdToken,
-  signInStudentWithPassword,
-} from '../../firebase/studentFirebaseAuth';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../../components/common/ThemeToggle';
-import { createDemoStudentToken, createDemoToken } from '../../utils/demoAuth';
 
 const AuthPage = () => {
   const navigate = useNavigate();
@@ -90,20 +84,6 @@ const AuthPage = () => {
     if (submitMessage.text) setSubmitMessage({ type: '', text: '' });
   };
 
-  const handleFirebaseStudentLogin = async () => {
-    await signInStudentWithPassword(formData.email.trim().toLowerCase(), formData.password);
-    const idToken = await getFirebaseIdToken();
-    const session = await loginStudentApi(idToken);
-
-    if (!session?.success || !session?.accessToken) {
-      throw new Error(session?.message || 'Unable to create a student session');
-    }
-
-    login('student', session.accessToken);
-    const nextStep = Number(session.student?.onboardingStep || 1);
-    navigate(nextStep < 4 ? '/student/onboarding' : '/student/dashboard', { replace: true });
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -139,41 +119,7 @@ const AuthPage = () => {
         return;
       }
 
-      const inputEmail = formData.email.trim().toLowerCase();
-      const inputRole = inputEmail.includes("college")
-        ? "college"
-        : inputEmail.includes("company") || inputEmail.includes("recruiter")
-        ? "company"
-        : inputEmail.includes("mentor")
-        ? "mentor"
-        : inputEmail.includes("admin")
-        ? "admin"
-        : "student";
-
-      if (
-        result.message === 'Invalid credentials' ||
-        result.message === 'Student accounts must sign in with Firebase'
-      ) {
-        if (inputRole === "student") {
-          try {
-            await handleFirebaseStudentLogin();
-            return;
-          } catch (firebaseError) {
-            console.warn('Firebase student login fallback failed, logging in as Demo Student:', firebaseError);
-            const demoToken = createDemoStudentToken(inputEmail);
-            login('student', demoToken);
-            navigate('/student/dashboard', { replace: true });
-            return;
-          }
-        } else {
-          const demoToken = createDemoToken(inputRole, inputEmail);
-          login(inputRole, demoToken);
-          navigate(getRedirectPath(inputRole), { replace: true });
-          return;
-        }
-      }
-
-      setSubmitMessage({ type: 'error', text: result.message || 'Login failed' });
+      setSubmitMessage({ type: 'error', text: result.message || 'Invalid credentials' });
     } catch (err) {
       setSubmitMessage({ type: 'error', text: 'An unexpected error occurred. Please try again.' });
       console.error('Login error:', err);

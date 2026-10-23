@@ -12,7 +12,6 @@ import {
 } from "../../firebase/studentFirebaseAuth";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "../../components/common/ThemeToggle";
-import { createDemoStudentToken } from "../../utils/demoAuth";
 
 export default function StudentLoginPage() {
   const navigate = useNavigate();
@@ -50,12 +49,17 @@ export default function StudentLoginPage() {
       toast.success("Welcome back");
       finish(session);
     } catch (requestError) {
-      console.warn("Firebase sign-in failed, bypassing with student demo session:", requestError);
-      // Auto-bypass so user can view the student project immediately without database / firebase blocks
-      const demoToken = createDemoStudentToken(email.trim().toLowerCase() || "student@pragati.com");
-      login("student", demoToken);
-      toast.success("Logged in (Demo Mode - Database & Firebase Bypassed)");
-      navigate("/student/dashboard", { replace: true });
+      console.warn("Firebase sign-in failed:", requestError);
+      const code = requestError?.code;
+      let message = requestError?.message || "Firebase authentication failed.";
+      if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+        message = "Invalid student email or password.";
+      } else if (code === "auth/network-request-failed") {
+        message = "Firebase authentication service is currently unreachable.";
+      } else if (requestError?.response?.data?.message) {
+        message = requestError.response.data.message;
+      }
+      setError(message);
     } finally {
       setLoading(false);
     }
