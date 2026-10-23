@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   X,
   Mail,
@@ -10,10 +11,13 @@ import {
   FileText,
   BarChart3,
   Award,
-  Loader2
+  Loader2,
+  PieChart
 } from "lucide-react";
 import DrawerLearningProgress from "./DrawerLearningProgress";
 import DrawerPerformanceStats from "./DrawerPerformanceStats";
+import DirectMessageModal from "./DirectMessageModal";
+import AssignAssignmentModal from "./AssignAssignmentModal";
 
 export default function StudentProfileDrawer({
   isOpen = false,
@@ -26,6 +30,17 @@ export default function StudentProfileDrawer({
   onSaveNotes,
   studentAttendance = "0%"
 }) {
+  const navigate = useNavigate();
+  const [isDirectMessageOpen, setIsDirectMessageOpen] = useState(false);
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [activitiesTimeline, setActivitiesTimeline] = useState([]);
+
+  useEffect(() => {
+    if (profile?.recentActivity) {
+      setActivitiesTimeline(profile.recentActivity);
+    }
+  }, [profile?.recentActivity]);
+
   // Prevent body scrolling when drawer is open
   useEffect(() => {
     if (isOpen) {
@@ -49,6 +64,68 @@ export default function StudentProfileDrawer({
       .join("")
       .substring(0, 2)
       .toUpperCase();
+  };
+
+  const handleMessage = () => {
+    setIsDirectMessageOpen(true);
+  };
+
+  const handleBookSession = () => {
+    if (onClose) onClose();
+    navigate("/mentor/slots", {
+      state: {
+        studentId: profile?.id,
+        studentName: profile?.name,
+      },
+    });
+  };
+
+  const handleAssignAssignment = () => {
+    setIsAssignModalOpen(true);
+  };
+
+  const handleAssignmentCreated = (newAssignment) => {
+    setActivitiesTimeline((prev) => [
+      {
+        action: `Assigned: ${newAssignment.title}`,
+        time: "Just now",
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleProgressReport = () => {
+    if (onClose) onClose();
+    navigate("/mentor/export-report", {
+      state: {
+        studentId: profile?.id,
+        studentName: profile?.name,
+      },
+    });
+  };
+
+  const handleViewAnalytics = () => {
+    if (onClose) onClose();
+    navigate(`/mentor/analytics?menteeId=${encodeURIComponent(profile?.id)}&context=mentee`, {
+      state: {
+        contextType: "mentee",
+        menteeId: profile?.id,
+        studentId: profile?.id,
+        menteeName: profile?.name,
+        studentName: profile?.name,
+      },
+    });
+  };
+
+  const handleIssueCertificate = () => {
+    if (onClose) onClose();
+    navigate("/mentor/certificates/template", {
+      state: {
+        studentId: profile?.id,
+        studentName: profile?.name,
+        programName: profile?.course || profile?.role || "Full Stack Web Development",
+      },
+    });
   };
 
   return (
@@ -166,7 +243,7 @@ export default function StudentProfileDrawer({
                 <h4 className="text-sm font-bold text-slate-800 mb-4.5">Recent Activity</h4>
                 
                 <div className="relative border-l border-slate-200 pl-4.5 ml-2 space-y-5">
-                  {profile.recentActivity?.map((act, index) => (
+                  {activitiesTimeline?.map((act, index) => (
                     <div key={index} className="relative">
                       {/* Bullet Dot */}
                       <span className="absolute -left-[24.5px] top-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#004ac6] ring-4 ring-blue-50" />
@@ -179,7 +256,7 @@ export default function StudentProfileDrawer({
                       </div>
                     </div>
                   ))}
-                  {(!profile.recentActivity || profile.recentActivity.length === 0) && (
+                  {(!activitiesTimeline || activitiesTimeline.length === 0) && (
                     <p className="text-xs text-slate-400">No recent activity logged.</p>
                   )}
                 </div>
@@ -216,29 +293,58 @@ export default function StudentProfileDrawer({
             
             {/* Action buttons Grid */}
             <div className="grid grid-cols-2 gap-2.5">
-              <button className="flex items-center justify-center gap-2 rounded-xl bg-[#004ac6] py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-blue-700 cursor-pointer">
+              <button
+                type="button"
+                onClick={handleMessage}
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#004ac6] py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-blue-700 cursor-pointer"
+              >
                 <MessageSquare className="h-4 w-4" />
                 Message
               </button>
               
-              <button className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
+              <button
+                type="button"
+                onClick={handleBookSession}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
                 <Video className="h-4 w-4 text-slate-400" />
                 Book Session
               </button>
 
-              <button className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
+              <button
+                type="button"
+                onClick={handleAssignAssignment}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
                 <FileText className="h-4 w-4 text-slate-400" />
-                View Assignments
+                Assign Assignment
               </button>
 
-              <button className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
+              <button
+                type="button"
+                onClick={handleProgressReport}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
                 <BarChart3 className="h-4 w-4 text-slate-400" />
                 Progress Report
+              </button>
+
+              <button
+                type="button"
+                onClick={handleViewAnalytics}
+                className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 py-2.5 text-xs font-bold text-[#004ac6] hover:bg-blue-100 transition-colors cursor-pointer"
+              >
+                <PieChart className="h-4 w-4 text-[#004ac6]" />
+                Mentee Analytics
               </button>
             </div>
 
             {/* Prominent Issue Certificate Button */}
-            <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-800 py-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-teal-900 cursor-pointer">
+            <button
+              type="button"
+              onClick={handleIssueCertificate}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-800 py-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-teal-900 cursor-pointer"
+            >
               <Award className="h-4.5 w-4.5" />
               Issue Certificate
             </button>
@@ -246,6 +352,25 @@ export default function StudentProfileDrawer({
         )}
 
       </div>
+
+      {/* Direct 1-on-1 Message Modal */}
+      {profile && (
+        <DirectMessageModal
+          isOpen={isDirectMessageOpen}
+          onClose={() => setIsDirectMessageOpen(false)}
+          student={profile}
+        />
+      )}
+
+      {/* Assign Assignment Modal */}
+      {profile && (
+        <AssignAssignmentModal
+          isOpen={isAssignModalOpen}
+          onClose={() => setIsAssignModalOpen(false)}
+          student={profile}
+          onAssignmentSuccess={handleAssignmentCreated}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   exportToCSV,
   exportToExcel,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const ExportReport = () => {
+  const location = useLocation();
   const [selectedFormat, setSelectedFormat] = useState('excel');
   const [selectedDataType, setSelectedDataType] = useState('activities');
   const [dateRange, setDateRange] = useState('all');
@@ -121,12 +123,16 @@ const ExportReport = () => {
       }
 
       const timestamp = new Date().toLocaleDateString('en-IN').replace(/\//g, '-');
-      const filename = `${selectedDataType}_report_${timestamp}`;
+      const studentPrefix = location.state?.studentName ? `${location.state.studentName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_` : '';
+      const filename = `${studentPrefix}${selectedDataType}_report_${timestamp}`;
+      const reportTitle = location.state?.studentName
+        ? `Progress Report - ${location.state.studentName} (${selectedDataType.charAt(0).toUpperCase() + selectedDataType.slice(1)})`
+        : `${selectedDataType.charAt(0).toUpperCase() + selectedDataType.slice(1)} Report`;
 
       if (selectedFormat === 'csv') {
         exportToCSV(data, `${filename}.csv`);
       } else if (selectedFormat === 'pdf') {
-        await exportToPDF(data, `${filename}.pdf`, `${selectedDataType.charAt(0).toUpperCase() + selectedDataType.slice(1)} Report`);
+        await exportToPDF(data, `${filename}.pdf`, reportTitle);
       } else {
         exportToExcel(data, `${filename}.xlsx`);
       }
@@ -155,6 +161,24 @@ const ExportReport = () => {
             Export your mentoring activities, assignments, quizzes, and tasks in your preferred format
           </p>
         </div>
+
+        {location.state?.studentName && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 18px',
+            borderRadius: '12px',
+            marginBottom: '24px',
+            backgroundColor: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            color: '#1e40af',
+            fontSize: '13px',
+            fontWeight: '600'
+          }}>
+            <span>Progress Report context for mentee: <strong>{location.state.studentName}</strong></span>
+          </div>
+        )}
 
         {selectedDataType === 'activities' && activitiesError && (
           <div style={{

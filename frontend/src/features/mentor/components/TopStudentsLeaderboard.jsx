@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 const TopStudentsLeaderboard = ({ students, darkMode }) => {
   return (
@@ -9,19 +10,39 @@ const TopStudentsLeaderboard = ({ students, darkMode }) => {
       boxShadow: darkMode ? "0 4px 12px rgba(0,0,0,0.3)" : "0 1px 4px rgba(0,0,0,0.06)",
       border: darkMode ? "1px solid #1f293d" : "1px solid #edf2f7"
     }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
         <p style={{ fontSize: "12px", fontWeight: "600", color: darkMode ? "#ffffff" : "#1F2937", margin: 0 }}>🏆 Top Students</p>
-        <span style={{ fontSize: "10px", color: "#4F46E5", cursor: "pointer" }}>View Leaderboard</span>
+        <Link
+          to="/mentor/mentees"
+          style={{
+            fontSize: "10px",
+            color: "#4F46E5",
+            cursor: "pointer",
+            textDecoration: "none",
+            fontWeight: "600",
+          }}
+        >
+          View Leaderboard
+        </Link>
       </div>
       {!students || students.length === 0 ? (
         <p style={{ color: darkMode ? "#94a3b8" : "#9CA3AF", fontSize: "12px" }}>No students found</p>
       ) : (
         students.map((student, index) => (
-          <div key={student.studentId} style={{
-            display: "flex", alignItems: "center", gap: "8px",
-            padding: "6px 0",
-            borderBottom: index < students.length - 1 ? (darkMode ? "1px solid #1f293d" : "1px solid #F3F4F6") : "none"
-          }}>
+          <Link
+            key={student.studentId || index}
+            to="/mentor/mentees"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "6px 0",
+              textDecoration: "none",
+              color: "inherit",
+              borderBottom: index < students.length - 1 ? (darkMode ? "1px solid #1f293d" : "1px solid #F3F4F6") : "none",
+              cursor: "pointer",
+            }}
+          >
             <span style={{ fontSize: "12px", fontWeight: "700", width: "16px", color: index === 0 ? "#F59E0B" : (darkMode ? "#64748b" : "#9CA3AF"), flexShrink: 0 }}>
               {index + 1}
             </span>
@@ -52,7 +73,7 @@ const TopStudentsLeaderboard = ({ students, darkMode }) => {
                 background: index === 0 ? "#F59E0B" : "#4F46E5"
               }} />
             </div>
-          </div>
+          </Link>
         ))
       )}
     </div>

@@ -199,5 +199,38 @@ export const menteeManagementService = {
       }
       return { success: true, notes };
     }
+  },
+
+  getDirectMessages: async (studentId) => {
+    try {
+      const response = await api.get(`/v1/mentor/messages/${studentId}`);
+      return response.data?.data || response.data?.messages || [];
+    } catch (error) {
+      console.warn(`⚠️ API getDirectMessages for id ${studentId} failed:`, error.message);
+      return [];
+    }
+  },
+
+  sendDirectMessage: async (studentId, text) => {
+    try {
+      const response = await api.post(`/v1/mentor/messages/${studentId}`, {
+        message: text,
+        text
+      });
+      return response.data?.data || response.data;
+    } catch (error) {
+      console.warn(`⚠️ API sendDirectMessage for id ${studentId} failed:`, error.message);
+      throw error;
+    }
+  },
+
+  searchEntities: async (query) => {
+    try {
+      const response = await api.get(`/v1/mentor/search?q=${encodeURIComponent(query)}`);
+      return response.data?.data || response.data?.results || { mentees: [], projects: [], activities: [] };
+    } catch (error) {
+      console.error("⚠️ API searchEntities failed:", error.message);
+      throw error;
+    }
   }
 };

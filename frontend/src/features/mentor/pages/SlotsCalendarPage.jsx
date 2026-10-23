@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import useSlots from "../hooks/useSlots";
 import CalendarGrid from "../components/CalendarGrid";
 import BookingDetailsDrawer from "../components/BookingDetailsDrawer";
@@ -30,8 +31,11 @@ export default function SlotsCalendarPage() {
     fetchBookingDetails,
     cancelBooking,
     addSlot,
+    bookSlot,
     closeDrawer
   } = useSlots();
+
+  const location = useLocation();
 
   // Slot creation state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -39,8 +43,49 @@ export default function SlotsCalendarPage() {
   const [newSlotTime, setNewSlotTime] = useState("10:00 AM");
   const [newSlotDuration, setNewSlotDuration] = useState("30 min");
 
+  // Slot booking state for mentee context
+  const [slotToBook, setSlotToBook] = useState(null);
+  const [bookingStudentName, setBookingStudentName] = useState(location.state?.studentName || "");
+  const [bookingNotes, setBookingNotes] = useState("");
+  const [isBookingSubmitting, setIsBookingSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.studentName) {
+      setBookingStudentName(location.state.studentName);
+    }
+  }, [location.state?.studentName]);
+
   const handleSlotClick = (slotId) => {
     fetchBookingDetails(slotId);
+  };
+
+  const handleAvailableSlotClick = (slot) => {
+    setSlotToBook(slot);
+    setBookingNotes(`Doubt-clearing session with mentor`);
+  };
+
+  const handleConfirmBooking = async (e) => {
+    e.preventDefault();
+    if (!slotToBook) return;
+
+    const studentName = bookingStudentName.trim() || location.state?.studentName || "Student";
+    const studentId = location.state?.studentId || 1;
+
+    setIsBookingSubmitting(true);
+    const res = await bookSlot({
+      slotId: slotToBook.id,
+      studentId,
+      studentName,
+      notes: bookingNotes,
+    });
+    setIsBookingSubmitting(false);
+
+    if (res.success) {
+      toast.success(`Session booked successfully for ${studentName}!`);
+      setSlotToBook(null);
+    } else {
+      toast.error(res.error || "Failed to book session");
+    }
   };
 
   const handleCancel = async (slotId, bookingId) => {
@@ -131,6 +176,21 @@ export default function SlotsCalendarPage() {
         </div>
       </div>
 
+      {location.state?.studentName && (
+        <div className="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 text-blue-900 rounded-2xl text-xs font-semibold shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="flex h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
+            <span>Booking context for mentee: <strong>{location.state.studentName}</strong></span>
+          </div>
+          <button
+            onClick={() => handleAddSlotTrigger("Mon")}
+            className="px-3.5 py-1.5 bg-[#004ac6] text-white rounded-xl font-bold text-xs hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+          >
+            Add Slot for Session
+          </button>
+        </div>
+      )}
+
       {/* Sub-Header Calendar Navigation */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 border border-slate-200 rounded-2xl shadow-sm">
         {/* Date Selector Range */}
@@ -166,6 +226,7 @@ export default function SlotsCalendarPage() {
           slots={slots}
           onSlotClick={handleSlotClick}
           onAddSlotClick={handleAddSlotTrigger}
+          onAvailableSlotClick={handleAvailableSlotClick}
         />
       ) : (
         /* Table View */
@@ -233,7 +294,12 @@ export default function SlotsCalendarPage() {
                               View Details
                             </button>
                           ) : (
-                            <span className="text-slate-300 font-semibold text-xs">-</span>
+                            <button
+                              onClick={() => handleAvailableSlotClick(slot)}
+                              className="px-3 py-1.5 text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200 rounded-lg transition-colors font-extrabold cursor-pointer"
+                            >
+                              Book Slot
+                            </button>
                           )}
                         </td>
                       </tr>
@@ -333,6 +399,110 @@ export default function SlotsCalendarPage() {
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold rounded-lg shadow-sm transition-colors cursor-pointer"
                 >
                   Create Slot
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Book Slot Confirmation Modal */}
+      {slotToBook && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none">
+          <div
+            onClick={() => setSlotToBook(null)}
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300 animate-fade-in"
+          />
+          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col z-10 border border-slate-200 transition-all duration-300 animate-scale-in p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-800">
+                  Book Live Session
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Confirm doubt-clearing session for the selected student
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSlotToBook(null)}
+                className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-4.5 h-4.5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmBooking} className="space-y-4">
+              {/* Selected Mentee Info */}
+              <div className="p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
+                  {bookingStudentName ? bookingStudentName[0] : "S"}
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-blue-500 uppercase tracking-wider">Mentee</div>
+                  <div className="text-sm font-extrabold text-blue-950">
+                    {bookingStudentName || "Student"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Slot Details */}
+              <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 border border-slate-200/60 rounded-xl text-center">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Day</span>
+                  <div className="text-xs font-extrabold text-slate-700 mt-0.5">{slotToBook.day}</div>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Time</span>
+                  <div className="text-xs font-extrabold text-slate-700 mt-0.5">{slotToBook.time}</div>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Duration</span>
+                  <div className="text-xs font-extrabold text-slate-700 mt-0.5">{slotToBook.duration}</div>
+                </div>
+              </div>
+
+              {/* Student Name input if not in state */}
+              {!location.state?.studentName && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Student Name</label>
+                  <input
+                    type="text"
+                    value={bookingStudentName}
+                    onChange={(e) => setBookingStudentName(e.target.value)}
+                    placeholder="Enter student name..."
+                    required
+                    className="w-full p-2.5 border border-slate-200 rounded-lg text-sm bg-white font-medium outline-none focus:border-blue-500"
+                  />
+                </div>
+              )}
+
+              {/* Meeting Notes */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Session Agenda / Notes</label>
+                <textarea
+                  value={bookingNotes}
+                  onChange={(e) => setBookingNotes(e.target.value)}
+                  placeholder="E.g. Assessment review, doubts in React routing..."
+                  rows={3}
+                  className="w-full p-2.5 border border-slate-200 rounded-lg text-xs bg-white font-medium outline-none focus:border-blue-500 resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setSlotToBook(null)}
+                  className="px-4 py-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 text-xs font-extrabold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBookingSubmitting}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-extrabold rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  {isBookingSubmitting ? "Booking..." : "Confirm Booking"}
                 </button>
               </div>
             </form>

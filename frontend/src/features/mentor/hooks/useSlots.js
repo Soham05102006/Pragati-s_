@@ -92,6 +92,31 @@ export default function useSlots() {
     }
   };
 
+  const bookSlot = async (bookingData) => {
+    try {
+      const res = await schedulingService.bookSlot(bookingData);
+      if (res.success || res.slot) {
+        setSlots((prevSlots) =>
+          prevSlots.map((s) =>
+            s.id === bookingData.slotId
+              ? {
+                  ...s,
+                  status: "Booked",
+                  student: bookingData.studentName,
+                  studentId: bookingData.studentId,
+                }
+              : s
+          )
+        );
+        return { success: true, data: res };
+      }
+      return { success: false, error: res.error || "Booking failed" };
+    } catch (err) {
+      console.error("Failed to book slot", err);
+      return { success: false, error: err.message };
+    }
+  };
+
   const closeDrawer = () => {
     setSelectedSlotId(null);
     setBookingDetails(null);
@@ -111,6 +136,7 @@ export default function useSlots() {
     fetchBookingDetails,
     cancelBooking,
     addSlot,
+    bookSlot,
     closeDrawer,
     refresh: fetchSlots
   };

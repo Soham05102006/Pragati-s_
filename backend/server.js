@@ -84,7 +84,6 @@ import questionBankRoutes from "./routes/questionBank.routes.js";
 import challengeRoutes from "./routes/challenge.routes.js";
 
 dotenv.config();
-console.log("POSTGRESQL_URI =", process.env.POSTGRESQL_URI);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -141,6 +140,7 @@ app.use("/api/v1/admin/disputes", adminDisputeRoutes);
 app.use("/api/mentor/content", contentRoutes);
 app.use("/api/mentor", contentRoutes);
 app.use("/api/mentor", mentorRoutes);
+app.use("/api/v1/mentor", mentorRoutes);
 app.use("/api/v1/mentor", mentorHiringRoutes);
 app.use("/api/v1/mentor", mentorMenteesRoutes);
 app.use("/api/v1/slots", mentorSlotsRoutes);

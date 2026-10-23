@@ -1,88 +1,102 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
-export default function SubmissionVelocityChart() {
-  const [view, setView] = useState("week");
+export default function SubmissionVelocityChart({ data, period, onPeriodChange }) {
+  const [view, setView] = useState(period === "This Month" ? "month" : "week");
 
-  const weeklyValues = [45, 28, 58, 50, 62, 70, 60];
   const weeklyLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-  const monthlyValues = [30, 55, 42, 68];
   const monthlyLabels = ["Week 1", "Week 2", "Week 3", "Week 4"];
 
-  const values = view === "week" ? weeklyValues : monthlyValues;
+  const handleToggle = (newView) => {
+    setView(newView);
+    if (onPeriodChange) {
+      onPeriodChange("period", newView === "month" ? "This Month" : "This Week");
+    }
+  };
+
+  // Determine active values from data prop or defaults
+  const values = useMemo(() => {
+    if (Array.isArray(data) && data.length > 0) {
+      return data;
+    }
+    return view === "week" ? [45, 28, 58, 50, 62, 70, 60] : [30, 55, 42, 68];
+  }, [data, view]);
+
   const labels = view === "week" ? weeklyLabels : monthlyLabels;
+  const maxValue = Math.max(...values, 10);
 
   return (
-    <div className="bg-white border rounded-xl p-6 h-full">
-
+    <div className="bg-white border rounded-xl p-6 h-full flex flex-col justify-between">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
-
-        <h2 className="font-semibold text-lg">
-          Submission Velocity
-        </h2>
-
-        <div className="flex gap-2">
-
-          <button
-            onClick={() => setView("week")}
-            className={`px-3 py-1 rounded text-sm transition ${
-              view === "week"
-                ? "bg-slate-100 font-semibold"
-                : "text-gray-500 hover:bg-gray-100"
-            }`}
-          >
-            W
-          </button>
-
-          <button
-            onClick={() => setView("month")}
-            className={`px-3 py-1 rounded text-sm transition ${
-              view === "month"
-                ? "bg-slate-100 font-semibold"
-                : "text-gray-500 hover:bg-gray-100"
-            }`}
-          >
-            M
-          </button>
-
+        <div>
+          <h2 className="font-semibold text-lg text-slate-800">Submission Velocity</h2>
+          <p className="text-xs text-slate-400 mt-0.5">Submission activity and throughput</p>
         </div>
 
+        <div className="flex gap-2 bg-slate-100 p-1 rounded-lg">
+          <button
+            type="button"
+            onClick={() => handleToggle("week")}
+            className={`px-3 py-1 rounded text-xs transition cursor-pointer ${
+              view === "week"
+                ? "bg-white font-bold text-slate-900 shadow-xs"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Weekly
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleToggle("month")}
+            className={`px-3 py-1 rounded text-xs transition cursor-pointer ${
+              view === "month"
+                ? "bg-white font-bold text-slate-900 shadow-xs"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Monthly
+          </button>
+        </div>
       </div>
 
       {/* Bars */}
-      <div className="flex items-end justify-between h-64">
+      <div className="flex items-end justify-between h-56 pt-6 px-2 gap-3">
+        {values.map((value, index) => {
+          const label = labels[index] || `Period ${index + 1}`;
+          const heightPx = Math.max(18, Math.min(190, Math.round((value / maxValue) * 180)));
+          const isHighest = value === maxValue;
 
-        {values.map((value, index) => (
-
-          <div
-            key={labels[index]}
-            className="flex flex-col items-center gap-3 flex-1"
-          >
-
+          return (
             <div
-              className={`w-14 rounded-t-md ${
-                index === values.length - 2
-                  ? "bg-teal-600"
-                  : index === 3
-                  ? "bg-blue-700"
-                  : "bg-blue-500"
-              }`}
-              style={{
-                height: `${value * 2.5}px`,
-              }}
-            />
+              key={label}
+              className="flex flex-col items-center gap-2 flex-1 group relative"
+            >
+              {/* Value indicator hover/static */}
+              <span className="text-[11px] font-bold text-slate-500 opacity-90 transition group-hover:text-blue-600">
+                {value}
+              </span>
 
-            <span className="text-xs text-gray-500">
-              {labels[index]}
-            </span>
+              <div
+                className={`w-full max-w-[48px] rounded-t-lg transition-all duration-300 ${
+                  isHighest
+                    ? "bg-gradient-to-t from-teal-600 to-teal-400 shadow-sm"
+                    : index % 2 === 0
+                    ? "bg-gradient-to-t from-blue-700 to-blue-500"
+                    : "bg-gradient-to-t from-sky-600 to-sky-400"
+                }`}
+                style={{
+                  height: `${heightPx}px`,
+                }}
+              />
 
-          </div>
-
-        ))}
-
+              <span className="text-xs text-gray-500 font-medium truncate max-w-[60px] text-center">
+                {label}
+              </span>
+            </div>
+          );
+        })}
       </div>
-
     </div>
   );
 }

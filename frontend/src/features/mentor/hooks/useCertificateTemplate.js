@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,6 +19,7 @@ const certificateSchema = z.object({
 
 export const useCertificateTemplate = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [templateData, setTemplateData] = useState({
     organizationName: "UPTOSKILLS",
@@ -35,9 +36,9 @@ export const useCertificateTemplate = () => {
     skillTags: [],
 
     previewPlaceholders: {
-      studentName: "Student Name",
-      programName: "Program Name",
-      score: "95%",
+      studentName: location.state?.studentName || "Student Name",
+      programName: location.state?.programName || "Program Name",
+      score: location.state?.score || "95%",
       mentorName: "Mentor Name",
     },
   });
@@ -80,6 +81,20 @@ export const useCertificateTemplate = () => {
           setTemplateData((prev) => ({
             ...prev,
             ...data,
+            previewPlaceholders: {
+              ...prev.previewPlaceholders,
+              ...(data.previewPlaceholders || {}),
+              studentName:
+                location.state?.studentName ||
+                data.previewPlaceholders?.studentName ||
+                prev.previewPlaceholders?.studentName ||
+                "Student Name",
+              programName:
+                location.state?.programName ||
+                data.previewPlaceholders?.programName ||
+                prev.previewPlaceholders?.programName ||
+                "Program Name",
+            },
           }));
 
           reset({

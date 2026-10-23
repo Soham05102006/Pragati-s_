@@ -15,44 +15,33 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(500).json({
+        success: false,
+        error: "Configuration error",
+        message: "Authentication configuration error",
+      });
+    }
+
     const token = authHeader.split(" ")[1];
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw");
+      decoded = jwt.verify(token, jwtSecret);
     } catch (verifyErr) {
-      // Support demo / dev / unverified fallback tokens
-      const fallback = jwt.decode(token);
-      if (fallback && (fallback.role || fallback.email || token.includes("demoDevSignature") || token.includes("demo"))) {
-        decoded = fallback;
-      } else {
-        if (verifyErr.name === "TokenExpiredError") {
-          return res.status(401).json({ success: false, error: "Token expired", message: "Token expired" });
-        }
-        return res.status(401).json({ success: false, error: "Invalid token", message: "Invalid token" });
+      if (verifyErr.name === "TokenExpiredError") {
+        return res.status(401).json({ success: false, error: "Token expired", message: "Token expired" });
       }
+      return res.status(401).json({ success: false, error: "Invalid token", message: "Invalid token" });
     }
 
-    if (decoded.role === "student") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 3 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.userId === 999 || !decoded.userId ? 3 : decoded.userId;
-      decoded.studentId = decoded.studentId === 999 || !decoded.studentId ? 5 : Number(decoded.studentId);
-    } else if (decoded.role === "college") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 5 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.id;
-    } else if (decoded.role === "company") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 8 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.id;
-    } else if (decoded.role === "mentor") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 11 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.id;
-    } else if (decoded.role === "admin") {
-      decoded.id = Number(decoded.id) === 999 || !decoded.id ? 14 : Number(decoded.id);
-      decoded.uid = decoded.id;
-      decoded.userId = decoded.id;
+    const numericId = Number(decoded.id ?? decoded.uid);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      decoded.id = numericId;
+      decoded.uid = decoded.uid ?? numericId;
+    }
+    if (!decoded.userId) {
+      decoded.userId = decoded.id ?? decoded.uid;
     }
 
     req.user = decoded;

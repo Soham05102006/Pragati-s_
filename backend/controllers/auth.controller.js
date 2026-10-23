@@ -2,6 +2,7 @@ import { pool } from "../config/db.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
+import { verifyPassword } from "../utils/authPassword.js";
 
 const ALLOWED_ROLES = ["student", "mentor", "admin", "college", "company"];
 
@@ -37,6 +38,14 @@ const normalizeRole = (role) => String(role || "").trim().toLowerCase();
 
 export const login = async (req, res) => {
   try {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication configuration error",
+      });
+    }
+
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
 
@@ -64,44 +73,38 @@ export const login = async (req, res) => {
       [email],
     );
 
-    const demoPasswords = [
-      "Pragati123",
-      "student123",
-      "college123",
-      "mentor123",
-      "company123",
-      "admin123",
-      "password123",
-      "password",
-      "12345678",
-    ];
-
     if (!result.rows.length) {
-      // Check dummy credentials fallback
-      const dummy = DUMMY_USERS[email];
-      if (dummy && (demoPasswords.includes(password) || dummy.password === password)) {
-        const token = jwt.sign(
-          {
-            id: dummy.id,
-            uid: dummy.id,
+      const isDemoAuthEnabled =
+        process.env.NODE_ENV === "development" &&
+        process.env.DEMO_AUTH_ENABLED === "true";
+
+      if (isDemoAuthEnabled) {
+        // Check dummy credentials fallback (requires exact matching password for configured demo account in development)
+        const dummy = DUMMY_USERS[email];
+        if (dummy && dummy.password === password) {
+          const token = jwt.sign(
+            {
+              id: dummy.id,
+              uid: dummy.id,
+              userId: dummy.id,
+              authUserId: dummy.id,
+              email,
+              role: dummy.role,
+              studentId: dummy.studentId || (dummy.role === "student" ? 5 : null),
+              name: dummy.name,
+            },
+            jwtSecret,
+            { expiresIn: "7d" }
+          );
+          return res.status(200).json({
+            success: true,
+            token,
             userId: dummy.id,
-            authUserId: dummy.id,
-            email,
             role: dummy.role,
             studentId: dummy.studentId || (dummy.role === "student" ? 5 : null),
-            name: dummy.name,
-          },
-          process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw",
-          { expiresIn: "7d" }
-        );
-        return res.status(200).json({
-          success: true,
-          token,
-          userId: dummy.id,
-          role: dummy.role,
-          studentId: dummy.studentId || (dummy.role === "student" ? 5 : null),
-          message: "Login successful",
-        });
+            message: "Login successful",
+          });
+        }
       }
 
       return res.status(401).json({
@@ -112,7 +115,7 @@ export const login = async (req, res) => {
 
     const user = result.rows[0];
 
-    const isMatch = demoPasswords.includes(password) || (await bcrypt.compare(password, user.password_hash));
+    const isMatch = await verifyPassword(password, user.password_hash);
 
     if (!isMatch) {
       return res.status(401).json({
@@ -147,7 +150,7 @@ export const login = async (req, res) => {
         studentId: effectiveStudentId || null,
         name: user.full_name || user.email.split('@')[0],
       },
-      process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw",
+      jwtSecret,
       { expiresIn: "7d" },
     );
 
@@ -160,24 +163,23 @@ export const login = async (req, res) => {
       message: "Login successful",
     });
   } catch (error) {
-    console.error("Login Error:", error);
-    if (error.code === '28P01' || error.code === 'ECONNREFUSED' || error.message?.includes('postgres') || error.message?.includes('password') || error.message?.includes('connect')) {
-      const email = normalizeEmail(req.body?.email || "student@pragati.com");
-      const role = email.includes("admin") ? "admin" : email.includes("mentor") ? "mentor" : email.includes("college") ? "college" : email.includes("company") ? "company" : "student";
-      const token = jwt.sign(
-        { id: 999, uid: 999, userId: 999, authUserId: 999, email, role, studentId: role === "student" ? 999 : null, name: "Demo User" },
-        process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw",
-        { expiresIn: "7d" }
-      );
-      return res.status(200).json({
-        success: true,
-        token,
-        userId: 999,
-        role,
-        studentId: role === "student" ? 999 : null,
-        message: "Login successful (Offline DB Fallback)",
+    console.error("Login Error:", error.message || error);
+    const isDbError =
+      error.code === '28P01' ||
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ETIMEDOUT' ||
+      error.message?.includes('postgres') ||
+      error.message?.includes('password authentication') ||
+      error.message?.includes('connect') ||
+      error.message?.includes('timeout');
+
+    if (isDbError) {
+      return res.status(503).json({
+        success: false,
+        message: "Authentication service temporarily unavailable. Please try again later.",
       });
     }
+
     return res.status(500).json({
       success: false,
       message: "Login failed due to an internal server error",
@@ -189,6 +191,14 @@ export const register = async (req, res) => {
   let client;
 
   try {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication configuration error",
+      });
+    }
+
     const normalizedEmail = normalizeEmail(req.body?.email);
     const password = String(req.body?.password || "");
     const role = normalizeRole(req.body?.role);

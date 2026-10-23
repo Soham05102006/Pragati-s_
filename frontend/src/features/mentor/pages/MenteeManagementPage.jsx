@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Download } from "lucide-react";
 import useMentees from "../hooks/useMentees";
 import useStudentProfile from "../hooks/useStudentProfile";
@@ -8,6 +9,7 @@ import MenteeDataTable from "../components/MenteeDataTable";
 import StudentProfileDrawer from "../components/StudentProfileDrawer";
 
 export default function MenteeManagementPage() {
+  const location = useLocation();
   const {
     mentees,
     rawMentees,
@@ -40,6 +42,12 @@ export default function MenteeManagementPage() {
     closeProfile,
     saveNotes,
   } = useStudentProfile();
+
+  useEffect(() => {
+    if (location.state?.openStudentId) {
+      openProfile(location.state.openStudentId);
+    }
+  }, [location.state?.openStudentId, openProfile]);
 
   // Export filtered mentees list as CSV
   const handleExportCSV = () => {
@@ -89,11 +97,21 @@ export default function MenteeManagementPage() {
     document.body.removeChild(link);
   };
 
-  // Find attendance in list for selected drawer student
-  const selectedStudentAttendance = React.useMemo(() => {
-    const student = rawMentees.find((m) => m.id === selectedStudentId);
-    return student ? student.attendance : "0%";
+  // Find attendance and course in list for selected drawer student
+  const selectedStudent = React.useMemo(() => {
+    return rawMentees.find((m) => m.id === selectedStudentId);
   }, [rawMentees, selectedStudentId]);
+
+  const selectedStudentAttendance = selectedStudent ? selectedStudent.attendance : "0%";
+
+  const enrichedProfile = React.useMemo(() => {
+    if (!profile) return null;
+    return {
+      ...profile,
+      id: profile.id || selectedStudentId,
+      course: profile.course || selectedStudent?.course || profile.role,
+    };
+  }, [profile, selectedStudentId, selectedStudent]);
 
   return (
     <div className="w-full">
@@ -176,7 +194,7 @@ export default function MenteeManagementPage() {
       <StudentProfileDrawer
         isOpen={isOpen}
         onClose={closeProfile}
-        profile={profile}
+        profile={enrichedProfile}
         loading={profileLoading}
         notes={notes}
         setNotes={setNotes}

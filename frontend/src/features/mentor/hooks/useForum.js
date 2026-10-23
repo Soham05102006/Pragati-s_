@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { communicationService } from "../services/communicationService";
 
 export default function useForum() {
+  const location = useLocation();
   const [threads, setThreads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeThreadId, setActiveThreadId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(location.state?.studentName || "");
 
   const fetchThreads = async () => {
     try {
@@ -15,8 +17,10 @@ export default function useForum() {
       const data = await communicationService.getThreads(selectedCategory);
       setThreads(data);
       if (data && data.length > 0 && !activeThreadId) {
-        // Set first thread as active initially
-        setActiveThreadId(data[0].id);
+        const studentThread = location.state?.studentName
+          ? data.find(t => t.startedBy?.toLowerCase().includes(location.state.studentName.toLowerCase()))
+          : null;
+        setActiveThreadId(studentThread ? studentThread.id : data[0].id);
       }
       setError(null);
     } catch (err) {

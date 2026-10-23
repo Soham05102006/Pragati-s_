@@ -22,6 +22,7 @@ export const createAssignmentSchema = Joi.object({
     dueDate: Joi.date().required(),
     totalMarks: Joi.number().integer().min(1).required(),
     status: Joi.string().valid(...Object.values(ASSIGNMENT_STATUS)).default(ASSIGNMENT_STATUS.OPEN),
+    studentId: Joi.number().integer().allow(null).optional(),
     ...assignmentOptions,
 }).required();
 

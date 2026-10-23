@@ -1,4 +1,6 @@
 import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
+import roleMiddleware from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
@@ -36,54 +38,142 @@ const bookings = {
 };
 
 // GET /api/v1/slots/weekly
-router.get("/weekly", (req, res) => {
+router.get("/weekly", authMiddleware, (req, res) => {
+  if (req.user?.role === "student") {
+    const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
+    const sanitized = slots.map(s => {
+      if (s.status === "Booked" && String(s.studentId) !== userStudentId) {
+        const { student, studentId, ...rest } = s;
+        return { ...rest, student: "Booked" };
+      }
+      return s;
+    });
+    return res.json(sanitized);
+  }
   res.json(slots);
 });
 
 // GET /api/v1/slots/bookings/:slotId
-router.get("/bookings/:slotId", (req, res) => {
+router.get("/bookings/:slotId", authMiddleware, roleMiddleware("mentor", "admin", "student"), (req, res) => {
   const { slotId } = req.params;
-  const booking = bookings[slotId] || {
-    bookingId: `booking-${Date.now()}`,
-    studentName: "Student",
-    email: "student@example.com",
-    status: "Confirmed",
-    link: "meet.google.com/abc-defg-hij",
-    notes: "Mentorship guidance session.",
-    schedule: "Upcoming",
-    time: "10:00 AM",
-    duration: "30 min"
-  };
+  if (!slotId || typeof slotId !== "string" || !slotId.trim()) {
+    return res.status(400).json({ success: false, message: "Valid slotId is required" });
+  }
+
+  const booking = bookings[slotId];
+  if (!booking) {
+    return res.status(404).json({ success: false, message: "Booking not found for this slot" });
+  }
+
+  if (req.user?.role === "student") {
+    const slot = slots.find(s => s.id === slotId);
+    const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
+    if (!slot || String(slot.studentId) !== userStudentId) {
+      return res.status(403).json({ success: false, message: "Access forbidden: you cannot view other students' booking details" });
+    }
+  }
+
   res.json(booking);
 });
 
 // POST /api/v1/slots/bookings/:bookingId/cancel
-router.post("/bookings/:bookingId/cancel", (req, res) => {
+router.post("/bookings/:bookingId/cancel", authMiddleware, roleMiddleware("mentor", "admin", "student"), (req, res) => {
   const { bookingId } = req.params;
-  // Mark matching slot as Available
-  slots = slots.map(s => {
-    if (s.id === "slot-2" && bookingId === "booking-1") {
-      return { ...s, status: "Available", student: undefined, studentId: undefined };
+  if (!bookingId || typeof bookingId !== "string" || !bookingId.trim()) {
+    return res.status(400).json({ success: false, message: "Valid bookingId is required" });
+  }
+
+  const matchingSlotKey = Object.keys(bookings).find(slotKey => bookings[slotKey]?.bookingId === bookingId);
+  if (!matchingSlotKey) {
+    return res.status(404).json({ success: false, message: "Booking not found" });
+  }
+
+  if (req.user?.role === "student") {
+    const slot = slots.find(s => s.id === matchingSlotKey);
+    const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
+    if (!slot || String(slot.studentId) !== userStudentId) {
+      return res.status(403).json({ success: false, message: "Access forbidden: you cannot cancel other users' bookings" });
     }
-    if (s.id === "slot-5" && bookingId === "booking-2") {
-      return { ...s, status: "Available", student: undefined, studentId: undefined };
+  }
+
+  slots = slots.map(s => {
+    if (s.id === matchingSlotKey) {
+      const { student, studentId, ...rest } = s;
+      return { ...rest, status: "Available" };
     }
     return s;
   });
+  delete bookings[matchingSlotKey];
+
   res.json({ success: true, message: "Booking cancelled successfully" });
 });
 
+// POST /api/v1/slots/bookings
+router.post("/bookings", authMiddleware, roleMiddleware("mentor", "admin", "student"), (req, res) => {
+  const { slotId, studentId, studentName, notes, email } = req.body || {};
+  const normalizedSlotId = slotId !== undefined && slotId !== null ? String(slotId).trim() : "";
+  if (!normalizedSlotId) {
+    return res.status(400).json({ success: false, message: "Valid slotId is required" });
+  }
+
+  const slot = slots.find((s) => String(s.id) === normalizedSlotId);
+  if (!slot) {
+    return res.status(404).json({ success: false, message: "Slot not found" });
+  }
+  if (slot.status === "Booked") {
+    return res.status(400).json({ success: false, message: "Slot is already booked" });
+  }
+
+  const targetStudentName = studentName && typeof studentName === "string" && studentName.trim()
+    ? studentName.trim()
+    : (req.user?.name || "Student");
+  const targetStudentId = studentId ? String(studentId) : String(req.user?.studentId ?? req.user?.id ?? "stud-1");
+
+  slot.status = "Booked";
+  slot.student = targetStudentName;
+  slot.studentId = targetStudentId;
+
+  const bookingId = `booking-${Date.now()}`;
+  bookings[slot.id] = {
+    bookingId,
+    studentName: targetStudentName,
+    email: email && typeof email === "string" ? email.trim() : `${targetStudentName.toLowerCase().replace(/[^a-z0-9]/g, ".")}@example.com`,
+    status: "Confirmed",
+    link: "meet.google.com/" + Math.random().toString(36).substring(2, 5) + "-" + Math.random().toString(36).substring(2, 6),
+    notes: notes && typeof notes === "string" && notes.trim() ? notes.trim() : `Session booked for ${targetStudentName}`,
+    schedule: `${slot.day}, ${slot.date || "Upcoming"}`,
+    time: slot.time,
+    duration: slot.duration,
+  };
+
+  return res.status(201).json({
+    success: true,
+    message: "Booking confirmed successfully",
+    slot,
+    booking: bookings[slot.id],
+  });
+});
+
 // POST /api/v1/slots
-router.post("/", (req, res) => {
+router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), (req, res) => {
+  const { time, duration, day, date } = req.body || {};
+  if (!time || typeof time !== "string" || !time.trim()) {
+    return res.status(400).json({ success: false, message: "Time is required" });
+  }
+  if (!day || typeof day !== "string" || !day.trim()) {
+    return res.status(400).json({ success: false, message: "Day is required" });
+  }
+
   const newSlot = {
     id: `slot-${Date.now()}`,
-    time: req.body.time || "10:00 AM",
-    duration: req.body.duration || "30 min",
+    time: time.trim(),
+    duration: typeof duration === "string" && duration.trim() ? duration.trim() : "30 min",
     status: "Available",
-    day: req.body.day || "Mon",
-    date: req.body.date || new Date().toISOString().split("T")[0],
-    ...req.body
+    day: day.trim(),
+    date: typeof date === "string" && date.trim() ? date.trim() : new Date().toISOString().split("T")[0],
+    createdBy: req.user.id,
   };
+
   slots.push(newSlot);
   res.status(201).json(newSlot);
 });

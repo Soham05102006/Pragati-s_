@@ -5,9 +5,15 @@ import {
   getMentees,
   getMenteeProfile,
   updateMenteeNotes,
+  getDirectMessages,
+  sendDirectMessage,
+  searchMentorEntities,
 } from "../controllers/mentor.mentees.controller.js";
 
 const router = express.Router();
+
+// Global Mentor Search across mentees, projects, and activities
+router.get("/search", authMiddleware, roleMiddleware("mentor", "admin"), searchMentorEntities);
 
 // Fetch all mentees, stats, and progress
 router.get("/mentees", authMiddleware, roleMiddleware("mentor", "admin"), getMentees);
@@ -26,6 +32,21 @@ router.put(
   authMiddleware,
   roleMiddleware("mentor", "admin"),
   updateMenteeNotes
+);
+
+// Direct Messages endpoints for 1-on-1 mentor-student communication
+router.get(
+  "/messages/:studentId",
+  authMiddleware,
+  roleMiddleware("mentor", "admin"),
+  getDirectMessages
+);
+
+router.post(
+  "/messages/:studentId",
+  authMiddleware,
+  roleMiddleware("mentor", "admin"),
+  sendDirectMessage
 );
 
 export default router;

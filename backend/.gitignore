@@ -3,3 +3,5 @@ package-lock.json
 node_modules
 firebase-admin*.json
 *service-account*.json
+database/mentor_notes.json
+database/mentor_direct_messages.json

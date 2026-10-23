@@ -58,23 +58,47 @@ export const register = async (req, res) => {
     });
   } catch (error) {
     console.error("[student-auth] register:", error);
-    if (error.code === '28P01' || error.code === 'ECONNREFUSED' || error.message?.includes('postgres') || error.message?.includes('password') || error.message?.includes('connect')) {
-      console.warn("⚠️ [student-auth] DB offline: providing mock registration response for UI testing");
-      return res.status(201).json({
-        success: true,
-        message: "Registration successful. Please complete onboarding.",
-        studentId: 999,
-        onboardingStep: 1,
+
+    const isDbError =
+      error.code === '28P01' ||
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ETIMEDOUT' ||
+      error.message?.includes('postgres') ||
+      error.message?.includes('password authentication') ||
+      error.message?.includes('connect') ||
+      error.message?.includes('timeout');
+
+    if (isDbError) {
+      return res.status(503).json({
+        success: false,
+        message: "Registration service temporarily unavailable. Please try again later.",
       });
     }
+
     return handleError(res, error);
   }
 };
 
 export const login = async (req, res) => {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return res.status(500).json({
+      success: false,
+      message: "Authentication configuration error",
+    });
+  }
+
+  const idToken = req.body?.idToken;
+  if (!idToken) {
+    return res.status(400).json({
+      success: false,
+      message: "Firebase ID token is required",
+    });
+  }
+
   try {
     await ensureStudentAuthSchema();
-    const result = await loginStudentWithFirebase(req.body?.idToken);
+    const result = await loginStudentWithFirebase(idToken);
 
     res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
 
@@ -92,32 +116,47 @@ export const login = async (req, res) => {
     });
   } catch (error) {
     console.error("[student-auth] login:", error);
-    if (error.code === '28P01' || error.code === 'ECONNREFUSED' || error.message?.includes('postgres') || error.message?.includes('password') || error.message?.includes('connect')) {
-      console.warn("⚠️ [student-auth] DB offline: providing mock login response for UI testing");
-      const mockToken = jwt.sign(
-        { id: 999, studentId: 999, role: "student", name: "Student Demo", email: req.body?.email || "student@pragati.com", onboardingStep: 4 },
-        process.env.JWT_SECRET || "wfhjfhfhcnowhqwihdnfw",
-        { expiresIn: "7d" }
-      );
-      res.cookie(REFRESH_COOKIE, "mock-refresh-token", cookieOptions());
-      return res.status(200).json({
-        success: true,
-        accessToken: mockToken,
-        student: {
-          id: 999,
-          userId: 999,
-          fullName: "Student Demo",
-          email: req.body?.email || "student@pragati.com",
-          onboardingStep: 4,
-          profileComplete: 85,
-        },
+
+    const isDbError =
+      error.code === '28P01' ||
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ETIMEDOUT' ||
+      error.message?.includes('postgres') ||
+      error.message?.includes('password authentication') ||
+      error.message?.includes('connect') ||
+      error.message?.includes('timeout');
+
+    if (isDbError) {
+      return res.status(503).json({
+        success: false,
+        message: "Authentication service temporarily unavailable. Please try again later.",
       });
     }
+
+    if (
+      error.code?.startsWith('auth/') ||
+      error.message?.includes('Firebase ID token') ||
+      error.message?.includes('decoding Firebase ID token')
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication credentials",
+      });
+    }
+
     return handleError(res, error);
   }
 };
 
 export const googleLogin = async (req, res) => {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return res.status(500).json({
+      success: false,
+      message: "Authentication configuration error",
+    });
+  }
+
   try {
     await ensureStudentAuthSchema();
     const provisioned = await provisionStudentFromGoogle({
@@ -148,6 +187,14 @@ export const googleLogin = async (req, res) => {
 };
 
 export const refresh = async (req, res) => {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return res.status(500).json({
+      success: false,
+      message: "Authentication configuration error",
+    });
+  }
+
   try {
     await ensureStudentAuthSchema();
     const result = await refreshStudentSession(getRefreshToken(req));

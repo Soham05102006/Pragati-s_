@@ -1,4 +1,6 @@
 import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
+import roleMiddleware from "../middleware/roleMiddleware.js";
 
 import {
     createAssessment,
@@ -9,15 +11,12 @@ import {
 
 const router = express.Router();
 
-router.post("/assessments", createAssessment);
+router.post("/assessments", authMiddleware, roleMiddleware("mentor", "admin"), createAssessment);
 
-router.get("/assessments", getAssessments);
+router.get("/assessments", authMiddleware, getAssessments);
 
-router.post("/submissions", createSubmission);
+router.post("/submissions", authMiddleware, createSubmission);
 
-router.get(
-    "/submissions/:driveId",
-    getSubmissions
-);
+router.get("/submissions/:driveId", authMiddleware, roleMiddleware("mentor", "admin", "company"), getSubmissions);
 
 export default router;
