@@ -5,6 +5,7 @@ import {
   getNotifications,
   markAsRead,
   sendNotification,
+  getSentNotifications,
 } from "../controllers/notifications.controller.js";
 import {
   validateSendNotification,
@@ -15,6 +16,7 @@ import {
 const router = express.Router();
 
 router.get("/", authMiddleware, validateGetNotifications, getNotifications);
+router.get("/sent", authMiddleware, validateGetNotifications, getSentNotifications);
 router.put("/read", authMiddleware, validateMarkAsRead, markAsRead);
 
 router.post(

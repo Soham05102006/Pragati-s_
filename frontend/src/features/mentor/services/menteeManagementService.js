@@ -1,5 +1,6 @@
 import api from "../../../services/api";
 
+// eslint-disable-next-line no-unused-vars -- Retained legacy data; mentees now come from PostgreSQL.
 const mockMentees = [
   { 
     id: 1, 
@@ -47,6 +48,7 @@ const mockMentees = [
   }
 ];
 
+// eslint-disable-next-line no-unused-vars -- Retained legacy data; profiles now come from PostgreSQL.
 const mockDrawerProfiles = {
   1: {
     name: "Rahul Sharma",
@@ -157,11 +159,25 @@ const mockDrawerProfiles = {
   }
 };
 
+// eslint-disable-next-line no-unused-vars -- Retained legacy data; stats now come from PostgreSQL.
 const mockStats = {
   total: 124,
   active: 97,
   completed: 18,
   urgent: 9
+};
+
+const normalizeDirectMessage = (message) => {
+  if (!message || typeof message !== "object") {
+    throw new Error("The messaging service returned an invalid message");
+  }
+
+  const text = message.text ?? message.message ?? message.content;
+  if (typeof text !== "string") {
+    throw new Error("The messaging service returned a message without content");
+  }
+
+  return { ...message, text };
 };
 
 export const menteeManagementService = {
@@ -170,11 +186,8 @@ export const menteeManagementService = {
       const response = await api.get("/v1/mentor/mentees");
       return response.data;
     } catch (error) {
-      console.warn("⚠️ API getMentees failed, using fallback mock data:", error.message);
-      return {
-        stats: mockStats,
-        students: mockMentees
-      };
+      console.error("⚠️ API getMentees failed:", error.message);
+      throw error;
     }
   },
 
@@ -183,8 +196,8 @@ export const menteeManagementService = {
       const response = await api.get(`/v1/mentor/mentees/${id}/profile`);
       return response.data;
     } catch (error) {
-      console.warn(`⚠️ API getMenteeProfile for id ${id} failed, using fallback mock data:`, error.message);
-      return mockDrawerProfiles[id] || mockDrawerProfiles[1];
+      console.error(`⚠️ API getMenteeProfile for id ${id} failed:`, error.message);
+      throw error;
     }
   },
 
@@ -193,21 +206,22 @@ export const menteeManagementService = {
       const response = await api.put(`/v1/mentor/mentees/${id}/notes`, { notes });
       return response.data;
     } catch (error) {
-      console.warn(`⚠️ API updateMenteeNotes for id ${id} failed, updating local mock store:`, error.message);
-      if (mockDrawerProfiles[id]) {
-        mockDrawerProfiles[id].notes = notes;
-      }
-      return { success: true, notes };
+      console.error(`⚠️ API updateMenteeNotes for id ${id} failed:`, error.message);
+      throw error;
     }
   },
 
   getDirectMessages: async (studentId) => {
     try {
       const response = await api.get(`/v1/mentor/messages/${studentId}`);
-      return response.data?.data || response.data?.messages || [];
+      const messages = response.data?.data || response.data?.messages;
+      if (!Array.isArray(messages)) {
+        throw new Error("The messaging service returned an invalid conversation");
+      }
+      return messages.map(normalizeDirectMessage);
     } catch (error) {
-      console.warn(`⚠️ API getDirectMessages for id ${studentId} failed:`, error.message);
-      return [];
+      console.error(`⚠️ API getDirectMessages for id ${studentId} failed:`, error.message);
+      throw error;
     }
   },
 
@@ -217,9 +231,9 @@ export const menteeManagementService = {
         message: text,
         text
       });
-      return response.data?.data || response.data;
+      return normalizeDirectMessage(response.data?.data || response.data?.messageData);
     } catch (error) {
-      console.warn(`⚠️ API sendDirectMessage for id ${studentId} failed:`, error.message);
+      console.error(`⚠️ API sendDirectMessage for id ${studentId} failed:`, error.message);
       throw error;
     }
   },

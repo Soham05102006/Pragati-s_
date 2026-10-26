@@ -1,5 +1,6 @@
 import React from "react";
-import { useNavigate } from "react-router-dom"; // 1. Import useNavigate
+import { useNavigate } from "react-router-dom";
+import { useTheme } from "../../../context/ThemeContext";
 
 const NotificationDropdown = ({
   notifications,
@@ -8,18 +9,17 @@ const NotificationDropdown = ({
   onMarkAsRead,
   setIsOpen,
 }) => {
-  const navigate = useNavigate(); // 2. Initialize the navigation hook
+  const navigate = useNavigate();
+  const { isDark } = useTheme();
 
   const renderIcon = (type) => {
     switch (type) {
       case "request":
         return (
           <div
-            style={{
-              ...styles.iconBase,
-              backgroundColor: "#e0f2fe",
-              color: "#0284c7",
-            }}
+            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+              isDark ? "bg-sky-950/60 text-sky-400" : "bg-sky-100 text-[#0284c7]"
+            }`}
           >
             <svg
               width="18"
@@ -41,11 +41,9 @@ const NotificationDropdown = ({
       case "success":
         return (
           <div
-            style={{
-              ...styles.iconBase,
-              backgroundColor: "#dcfce7",
-              color: "#16a34a",
-            }}
+            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+              isDark ? "bg-emerald-950/60 text-emerald-400" : "bg-emerald-100 text-emerald-600"
+            }`}
           >
             <svg
               width="18"
@@ -66,11 +64,9 @@ const NotificationDropdown = ({
       case "alert":
         return (
           <div
-            style={{
-              ...styles.iconBase,
-              backgroundColor: "#fee2e2",
-              color: "#dc2626",
-            }}
+            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+              isDark ? "bg-red-950/60 text-red-400" : "bg-red-100 text-red-600"
+            }`}
           >
             <svg
               width="18"
@@ -90,67 +86,135 @@ const NotificationDropdown = ({
         );
       default:
         return (
-          <div style={{ ...styles.iconBase, backgroundColor: "#f1f5f9" }}></div>
+          <div
+            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+              isDark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600"
+            }`}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </div>
         );
     }
   };
 
-  // 3. Only display the top 3 notifications inside the dropdown
   const displayedNotifications = notifications?.slice(0, 3);
 
   return (
-    <div style={styles.dropdownWrapper}>
-      <div style={styles.caretArrow}></div>
+    <div className="absolute top-[calc(100%+14px)] -right-2.5 w-[90vw] max-w-[400px] z-[1000] drop-shadow-xl">
+      <div
+        className={`absolute -top-1.5 right-6 w-3.5 h-3.5 rotate-45 border-l border-t z-[1] ${
+          isDark
+            ? "bg-slate-900 border-slate-700"
+            : "bg-white border-slate-200"
+        }`}
+      ></div>
 
-      <div style={styles.dropdownPanel}>
-        <div style={styles.header}>Notifications</div>
+      <div
+        className={`rounded-xl border flex flex-col relative z-[2] overflow-hidden shadow-2xl transition-colors ${
+          isDark
+            ? "bg-slate-900 border-slate-700/80 text-slate-100"
+            : "bg-white border-slate-200 text-slate-900"
+        }`}
+      >
+        <div
+          className={`px-5 py-4 font-bold text-sm border-b relative z-[3] ${
+            isDark
+              ? "bg-slate-900 border-slate-800 text-slate-100"
+              : "bg-white border-slate-100 text-slate-900"
+          }`}
+        >
+          Notifications
+        </div>
 
-        <div style={styles.listContainer}>
+        <div className="max-h-[350px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
           {isLoading && (
-            <div style={styles.padding}>
-              <div style={styles.skeletonRow}></div>
-              <div style={styles.skeletonRow}></div>
-              <div style={styles.skeletonRow}></div>
+            <div className="p-5 space-y-3">
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md animate-pulse"></div>
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md animate-pulse"></div>
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md animate-pulse"></div>
             </div>
           )}
 
-          {error && !isLoading && <div style={styles.errorBanner}>{error}</div>}
+          {error && !isLoading && (
+            <div className="p-4 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-xs text-center font-medium">
+              {error}
+            </div>
+          )}
+
+          {!isLoading && !error && (!notifications || notifications.length === 0) && (
+            <div className="py-8 px-5 text-center text-slate-400 dark:text-slate-500 text-xs font-medium">
+              No new notifications
+            </div>
+          )}
 
           {!isLoading &&
-            !error &&
-            (!notifications || notifications.length === 0) && (
-              <div style={styles.emptyState}>No new notifications</div>
-            )}
-
-          {!isLoading &&
-            displayedNotifications?.map((notif, index) => (
-              <div
-                key={notif.id}
-                style={{
-                  ...styles.listItem,
-                  backgroundColor: index === 0 ? "#f8fafc" : "#ffffff",
-                }}
-                onClick={() => onMarkAsRead(notif.id)}
-              >
-                <div style={styles.itemLeft}>
-                  {renderIcon(notif.type)}
-                  <span style={styles.messageText}>{notif.message}</span>
+            displayedNotifications?.map((notif, index) => {
+              const isUnread = !notif.read;
+              return (
+                <div
+                  key={notif.id}
+                  className={`flex justify-between items-start p-4 transition-colors cursor-pointer select-none ${
+                    isDark
+                      ? isUnread
+                        ? "bg-slate-800/60 hover:bg-slate-800"
+                        : "bg-slate-900 hover:bg-slate-850"
+                      : isUnread
+                      ? "bg-sky-50/50 hover:bg-sky-50"
+                      : "bg-white hover:bg-slate-50"
+                  }`}
+                  onClick={() => onMarkAsRead(notif.id)}
+                >
+                  <div className="flex gap-3 items-start flex-1 pr-3">
+                    {renderIcon(notif.type)}
+                    <div>
+                      <p
+                        className={`text-xs font-semibold leading-relaxed ${
+                          isDark ? "text-slate-200" : "text-slate-800"
+                        }`}
+                      >
+                        {notif.message}
+                      </p>
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block font-medium">
+                        {notif.timeAgo}
+                      </span>
+                    </div>
+                  </div>
+                  {isUnread && (
+                    <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 mt-1 shrink-0"></span>
+                  )}
                 </div>
-                <span style={styles.timeText}>{notif.timeAgo}</span>
-              </div>
-            ))}
+              );
+            })}
         </div>
 
         {!isLoading && !error && notifications?.length > 0 && (
-          <div style={styles.footer}>
-            {/* 4. Update Button to Navigate to /notifications */}
+          <div
+            className={`p-3.5 border-t sticky bottom-0 z-[3] ${
+              isDark
+                ? "bg-slate-900 border-slate-800"
+                : "bg-white border-slate-100"
+            }`}
+          >
             <button
               type="button"
-              style={styles.viewAllButton}
+              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs transition-colors cursor-pointer text-center"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsOpen(false);
-                navigate("./notifications"); // Redirect to full notifications page
+                navigate("/mentor/notifications");
               }}
             >
               View all
@@ -160,135 +224,6 @@ const NotificationDropdown = ({
       </div>
     </div>
   );
-};
-
-const styles = {
-  dropdownWrapper: {
-    position: "absolute",
-    top: "calc(100% + 14px)",
-    right: "-10px",
-    width: "90vw", // ACCEPTANCE CRITERIA: Responsive layout
-    maxWidth: "400px", // Prevents it from getting too large on desktop
-    zIndex: 1000,
-    filter:
-      "drop-shadow(0 10px 15px rgba(0, 0, 0, 0.1)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05))",
-  },
-  dropdownPanel: {
-    backgroundColor: "#ffffff",
-    borderRadius: "12px",
-    border: "1px solid #e5e7eb",
-    display: "flex",
-    flexDirection: "column",
-    position: "relative",
-    zIndex: 2,
-    overflow: "hidden",
-  },
-  caretArrow: {
-    position: "absolute",
-    top: "-6px",
-    right: "24px",
-    width: "14px",
-    height: "14px",
-    backgroundColor: "#ffffff",
-    borderLeft: "1px solid #e5e7eb",
-    borderTop: "1px solid #e5e7eb",
-    transform: "rotate(45deg)",
-    zIndex: 1,
-  },
-  header: {
-    padding: "16px 20px",
-    fontWeight: "700",
-    fontSize: "15px",
-    color: "#0f172a",
-    borderBottom: "1px solid #f1f5f9",
-    backgroundColor: "#ffffff",
-    position: "relative",
-    zIndex: 3,
-  },
-  listContainer: {
-    maxHeight: "350px",
-    overflowY: "auto",
-  },
-  listItem: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    padding: "16px 20px",
-    borderBottom: "1px solid #f1f5f9",
-    cursor: "pointer",
-    transition: "background-color 0.2s",
-  },
-  itemLeft: {
-    display: "flex",
-    gap: "14px",
-    alignItems: "flex-start",
-    flex: 1,
-    paddingRight: "12px",
-  },
-  iconBase: {
-    width: "36px",
-    height: "36px",
-    borderRadius: "8px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  messageText: {
-    fontSize: "14px",
-    color: "#334155",
-    lineHeight: "1.5",
-    marginTop: "2px",
-  },
-  timeText: {
-    fontSize: "12px",
-    color: "#64748b",
-    whiteSpace: "nowrap",
-    marginTop: "4px",
-  },
-  footer: {
-    padding: "16px 20px",
-    backgroundColor: "#ffffff",
-    position: "sticky",
-    bottom: 0,
-    borderTop: "1px solid #f1f5f9",
-    zIndex: 3,
-  },
-  viewAllButton: {
-    width: "100%",
-    backgroundColor: "#0284c7",
-    color: "#ffffff",
-    border: "none",
-    padding: "12px",
-    borderRadius: "8px",
-    fontWeight: "600",
-    cursor: "pointer",
-    fontSize: "14px",
-    transition: "background-color 0.2s",
-  },
-  skeletonRow: {
-    height: "40px",
-    backgroundColor: "#f1f5f9",
-    borderRadius: "6px",
-    marginBottom: "12px",
-    animation: "pulse 1.5s infinite",
-  },
-  padding: {
-    padding: "16px 20px",
-  },
-  errorBanner: {
-    backgroundColor: "#fef2f2",
-    color: "#991b1b",
-    padding: "16px 20px",
-    fontSize: "14px",
-    textAlign: "center",
-  },
-  emptyState: {
-    padding: "32px 20px",
-    textAlign: "center",
-    color: "#64748b",
-    fontSize: "14px",
-  },
 };
 
 export default NotificationDropdown;

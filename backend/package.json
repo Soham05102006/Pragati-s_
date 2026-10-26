@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "npx nodemon server.js",
+    "dev": "npx nodemon --ignore database/mentor_direct_messages.json server.js",
     "migrate": "node scripts/migrate.js",
+    "migrate:mentor-direct-messages": "node scripts/migrateMentorDirectMessages.js",
     "check:db": "node scripts/checkLocalDb.js",
     "test": "node --test",
     "seed:student-college": "node scripts/seedStudentCollege.js",
