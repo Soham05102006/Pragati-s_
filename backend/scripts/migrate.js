@@ -78,6 +78,7 @@ const migrationFiles = [
   "044_complete_student_interviews.sql",
   "045_fix_activity_submission_student_identity.sql",
   "046_create_mentor_direct_messages.sql",
+  "047_create_mentor_projects.sql",
 ];
 
 async function runMigrationsFresh() {
