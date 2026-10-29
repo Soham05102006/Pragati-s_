@@ -1,19 +1,30 @@
-import { GraduationCap } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { GraduationCap, BookOpen } from "lucide-react";
 
-export default function MentorResourcesSection() {
+export default function MentorResourcesSection({ onBrowseCatalog }) {
+  const navigate = useNavigate();
+
+  const handleBrowseCatalog = () => {
+    if (onBrowseCatalog) {
+      onBrowseCatalog();
+    } else {
+      navigate("/mentor/courses");
+    }
+  };
+
   return (
     <div
       className="
-  rounded-3xl
-  bg-gradient-to-br
-  from-[#16181d]
-  via-[#0d1016]
-  to-[#05070a]
-  text-white
-  p-6
-  overflow-hidden
-  relative
-"
+        rounded-3xl
+        bg-gradient-to-br
+        from-[#16181d]
+        via-[#0d1016]
+        to-[#05070a]
+        text-white
+        p-6
+        overflow-hidden
+        relative
+      "
     >
       <GraduationCap
         className="
@@ -36,19 +47,25 @@ export default function MentorResourcesSection() {
       </p>
 
       <button
-  className="
-    w-full
-    mt-5
-    bg-[#004AC6]
-    text-white
-    py-3
-    rounded-full
-    hover:bg-[#00379e]
-    transition
-  "
->
-  Browse Catalog
-</button>
+        type="button"
+        onClick={handleBrowseCatalog}
+        className="
+          w-full
+          mt-5
+          bg-[#004AC6]
+          text-white
+          py-3
+          rounded-full
+          hover:bg-[#00379e]
+          transition
+          flex items-center justify-center gap-2
+          font-medium
+          cursor-pointer
+        "
+      >
+        <BookOpen className="w-4 h-4" />
+        Browse Catalog
+      </button>
     </div>
   );
 }

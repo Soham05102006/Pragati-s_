@@ -14,6 +14,10 @@ import {
   Send,
   Wrench,
   Check,
+  BookOpen,
+  ExternalLink,
+  RefreshCw,
+  Loader,
 } from "lucide-react";
 
 import StatisticsCard from "../components/StatisticsCard";
@@ -23,238 +27,16 @@ import FilterBar from "../components/FilterBar";
 import ProjectCard from "../components/ProjectCard";
 import UpcomingDeadlinesTimeline from "../components/UpcomingDeadlinesTimeline";
 import MentorResourcesSection from "../components/MentorResourcesSection";
-
-const INITIAL_PROJECTS = [
-  {
-    id: "proj-1",
-    title: "Course LMS",
-    status: "active",
-    progress: 82,
-    students: 18,
-    tasks: 26,
-    deadline: "12 Aug",
-    updatedAt: "2 hours ago",
-    category: "EdTech",
-    techStack: ["React", "Node.js", "Express", "PostgreSQL"],
-    description:
-      "A complete Learning Management System featuring interactive video playback, course progress tracking, and student peer review assignments.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=1",
-      "https://i.pravatar.cc/100?img=2",
-      "https://i.pravatar.cc/100?img=3",
-    ],
-    showIssuesButton: false,
-    milestones: [
-      { name: "Frontend Navigation & Routing", completed: true },
-      { name: "Video Player & Progress Hook", completed: true },
-      { name: "Quiz Engine Integration", completed: true },
-      { name: "Peer Review Submission System", completed: false },
-    ],
-    studentList: [
-      { name: "Rahul Sharma", role: "Team Lead", email: "rahul@pragati.edu", progress: 90 },
-      { name: "Priya Patel", role: "Frontend Dev", email: "priya@pragati.edu", progress: 85 },
-      { name: "Amit Verma", role: "Backend Dev", email: "amit@pragati.edu", progress: 75 },
-    ],
-  },
-  {
-    id: "proj-2",
-    title: "HR Management System",
-    status: "risk",
-    progress: 45,
-    students: 12,
-    tasks: 20,
-    deadline: "Tomorrow",
-    updatedAt: "30 mins ago",
-    category: "Enterprise",
-    techStack: ["React", "FastAPI", "MongoDB", "Docker"],
-    description:
-      "An automated enterprise human resource portal supporting employee attendance, payroll calculation, and leave request management workflows.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=15",
-      "https://i.pravatar.cc/100?img=18",
-      "https://i.pravatar.cc/100?img=21",
-    ],
-    showIssuesButton: true,
-    issues: [
-      {
-        id: "iss-1",
-        title: "Auth JWT Token Expiration Desync",
-        severity: "Critical",
-        assignedTo: "Rahul Sharma",
-        description: "Tokens expire after 15 minutes without refresh token rotation causing logout during form submissions.",
-        resolved: false,
-      },
-      {
-        id: "iss-2",
-        title: "Payroll Calculation Edge Case on Overtime",
-        severity: "High",
-        assignedTo: "Priya Patel",
-        description: "Overtime hour multipliers fail when weekend shifts exceed 8 consecutive hours.",
-        resolved: false,
-      },
-      {
-        id: "iss-3",
-        title: "Database Migration Review Blocked",
-        severity: "Medium",
-        assignedTo: "Amit Verma",
-        description: "2 team members pending PR review approvals before running Alembic migrations.",
-        resolved: false,
-      },
-    ],
-    milestones: [
-      { name: "Employee Directory & Schema", completed: true },
-      { name: "Leave Management Workflow", completed: true },
-      { name: "Attendance QR Logging API", completed: false },
-      { name: "Payroll Disbursal Audit System", completed: false },
-    ],
-    studentList: [
-      { name: "Sneha Reddy", role: "Fullstack Dev", email: "sneha.r@pragati.edu", progress: 50 },
-      { name: "Karan Johar", role: "Backend Engineer", email: "karan@pragati.edu", progress: 40 },
-    ],
-  },
-  {
-    id: "proj-3",
-    title: "AI Chatbot MVP",
-    status: "active",
-    progress: 68,
-    students: 15,
-    tasks: 18,
-    deadline: "3 Days",
-    updatedAt: "Yesterday",
-    category: "Artificial Intelligence",
-    techStack: ["Next.js", "Python", "LangChain", "OpenAI API"],
-    description:
-      "Context-aware AI tutor chatbot designed to assist students with live programming assignments and syllabus queries.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=33",
-      "https://i.pravatar.cc/100?img=42",
-      "https://i.pravatar.cc/100?img=45",
-    ],
-    showIssuesButton: false,
-    milestones: [
-      { name: "RAG Vector Store Setup", completed: true },
-      { name: "Streaming Chat UI", completed: true },
-      { name: "Rate Limiting & Safety Filter", completed: false },
-    ],
-    studentList: [
-      { name: "Vikram Malhotra", role: "AI Engineer", email: "vikram@pragati.edu", progress: 70 },
-      { name: "Ananya Iyer", role: "UI Designer", email: "ananya@pragati.edu", progress: 65 },
-    ],
-  },
-  {
-    id: "proj-4",
-    title: "Banking App Beta",
-    status: "active",
-    progress: 91,
-    students: 22,
-    tasks: 34,
-    deadline: "Next Week",
-    updatedAt: "4 hours ago",
-    category: "FinTech",
-    techStack: ["React Native", "Spring Boot", "PostgreSQL", "Redis"],
-    description:
-      "High-security mobile banking dashboard with real-time fund transfer, biometric authentication, and transaction statement generator.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=12",
-      "https://i.pravatar.cc/100?img=25",
-      "https://i.pravatar.cc/100?img=37",
-    ],
-    showIssuesButton: false,
-    milestones: [
-      { name: "Biometric Auth Flow", completed: true },
-      { name: "Fund Transfer Engine", completed: true },
-      { name: "PDF Statement Generator", completed: true },
-      { name: "Load Testing & Penetration Audit", completed: false },
-    ],
-    studentList: [
-      { name: "Devansh Nair", role: "Security Lead", email: "devansh@pragati.edu", progress: 95 },
-      { name: "Tanvi Gupta", role: "Mobile Dev", email: "tanvi@pragati.edu", progress: 88 },
-    ],
-  },
-  {
-    id: "proj-5",
-    title: "Healthcare Telemedicine Portal",
-    status: "risk",
-    progress: 38,
-    students: 9,
-    tasks: 16,
-    deadline: "Tomorrow",
-    updatedAt: "1 hour ago",
-    category: "HealthTech",
-    techStack: ["React", "WebRTC", "Express", "PostgreSQL"],
-    description:
-      "Encrypted patient consultation platform enabling scheduled video calls, digital prescriptions, and vital statistics dashboards.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=50",
-      "https://i.pravatar.cc/100?img=55",
-    ],
-    showIssuesButton: true,
-    issues: [
-      {
-        id: "iss-51",
-        title: "WebRTC Video Stream Latency Spikes",
-        severity: "Critical",
-        assignedTo: "Karan Johar",
-        description: "STUN/TURN fallback server experiencing connection drops during simulated network throttling.",
-        resolved: false,
-      },
-      {
-        id: "iss-52",
-        title: "HIPAA Data Encryption Audit Incomplete",
-        severity: "High",
-        assignedTo: "Sneha Reddy",
-        description: "Medical history documents stored in S3 require server-side encryption at rest keys.",
-        resolved: false,
-      },
-    ],
-    milestones: [
-      { name: "Patient Doctor Authentication", completed: true },
-      { name: "WebRTC Signaling Server", completed: false },
-      { name: "Prescription PDF Generator", completed: false },
-    ],
-    studentList: [
-      { name: "Siddharth Joshi", role: "Lead Dev", email: "sid@pragati.edu", progress: 42 },
-      { name: "Meera Sen", role: "Backend Dev", email: "meera@pragati.edu", progress: 35 },
-    ],
-  },
-  {
-    id: "proj-6",
-    title: "E-Commerce Microservices",
-    status: "completed",
-    progress: 100,
-    students: 16,
-    tasks: 30,
-    deadline: "Completed",
-    updatedAt: "3 days ago",
-    category: "E-Commerce",
-    techStack: ["Node.js", "Docker", "Kubernetes", "Kafka", "MongoDB"],
-    description:
-      "Distributed microservices architecture including catalog service, shopping cart, payment gateway, and order fulfillment workers.",
-    avatars: [
-      "https://i.pravatar.cc/100?img=60",
-      "https://i.pravatar.cc/100?img=62",
-      "https://i.pravatar.cc/100?img=68",
-    ],
-    showIssuesButton: false,
-    milestones: [
-      { name: "Auth & Product Catalog", completed: true },
-      { name: "Kafka Event Broker Pipeline", completed: true },
-      { name: "Stripe Payment Gateway Mock", completed: true },
-      { name: "Kubernetes Cluster Deployment", completed: true },
-    ],
-    studentList: [
-      { name: "Aditya Roy", role: "DevOps Engineer", email: "aditya@pragati.edu", progress: 100 },
-      { name: "Rhea Kapoor", role: "Backend Engineer", email: "rhea@pragati.edu", progress: 100 },
-    ],
-  },
-];
+import projectCreationService from "../services/projectCreationService";
 
 export default function ProjectsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
 
   // State
-  const [projects, setProjects] = useState(INITIAL_PROJECTS);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [activeTab, setActiveTab] = useState("All");
   const [sortOption, setSortOption] = useState("Priority");
 
@@ -263,24 +45,75 @@ export default function ProjectsDashboard() {
   const [issuesProject, setIssuesProject] = useState(null);
   const [editingProject, setEditingProject] = useState(null);
 
-  // Automatically open project detail modal when arriving from search navigation
+  // Catalog modal state
+  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
+  const [catalogTemplates, setCatalogTemplates] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState(null);
+
+  const loadProjects = async () => {
+    try {
+      setLoading(true);
+      setFetchError(null);
+      const res = await projectCreationService.fetchProjects();
+      if (res && res.success && Array.isArray(res.data)) {
+        setProjects(res.data);
+      } else if (Array.isArray(res)) {
+        setProjects(res);
+      } else {
+        setProjects([]);
+      }
+    } catch (err) {
+      console.error("Error loading mentor projects from server:", err);
+      setFetchError(
+        err?.response?.data?.message ||
+          "Unable to load latest projects from server. Please try again."
+      );
+      setProjects([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (location.state?.projectId) {
+    loadProjects();
+  }, []);
+
+  const handleOpenCatalog = async () => {
+    setCatalogModalOpen(true);
+    setCatalogLoading(true);
+    setCatalogError(null);
+    try {
+      const templates = await projectCreationService.fetchTemplates();
+      setCatalogTemplates(Array.isArray(templates) ? templates : []);
+    } catch (err) {
+      console.error("Failed to load catalog templates:", err);
+      setCatalogError("Failed to load catalog templates. Please try again.");
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  // Automatically open project detail modal when arriving from search navigation or creation
+  useEffect(() => {
+    if (location.state?.newProjectId || location.state?.projectId) {
+      const targetId = location.state.newProjectId || location.state.projectId;
       const match = projects.find(
-        (p) => String(p.id) === String(location.state.projectId)
+        (p) => String(p.id) === String(targetId)
       );
       if (match) {
         setViewingProject(match);
-      } else if (location.state.projectTitle) {
+      } else if (location.state.newProjectTitle || location.state.projectTitle) {
+        const titleToFind = (location.state.newProjectTitle || location.state.projectTitle).toLowerCase();
         const titleMatch = projects.find(
-          (p) => p.title.toLowerCase() === location.state.projectTitle.toLowerCase()
+          (p) => p.title.toLowerCase() === titleToFind
         );
         if (titleMatch) {
           setViewingProject(titleMatch);
         }
       }
     }
-  }, [location.state?.projectId, location.state?.projectTitle, projects]);
+  }, [location.state?.newProjectId, location.state?.projectId, location.state?.newProjectTitle, location.state?.projectTitle, projects]);
 
   // Dynamic statistics
   const stats = useMemo(() => {
@@ -305,7 +138,7 @@ export default function ProjectsDashboard() {
       Completed: projects.filter((p) => p.status === "completed").length,
       "At Risk": projects.filter((p) => p.status === "risk").length,
       "Recently Updated": projects.filter((p) =>
-        p.updatedAt.includes("ago")
+        Boolean(p.updatedAt && String(p.updatedAt).includes("ago"))
       ).length,
     };
   }, [projects]);
@@ -322,7 +155,7 @@ export default function ProjectsDashboard() {
     } else if (activeTab === "At Risk") {
       result = result.filter((p) => p.status === "risk");
     } else if (activeTab === "Recently Updated") {
-      result = result.filter((p) => p.updatedAt.includes("ago"));
+      result = result.filter((p) => Boolean(p.updatedAt && String(p.updatedAt).includes("ago")));
     }
 
     // Sort
@@ -398,7 +231,7 @@ export default function ProjectsDashboard() {
     }
   };
 
-  const handleToggleStatus = (project) => {
+  const handleToggleStatus = async (project) => {
     const nextStatus =
       project.status === "active"
         ? "completed"
@@ -406,9 +239,19 @@ export default function ProjectsDashboard() {
         ? "risk"
         : "active";
 
+    try {
+      await projectCreationService.updateProject(project.id, {
+        status: nextStatus,
+        showIssuesButton: nextStatus === "risk",
+        progress: nextStatus === "completed" ? 100 : project.progress,
+      });
+    } catch (err) {
+      console.warn("Could not sync status change with server:", err);
+    }
+
     setProjects((prev) =>
       prev.map((p) =>
-        p.id === project.id
+        String(p.id) === String(project.id)
           ? {
               ...p,
               status: nextStatus,
@@ -422,40 +265,64 @@ export default function ProjectsDashboard() {
     toast.success(`Project "${project.title}" marked as ${nextStatus.toUpperCase()}`);
   };
 
-  const handleDeleteProject = (project) => {
-    setProjects((prev) => prev.filter((p) => p.id !== project.id));
+  const handleDeleteProject = async (project) => {
+    try {
+      await projectCreationService.updateProject(project.id, { status: "archived" });
+    } catch (err) {
+      console.warn("Could not archive project on server:", err);
+    }
+    setProjects((prev) => prev.filter((p) => String(p.id) !== String(project.id)));
     toast.success(`Project "${project.title}" archived successfully`);
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingProject) return;
 
+    try {
+      await projectCreationService.updateProject(editingProject.id, editingProject);
+    } catch (err) {
+      console.warn("Could not sync edit with server:", err);
+    }
+
     setProjects((prev) =>
-      prev.map((p) => (p.id === editingProject.id ? editingProject : p))
+      prev.map((p) => (String(p.id) === String(editingProject.id) ? editingProject : p))
     );
     toast.success(`Project "${editingProject.title}" updated successfully!`);
     setEditingProject(null);
   };
 
-  const handleResolveIssue = (issueId) => {
+  const handleResolveIssue = async (issueId) => {
     if (!issuesProject) return;
 
-    const updatedIssues = (issuesProject.issues || []).map((iss) =>
-      iss.id === issueId ? { ...iss, resolved: true } : iss
-    );
+    try {
+      const response = await projectCreationService.resolveIssue(issuesProject.id, issueId);
 
-    const updatedProject = {
-      ...issuesProject,
-      issues: updatedIssues,
-    };
+      const updatedIssues = (issuesProject.issues || []).map((iss) =>
+        String(iss.id) === String(issueId)
+          ? { ...iss, resolved: true, status: "resolved" }
+          : iss
+      );
 
-    setIssuesProject(updatedProject);
-    setProjects((prev) =>
-      prev.map((p) => (p.id === issuesProject.id ? updatedProject : p))
-    );
+      const unresolvedRemain = updatedIssues.some((i) => !i.resolved && i.status !== "resolved");
+      const updatedProject = {
+        ...issuesProject,
+        ...(response?.project || {}),
+        issues: updatedIssues,
+        showIssuesButton: unresolvedRemain,
+        status: !unresolvedRemain && issuesProject.status === "risk" ? "active" : issuesProject.status,
+      };
 
-    toast.success("Issue marked as resolved!");
+      setIssuesProject(updatedProject);
+      setProjects((prev) =>
+        prev.map((p) => (String(p.id) === String(issuesProject.id) ? updatedProject : p))
+      );
+
+      toast.success("Issue marked as resolved!");
+    } catch (error) {
+      console.error("Error resolving issue on server:", error);
+      toast.error(error.response?.data?.message || "Failed to resolve issue on server.");
+    }
   };
 
   return (
@@ -577,23 +444,63 @@ export default function ProjectsDashboard() {
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* LEFT SIDE - PROJECTS GRID */}
         <div className="xl:col-span-9">
-          {filteredProjects.length === 0 ? (
+          {loading ? (
+            <div className="bg-white rounded-3xl border border-gray-100 p-16 text-center shadow-sm flex flex-col items-center justify-center space-y-3 min-h-[300px]">
+              <Loader className="w-8 h-8 text-[#004ac6] animate-spin" />
+              <p className="text-sm font-medium text-gray-500">Loading projects...</p>
+            </div>
+          ) : fetchError ? (
+            <div className="bg-white rounded-3xl border border-red-100 p-12 text-center shadow-sm space-y-4">
+              <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">
+                  Failed to Load Projects
+                </h3>
+                <p className="text-gray-500 max-w-md mx-auto mt-2 text-sm">
+                  {fetchError}
+                </p>
+              </div>
+              <button
+                onClick={loadProjects}
+                className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-[#004ac6] text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition shadow-sm cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : filteredProjects.length === 0 ? (
             <div className="bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-sm">
               <div className="w-16 h-16 bg-blue-50 text-[#004ac6] rounded-full flex items-center justify-center mx-auto mb-4">
                 <Code className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-bold text-gray-800">
-                No {activeTab !== "All" ? activeTab : ""} Projects Found
+                {projects.length === 0
+                  ? "No Projects Found"
+                  : `No ${activeTab !== "All" ? activeTab : ""} Projects Found`}
               </h3>
               <p className="text-gray-500 max-w-md mx-auto mt-2 text-sm">
-                There are no projects matching this filter criteria. Try selecting another tab or create a new project.
+                {projects.length === 0
+                  ? "You have not created any mentorship projects yet. Get started by creating your first project."
+                  : "There are no projects matching this filter criteria. Try selecting another tab or create a new project."}
               </p>
-              <button
-                onClick={() => setActiveTab("All")}
-                className="mt-5 px-4 py-2 bg-[#004ac6] text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition"
-              >
-                Reset Filter
-              </button>
+              {projects.length === 0 ? (
+                <button
+                  onClick={() => navigate("/mentor/projects/create")}
+                  className="mt-5 px-5 py-2.5 bg-[#004ac6] text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ New Project</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => setActiveTab("All")}
+                  className="mt-5 px-4 py-2 bg-[#004ac6] text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition cursor-pointer"
+                >
+                  Reset Filter
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -624,7 +531,7 @@ export default function ProjectsDashboard() {
         {/* RIGHT SIDE - DEADLINES & RESOURCES */}
         <div className="xl:col-span-3 space-y-6">
           <UpcomingDeadlinesTimeline />
-          <MentorResourcesSection />
+          <MentorResourcesSection onBrowseCatalog={handleOpenCatalog} />
         </div>
       </section>
 
@@ -1060,6 +967,127 @@ export default function ProjectsDashboard() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: BROWSE CATALOG / CURRICULUM TEMPLATES ================= */}
+      {catalogModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="flex items-start justify-between border-b pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-blue-100 flex items-center justify-center text-[#004ac6]">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    Curriculum & Project Catalog
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Browse curated project templates and training curriculum modules for student cohorts.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setCatalogModalOpen(false)}
+                className="text-gray-400 hover:text-gray-700 p-2 rounded-full hover:bg-gray-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content state */}
+            {catalogLoading ? (
+              <div className="py-16 text-center space-y-3">
+                <Loader className="w-8 h-8 text-[#004ac6] animate-spin mx-auto" />
+                <p className="text-sm font-medium text-gray-500">Loading catalog templates from server...</p>
+              </div>
+            ) : catalogError ? (
+              <div className="py-12 text-center space-y-4">
+                <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <p className="text-sm text-red-600 font-medium">{catalogError}</p>
+                <button
+                  onClick={handleOpenCatalog}
+                  className="px-4 py-2 bg-[#004ac6] text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
+                >
+                  Retry Loading Catalog
+                </button>
+              </div>
+            ) : catalogTemplates.length === 0 ? (
+              <div className="py-12 text-center space-y-3">
+                <Code className="w-10 h-10 text-gray-400 mx-auto" />
+                <p className="text-sm text-gray-600 font-medium">No curriculum templates currently available in the catalog.</p>
+              </div>
+            ) : (
+              <div className="mt-6 space-y-4">
+                {catalogTemplates.map((template) => (
+                  <div
+                    key={template.id}
+                    className="p-5 rounded-2xl border border-gray-200 bg-white hover:border-blue-200 hover:shadow-md transition-all space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <h4 className="font-bold text-gray-900 text-base">
+                        {template.title}
+                      </h4>
+                      <span className="self-start sm:self-auto text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#004ac6] border border-blue-100">
+                        {template.id}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-gray-600 leading-relaxed">
+                      {template.description}
+                    </p>
+
+                    <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                      <span className="text-[11px] text-gray-400">
+                        Curriculum Template • Ready to assign
+                      </span>
+                      <button
+                        onClick={() => {
+                          setCatalogModalOpen(false);
+                          navigate("/mentor/projects/create", {
+                            state: {
+                              templateId: template.id,
+                              templateTitle: template.title,
+                              templateDescription: template.description,
+                              templateContent: template.content,
+                            },
+                          });
+                        }}
+                        className="px-3.5 py-1.5 bg-[#004ac6] hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Use Template
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Footer */}
+            <div className="mt-8 pt-4 border-t flex items-center justify-between">
+              <button
+                onClick={() => {
+                  setCatalogModalOpen(false);
+                  navigate("/mentor/courses");
+                }}
+                className="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#004ac6]" />
+                Browse Training Courses
+              </button>
+              <button
+                onClick={() => setCatalogModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl bg-gray-900 text-white hover:bg-black text-xs font-semibold transition cursor-pointer"
+              >
+                Close Catalog
+              </button>
+            </div>
           </div>
         </div>
       )}
