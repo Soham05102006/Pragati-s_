@@ -201,6 +201,36 @@ export const menteeManagementService = {
     }
   },
 
+  getMenteeAssignments: async (studentId) => {
+    try {
+      const response = await api.get("/assignments", { params: { studentId } });
+      const assignments = response.data?.data;
+      if (!Array.isArray(assignments)) {
+        throw new Error("The assignments service returned an invalid response");
+      }
+      return assignments;
+    } catch (error) {
+      console.error(`⚠️ API getMenteeAssignments for id ${studentId} failed:`, error.message);
+      throw error;
+    }
+  },
+
+  getMenteeAssignment: async (assignmentId, studentId) => {
+    try {
+      const response = await api.get(`/assignments/${encodeURIComponent(assignmentId)}`, {
+        params: { studentId },
+      });
+      const assignment = response.data?.data;
+      if (!assignment || Number(assignment.studentId) !== Number(studentId)) {
+        throw new Error("The requested assignment does not belong to this mentee");
+      }
+      return assignment;
+    } catch (error) {
+      console.error(`⚠️ API getMenteeAssignment for id ${assignmentId} failed:`, error.message);
+      throw error;
+    }
+  },
+
   updateMenteeNotes: async (id, notes) => {
     try {
       const response = await api.put(`/v1/mentor/mentees/${id}/notes`, { notes });

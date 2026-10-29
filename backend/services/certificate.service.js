@@ -502,6 +502,194 @@ export const issueCertificate = async ({ studentId, driveId, score: _passedScore
   }
 };
 
+export const issueCourseCertificate = async ({ studentId, trainingCourseId }) => {
+  const student = await resolveStudentContext({ userId: studentId });
+  const courseResult = await pool.query(
+    `SELECT
+       tc.id,
+       tc.title,
+       tc.category,
+       tc.source_mentor_course_id,
+       mentor_course.status AS mentor_course_status,
+       mentor_course.enable_certificate,
+       mentor_course.access_visibility,
+       mentor_course.visibility,
+       mentor_course.drive_id,
+       EXISTS (
+         SELECT 1 FROM student_course_enrollments enrollment
+         WHERE enrollment.course_id = tc.id
+           AND enrollment.student_id = $1
+           AND enrollment.status = 'active'
+       ) AS actively_enrolled,
+       EXISTS (
+         SELECT 1 FROM drive_enrollments drive_enrollment
+         WHERE drive_enrollment.drive_id = mentor_course.drive_id
+           AND drive_enrollment.student_id = $1
+       ) AS drive_member,
+       EXISTS (
+         SELECT 1 FROM mentor_course_student_access access
+         WHERE access.course_id = mentor_course.id
+           AND access.student_id = $1
+       ) AS explicitly_allowed
+     FROM training_courses tc
+     JOIN courses mentor_course ON mentor_course.id = tc.source_mentor_course_id
+     WHERE tc.id = $2
+       AND tc.status = 'published'
+       AND mentor_course.status = 'published'`,
+    [student.user_id, Number(trainingCourseId)],
+  );
+  const course = courseResult.rows[0];
+  if (!course) {
+    const error = new Error("Course not found or access denied");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const driveMember = course.drive_member === true;
+  const explicitlyAllowed = course.explicitly_allowed === true;
+  const hasAccess =
+    (course.visibility === "Private" && explicitlyAllowed) ||
+    (course.visibility !== "Private" &&
+      ((course.access_visibility === "Everyone" &&
+        (course.actively_enrolled || driveMember)) ||
+        (course.access_visibility === "Organization Members Only" && driveMember) ||
+        (course.access_visibility === "Specific Users" && explicitlyAllowed)));
+  if (!hasAccess) {
+    const error = new Error("Course access denied");
+    error.statusCode = 403;
+    throw error;
+  }
+  if (!course.enable_certificate) {
+    const error = new Error("Certificates are disabled for this course");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const existing = await pool.query(
+    `SELECT * FROM certificates
+     WHERE student_id = $1 AND source_mentor_course_id = $2
+     LIMIT 1`,
+    [student.user_id, course.source_mentor_course_id],
+  );
+  if (existing.rows[0]) return existing.rows[0];
+
+  const progress = await pool.query(
+    `SELECT
+       COUNT(l.id)::int AS total_lessons,
+       COUNT(l.id) FILTER (WHERE lp.completed = TRUE)::int AS completed_lessons
+     FROM course_modules cm
+     LEFT JOIN lessons l
+       ON l.module_id = cm.id AND l.status = 'published'
+     LEFT JOIN lesson_progress lp
+       ON lp.lesson_id = l.id AND lp.student_id = $1
+     WHERE cm.course_id = $2`,
+    [student.student_id, Number(trainingCourseId)],
+  );
+  const totals = progress.rows[0];
+  if (
+    Number(totals.total_lessons) === 0 ||
+    Number(totals.completed_lessons) !== Number(totals.total_lessons)
+  ) {
+    const error = new Error("Complete all published lessons to earn this certificate");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const issuedAt = new Date();
+  const verificationCode = await generateVerificationCode(issuedAt.getUTCFullYear());
+  const verificationUrl = `${String(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "")}/verify/${encodeURIComponent(verificationCode)}`;
+  const storageKey = `certificates/${issuedAt.getUTCFullYear()}/${verificationCode}.pdf`;
+  const filename = getCertificateFilename(verificationCode);
+  const pdfDetails = await generateCertificatePDF({
+    studentName: student.profile_full_name || student.profile_name || student.full_name || student.email,
+    collegeName: await getCollegeName(student),
+    driveName: course.title,
+    companyName: null,
+    skillDomain: course.category || "Course Completion",
+    score: 100,
+    completionDate: issuedAt,
+    verificationCode,
+    verifyUrl: verificationUrl,
+    mentorName: "Pragati Platform",
+  });
+
+  let storageProvider = "local";
+  let certificateUrl = `/public/certificates/${pdfDetails.filename || filename}`;
+  let persistedStorageKey = pdfDetails.relativePath || `public/certificates/${pdfDetails.filename || filename}`;
+  try {
+    if (isS3Configured()) {
+      const pdfBuffer = await fs.readFile(pdfDetails.filePath);
+      const stored = await uploadCertificate({
+        key: storageKey,
+        body: pdfBuffer,
+        contentType: "application/pdf",
+      });
+      storageProvider = stored.provider;
+      certificateUrl = stored.publicUrl;
+      persistedStorageKey = storageKey;
+    }
+
+    const inserted = await pool.query(
+      `INSERT INTO certificates (
+         student_id, drive_id, source_mentor_course_id, certificate_url,
+         verify_uuid, verification_code, score, issued_at, storage_key,
+         storage_provider, student_name, college_name, drive_name,
+         company_name, skill_domain, course_name, issue_date,
+         status, eligibility_status, course_completion,
+         assessment_completion, project_completion
+       ) VALUES (
+         $1, NULL, $2, $3, gen_random_uuid(), $4, 100, $5, $6, $7,
+         $8, $9, $10, NULL, $11, $10, $5, 'Issued', 'Eligible',
+         TRUE, FALSE, FALSE
+       )
+       ON CONFLICT (student_id, source_mentor_course_id)
+         WHERE source_mentor_course_id IS NOT NULL
+       DO NOTHING
+       RETURNING *`,
+      [
+        student.user_id,
+        course.source_mentor_course_id,
+        certificateUrl,
+        verificationCode,
+        issuedAt,
+        persistedStorageKey,
+        storageProvider,
+        student.profile_full_name || student.profile_name || student.full_name || student.email,
+        await getCollegeName(student),
+        course.title,
+        course.category || "Course Completion",
+      ],
+    );
+    let certificate = inserted.rows[0];
+    if (!certificate) {
+      const existing = await pool.query(
+        `SELECT * FROM certificates
+         WHERE student_id = $1 AND source_mentor_course_id = $2
+         LIMIT 1`,
+        [student.user_id, course.source_mentor_course_id],
+      );
+      certificate = existing.rows[0];
+    }
+
+    try {
+      await notificationService.sendNotification({
+        userIds: [Number(student.user_id)],
+        title: "Course certificate issued",
+        message: `Your completion certificate for ${course.title} is now available.`,
+        type: notificationService.NOTIFICATION_TYPES.CERTIFICATE_ISSUED,
+        linkUrl: `/student/certificates/${certificate.id}`,
+      });
+    } catch (notificationError) {
+      console.error("[certificate] Course certificate notification failed:", notificationError.message);
+    }
+    return certificate;
+  } finally {
+    if (storageProvider === "s3") {
+      await fs.rm(pdfDetails.filePath, { force: true }).catch(() => {});
+    }
+  }
+};
+
 export const autoIssueCertificatesForStudent = async ({ userId, studentProfileId, reason = "eligibility-change" }) => {
   const student = await resolveStudentContext({ userId, studentProfileId });
   const driveRows = await pool.query(
@@ -551,6 +739,14 @@ export const getStudentCertificates = async (studentId, { apiBaseUrl, clientBase
             c.drive_name AS drive_title
        FROM certificates c
       WHERE c.student_id = $1
+        AND (
+          c.source_mentor_course_id IS NULL
+          OR EXISTS (
+            SELECT 1 FROM courses course
+            WHERE course.id = c.source_mentor_course_id
+              AND course.enable_certificate = TRUE
+          )
+        )
       ORDER BY c.issued_at DESC, c.id DESC`,
     [student.user_id],
   );
@@ -564,6 +760,14 @@ export const getStudentCertificate = async (studentId, certificateId, { apiBaseU
        FROM certificates
       WHERE id = $1
         AND student_id = $2
+        AND (
+          source_mentor_course_id IS NULL
+          OR EXISTS (
+            SELECT 1 FROM courses course
+            WHERE course.id = certificates.source_mentor_course_id
+              AND course.enable_certificate = TRUE
+          )
+        )
       LIMIT 1`,
     [Number(certificateId), student.user_id],
   );
@@ -591,6 +795,21 @@ export const getCertificateDownload = async (studentId, certificateId) => {
     const error = new Error("Certificate has been revoked");
     error.statusCode = 410;
     throw error;
+  }
+  if (certificate.source_mentor_course_id) {
+    const settings = await pool.query(
+      `SELECT enable_certificate, downloadable_certificate
+       FROM courses WHERE id = $1`,
+      [certificate.source_mentor_course_id],
+    );
+    if (
+      !settings.rows[0]?.enable_certificate ||
+      !settings.rows[0]?.downloadable_certificate
+    ) {
+      const error = new Error("Course certificate download is disabled");
+      error.statusCode = 403;
+      throw error;
+    }
   }
 
   if (certificate.storage_provider === "s3" && certificate.storage_key && isS3Configured()) {

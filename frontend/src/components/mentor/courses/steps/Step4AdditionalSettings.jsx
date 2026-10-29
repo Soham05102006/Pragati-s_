@@ -1,30 +1,179 @@
-import React from "react";
-import { Info, HelpCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Info, X } from "lucide-react";
 import { useCourses } from "../../../../hooks/useCourses.js";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import {
+  getCourseStudentAccess,
+  getCourseEnrollmentRequests,
+  reviewCourseEnrollment,
+  updateCourseStudentAccess,
+} from "../../../../features/mentor/courses/services/courseService.js";
+
+const CATEGORY_OPTIONS = [
+  { value: "tech", label: "Web Development" },
+  { value: "design", label: "UI/UX Design" },
+];
 
 export default function Step4AdditionalSettings({
   courseData,
   onUpdate,
   onBack,
+  onSave,
 }) {
-  let navigate = useNavigate();
+  const navigate = useNavigate();
   const { handleUpdateCourse } = useCourses();
+  const [tagInput, setTagInput] = useState("");
+  const [categoryInput, setCategoryInput] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [students, setStudents] = useState([]);
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsError, setStudentsError] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [enrollmentRequests, setEnrollmentRequests] = useState([]);
+  const [reviewingEnrollmentId, setReviewingEnrollmentId] = useState(null);
+
+  useEffect(() => {
+    if (!courseData.courseId) return;
+    let active = true;
+    Promise.all([
+      getCourseStudentAccess(courseData.courseId),
+      getCourseEnrollmentRequests(courseData.courseId),
+    ])
+      .then(([data, requests]) => {
+        if (!active) return;
+        setStudents(data.students || []);
+        setEnrollmentRequests(Array.isArray(requests) ? requests : []);
+        onUpdate({
+          allowedStudentIds: data.allowedStudentIds || [],
+          accessStudentListLoaded: true,
+        });
+      })
+      .catch((error) => {
+        if (active) {
+          setStudentsError(
+            error.response?.data?.message || "Unable to load students.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setStudentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseData.courseId, onUpdate]);
+
+  const handleEnrollmentReview = async (enrollmentId, status) => {
+    setReviewingEnrollmentId(enrollmentId);
+    try {
+      await reviewCourseEnrollment(courseData.courseId, enrollmentId, status);
+      setEnrollmentRequests((current) =>
+        current.filter((request) => Number(request.id) !== Number(enrollmentId)),
+      );
+      toast.success(status === "active" ? "Enrollment approved." : "Enrollment rejected.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to update enrollment request.");
+    } finally {
+      setReviewingEnrollmentId(null);
+    }
+  };
 
   const handleToggle = (field) => {
     onUpdate({ [field]: !courseData[field] });
   };
 
+  const handleAddTag = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const tag = tagInput.trim();
+    if (!tag) return;
+    const tags = courseData.additionalTags || [];
+    if (!tags.some((existing) => existing.toLowerCase() === tag.toLowerCase())) {
+      onUpdate({ additionalTags: [...tags, tag] });
+    }
+    setTagInput("");
+  };
+
+  const handleAddCategory = () => {
+    if (!categoryInput) return;
+    const categories = courseData.additionalCategories || [];
+    if (!courseData.category) {
+      onUpdate({ category: categoryInput });
+    } else if (
+      !categories.includes(categoryInput) &&
+      categoryInput !== courseData.category
+    ) {
+      onUpdate({ additionalCategories: [...categories, categoryInput] });
+    }
+    setCategoryInput("");
+  };
+
   const handlePublishCourse = async () => {
+    setIsSaving(true);
     try {
+      if (onSave) {
+        await onSave();
+        return;
+      }
       await handleUpdateCourse(courseData.courseId, {
-        status: courseData.visibility.toLowerCase(),
+        title: courseData.title,
+        description: courseData.fullDescription,
+        shortDescription: courseData.shortDescription,
+        visibility: courseData.visibility,
+        status:
+          courseData.visibility === "Private" ||
+          courseData.status === "archived"
+            ? undefined
+            : courseData.visibility.toLowerCase(),
+        accessVisibility: courseData.accessVisibility,
+        category: courseData.category,
+        subcategory: courseData.subcategory,
+        level: courseData.level,
+        language: courseData.language,
+        estimatedDuration: courseData.estimatedDuration,
+        thumbnailUrl: courseData.thumbnailUrl || courseData.thumbnail,
+        skillTags: courseData.skillTags,
+        additionalCategories: courseData.additionalCategories || [],
+        additionalTags: courseData.additionalTags || [],
+        requirements: courseData.requirements || "",
+        allowSelfEnroll: courseData.allowSelfEnroll,
+        requireApproval: courseData.requireApproval,
+        enableCertificate: courseData.enableCertificate,
+        downloadableCertificate: courseData.downloadableCertificate,
+        enableDiscussion: courseData.enableDiscussion,
+        enableReviews: courseData.enableReviews,
+        previewLectureId: courseData.previewLectureId || "",
+        metaTitle: courseData.metaTitle || "",
+        metaDescription: courseData.metaDescription || "",
+        pricingModel: courseData.pricingModel,
+        currency: courseData.currency,
+        basePrice: courseData.basePrice,
       });
+      if (!courseData.accessStudentListLoaded) {
+        throw new Error("Student access list is not ready. Please retry.");
+      }
+      await updateCourseStudentAccess(courseData.courseId, courseData.allowedStudentIds || []);
       navigate("/mentor/courses");
-    } catch (err) {
-      console.log(err);
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Failed to save course settings.",
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
+
+  const selectedCategories = [
+    ...(courseData.category ? [courseData.category] : []),
+    ...(courseData.additionalCategories || []),
+  ];
+  const lectures = (courseData.modules || []).flatMap((module) =>
+    (module.lectures || module.lessons || []).map((lecture) => ({
+      id: String(lecture.id ?? lecture.lessonId),
+      label: `${module.title}: ${lecture.title}`,
+    })).filter((lecture) => Number.isInteger(Number(lecture.id))),
+  );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -97,10 +246,61 @@ export default function Step4AdditionalSettings({
                 Categories Matrix
               </span>
               <div className="flex flex-wrap gap-1.5 p-2 border border-gray-300 rounded-lg bg-gray-50">
-                <span className="bg-white border text-gray-700 px-2 py-0.5 rounded text-xs flex items-center gap-1 font-medium">
-                  Web Development{" "}
-                  <X size={12} className="text-gray-400 cursor-pointer" />
-                </span>
+                {selectedCategories.map((category) => {
+                  const label =
+                    CATEGORY_OPTIONS.find((option) => option.value === category)
+                      ?.label || category;
+                  return (
+                    <span
+                      key={category}
+                      className="bg-white border text-gray-700 px-2 py-1 rounded text-xs flex items-center gap-1 font-medium"
+                    >
+                      {label}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${label} category`}
+                        onClick={() => {
+                          if (courseData.category === category) {
+                            onUpdate({ category: "" });
+                          } else {
+                            onUpdate({
+                              additionalCategories:
+                                courseData.additionalCategories.filter(
+                                  (item) => item !== category,
+                                ),
+                            });
+                          }
+                        }}
+                        className="text-gray-400 hover:text-red-600"
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  );
+                })}
+                <select
+                  aria-label="Add course category"
+                  value={categoryInput}
+                  onChange={(event) => setCategoryInput(event.target.value)}
+                  className="min-w-32 bg-transparent text-xs outline-none"
+                >
+                  <option value="">Add category...</option>
+                  {CATEGORY_OPTIONS.filter(
+                    (option) => !selectedCategories.includes(option.value),
+                  ).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddCategory}
+                  disabled={!categoryInput}
+                  className="text-xs text-blue-600 disabled:text-gray-400"
+                >
+                  Add
+                </button>
               </div>
             </div>
             <div>
@@ -108,15 +308,37 @@ export default function Step4AdditionalSettings({
                 Tags Feed
               </span>
               <div className="flex flex-wrap gap-1.5 p-2 border border-gray-300 rounded-lg bg-gray-50">
-                {["JavaScript", "Frontend", "Beginner"].map((tag) => (
+                {(courseData.additionalTags || []).map((tag) => (
                   <span
                     key={tag}
                     className="bg-white border text-gray-700 px-2 py-0.5 rounded text-xs flex items-center gap-1 font-medium"
                   >
-                    {tag}{" "}
-                    <X size={12} className="text-gray-400 cursor-pointer" />
+                    {tag}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${tag} tag`}
+                      onClick={() =>
+                        onUpdate({
+                          additionalTags: courseData.additionalTags.filter(
+                            (item) => item !== tag,
+                          ),
+                        })
+                      }
+                      className="text-gray-400 hover:text-red-600"
+                    >
+                      <X size={12} />
+                    </button>
                   </span>
                 ))}
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(event) => setTagInput(event.target.value)}
+                  onKeyDown={handleAddTag}
+                  aria-label="Add course tag"
+                  placeholder="Type a tag and press Enter"
+                  className="min-w-40 flex-1 bg-transparent text-xs outline-none"
+                />
               </div>
             </div>
           </div>
@@ -161,7 +383,8 @@ export default function Step4AdditionalSettings({
                     <input
                       type="radio"
                       name="visOption"
-                      defaultChecked={opt === "Everyone"}
+                      checked={(courseData.accessVisibility || "Everyone") === opt}
+                      onChange={() => onUpdate({ accessVisibility: opt })}
                       className="text-blue-600"
                     />
                     {opt}
@@ -169,7 +392,71 @@ export default function Step4AdditionalSettings({
                 ),
               )}
             </div>
+            {courseData.accessVisibility === "Specific Users" && (
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="mb-2 text-xs font-semibold text-slate-700">Allowed students</p>
+                {studentsLoading && <p className="text-xs text-slate-500">Loading students...</p>}
+                {studentsError && <p role="alert" className="text-xs text-red-600">{studentsError}</p>}
+                {!studentsLoading && !studentsError && students.length === 0 && (
+                  <p className="text-xs text-slate-500">No student accounts are available.</p>
+                )}
+                {students.length > 0 && (
+                  <input
+                    value={studentSearch}
+                    onChange={(event) => setStudentSearch(event.target.value)}
+                    placeholder="Search students..."
+                    className="mb-2 w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs"
+                  />
+                )}
+                <div className="max-h-48 space-y-2 overflow-y-auto">
+                  {students.filter((student) =>
+                    `${student.name} ${student.email}`.toLowerCase().includes(studentSearch.trim().toLowerCase()),
+                  ).map((student) => {
+                    const selected = (courseData.allowedStudentIds || []).some(
+                      (id) => Number(id) === Number(student.id),
+                    );
+                    return (
+                      <label key={student.id} className="flex items-start gap-2 text-xs text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => {
+                            const current = courseData.allowedStudentIds || [];
+                            const allowedStudentIds = selected
+                              ? current.filter((id) => Number(id) !== Number(student.id))
+                              : [...current, student.id];
+                            onUpdate({ allowedStudentIds });
+                          }}
+                          className="mt-0.5"
+                        />
+                        <span><span className="block font-medium">{student.name}</span><span className="text-slate-500">{student.email}</span></span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
+
+          {courseData.requireApproval && enrollmentRequests.length > 0 && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="mb-2 text-xs font-semibold text-amber-900">Pending enrollment requests</p>
+              <div className="space-y-2">
+                {enrollmentRequests.map((request) => (
+                  <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white p-2">
+                    <div className="text-xs">
+                      <p className="font-medium text-slate-800">{request.studentName}</p>
+                      <p className="text-slate-500">{request.email}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" disabled={reviewingEnrollmentId === request.id} onClick={() => handleEnrollmentReview(request.id, "active")} className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Approve</button>
+                      <button type="button" disabled={reviewingEnrollmentId === request.id} onClick={() => handleEnrollmentReview(request.id, "rejected")} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-50">Reject</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Toggle Switches Panel Matrices Container elements block */}
           <div className="border-t border-gray-100 pt-4 space-y-3">
@@ -218,6 +505,10 @@ export default function Step4AdditionalSettings({
                   </span>
                 </div>
                 <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(courseData[toggle.id])}
+                  aria-label={toggle.label}
                   onClick={() => handleToggle(toggle.id)}
                   className={`w-9 h-5 shrink-0 rounded-full transition-colors relative focus:outline-none ${courseData[toggle.id] ? "bg-blue-600" : "bg-gray-200"}`}
                 >
@@ -234,8 +525,19 @@ export default function Step4AdditionalSettings({
             <label className="block text-sm font-semibold text-gray-800 mb-1">
               Course Preview
             </label>
-            <select className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 bg-white">
-              <option>Preview first lecture (1.1 Welcome to the Course)</option>
+            <select
+              value={courseData.previewLectureId || ""}
+              onChange={(event) =>
+                onUpdate({ previewLectureId: event.target.value })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 bg-white"
+            >
+              <option value="">No preview lecture selected</option>
+              {lectures.map((lecture) => (
+                <option key={lecture.id} value={lecture.id}>
+                  {lecture.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -293,10 +595,12 @@ export default function Step4AdditionalSettings({
           ← Back: Pricing
         </button>
         <button
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm"
+          type="button"
+          disabled={isSaving}
+          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
           onClick={handlePublishCourse}
         >
-          Review & Publish Course
+          {isSaving ? "Saving..." : "Review & Publish Course"}
         </button>
       </div>
     </div>

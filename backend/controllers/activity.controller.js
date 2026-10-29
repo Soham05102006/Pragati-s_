@@ -18,10 +18,20 @@ export const createAssessment = async (req, res) => {
         const {
             title,
             type,
+            activity_type,
             difficulty,
             time_limit_minutes,
             total_marks,
-            status
+            status,
+            description,
+            activity_instructions,
+            due_at,
+            available_from,
+            assign_to,
+            activity_tags,
+            enable_discussion,
+            allow_file_submissions,
+            add_to_calendar
         } = req.body || {};
 
         if (!title || typeof title !== "string" || !title.trim()) {
@@ -31,10 +41,53 @@ export const createAssessment = async (req, res) => {
             });
         }
 
-        if (!type || typeof type !== "string" || !type.trim()) {
+        const activityTypes = ["assignment", "quiz", "case_study", "coding"];
+        if (activity_type !== undefined && !activityTypes.includes(activity_type)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid activity_type"
+            });
+        }
+
+        const assessmentType = activity_type
+            ? ({
+                assignment: "Technical",
+                quiz: "MCQ",
+                case_study: "Design",
+                coding: "Coding"
+            })[activity_type]
+            : type;
+        if (!assessmentType || typeof assessmentType !== "string" || !assessmentType.trim()) {
             return res.status(400).json({
                 success: false,
                 message: "Valid type is required"
+            });
+        }
+
+        const parsedDueAt = due_at ? new Date(due_at) : null;
+        const parsedAvailableFrom = available_from ? new Date(available_from) : null;
+        if (
+            (due_at && Number.isNaN(parsedDueAt.getTime())) ||
+            (available_from && Number.isNaN(parsedAvailableFrom.getTime()))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Activity dates must be valid"
+            });
+        }
+        if (activity_tags !== undefined && (!Array.isArray(activity_tags) || activity_tags.some((tag) => typeof tag !== "string"))) {
+            return res.status(400).json({
+                success: false,
+                message: "activity_tags must be an array of strings"
+            });
+        }
+        const normalizedStatus = status === "published" || status === "pending"
+            ? "active"
+            : status || "draft";
+        if (!["draft", "active"].includes(normalizedStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: "Activity status must be draft or published"
             });
         }
 
@@ -76,23 +129,43 @@ export const createAssessment = async (req, res) => {
             INSERT INTO assessments (
                 title,
                 type,
+                activity_type,
                 difficulty,
                 time_limit_minutes,
                 total_marks,
                 status,
-                created_by
+                created_by,
+                description,
+                activity_instructions,
+                due_at,
+                available_from,
+                assign_to,
+                activity_tags,
+                enable_discussion,
+                allow_file_submissions,
+                add_to_calendar
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
             RETURNING *;
             `,
             [
                 title.trim(),
-                type.trim(),
+                assessmentType.trim(),
+                activity_type || null,
                 difficulty || "Easy",
                 parsedTimeLimit,
                 parsedTotalMarks,
-                status || "draft",
-                creatorId
+                normalizedStatus,
+                creatorId,
+                description || null,
+                activity_instructions || null,
+                parsedDueAt,
+                parsedAvailableFrom,
+                assign_to || null,
+                activity_tags || [],
+                enable_discussion ?? true,
+                allow_file_submissions ?? true,
+                add_to_calendar ?? false
             ]
         );
 
@@ -139,10 +212,17 @@ export const getAssessments = async (req, res) => {
                 });
             }
             queryText = `
-                SELECT *
-                FROM assessments
-                WHERE (status = 'active' AND (archived IS FALSE OR archived IS NULL)) OR created_by = $1
-                ORDER BY created_at DESC;
+                SELECT a.*, (a.created_by = $1) AS is_owner
+                FROM assessments a
+                WHERE (
+                    (a.status = 'active' AND (a.archived IS FALSE OR a.archived IS NULL))
+                    OR (
+                        a.created_by = $1
+                        AND a.status <> 'archived'
+                        AND (a.archived IS FALSE OR a.archived IS NULL)
+                    )
+                )
+                ORDER BY a.created_at DESC;
             `;
             queryParams = [userId];
         } else if (userRole === "student" || userRole === "college") {
@@ -174,6 +254,42 @@ export const getAssessments = async (req, res) => {
             success: false,
             message: error.message
         });
+    }
+};
+
+export const archiveAssessment = async (req, res) => {
+    try {
+        const assessmentId = Number(req.params.assessmentId);
+        if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+            return res.status(400).json({ success: false, message: "Valid assessmentId is required" });
+        }
+
+        const isAdmin = req.user?.role === "admin";
+        const userId = Number(req.user?.id ?? req.user?.uid);
+        if (!isAdmin && (!Number.isInteger(userId) || userId <= 0)) {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden: Canonical user identity could not be verified"
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE assessments
+             SET status = 'archived', archived = TRUE, archived_at = COALESCE(archived_at, NOW()), updated_at = NOW()
+             WHERE id = $1
+               AND ($2::boolean OR created_by = $3)
+               AND (archived IS FALSE OR archived IS NULL)
+             RETURNING id`,
+            [assessmentId, isAdmin, userId || null]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, message: "Activity not found" });
+        }
+
+        return res.status(200).json({ success: true, id: assessmentId });
+    } catch (error) {
+        console.error("Archive Assessment Error:", error);
+        return res.status(500).json({ success: false, message: "Unable to remove activity" });
     }
 };
 

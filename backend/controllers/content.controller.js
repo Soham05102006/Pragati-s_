@@ -21,7 +21,12 @@ import {
   deleteCourseService,
   createModuleService,
   deleteModuleService,
+  getCourseStudentAccessService,
+  updateCourseStudentAccessService,
+  getCourseEnrollmentRequestsService,
+  reviewCourseEnrollmentService,
 } from "../services/content.service.js";
+import resolveStudentId from "../utils/studentProfileIdentity.js";
 
 // Keep your Intern 1 handlers above or below these exports if they already exist.
 export const reorderLessons = async (req, res) => {
@@ -135,6 +140,13 @@ export const updateLesson = async (req, res) => {
 
 export const checkLessonAccess = async (req, res) => {
   try {
+    if (String(req.user?.role || "").toLowerCase() !== "student") {
+      return res.status(403).json({
+        success: false,
+        message: "Only students can check lesson access",
+      });
+    }
+
     const errors = validateCheckAccessParams(req.params);
     if (errors) {
       return res.status(400).json({
@@ -145,7 +157,7 @@ export const checkLessonAccess = async (req, res) => {
     }
 
     const lessonId = Number(req.params.lessonId);
-    const userId = req.user?.id || req.user?.userId;
+    const userId = await resolveStudentId(req.user);
 
     const result = await checkLessonAccessByUser({
       userId,
@@ -249,12 +261,39 @@ export const deleteResource = async (req, res) => {
 export const createCourse = async (req, res) => {
   try {
     const userId = req.user.userId;
-    const { title, description, skillTags, driveId } = req.body;
+    const {
+      title,
+      description,
+      shortDescription,
+      category,
+      subcategory,
+      level,
+      language,
+      estimatedDuration,
+      thumbnailUrl,
+      visibility,
+      pricingModel,
+      currency,
+      basePrice,
+      skillTags,
+      driveId,
+    } = req.body;
 
     const result = await createCourseService({
       userId,
       title,
       description,
+      shortDescription,
+      category,
+      subcategory,
+      level,
+      language,
+      estimatedDuration,
+      thumbnailUrl,
+      visibility,
+      pricingModel,
+      currency,
+      basePrice,
       skillTags,
       driveId,
     });
@@ -373,6 +412,105 @@ export const updateCourse = async (req, res) => {
       message: "Internal server error",
     });
   }
+};
+
+export const getCourseStudentAccess = async (req, res) => {
+  try {
+    const data = await getCourseStudentAccessService({
+      userId: req.user.userId,
+      courseId: Number(req.params.courseId),
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const updateCourseStudentAccess = async (req, res) => {
+  try {
+    const studentIds = req.body?.studentIds;
+    if (
+      !Array.isArray(studentIds) ||
+      !studentIds.every((studentId) => Number.isInteger(studentId) && studentId > 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "studentIds must be an array of positive integer IDs",
+      });
+    }
+
+    const data = await updateCourseStudentAccessService({
+      userId: req.user.userId,
+      courseId: Number(req.params.courseId),
+      studentIds,
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const getCourseEnrollmentRequests = async (req, res) => {
+  try {
+    const data = await getCourseEnrollmentRequestsService({
+      userId: req.user.userId,
+      courseId: Number(req.params.courseId),
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const reviewCourseEnrollment = async (req, res) => {
+  try {
+    const enrollmentId = Number(req.params.enrollmentId);
+    if (!Number.isInteger(enrollmentId) || enrollmentId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "enrollmentId must be a positive integer",
+      });
+    }
+    const data = await reviewCourseEnrollmentService({
+      userId: req.user.userId,
+      courseId: Number(req.params.courseId),
+      enrollmentId,
+      status: req.body?.status,
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const uploadCourseThumbnail = (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({
+      success: false,
+      message: "A course thumbnail is required",
+    });
+  }
+
+  const baseUrl = (
+    process.env.PUBLIC_API_URL || `${req.protocol}://${req.get("host")}`
+  ).replace(/\/$/, "");
+
+  return res.status(201).json({
+    success: true,
+    url: `${baseUrl}/uploads/course-thumbnails/${req.file.filename}`,
+  });
 };
 
 // ==========================================

@@ -78,6 +78,12 @@ const migrationFiles = [
   "044_complete_student_interviews.sql",
   "045_fix_activity_submission_student_identity.sql",
   "046_create_mentor_direct_messages.sql",
+  "047_add_assignment_mentor_owner.sql",
+  "048_backfill_assignment_mentor_owners.sql",
+  "049_add_course_metadata.sql",
+  "050_add_course_settings.sql",
+  "051_bridge_mentor_courses_to_student_learning.sql",
+  "052_persist_mentor_activity_details.sql",
 ];
 
 async function runMigrationsFresh() {

@@ -3,7 +3,7 @@ import { ASSIGNMENT_STATUS } from '../constants/assignmentConstants.js';
 import { buildAssignmentPayload } from '../utils/assignmentHelpers.js';
 
 const assignmentSelect = `
-  a.id, a.student_id, a.title, a.subject, a.description, a.due_date, a.total_marks, a.status, a.created_at,
+  a.id, a.student_id, a.mentor_id, a.title, a.subject, a.description, a.due_date, a.total_marks, a.status, a.created_at,
   a.submission_type, a.starter_file_url, a.grace_days, a.penalty_per_day, a.allow_resubmission, a.max_resubmissions,
   s.id AS submission_id, s.status AS submission_status, s.content AS submission_content, s.file_url AS submission_file_url,
   s.submitted_file_name, s.submitted_file_type, s.submitted_at AS submission_submitted_at, s.attempt_number, s.late_days, s.late_penalty,
@@ -14,6 +14,7 @@ const assignmentSelect = `
 const buildAssignment = (row) => buildAssignmentPayload({
     id: row.id,
     studentId: row.student_id,
+    mentorId: row.mentor_id,
     title: row.title,
     subject: row.subject,
     description: row.description,
@@ -67,20 +68,26 @@ const submissionJoin = (studentPlaceholder) => `
 `;
 
 export const createAssignment = async (data) => {
-  const { studentId, title, subject, description, dueDate, totalMarks, status, submissionType, starterFileUrl, graceDays, penaltyPerDay, allowResubmission, maxResubmissions } = data;
+  const { studentId, mentorId, title, subject, description, dueDate, totalMarks, status, submissionType, starterFileUrl, graceDays, penaltyPerDay, allowResubmission, maxResubmissions } = data;
   const result = await pool.query(
-    `INSERT INTO assignments (student_id,title,subject,description,due_date,total_marks,status,submission_type,starter_file_url,grace_days,penalty_per_day,allow_resubmission,max_resubmissions)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    `INSERT INTO assignments (student_id,mentor_id,title,subject,description,due_date,total_marks,status,submission_type,starter_file_url,grace_days,penalty_per_day,allow_resubmission,max_resubmissions)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      RETURNING *`,
-    [studentId ?? null, title, subject, description ?? null, dueDate, totalMarks, status ?? ASSIGNMENT_STATUS.OPEN, submissionType ?? 'both', starterFileUrl ?? null, graceDays ?? 0, penaltyPerDay ?? 0, allowResubmission ?? true, maxResubmissions ?? 3],
+    [studentId ?? null, mentorId ?? null, title, subject, description ?? null, dueDate, totalMarks, status ?? ASSIGNMENT_STATUS.OPEN, submissionType ?? 'both', starterFileUrl ?? null, graceDays ?? 0, penaltyPerDay ?? 0, allowResubmission ?? true, maxResubmissions ?? 3],
   );
   return buildAssignment(result.rows[0]);
 };
 
-export const listAssignments = async ({ studentId, status } = {}) => {
+export const listAssignments = async ({ studentId, mentorId, status } = {}) => {
   if (!studentId) return [];
   const values = [studentId];
-  const conditions = ['(a.student_id = $1 OR a.student_id IS NULL)'];
+  const conditions = [];
+  if (mentorId) {
+    values.push(mentorId);
+    conditions.push(`a.student_id = $1`, `a.mentor_id = $${values.length}`);
+  } else {
+    conditions.push('(a.student_id = $1 OR a.student_id IS NULL)');
+  }
   if (status) {
     values.push(status);
     conditions.push(`a.status = $${values.length}`);
@@ -96,18 +103,25 @@ export const listAssignments = async ({ studentId, status } = {}) => {
   return result.rows.map(buildAssignment);
 };
 
-export const getAssignmentById = async (id, studentId = null) => {
+export const getAssignmentById = async (id, studentId = null, mentorId = null) => {
   const values = [id];
-  const studentCondition = studentId !== null && studentId !== undefined
-    ? 'AND (a.student_id = $2 OR a.student_id IS NULL)'
-    : '';
-  if (studentCondition) values.push(studentId);
-  const join = studentCondition ? submissionJoin('$2') : '';
+  const conditions = [];
+  let studentPlaceholder = null;
+  if (studentId !== null && studentId !== undefined) {
+    values.push(studentId);
+    studentPlaceholder = `$${values.length}`;
+    conditions.push(`(a.student_id = ${studentPlaceholder} OR a.student_id IS NULL)`);
+  }
+  if (mentorId !== null && mentorId !== undefined) {
+    values.push(mentorId);
+    conditions.push(`a.mentor_id = $${values.length}`);
+  }
+  const join = studentPlaceholder ? submissionJoin(studentPlaceholder) : '';
   const result = await pool.query(
     `SELECT ${assignmentSelect}
      FROM assignments a
      ${join}
-     WHERE a.id = $1 ${studentCondition}
+     WHERE a.id = $1 ${conditions.map((condition) => `AND ${condition}`).join(' ')}
      LIMIT 1`,
     values,
   );

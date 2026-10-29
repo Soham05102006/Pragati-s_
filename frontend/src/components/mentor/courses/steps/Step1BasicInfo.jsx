@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Upload, HelpCircle, X } from "lucide-react";
 import api from "../../../../services/api.js";
 
@@ -11,25 +11,27 @@ export default function Step1BasicInfo({
   const [tagInput, setTagInput] = useState("");
   const [touched, setTouched] = useState({});
   const [drives, setDrives] = useState([]);
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState("");
   const editorRef = useRef(null);
 
-  // Sync initial data into the editor ONLY once when it mounts
   useEffect(() => {
     if (
       editorRef.current &&
-      !editorRef.current.innerHTML &&
-      courseData.fullDescription
+      editorRef.current.innerHTML !== courseData.fullDescription
     ) {
-      editorRef.current.innerHTML = courseData.fullDescription;
+      editorRef.current.innerHTML = courseData.fullDescription || "";
     }
-  }, []); // Empty dependency array stops React from resetting your cursor!
+  }, [courseData.fullDescription]);
 
   useEffect(() => {
     const fetchDrives = async () => {
       try {
         const response = await api.get("/v1/drives/mentor/active");
         setDrives(response.data.data || []);
-      } catch {}
+      } catch (error) {
+        console.error("Failed to load active drives", error);
+      }
     };
 
     fetchDrives();
@@ -52,6 +54,36 @@ export default function Step1BasicInfo({
     onUpdate({
       skillTags: courseData.skillTags.filter((_, i) => i !== indexToRemove),
     });
+  };
+
+  const handleThumbnailChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setThumbnailError("");
+    if (file.size > 2 * 1024 * 1024) {
+      setThumbnailError("Thumbnail must be 2 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("thumbnail", file);
+    setThumbnailUploading(true);
+    try {
+      const response = await api.post("/mentor/courses/thumbnail", formData);
+      onUpdate({
+        thumbnail: response.data.url,
+        thumbnailUrl: response.data.url,
+      });
+    } catch (error) {
+      setThumbnailError(
+        error.response?.data?.message || "Thumbnail upload failed.",
+      );
+    } finally {
+      setThumbnailUploading(false);
+      event.target.value = "";
+    }
   };
 
   // Safe formatting without breaking cursor context
@@ -369,10 +401,20 @@ export default function Step1BasicInfo({
           <label className="block text-sm font-semibold text-gray-700 mb-2">
             Course Thumbnail <span className="text-red-500">*</span>
           </label>
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-500 transition-colors">
-            <Upload size={32} className="text-gray-400 mb-2" />
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center text-center hover:border-blue-500 transition-colors">
+            {courseData.thumbnailUrl || courseData.thumbnail ? (
+              <img
+                src={courseData.thumbnailUrl || courseData.thumbnail}
+                alt="Course thumbnail preview"
+                className="mb-3 aspect-video w-full rounded-lg object-cover"
+              />
+            ) : (
+              <Upload size={32} className="text-gray-400 mb-2" />
+            )}
             <span className="text-sm font-medium text-gray-700 mb-1">
-              Upload course thumbnail
+              {thumbnailUploading
+                ? "Uploading thumbnail..."
+                : "Upload course thumbnail"}
             </span>
             <span className="text-xs text-gray-400 mb-4">
               Recommended size: 1280×720px
@@ -382,9 +424,17 @@ export default function Step1BasicInfo({
             <input
               id="file_input"
               type="file"
-              className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleThumbnailChange}
+              disabled={thumbnailUploading}
+              className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50"
             />
           </div>
+          {thumbnailError && (
+            <p className="mt-2 text-sm text-red-600" role="alert">
+              {thumbnailError}
+            </p>
+          )}
           <div className="mt-4 bg-blue-50 p-3 rounded-lg text-xs space-y-1 text-gray-700 border border-blue-100">
             <div className="flex items-center gap-1 font-bold text-blue-800 mb-1">
               <HelpCircle size={14} /> What makes a good thumbnail?

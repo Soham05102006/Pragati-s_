@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import toast from "react-hot-toast";
@@ -8,7 +8,10 @@ import Step2Curriculum from "../../../../components/mentor/courses/steps/Step2Cu
 import Step3Pricing from "../../../../components/mentor/courses/steps/Step3Pricing";
 import Step4AdditionalSettings from "../../../../components/mentor/courses/steps/Step4AdditionalSettings";
 import { useCourseDetails } from "../hooks/useCourseDetails";
-import { updateCourseDetails } from "../services/courseService";
+import {
+  updateCourseDetails,
+  updateCourseStudentAccess,
+} from "../services/courseService";
 import { ArrowLeft } from "lucide-react";
 
 const STEPS = [
@@ -31,11 +34,12 @@ const courseSchema = z.object({
 export default function EditCourse() {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const { data: initialData, loading, error, refetch } = useCourseDetails(courseId);
+  const { data: initialData, loading, error } = useCourseDetails(courseId);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isSaving, setIsSaving] = useState(false);
-  const [courseData, setCourseData] = useState({
+  const [courseEdits, setCourseEdits] = useState({});
+  const courseData = {
     title: "",
     shortDescription: "",
     fullDescription: "",
@@ -49,6 +53,9 @@ export default function EditCourse() {
     driveId: "",
     thumbnail: null,
     visibility: "Draft",
+    accessVisibility: "Everyone",
+    allowedStudentIds: [],
+    accessStudentListLoaded: false,
     modules: [],
     additionalCategories: [],
     additionalTags: [],
@@ -65,17 +72,13 @@ export default function EditCourse() {
     pricingModel: "Paid",
     currency: "INR",
     basePrice: "",
-  });
-
-  useEffect(() => {
-    if (initialData) {
-      setCourseData((prev) => ({ ...prev, ...initialData }));
-    }
-  }, [initialData]);
-
-  const handleUpdate = (fields) => {
-    setCourseData((prev) => ({ ...prev, ...fields }));
+    ...initialData,
+    ...courseEdits,
   };
+
+  const handleUpdate = useCallback((fields) => {
+    setCourseEdits((prev) => ({ ...prev, ...fields }));
+  }, []);
 
   const isStep1Valid = () => {
     return (
@@ -91,6 +94,12 @@ export default function EditCourse() {
 
   const handleSave = async () => {
     try {
+      if (
+        courseData.accessVisibility === "Specific Users" &&
+        !courseData.accessStudentListLoaded
+      ) {
+        throw new Error("Wait for the student access list to load before saving.");
+      }
       // Validate with Zod
       courseSchema.parse({
         title: courseData.title,
@@ -106,28 +115,55 @@ export default function EditCourse() {
       const updateData = {
         title: courseData.title,
         shortDescription: courseData.shortDescription,
-        fullDescription: courseData.fullDescription,
+        description: courseData.fullDescription,
         category: courseData.category,
         subcategory: courseData.subcategory,
         level: courseData.level,
         language: courseData.language,
         estimatedDuration: courseData.estimatedDuration,
+        thumbnailUrl: courseData.thumbnailUrl || courseData.thumbnail,
         skillTags: courseData.skillTags,
         visibility: courseData.visibility,
+        status:
+          courseData.visibility === "Private" ||
+          courseData.status === "archived"
+            ? undefined
+            : courseData.visibility.toLowerCase(),
+        accessVisibility: courseData.accessVisibility,
+        additionalCategories: courseData.additionalCategories,
+        additionalTags: courseData.additionalTags,
+        requirements: courseData.requirements,
+        allowSelfEnroll: courseData.allowSelfEnroll,
+        requireApproval: courseData.requireApproval,
+        enableCertificate: courseData.enableCertificate,
+        downloadableCertificate: courseData.downloadableCertificate,
+        enableDiscussion: courseData.enableDiscussion,
+        enableReviews: courseData.enableReviews,
+        previewLectureId: courseData.previewLectureId,
+        metaTitle: courseData.metaTitle,
+        metaDescription: courseData.metaDescription,
         pricingModel: courseData.pricingModel,
         currency: courseData.currency,
         basePrice: courseData.basePrice,
       };
 
       await updateCourseDetails(courseId, updateData);
+      if (courseData.accessStudentListLoaded) {
+        await updateCourseStudentAccess(
+          courseId,
+          courseData.allowedStudentIds || [],
+        );
+      }
       toast.success("Course updated successfully!");
-      refetch(); // Refetch to get updated data
       navigate(`/mentor/courses/${courseId}/preview`);
     } catch (err) {
       if (err instanceof z.ZodError) {
-        err.errors.forEach((e) => toast.error(e.message));
+        err.issues.forEach((issue) => toast.error(issue.message));
       } else {
-        toast.error("Failed to update course. Please try again.");
+        toast.error(
+          err.response?.data?.message ||
+            "Failed to update course. Please try again.",
+        );
       }
     } finally {
       setIsSaving(false);
@@ -187,27 +223,33 @@ export default function EditCourse() {
           <div className="flex items-center justify-between relative max-w-4xl mx-auto">
             {STEPS.map((step, index) => (
               <React.Fragment key={step.id}>
-                <div className="relative flex items-center gap-3 z-10 bg-white px-2">
+                <div className="relative z-10 bg-white px-2">
                   <button
+                    type="button"
                     onClick={() => setCurrentStep(step.id)}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm transition-colors cursor-pointer ${
-                      currentStep === step.id
-                        ? "bg-indigo-600 text-white"
-                        : currentStep > step.id
-                          ? "bg-green-500 text-white"
-                          : "bg-gray-200 text-gray-600"
-                    }`}
+                    aria-current={currentStep === step.id ? "step" : undefined}
+                    className="flex items-center gap-3 cursor-pointer"
                   >
-                    {step.id}
+                    <span
+                      className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm transition-colors ${
+                        currentStep === step.id
+                          ? "bg-indigo-600 text-white"
+                          : currentStep > step.id
+                            ? "bg-green-500 text-white"
+                            : "bg-gray-200 text-gray-600"
+                      }`}
+                    >
+                      {step.id}
+                    </span>
+                    <span
+                      className={`text-sm font-medium ${currentStep === step.id ? "text-indigo-600 font-semibold" : "text-gray-500"}`}
+                    >
+                      {step.label}
+                    </span>
                   </button>
-                  <span
-                    className={`text-sm font-medium ${currentStep === step.id ? "text-indigo-600 font-semibold " : "text-gray-500"}`}
-                  >
-                    {step.label}
-                  </span>
                   {index < STEPS.length - 1 && (
                     <div
-                      className={`absolute w-full h-0.5 mt-11 transition-colors ${currentStep === step.id ? "bg-indigo-600" : "none"}`}
+                      className={`absolute left-2 right-2 -bottom-1 h-0.5 transition-colors ${currentStep === step.id ? "bg-indigo-600" : ""}`}
                     />
                   )}
                 </div>
@@ -246,6 +288,7 @@ export default function EditCourse() {
               courseData={courseData}
               onUpdate={handleUpdate}
               onBack={() => setCurrentStep(3)}
+              onSave={handleSave}
             />
           )}
         </main>

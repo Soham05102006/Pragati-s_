@@ -27,7 +27,7 @@ import CoursePreview from "../courses/pages/CoursePreview";
 import EditCourse from "../courses/pages/EditCourse";
 
 // --- Activities ---
-import { ActivityProvider } from "../context/ActivityContext";
+import { ActivityProvider } from "../context/ActivityProvider";
 import Activities from "../pages/Activities";
 import CreateActivity from "../pages/CreateActivity";
 

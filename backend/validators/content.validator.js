@@ -259,9 +259,9 @@ export const normalizeLessonPayload = (body) => ({
 // ==========================================
 
 export const validateCreateCourse = (req, res, next) => {
-  const { title, skillTags, driveId } = req.body;
+  const { title, skillTags, driveId, category, visibility } = req.body;
 
-  if (!title || title.trim().length < 3) {
+  if (typeof title !== "string" || title.trim().length < 3) {
     return res.status(400).json({
       success: false,
       message: "Title must be at least 3 characters",
@@ -279,6 +279,23 @@ export const validateCreateCourse = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: "driveId is required",
+    });
+  }
+
+  if (category !== undefined && typeof category !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "Category must be a string",
+    });
+  }
+
+  if (
+    visibility !== undefined &&
+    !["Draft", "Published", "Private"].includes(visibility)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Visibility must be Draft, Published, or Private",
     });
   }
 
@@ -301,11 +318,15 @@ export const validateGetCourses = (req, res, next) => {
 };
 
 export const validateUpdateCourse = (req, res, next) => {
-  const { title, skillTags, status } = req.body;
+  const { title, skillTags, status, visibility, category, pricingModel } =
+    req.body;
 
   const validStatuses = ["draft", "published", "archived"];
 
-  if (title !== undefined && title.trim().length < 3) {
+  if (
+    title !== undefined &&
+    (typeof title !== "string" || title.trim().length < 3)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Title must be at least 3 characters",
@@ -326,6 +347,115 @@ export const validateUpdateCourse = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: "Status must be draft, published, or archived",
+    });
+  }
+
+  for (const field of [
+    "description",
+    "shortDescription",
+    "category",
+    "subcategory",
+    "level",
+    "language",
+    "estimatedDuration",
+    "thumbnailUrl",
+    "currency",
+    "requirements",
+    "metaTitle",
+    "metaDescription",
+  ]) {
+    if (req.body[field] !== undefined && typeof req.body[field] !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: `${field} must be a string`,
+      });
+    }
+  }
+
+  if (
+    req.body.accessVisibility !== undefined &&
+    !["Everyone", "Organization Members Only", "Specific Users"].includes(
+      req.body.accessVisibility,
+    )
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid course access visibility",
+    });
+  }
+
+  for (const field of ["additionalCategories", "additionalTags"]) {
+    if (
+      req.body[field] !== undefined &&
+      (!Array.isArray(req.body[field]) ||
+        !req.body[field].every((item) => typeof item === "string"))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `${field} must be an array of strings`,
+      });
+    }
+  }
+
+  for (const field of [
+    "allowSelfEnroll",
+    "requireApproval",
+    "enableCertificate",
+    "downloadableCertificate",
+    "enableDiscussion",
+    "enableReviews",
+  ]) {
+    if (
+      req.body[field] !== undefined &&
+      typeof req.body[field] !== "boolean"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `${field} must be a boolean`,
+      });
+    }
+  }
+
+  if (
+    req.body.previewLectureId !== undefined &&
+    req.body.previewLectureId !== "" &&
+    !Number.isInteger(Number(req.body.previewLectureId))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "previewLectureId must be a valid lesson ID",
+    });
+  }
+
+  if (
+    visibility !== undefined &&
+    !["Draft", "Published", "Private"].includes(visibility)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Visibility must be Draft, Published, or Private",
+    });
+  }
+
+  if (
+    pricingModel !== undefined &&
+    !["Free", "Paid"].includes(pricingModel)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Pricing model must be Free or Paid",
+    });
+  }
+
+  if (
+    req.body.basePrice !== undefined &&
+    req.body.basePrice !== "" &&
+    (!Number.isFinite(Number(req.body.basePrice)) ||
+      Number(req.body.basePrice) < 0)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Base price must be a non-negative number",
     });
   }
 

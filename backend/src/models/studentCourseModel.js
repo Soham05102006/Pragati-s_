@@ -1,7 +1,21 @@
 import crypto from 'node:crypto';
 import { pool } from '../../config/db.js';
+import { issueCourseCertificate } from '../../services/certificate.service.js';
 
 const RESOURCE_TOKEN_TTL_SECONDS = 15 * 60;
+
+const resolveCourseStudentUserId = async (studentId) => {
+  const result = await pool.query(
+    `SELECT user_id FROM students WHERE id = $1 AND user_id IS NOT NULL`,
+    [studentId],
+  );
+  if (!result.rows[0]) {
+    const error = new Error('Student account is not linked to a user');
+    error.statusCode = 404;
+    throw error;
+  }
+  return Number(result.rows[0].user_id);
+};
 
 const courseSelect = `
   SELECT
@@ -12,6 +26,12 @@ const courseSelect = `
     tc.duration,
     tc.description,
     tc.status,
+    tc.source_mentor_course_id,
+    mentor_course.enable_certificate,
+    mentor_course.downloadable_certificate,
+    mentor_course.enable_discussion,
+    mentor_course.enable_reviews,
+    enrollment.status AS enrollment_status,
     tc.created_at,
     tc.updated_at,
     COUNT(DISTINCT l.id)::int AS total_lessons,
@@ -19,7 +39,18 @@ const courseSelect = `
     COALESCE(scp.progress, 0)::int AS progress
   FROM training_courses tc
   LEFT JOIN course_modules cm ON cm.course_id = tc.id
-  LEFT JOIN lessons l ON l.module_id = cm.id
+  LEFT JOIN lessons l ON l.module_id = cm.id AND l.status = 'published'
+  LEFT JOIN courses mentor_course
+    ON mentor_course.id = tc.source_mentor_course_id
+  LEFT JOIN student_course_enrollments enrollment
+    ON enrollment.course_id = tc.id
+   AND enrollment.student_id = $2
+  LEFT JOIN drive_enrollments drive_enrollment
+    ON drive_enrollment.drive_id = mentor_course.drive_id
+   AND drive_enrollment.student_id = $2
+  LEFT JOIN mentor_course_student_access student_access
+    ON student_access.course_id = mentor_course.id
+   AND student_access.student_id = $2
   LEFT JOIN lesson_progress lp
     ON lp.lesson_id = l.id
    AND lp.student_id = $1
@@ -28,20 +59,42 @@ const courseSelect = `
    AND scp.student_id = $1
 `;
 
-const getAllCourses = async (studentId) => {
+const getAllCourses = async (studentId, userId) => {
   const result = await pool.query(
     `${courseSelect}
      WHERE tc.status = 'published'
-     GROUP BY tc.id, scp.progress
+       AND (
+         tc.source_mentor_course_id IS NULL
+         OR (
+           mentor_course.status = 'published'
+           AND (
+             (mentor_course.visibility = 'Private'
+               AND student_access.student_id IS NOT NULL)
+             OR (
+               mentor_course.visibility IS DISTINCT FROM 'Private'
+               AND (
+                 (mentor_course.access_visibility = 'Everyone'
+                   AND (enrollment.status = 'active' OR drive_enrollment.student_id IS NOT NULL))
+                 OR (mentor_course.access_visibility = 'Organization Members Only'
+                   AND drive_enrollment.student_id IS NOT NULL)
+                 OR (mentor_course.access_visibility = 'Specific Users'
+                   AND student_access.student_id IS NOT NULL)
+               )
+             )
+           )
+         )
+       )
+     GROUP BY tc.id, scp.progress, mentor_course.id, enrollment.status
      ORDER BY tc.created_at DESC, tc.id DESC`,
-    [studentId],
+    [studentId, userId],
   );
 
   return result.rows;
 };
 
 export const listStudentCourses = async (studentId) => {
-  const rows = await getAllCourses(studentId);
+  const userId = await resolveCourseStudentUserId(studentId);
+  const rows = await getAllCourses(studentId, userId);
 
   for (const course of rows) {
     await ensureCourseProgress(studentId, course.id, Number(course.total_lessons));
@@ -49,20 +102,151 @@ export const listStudentCourses = async (studentId) => {
 
   const courses = [];
   for (const course of rows) {
-    const details = await getStudentCourseById(studentId, course.id);
+    const details = await getStudentCourseById(studentId, course.id, userId);
     courses.push(details);
   }
 
   return courses;
 };
 
-export const getStudentCourseById = async (studentId, courseId) => {
+export const listStudentCourseCatalog = async (studentId) => {
+  const userId = await resolveCourseStudentUserId(studentId);
+  const result = await pool.query(
+    `${courseSelect}
+     WHERE tc.source_mentor_course_id IS NOT NULL
+       AND tc.status = 'published'
+       AND mentor_course.status = 'published'
+       AND mentor_course.visibility IS DISTINCT FROM 'Private'
+       AND mentor_course.allow_self_enroll = TRUE
+       AND (
+         mentor_course.access_visibility = 'Everyone'
+         OR (mentor_course.access_visibility = 'Organization Members Only'
+           AND drive_enrollment.student_id IS NOT NULL)
+         OR (mentor_course.access_visibility = 'Specific Users'
+           AND student_access.student_id IS NOT NULL)
+       )
+       AND enrollment.status IS DISTINCT FROM 'active'
+       AND drive_enrollment.student_id IS NULL
+       AND student_access.student_id IS NULL
+     GROUP BY tc.id, scp.progress, mentor_course.id, enrollment.status
+     ORDER BY tc.created_at DESC, tc.id DESC`,
+    [studentId, userId],
+  );
+
+  return result.rows.map(formatCourse);
+};
+
+export const enrollStudentInCourse = async (studentId, courseId) => {
+  const userId = await resolveCourseStudentUserId(studentId);
+  const result = await pool.query(
+    `SELECT
+       tc.id,
+       tc.source_mentor_course_id,
+       tc.status,
+       mentor_course.status AS mentor_course_status,
+       mentor_course.access_visibility,
+       mentor_course.visibility,
+       mentor_course.allow_self_enroll,
+       mentor_course.require_approval,
+       EXISTS (
+         SELECT 1 FROM drive_enrollments de
+         WHERE de.drive_id = mentor_course.drive_id
+           AND de.student_id = $1
+       ) AS drive_member,
+       EXISTS (
+         SELECT 1 FROM mentor_course_student_access access
+         WHERE access.course_id = mentor_course.id
+           AND access.student_id = $1
+       ) AS explicitly_allowed
+     FROM training_courses tc
+     JOIN courses mentor_course
+       ON mentor_course.id = tc.source_mentor_course_id
+     WHERE tc.id = $2`,
+    [userId, courseId],
+  );
+  const course = result.rows[0];
+
+  if (!course || course.status !== 'published' || course.mentor_course_status !== 'published') {
+    return null;
+  }
+
+  const driveMember = course.drive_member === true;
+  const explicitlyAllowed = course.explicitly_allowed === true;
+  const visibilityAllowsEnrollment =
+    (course.visibility === 'Private' && explicitlyAllowed) ||
+    (course.visibility !== 'Private' && (
+      course.access_visibility === 'Everyone' ||
+      (course.access_visibility === 'Organization Members Only' && driveMember) ||
+      (course.access_visibility === 'Specific Users' && explicitlyAllowed)
+    ));
+
+  if (
+    !visibilityAllowsEnrollment ||
+    (!driveMember && !explicitlyAllowed && course.allow_self_enroll !== true)
+  ) {
+    const error = new Error('You are not allowed to enroll in this course');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const status =
+    driveMember || explicitlyAllowed
+      ? 'active'
+      : course.require_approval
+        ? 'pending'
+        : 'active';
+  const enrollment = await pool.query(
+    `INSERT INTO student_course_enrollments (student_id, course_id, status)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (student_id, course_id) DO UPDATE
+       SET status = CASE
+         WHEN student_course_enrollments.status = 'rejected' THEN EXCLUDED.status
+         ELSE student_course_enrollments.status
+       END,
+       enrolled_at = CASE
+         WHEN student_course_enrollments.status = 'rejected' THEN NOW()
+         ELSE student_course_enrollments.enrolled_at
+       END
+     RETURNING status, enrolled_at`,
+    [userId, courseId, status],
+  );
+
+  return {
+    courseId: Number(courseId),
+    status: enrollment.rows[0].status,
+    enrolledAt: enrollment.rows[0].enrolled_at,
+  };
+};
+
+export const getStudentCourseById = async (studentId, courseId, courseStudentUserId) => {
+  const userId = courseStudentUserId ?? await resolveCourseStudentUserId(studentId);
   const courseResult = await pool.query(
     `${courseSelect}
-     WHERE tc.id = $2
+     WHERE tc.id = $3
        AND tc.status = 'published'
-     GROUP BY tc.id, scp.progress`,
-    [studentId, courseId],
+       AND (
+         tc.source_mentor_course_id IS NULL
+         OR (
+           mentor_course.status = 'published'
+           AND (
+             (mentor_course.visibility = 'Private'
+               AND student_access.student_id IS NOT NULL)
+             OR (
+               mentor_course.visibility IS DISTINCT FROM 'Private'
+               AND (
+                 (mentor_course.access_visibility = 'Everyone'
+                   AND (enrollment.status = 'active' OR drive_enrollment.student_id IS NOT NULL))
+                 OR (mentor_course.access_visibility = 'Organization Members Only'
+                   AND drive_enrollment.student_id IS NOT NULL)
+                 OR (mentor_course.access_visibility = 'Specific Users'
+                   AND student_access.student_id IS NOT NULL)
+               )
+             )
+           )
+         )
+       )
+     GROUP BY tc.id, scp.progress, mentor_course.id, enrollment.status`,
+    [studentId, userId, courseId],
   );
 
   if (!courseResult.rows[0]) return null;
@@ -106,6 +290,7 @@ export const getStudentCourseById = async (studentId, courseId) => {
        ON lp.lesson_id = l.id
       AND lp.student_id = $1
      WHERE cm.course_id = $2
+       AND l.status = 'published'
      ORDER BY cm.module_order ASC, l.lesson_order ASC, l.id ASC`,
     [studentId, courseId],
   );
@@ -124,6 +309,7 @@ export const getStudentCourseById = async (studentId, courseId) => {
      JOIN lessons l ON l.id = lr.lesson_id
      JOIN course_modules cm ON cm.id = l.module_id
      WHERE cm.course_id = $1
+       AND l.status = 'published'
      ORDER BY lr.id ASC`,
     [courseId],
   );
@@ -209,6 +395,7 @@ export const getStudentCourseById = async (studentId, courseId) => {
 };
 
 export const getStudentLessonById = async (studentId, lessonId) => {
+  const userId = await resolveCourseStudentUserId(studentId);
   const lessonResult = await pool.query(
     `SELECT
        l.id,
@@ -241,8 +428,41 @@ export const getStudentLessonById = async (studentId, lessonId) => {
        ON lp.lesson_id = l.id
       AND lp.student_id = $1
      WHERE l.id = $2
-       AND tc.status = 'published'`,
-    [studentId, lessonId],
+       AND tc.status = 'published'
+       AND l.status = 'published'
+       AND (
+         tc.source_mentor_course_id IS NULL
+         OR EXISTS (
+           SELECT 1
+           FROM courses mentor_course
+           LEFT JOIN student_course_enrollments enrollment
+             ON enrollment.course_id = tc.id AND enrollment.student_id = $3
+           LEFT JOIN drive_enrollments drive_enrollment
+             ON drive_enrollment.drive_id = mentor_course.drive_id
+            AND drive_enrollment.student_id = $3
+           LEFT JOIN mentor_course_student_access student_access
+             ON student_access.course_id = mentor_course.id
+            AND student_access.student_id = $3
+           WHERE mentor_course.id = tc.source_mentor_course_id
+             AND mentor_course.status = 'published'
+             AND (
+               (mentor_course.visibility = 'Private'
+                 AND student_access.student_id IS NOT NULL)
+               OR (
+                 mentor_course.visibility IS DISTINCT FROM 'Private'
+                 AND (
+                   (mentor_course.access_visibility = 'Everyone'
+                     AND (enrollment.status = 'active' OR drive_enrollment.student_id IS NOT NULL))
+                   OR (mentor_course.access_visibility = 'Organization Members Only'
+                     AND drive_enrollment.student_id IS NOT NULL)
+                   OR (mentor_course.access_visibility = 'Specific Users'
+                     AND student_access.student_id IS NOT NULL)
+                 )
+               )
+             )
+         )
+       )`,
+    [studentId, lessonId, userId],
   );
 
   if (!lessonResult.rows[0]) return null;
@@ -258,6 +478,7 @@ export const getStudentLessonById = async (studentId, lessonId) => {
        ON lp.lesson_id = l.id
       AND lp.student_id = $1
      WHERE l.module_id = $2
+       AND l.status = 'published'
      ORDER BY l.lesson_order ASC, l.id ASC`,
     [studentId, lesson.module_id],
   );
@@ -360,7 +581,8 @@ export const saveWatchProgress = async (studentId, lessonId, watchedSeconds, tot
     `SELECT cm.course_id
      FROM lessons l
      JOIN course_modules cm ON cm.id = l.module_id
-     WHERE l.id = $1`,
+     WHERE l.id = $1
+       AND l.status = 'published'`,
     [lessonId],
   );
 
@@ -375,7 +597,8 @@ export const saveWatchProgress = async (studentId, lessonId, watchedSeconds, tot
        JOIN course_modules cm ON cm.id = l.module_id
        LEFT JOIN lesson_progress lp
          ON lp.lesson_id = l.id AND lp.student_id = $1
-       WHERE cm.course_id = $2`,
+       WHERE cm.course_id = $2
+         AND l.status = 'published'`,
       [studentId, courseId],
     );
 
@@ -398,6 +621,10 @@ export const saveWatchProgress = async (studentId, lessonId, watchedSeconds, tot
     courseProgress = { courseId, completedLessons, totalLessons, progress };
   }
 
+  if (courseProgress?.progress === 100) {
+    await ensureMentorCourseCertificate(studentId, courseId);
+  }
+
   const row = result.rows[0];
   return {
     watchedSeconds: row.watched_seconds,
@@ -409,7 +636,9 @@ export const saveWatchProgress = async (studentId, lessonId, watchedSeconds, tot
 };
 
 export const updateLessonProgress = async (studentId, courseId, lessonId, completed) => {
+  const userId = await resolveCourseStudentUserId(studentId);
   const client = await pool.connect();
+  let committed = false;
 
   try {
     await client.query('BEGIN');
@@ -421,8 +650,41 @@ export const updateLessonProgress = async (studentId, courseId, lessonId, comple
        JOIN training_courses tc ON tc.id = cm.course_id
        WHERE l.id = $1
          AND cm.course_id = $2
-         AND tc.status = 'published'`,
-      [lessonId, courseId],
+         AND tc.status = 'published'
+         AND l.status = 'published'
+         AND (
+           tc.source_mentor_course_id IS NULL
+           OR EXISTS (
+             SELECT 1
+             FROM courses mentor_course
+             LEFT JOIN student_course_enrollments enrollment
+               ON enrollment.course_id = tc.id AND enrollment.student_id = $3
+             LEFT JOIN drive_enrollments drive_enrollment
+               ON drive_enrollment.drive_id = mentor_course.drive_id
+              AND drive_enrollment.student_id = $3
+             LEFT JOIN mentor_course_student_access student_access
+               ON student_access.course_id = mentor_course.id
+              AND student_access.student_id = $3
+             WHERE mentor_course.id = tc.source_mentor_course_id
+               AND mentor_course.status = 'published'
+               AND (
+                 (mentor_course.visibility = 'Private'
+                   AND student_access.student_id IS NOT NULL)
+                 OR (
+                   mentor_course.visibility IS DISTINCT FROM 'Private'
+                   AND (
+                     (mentor_course.access_visibility = 'Everyone'
+                       AND (enrollment.status = 'active' OR drive_enrollment.student_id IS NOT NULL))
+                     OR (mentor_course.access_visibility = 'Organization Members Only'
+                       AND drive_enrollment.student_id IS NOT NULL)
+                     OR (mentor_course.access_visibility = 'Specific Users'
+                       AND student_access.student_id IS NOT NULL)
+                   )
+                 )
+               )
+           )
+         )`,
+      [lessonId, courseId, userId],
     );
 
     if (!lessonCheck.rows[0]) {
@@ -456,7 +718,8 @@ export const updateLessonProgress = async (studentId, courseId, lessonId, comple
          )::int AS completed_lessons
        FROM lessons l
        JOIN course_modules cm ON cm.id = l.module_id
-       WHERE cm.course_id = $2`,
+       WHERE cm.course_id = $2
+         AND l.status = 'published'`,
       [studentId, courseId],
     );
 
@@ -478,6 +741,11 @@ export const updateLessonProgress = async (studentId, courseId, lessonId, comple
     );
 
     await client.query('COMMIT');
+    committed = true;
+
+    if (progress === 100) {
+      await ensureMentorCourseCertificate(studentId, courseId);
+    }
 
     return {
       lessonId: Number(lessonId),
@@ -487,7 +755,7 @@ export const updateLessonProgress = async (studentId, courseId, lessonId, comple
       progress: progressResult.rows[0].progress,
     };
   } catch (error) {
-    await client.query('ROLLBACK');
+    if (!committed) await client.query('ROLLBACK');
     throw error;
   } finally {
     client.release();
@@ -638,7 +906,7 @@ export const resolveResourceDownload = async (resourceId, studentId, expires, si
   }
 
   const result = await pool.query(
-    `SELECT lr.file_url
+    `SELECT lr.file_url, l.id AS lesson_id
      FROM learning_resources lr
      JOIN lessons l ON l.id = lr.lesson_id
      JOIN course_modules cm ON cm.id = l.module_id
@@ -653,11 +921,165 @@ export const resolveResourceDownload = async (resourceId, studentId, expires, si
     throw error;
   }
 
+  await assertLessonAccessible(studentId, result.rows[0].lesson_id);
   return result.rows[0].file_url;
 };
 
 const assertLessonAccessible = async (studentId, lessonId) => {
   await getStudentLessonById(studentId, lessonId);
+};
+
+const ensureMentorCourseCertificate = async (studentId, courseId) => {
+  const userId = await resolveCourseStudentUserId(studentId);
+  return issueCourseCertificate({
+    studentId: userId,
+    trainingCourseId: courseId,
+  });
+};
+
+const requireCourseFeatureAccess = async (studentId, courseId, feature) => {
+  const course = await getStudentCourseById(studentId, courseId);
+  if (!course) {
+    const error = new Error('Course not found or access denied');
+    error.statusCode = 404;
+    throw error;
+  }
+  if (!course[feature]) {
+    const error = new Error('This feature is disabled for this course');
+    error.statusCode = 403;
+    throw error;
+  }
+  return course;
+};
+
+export const getCourseDiscussions = async (studentId, courseId) => {
+  await requireCourseFeatureAccess(studentId, courseId, 'enableDiscussion');
+  const result = await pool.query(
+    `SELECT
+       discussion.id,
+       discussion.parent_id,
+       discussion.body,
+       discussion.created_at,
+       discussion.updated_at,
+       discussion.student_id,
+       COALESCE(NULLIF(student.full_name, ''), student.name, users.full_name, users.email) AS author
+     FROM student_course_discussions discussion
+     JOIN training_courses tc ON tc.id = discussion.course_id
+     LEFT JOIN students student ON student.user_id = discussion.student_id
+     JOIN users ON users.id = discussion.student_id
+     WHERE discussion.course_id = $1
+     ORDER BY discussion.created_at ASC, discussion.id ASC
+     LIMIT 200`,
+    [courseId],
+  );
+  return result.rows;
+};
+
+export const createCourseDiscussion = async (
+  studentId,
+  courseId,
+  body,
+  parentId = null,
+) => {
+  await requireCourseFeatureAccess(studentId, courseId, 'enableDiscussion');
+  const userId = await resolveCourseStudentUserId(studentId);
+  if (typeof body !== 'string' || !body.trim() || body.trim().length > 5000) {
+    const error = new Error('Discussion text must contain 1 to 5000 characters');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (parentId !== null) {
+    const parent = await pool.query(
+      `SELECT id FROM student_course_discussions
+       WHERE id = $1 AND course_id = $2`,
+      [parentId, courseId],
+    );
+    if (!parent.rows[0]) {
+      const error = new Error('Discussion reply target not found');
+      error.statusCode = 404;
+      throw error;
+    }
+  }
+  const result = await pool.query(
+    `INSERT INTO student_course_discussions (course_id, student_id, parent_id, body)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id, parent_id, body, created_at, updated_at, student_id`,
+    [courseId, userId, parentId, body.trim()],
+  );
+  return result.rows[0];
+};
+
+export const getCourseReviews = async (studentId, courseId) => {
+  await requireCourseFeatureAccess(studentId, courseId, 'enableReviews');
+  const result = await pool.query(
+    `SELECT
+       review.id,
+       review.rating,
+       review.body,
+       review.created_at,
+       review.updated_at,
+       review.student_id,
+       COALESCE(NULLIF(student.full_name, ''), student.name, users.full_name, users.email) AS author,
+       AVG(review.rating) OVER ()::numeric(3,2) AS average_rating,
+       COUNT(*) OVER ()::int AS review_count
+     FROM student_course_reviews review
+     LEFT JOIN students student ON student.user_id = review.student_id
+     JOIN users ON users.id = review.student_id
+     WHERE review.course_id = $1
+     ORDER BY review.created_at DESC, review.id DESC`,
+    [courseId],
+  );
+  return {
+    averageRating: Number(result.rows[0]?.average_rating || 0),
+    reviewCount: Number(result.rows[0]?.review_count || 0),
+    reviews: result.rows.map(({ average_rating, review_count, ...review }) => review),
+  };
+};
+
+export const saveCourseReview = async (studentId, courseId, rating, body = '') => {
+  await requireCourseFeatureAccess(studentId, courseId, 'enableReviews');
+  const userId = await resolveCourseStudentUserId(studentId);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    const error = new Error('rating must be an integer from 1 to 5');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (typeof body !== 'string' || body.length > 2000) {
+    const error = new Error('Review text must not exceed 2000 characters');
+    error.statusCode = 400;
+    throw error;
+  }
+  const result = await pool.query(
+    `INSERT INTO student_course_reviews (course_id, student_id, rating, body)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (course_id, student_id) DO UPDATE SET
+       rating = EXCLUDED.rating,
+       body = EXCLUDED.body,
+       updated_at = NOW()
+     RETURNING id, rating, body, created_at, updated_at, student_id`,
+    [courseId, userId, rating, body.trim()],
+  );
+  return result.rows[0];
+};
+
+export const getCourseCertificate = async (studentId, courseId) => {
+  const course = await requireCourseFeatureAccess(studentId, courseId, 'enableCertificate');
+  let certificate;
+  try {
+    certificate = await ensureMentorCourseCertificate(studentId, courseId);
+  } catch (error) {
+    if (error.statusCode === 409) return null;
+    throw error;
+  }
+  if (!certificate) return null;
+  return {
+    id: certificate.id,
+    certificateNumber: certificate.certificate_number,
+    courseName: certificate.course_name,
+    issueDate: certificate.issued_at,
+    status: certificate.revoked ? 'Revoked' : 'Issued',
+    downloadable: course.downloadableCertificate,
+  };
 };
 
 const isModuleCompleted = async (studentId, moduleId) => {
@@ -668,7 +1090,8 @@ const isModuleCompleted = async (studentId, moduleId) => {
      FROM lessons l
      LEFT JOIN lesson_progress lp
        ON lp.lesson_id = l.id AND lp.student_id = $1
-     WHERE l.module_id = $2`,
+     WHERE l.module_id = $2
+       AND l.status = 'published'`,
     [studentId, moduleId],
   );
 
@@ -709,6 +1132,13 @@ const formatCourse = (row) => {
     duration: row.duration,
     description: row.description,
     status: row.status,
+    sourceCourseId: row.source_mentor_course_id,
+    isMentorCourse: row.source_mentor_course_id !== null,
+    enableCertificate: row.enable_certificate ?? false,
+    downloadableCertificate: row.downloadable_certificate ?? false,
+    enableDiscussion: row.enable_discussion ?? false,
+    enableReviews: row.enable_reviews ?? false,
+    enrollmentStatus: row.enrollment_status || null,
     totalLessons,
     completedLessons,
     progress,
@@ -728,8 +1158,15 @@ const mapNote = (note) => ({
 
 export default {
   listStudentCourses,
+  listStudentCourseCatalog,
+  enrollStudentInCourse,
   getStudentCourseById,
   getStudentLessonById,
+  getCourseDiscussions,
+  createCourseDiscussion,
+  getCourseReviews,
+  saveCourseReview,
+  getCourseCertificate,
   saveWatchProgress,
   updateLessonProgress,
   getLessonNotes,

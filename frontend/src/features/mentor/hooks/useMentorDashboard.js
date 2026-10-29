@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useActivityContext } from "../context/ActivityContext";
+import { useActivityContext } from "../context/activityContext";
 
 const mockDashboard = {
   activeDrives: 3,

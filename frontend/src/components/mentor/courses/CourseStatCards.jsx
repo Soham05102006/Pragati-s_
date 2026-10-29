@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from "react";
-
 export default function CourseStatCards({ courses, loading, error }) {
   const stats = {
     totalCourses: courses.length,
-    publishedCourses: courses.filter((course) => course.status === "Published")
+    publishedCourses: courses.filter(
+      (course) => course.status?.toLowerCase() === "published",
+    )
       .length,
-    draftCourses: courses.filter((course) => course.status === "Draft").length,
+    draftCourses: courses.filter(
+      (course) => course.status?.toLowerCase() === "draft",
+    ).length,
     totalEnrollments: courses.reduce(
       (sum, course) => sum + (course.students || 0),
       0,

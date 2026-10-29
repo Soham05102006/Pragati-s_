@@ -18,6 +18,7 @@ export const normalizeStudentId = async (req) => {
 export const buildAssignmentPayload = (assignment) => ({
     id: assignment.id,
     studentId: assignment.studentId,
+    mentorId: assignment.mentorId,
     title: assignment.title,
     subject: assignment.subject,
     description: assignment.description,

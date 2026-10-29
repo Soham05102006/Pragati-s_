@@ -1,6 +1,5 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, HelpCircle, BookOpen, Code, File, BarChart2 } from 'lucide-react';
+import { FileText, HelpCircle, BookOpen, Code, File } from 'lucide-react';
 
 const ICONS = {
   assignment: { icon: FileText, color: 'bg-red-100 text-red-600' },
@@ -53,7 +52,7 @@ const ActivityCard = ({ activity, removeActivity }) => {
                <p className="text-sm text-gray-600">Assigned to {activity.assignedCount} mentees</p>
             </div>
             <div className="flex gap-2">
-              {activity.status === 'completed' && (
+              {activity.isOwner && (
                 <button onClick={removeActivity} className="px-3 py-1 text-sm font-medium text-red-600 border border-red-200 rounded-md hover:bg-red-50">
                   Remove
                 </button>

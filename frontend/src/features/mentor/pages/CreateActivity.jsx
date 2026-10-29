@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { useActivityContext } from '../context/ActivityContext';
+import { useActivityContext } from '../context/activityContext';
 import ActivityTypePicker from '../components/activities/ActivityTypePicker';
 import QuizConfigFields from '../components/activities/QuizConfigFields';
 import CodingConfigFields from '../components/activities/CodingConfigFields';
@@ -56,7 +56,6 @@ const CreateActivity = () => {
     }
 
     // Validate dates are not in the past
-    const now = new Date();
     const due = new Date(formData.dueDate);
     if (due.setHours(0,0,0,0) < new Date(todayStr).setHours(0,0,0,0)) {
       toast.error('Due date cannot be in the past.');
@@ -75,17 +74,20 @@ const CreateActivity = () => {
     }
     
     setIsSubmitting(true);
-    // Add logic here to sum rubric to 100% or enforce quiz time limits depending on `activityType`
-    
-    await addActivity({
+    try {
+      await addActivity({
         ...formData,
         type: activityType,
         status: status,
-    });
-    
-    setIsSubmitting(false);
-    toast.success(`Activity ${status === 'draft' ? 'saved as draft' : 'created successfully'}!`);
-    navigate('/mentor/activities');
+      });
+      toast.success(`Activity ${status === 'draft' ? 'saved as draft' : 'created successfully'}!`);
+      navigate('/mentor/activities');
+    } catch (error) {
+      console.error("Failed to save activity:", error);
+      toast.error(error.response?.data?.message || error.message || "Unable to save activity.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderConditionalFields = () => {

@@ -1,7 +1,8 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Calendar, ChevronDown } from "lucide-react";
-import { useActivityContext } from "../../context/ActivityContext";
+import { toast } from "react-hot-toast";
+import { useActivityContext } from "../../context/activityContext";
 import ActivityStatsRow from "./ActivityStatsRow";
 import ActivityFilters from "./ActivityFilters";
 import ActivityCard from "./ActivityCard";
@@ -249,7 +250,7 @@ const ActivityFeed = () => {
           {loading && <p className="text-center py-10">Loading...</p>}
           {error && (
             <p className="text-center py-10 text-red-500">
-              Error loading activities.
+              {error}
             </p>
           )}
           {!loading && !error && activeTab !== "analytics" && (
@@ -266,7 +267,15 @@ const ActivityFeed = () => {
                     <ActivityCard
                       key={`act-${activity.id || index}`}
                       activity={activity}
-                      removeActivity={() => removeActivity(activity.id)}
+                      removeActivity={async () => {
+                        try {
+                          await removeActivity(activity.id);
+                          toast.success("Activity removed.");
+                        } catch (removeError) {
+                          console.error("Failed to remove activity:", removeError);
+                          toast.error(removeError.response?.data?.message || removeError.message || "Unable to remove activity.");
+                        }
+                      }}
                     />
                   ))}
                 </div>

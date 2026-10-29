@@ -125,6 +125,70 @@ test('Model: listAssignments constructs correct query and filters', async () => 
     assert.deepEqual(capturedValues, [10, 'Open']);
 });
 
+test('Model: mentor assignment listing is scoped to the student and owning mentor', async () => {
+    const originalQuery = pool.query;
+    let capturedQuery = '';
+    let capturedValues = [];
+
+    pool.query = async (text, values) => {
+        capturedQuery = text;
+        capturedValues = values;
+        return { rows: [] };
+    };
+
+    try {
+        await assignmentModel.listAssignments({ studentId: 10, mentorId: 4 });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.match(capturedQuery, /a\.student_id = \$1/);
+    assert.match(capturedQuery, /a\.mentor_id = \$2/);
+    assert.deepEqual(capturedValues, [10, 4]);
+});
+
+test('Model: createAssignment persists the selected student and mentor IDs', async () => {
+    const originalQuery = pool.query;
+    let capturedQuery = '';
+    let capturedValues = [];
+
+    pool.query = async (text, values) => {
+        capturedQuery = text;
+        capturedValues = values;
+        return {
+            rows: [{
+                id: 8,
+                student_id: 10,
+                mentor_id: 4,
+                title: 'React Basics',
+                subject: 'Frontend',
+                due_date: new Date('2026-08-15T00:00:00.000Z'),
+                total_marks: 100,
+                status: 'Open',
+                created_at: new Date('2026-08-01T00:00:00.000Z'),
+            }],
+        };
+    };
+
+    try {
+        const assignment = await assignmentModel.createAssignment({
+            studentId: 10,
+            mentorId: 4,
+            title: 'React Basics',
+            subject: 'Frontend',
+            dueDate: new Date('2026-08-15T00:00:00.000Z'),
+            totalMarks: 100,
+        });
+        assert.equal(assignment.studentId, 10);
+        assert.equal(assignment.mentorId, 4);
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.match(capturedQuery, /INSERT INTO assignments \(student_id,mentor_id/);
+    assert.deepEqual(capturedValues.slice(0, 3), [10, 4, 'React Basics']);
+});
+
 // 2. Assignment Details model test
 test('Model: getAssignmentById queries correct table and parameters', async () => {
     const originalQuery = pool.query;
@@ -144,8 +208,31 @@ test('Model: getAssignmentById queries correct table and parameters', async () =
     }
 
     assert.match(capturedQuery, /FROM assignments/);
-    assert.match(capturedQuery, /WHERE id = \$1/);
+    assert.match(capturedQuery, /WHERE a\.id = \$1/);
     assert.deepEqual(capturedValues, [42]);
+});
+
+test('Model: getAssignmentById scopes mentor requests to the selected mentee and owner', async () => {
+    const originalQuery = pool.query;
+    let capturedQuery = '';
+    let capturedValues = [];
+
+    pool.query = async (text, values) => {
+        capturedQuery = text;
+        capturedValues = values;
+        return { rows: [] };
+    };
+
+    try {
+        await assignmentModel.getAssignmentById(42, 34, 7);
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.match(capturedQuery, /a\.id = \$1/);
+    assert.match(capturedQuery, /a\.student_id = \$2/);
+    assert.match(capturedQuery, /a\.mentor_id = \$3/);
+    assert.deepEqual(capturedValues, [42, 34, 7]);
 });
 
 // 3. Assignment Submission model test

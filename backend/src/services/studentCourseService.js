@@ -4,6 +4,50 @@ export const listCourses = async (studentId) => {
   return studentCourseModel.listStudentCourses(studentId);
 };
 
+export const listCourseCatalog = async (studentId) => {
+  return studentCourseModel.listStudentCourseCatalog(studentId);
+};
+
+export const enrollInCourse = async (studentId, courseId) => {
+  const enrollment = await studentCourseModel.enrollStudentInCourse(studentId, courseId);
+  if (!enrollment) {
+    const error = new Error('Course not found or unavailable');
+    error.statusCode = 404;
+    throw error;
+  }
+  return enrollment;
+};
+
+export const getCourseDiscussions = async (studentId, courseId) => {
+  return studentCourseModel.getCourseDiscussions(studentId, courseId);
+};
+
+export const createCourseDiscussion = async (studentId, courseId, payload) => {
+  return studentCourseModel.createCourseDiscussion(
+    studentId,
+    courseId,
+    payload?.body,
+    payload?.parentId ?? null,
+  );
+};
+
+export const getCourseReviews = async (studentId, courseId) => {
+  return studentCourseModel.getCourseReviews(studentId, courseId);
+};
+
+export const saveCourseReview = async (studentId, courseId, payload) => {
+  return studentCourseModel.saveCourseReview(
+    studentId,
+    courseId,
+    Number(payload?.rating),
+    payload?.body ?? '',
+  );
+};
+
+export const getCourseCertificate = async (studentId, courseId) => {
+  return studentCourseModel.getCourseCertificate(studentId, courseId);
+};
+
 export const getCourse = async (studentId, courseId) => {
   const course = await studentCourseModel.getStudentCourseById(studentId, courseId);
   if (!course) {
@@ -56,6 +100,7 @@ export const getLessonNotes = async (studentId, lessonId) => {
 };
 
 export const saveLessonNote = async (studentId, lessonId, payload) => {
+  await getLesson(studentId, lessonId);
   return studentCourseModel.saveLessonNote(
     studentId,
     lessonId,
@@ -66,6 +111,7 @@ export const saveLessonNote = async (studentId, lessonId, payload) => {
 };
 
 export const deleteLessonNote = async (studentId, lessonId, noteId) => {
+  await getLesson(studentId, lessonId);
   return studentCourseModel.deleteLessonNote(studentId, lessonId, noteId);
 };
 
@@ -79,6 +125,13 @@ export const resolveResourceDownload = async (resourceId, studentId, expires, si
 
 export default {
   listCourses,
+  listCourseCatalog,
+  enrollInCourse,
+  getCourseDiscussions,
+  createCourseDiscussion,
+  getCourseReviews,
+  saveCourseReview,
+  getCourseCertificate,
   getCourse,
   getLesson,
   saveWatchProgress,

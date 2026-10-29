@@ -1,4 +1,3 @@
-import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCourseDetails } from '../hooks/useCourseDetails';
 import PreviewHeroSection from '../components/PreviewHeroSection';
@@ -8,6 +7,12 @@ import { ArrowLeft, Edit } from 'lucide-react';
 export default function CoursePreview() {
   const { courseId } = useParams();
   const { data: courseData, loading, error } = useCourseDetails(courseId);
+  const categoryLabel =
+    courseData?.category === "tech"
+      ? "Web Development"
+      : courseData?.category === "design"
+        ? "Design"
+        : courseData?.category || "—";
 
   if (loading) {
     return (
@@ -93,7 +98,7 @@ export default function CoursePreview() {
             <ul className="space-y-3 text-sm text-gray-600">
               <li className="flex justify-between border-b pb-2">
                 <span>Category</span>
-                <span className="font-medium text-gray-800 capitalize">{courseData.category}</span>
+                <span className="font-medium text-gray-800">{categoryLabel}</span>
               </li>
               <li className="flex justify-between border-b pb-2">
                 <span>Level</span>
