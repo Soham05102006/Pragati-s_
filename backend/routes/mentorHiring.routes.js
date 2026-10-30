@@ -9,6 +9,10 @@ import {
   shortlistStudent,
   saveRecommendation,
   getShortlistedStudents,
+  getHiringPipeline,
+  getMentorSubmissions,
+  nudgeStudent,
+  gradeSubmission,
 } from "../controllers/mentorHiring.controller.js";
 import {
   validateHiringRelevant,
@@ -19,6 +23,11 @@ import {
 } from "../validators/mentorHiring.validator.js";
 
 const router = express.Router();
+
+router.get("/pipeline", authMiddleware, roleMiddleware("mentor"), getHiringPipeline);
+router.get("/submissions", authMiddleware, roleMiddleware("mentor"), getMentorSubmissions);
+router.post("/students/:id/nudge", authMiddleware, roleMiddleware("mentor"), nudgeStudent);
+router.patch("/submissions/:source/:id/grade", authMiddleware, roleMiddleware("mentor"), gradeSubmission);
 
 router.patch(
   "/courses/:id/hiring-relevant",

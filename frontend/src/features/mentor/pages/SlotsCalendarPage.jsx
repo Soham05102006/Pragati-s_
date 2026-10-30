@@ -28,6 +28,10 @@ export default function SlotsCalendarPage() {
     bookingDetails,
     bookingDetailsLoading,
     weekRange,
+    weekDays,
+    goPrevWeek,
+    goNextWeek,
+    goToday,
     fetchBookingDetails,
     cancelBooking,
     addSlot,
@@ -195,18 +199,18 @@ export default function SlotsCalendarPage() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 border border-slate-200 rounded-2xl shadow-sm">
         {/* Date Selector Range */}
         <div className="flex items-center gap-2 select-none">
-          <button className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-500 transition-colors cursor-pointer bg-white">
+          <button onClick={goPrevWeek} aria-label="Previous week" className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-500 transition-colors cursor-pointer bg-white">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-sm font-extrabold text-slate-700 px-2 min-w-[140px] text-center">
             {weekRange.label}
           </span>
-          <button className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-500 transition-colors cursor-pointer bg-white">
+          <button onClick={goNextWeek} aria-label="Next week" className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-500 transition-colors cursor-pointer bg-white">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        <button className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs rounded-xl bg-white transition-colors cursor-pointer">
+        <button onClick={goToday} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs rounded-xl bg-white transition-colors cursor-pointer">
           Today
         </button>
       </div>
@@ -223,6 +227,7 @@ export default function SlotsCalendarPage() {
         </div>
       ) : viewMode === "Calendar" ? (
         <CalendarGrid
+          weekDays={weekDays}
           slots={slots}
           onSlotClick={handleSlotClick}
           onAddSlotClick={handleAddSlotTrigger}
@@ -258,7 +263,7 @@ export default function SlotsCalendarPage() {
                     const isBooked = slot.status === "Booked";
                     return (
                       <tr key={slot.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-4 px-6 font-bold text-slate-800">{slot.day}</td>
+                        <td className="py-4 px-6 font-bold text-slate-800">{slot.day}{slot.date ? ` · ${slot.date}` : ""}</td>
                         <td className="py-4 px-6 flex items-center gap-1.5">
                           <Clock className="w-4 h-4 text-slate-400" />
                           <span>{slot.time}</span>

@@ -4,9 +4,11 @@ import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
   createQuestion,
   getQuestions,
+  getQuestionById,
   updateQuestion,
   deleteQuestion,
   generateQuiz,
+
 } from "../controllers/questionBank.controller.js";
 import {
   validateCreateQuestion,
@@ -25,12 +27,11 @@ router.post(
 );
 
 router.get(
-  "/question-bank",
+  "/question-bank/:id",
   authMiddleware,
   roleMiddleware("mentor"),
-  getQuestions,
+  getQuestionById,
 );
-
 router.put(
   "/question-bank/:id",
   authMiddleware,

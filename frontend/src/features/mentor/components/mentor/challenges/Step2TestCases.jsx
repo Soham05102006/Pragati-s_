@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import TestCaseRow from "./TestCaseRow";
 // Import the custom hook 
 import { useChallenge } from "../../../hooks/useChallenge";
@@ -19,6 +21,9 @@ const Step2TestCases = ({ challengeData, onBack }) => {
   const [isValid, setIsValid] = useState(false);
 
   // Bring in the hook for Mentor actions
+  const navigate = useNavigate();
+  // keep the id so a retry after a failed test-case save doesn't create a duplicate challenge
+  const createdRef = useRef(null);
   const { isLoading, createNewChallenge, saveTestCases } = useChallenge();
 
   const addTestCase = () => {
@@ -63,17 +68,28 @@ const Step2TestCases = ({ challengeData, onBack }) => {
   const handlePublish = async () => {
     if (!isValid || isLoading) return;
 
-    // 1. Create the challenge using data passed from Step 1
-    const newChallengeId = await createNewChallenge(challengeData);
-    
-    // 2. If metadata saved successfully, attach the test cases
-    if (newChallengeId) {
-      const success = await saveTestCases(newChallengeId, testCases);
-      if (success) {
-        // You can add a redirect here later (e.g., navigate('/mentor/dashboard'))
-        console.log("Challenge created successfully!");
-      }
+    if (testCases.some((tc) => !String(tc.input).trim() || !String(tc.output).trim())) {
+      toast.error("Every test case needs an input and an expected output.");
+      return;
     }
+
+    // 1. Create the challenge using data passed from Step 1
+    if (!createdRef.current) {
+      createdRef.current = await createNewChallenge(challengeData);
+    }
+    const created = createdRef.current;
+    if (!created) return;
+
+    // 2. Attach the test cases
+    const saved = await saveTestCases(created.challengeId, testCases);
+    if (!saved) return;
+
+    toast.success(
+      saved.savedTo === "browser"
+        ? "Challenge saved in this browser (backend not reachable)."
+        : "Challenge published successfully!"
+    );
+    navigate("/mentor/dashboard");
   };
 
   return (

@@ -1,168 +1,41 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
+import toast from "react-hot-toast";
 
-export default function DriveSettingsTab({ data }) {
-  const [score, setScore] = useState(data.minimumScore);
-
-  const [skills, setSkills] = useState(
-    data.requiredSkills.map((skill) => ({
-      name: skill,
-      checked: true,
-    }))
-  );
-
-  const [showSkillModal, setShowSkillModal] = useState(false);
+export default function DriveSettingsTab({ data, onSave, saving = false }) {
+  const [score, setScore] = useState(Number(data?.minimumScore ?? 70));
+  const [skills, setSkills] = useState(data?.requiredSkills || []);
   const [newSkill, setNewSkill] = useState("");
 
-  const toggleSkill = (index) => {
-    setSkills((prev) =>
-      prev.map((skill, i) =>
-        i === index
-          ? { ...skill, checked: !skill.checked }
-          : skill
-      )
-    );
-  };
+  useEffect(() => {
+    setScore(Number(data?.minimumScore ?? 70));
+    setSkills(data?.requiredSkills || []);
+  }, [data]);
 
   const addSkill = () => {
-    setShowSkillModal(true);
+    const value = newSkill.trim();
+    if (!value) return;
+    if (skills.some((skill) => skill.toLowerCase() === value.toLowerCase())) return toast.error("This skill is already added");
+    setSkills((current) => [...current, value]);
+    setNewSkill("");
   };
 
-  const handleSave = () => {
-    console.log({
-      minimumScore: score,
-      requiredSkills: skills.filter((s) => s.checked),
-    });
-
-    alert("Configuration Saved");
-  };
+  const removeSkill = (skill) => setSkills((current) => current.filter((item) => item !== skill));
 
   return (
-    <div className="space-y-6">
-      {/* Cards */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Skills */}
-        <div className="border rounded-xl p-5 bg-white">
-          <div className="flex justify-between items-center mb-5">
-            <div>
-              <h2 className="text-lg font-semibold">
-                Required Skills
-              </h2>
-
-              <p className="text-gray-500 text-sm">
-                Select the technical competencies.
-              </p>
-            </div>
-
-            <button
-              onClick={addSkill}
-              className="border rounded-lg px-3 py-2 flex items-center gap-2 hover:bg-gray-100"
-            >
-              <Plus size={16} />
-              Add Skill
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            {skills.map((skill, index) => (
-              <label
-                key={index}
-                className="border rounded-lg p-3 flex items-center gap-3 cursor-pointer hover:bg-gray-50"
-              >
-                <input
-                  type="checkbox"
-                  checked={skill.checked}
-                  onChange={() => toggleSkill(index)}
-                />
-
-                {skill.name}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* Score */}
-        <div className="border rounded-xl p-5 bg-white flex flex-col justify-center">
-          <h2 className="text-lg font-semibold">
-            Minimum Readiness Score
-          </h2>
-
-          <p className="text-gray-500 text-sm mb-8">
-            Threshold for automatic shortlisting
-          </p>
-
-          <div className="text-center">
-            <h1 className="text-6xl font-bold text-blue-600">
-              {score}%
-            </h1>
-          </div>
-
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={score}
-            onChange={(e) => setScore(e.target.value)}
-            className="mt-8"
-          />
-
-          <div className="flex justify-between text-xs text-gray-400 mt-2">
-            <span>RELAXED</span>
-            <span>STRICT</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Add Skill Modal */}
-      {showSkillModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="w-[420px] rounded-xl bg-white shadow-xl p-6">
-            <h2 className="text-lg font-semibold mb-5">
-              Add Skill
-            </h2>
-
-            <input
-              value={newSkill}
-              onChange={(e) => setNewSkill(e.target.value)}
-              placeholder="Enter skill name"
-              className="w-full border rounded-lg px-4 py-3 mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => {
-                  setShowSkillModal(false);
-                  setNewSkill("");
-                }}
-                className="px-4 py-2 rounded-lg border"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={() => {
-                  if (!newSkill.trim()) return;
-
-                  setSkills([
-                    ...skills,
-                    {
-                      id: Date.now(),
-                      name: newSkill,
-                      checked: true,
-                    },
-                  ]);
-
-                  setNewSkill("");
-                  setShowSkillModal(false);
-                }}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white"
-              >
-                Add Skill
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    <div className="grid gap-6 md:grid-cols-2">
+      <section className="rounded-xl border bg-white p-5">
+        <div className="mb-5"><h2 className="text-lg font-semibold">Required Skills</h2><p className="text-sm text-gray-500">Skills saved for this recruitment drive.</p></div>
+        <div className="mb-4 flex gap-2"><input value={newSkill} onChange={(event) => setNewSkill(event.target.value)} onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), addSkill())} placeholder="Add a skill" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" /><button type="button" onClick={addSkill} className="flex items-center gap-1 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50"><Plus size={16} /> Add</button></div>
+        <div className="flex flex-wrap gap-2">{skills.length ? skills.map((skill) => <span key={skill} className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-2 text-sm text-blue-800">{skill}<button type="button" onClick={() => removeSkill(skill)} aria-label={`Remove ${skill}`}><X size={14} /></button></span>) : <p className="text-sm text-gray-500">No required skills added yet.</p>}</div>
+      </section>
+      <section className="flex flex-col justify-center rounded-xl border bg-white p-5">
+        <h2 className="text-lg font-semibold">Minimum Readiness Score</h2><p className="mb-8 text-sm text-gray-500">Minimum score required for eligibility.</p>
+        <div className="text-center"><span className="text-6xl font-bold text-blue-600">{score}%</span></div>
+        <input type="range" min="0" max="100" value={score} onChange={(event) => setScore(Number(event.target.value))} className="mt-8 w-full" />
+        <div className="mt-2 flex justify-between text-xs text-gray-400"><span>0%</span><span>100%</span></div>
+        <button disabled={saving} onClick={() => onSave(skills, score)} className="mt-6 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50">{saving ? "Saving…" : "Save Drive Settings"}</button>
+      </section>
     </div>
   );
 }

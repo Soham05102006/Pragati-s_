@@ -38,8 +38,20 @@ const Step1Metadata = ({ onNext }) => {
   };
 
   const handleNext = () => {
-    if (!formData.title || !formData.description) {
-      alert("Title and Description are required.");
+    if (!formData.title.trim() || formData.title.trim().length < 3) {
+      alert("Title must be at least 3 characters.");
+      return;
+    }
+    if (!formData.description.trim()) {
+      alert("Description is required.");
+      return;
+    }
+    if (!(Number(formData.maxScore) > 0)) {
+      alert("Max score must be a positive number.");
+      return;
+    }
+    if (formData.allowedLanguages.length === 0) {
+      alert("Select at least one allowed language.");
       return;
     }
 

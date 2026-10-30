@@ -50,7 +50,48 @@ export const getQuestions = async (req, res) => {
       .json({ success: false, message: "Internal server error" });
   }
 };
+export const getQuestionById = async (req, res) => {
+  try {
+    const mentorId = await getMentorId(req, res);
+    if (!mentorId) return;
 
+    const questionId = Number.parseInt(req.params.id, 10);
+
+    if (!Number.isInteger(questionId) || questionId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid question ID",
+      });
+    }
+
+    const question = await service.getQuestionById(questionId);
+
+    if (!question) {
+      return res.status(404).json({
+        success: false,
+        message: "Question not found",
+      });
+    }
+
+    if (question.mentor_id !== mentorId) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to view this question",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: question,
+    });
+  } catch (error) {
+    console.error("getQuestionById Controller Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
 export const updateQuestion = async (req, res) => {
   try {
     const mentorId = await getMentorId(req, res);

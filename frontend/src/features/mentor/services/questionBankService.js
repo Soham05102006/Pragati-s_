@@ -69,7 +69,45 @@ function generateMockQuestions(count = 50) {
   return questions;
 }
 
-let mockQuestions = generateMockQuestions(50);
+// ---------------------------------------------------------------------------
+// Persistence
+// Questions and quizzes are kept in localStorage so that add / edit / delete /
+// generate-quiz survive a page refresh. The 50 sample questions are only used
+// to seed an empty bank the first time. All reads/writes go through the
+// helpers below, so swapping this for real API calls later only touches this
+// file.
+// ---------------------------------------------------------------------------
+const QUESTIONS_KEY = 'pragati.mentor.questionBank.v1';
+const QUIZZES_KEY = 'pragati.mentor.quizzes.v1';
+
+const readStore = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeStore = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn('Unable to persist to localStorage', err);
+  }
+};
+
+const newId = (prefix) =>
+  `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+let mockQuestions = readStore(QUESTIONS_KEY);
+if (!mockQuestions) {
+  mockQuestions = generateMockQuestions(50);
+  writeStore(QUESTIONS_KEY, mockQuestions);
+}
+const persistQuestions = () => writeStore(QUESTIONS_KEY, mockQuestions);
 
 function generateMockAttempts(count = 30) {
   const students = [
@@ -135,20 +173,20 @@ export const questionBankService = {
     if (search) {
       const q = search.toLowerCase();
       filtered = filtered.filter(item =>
-        item.question.toLowerCase().includes(q) || item.title.toLowerCase().includes(q)
+        (item.question || '').toLowerCase().includes(q) || (item.title || '').toLowerCase().includes(q)
       );
     }
     if (type) filtered = filtered.filter(item => item.type === type);
     if (difficulty) filtered = filtered.filter(item => item.difficulty === difficulty);
     if (tags.length > 0) {
-      filtered = filtered.filter(item => tags.some(tag => item.tags.includes(tag)));
+      filtered = filtered.filter(item => tags.some(tag => (item.tags || []).includes(tag)));
     }
 
     switch (sort) {
       case 'newest': filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); break;
       case 'oldest': filtered.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)); break;
-      case 'a-z': filtered.sort((a, b) => a.question.localeCompare(b.question)); break;
-      case 'z-a': filtered.sort((a, b) => b.question.localeCompare(a.question)); break;
+      case 'a-z': filtered.sort((a, b) => (a.question || '').localeCompare(b.question || '')); break;
+      case 'z-a': filtered.sort((a, b) => (b.question || '').localeCompare(a.question || '')); break;
       default: break;
     }
 
@@ -168,11 +206,13 @@ export const questionBankService = {
     await delay(400);
     const newQuestion = {
       ...questionData,
-      id: `q-${String(mockQuestions.length + 1).padStart(4, '0')}`,
+      id: newId('q'),
+      title: questionData.title || (questionData.question || '').slice(0, 60),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     mockQuestions.unshift(newQuestion);
+    persistQuestions();
     return newQuestion;
   },
 
@@ -180,19 +220,22 @@ export const questionBankService = {
     await delay(400);
     const idx = mockQuestions.findIndex(q => q.id === id);
     if (idx === -1) throw new Error('Question not found');
-    mockQuestions[idx] = { ...mockQuestions[idx], ...questionData, updatedAt: new Date().toISOString() };
+    mockQuestions[idx] = { ...mockQuestions[idx], ...questionData, id: mockQuestions[idx].id, updatedAt: new Date().toISOString() };
+    persistQuestions();
     return mockQuestions[idx];
   },
 
   async deleteQuestion(id) {
     await delay(300);
     mockQuestions = mockQuestions.filter(q => q.id !== id);
+    persistQuestions();
     return { success: true };
   },
 
   async deleteQuestions(ids) {
     await delay(400);
     mockQuestions = mockQuestions.filter(q => !ids.includes(q.id));
+    persistQuestions();
     return { success: true, deletedCount: ids.length };
   },
 
@@ -205,7 +248,7 @@ export const questionBankService = {
     const recentlyAdded = mockQuestions.filter(q => new Date(q.createdAt) >= weekAgo).length;
 
     const diffMap = { Easy: 1, Medium: 2, Hard: 3 };
-    const avgDiff = mockQuestions.reduce((sum, q) => sum + (diffMap[q.difficulty] || 2), 0) / total;
+    const avgDiff = total ? mockQuestions.reduce((sum, q) => sum + (diffMap[q.difficulty] || 2), 0) / total : 2;
     const avgDiffLabel = avgDiff < 1.5 ? 'Easy' : avgDiff < 2.5 ? 'Medium' : 'Hard';
 
     return { total, mcqs, recentlyAdded, avgDifficulty: avgDiffLabel };
@@ -213,18 +256,74 @@ export const questionBankService = {
 
   async getTags() {
     await delay(100);
-    return MOCK_TAGS;
+    const used = mockQuestions.flatMap(q => q.tags || []);
+    return [...new Set([...MOCK_TAGS, ...used])].sort();
   },
 
   async createQuiz(quizData) {
-    await delay(500);
-    return { id: `quiz-${Date.now()}`, ...quizData, createdAt: new Date().toISOString() };
+    await delay(300);
+    const name = (quizData.name || '').trim();
+    const questionIds = Array.isArray(quizData.questions) ? quizData.questions : [];
+    if (!name) throw new Error('Quiz name is required');
+    if (questionIds.length === 0) throw new Error('Select or generate at least one question');
+
+    const bank = new Map(mockQuestions.map(q => [q.id, q]));
+    const picked = questionIds.map(id => bank.get(id)).filter(Boolean);
+    if (picked.length === 0) throw new Error('Selected questions no longer exist in the bank');
+
+    const { questions: _ids, ...config } = quizData;
+    const quiz = {
+      ...config,
+      name,
+      id: newId('quiz'),
+      questionIds: picked.map(q => q.id),
+      questionCount: picked.length,
+      totalMarks: picked.reduce((sum, q) => sum + (Number(q.marks) || 1), 0),
+      status: 'published',
+      createdAt: new Date().toISOString(),
+    };
+    const quizzes = readStore(QUIZZES_KEY) || [];
+    quizzes.unshift(quiz);
+    writeStore(QUIZZES_KEY, quizzes);
+    return quiz;
+  },
+
+  async getQuizzes() {
+    await delay(150);
+    return readStore(QUIZZES_KEY) || [];
   },
 
   async getRandomQuestions({ totalCount = 10, categoryDistribution = {}, difficultyDistribution = {} } = {}) {
     await delay(300);
-    const shuffled = [...mockQuestions].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, totalCount);
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+    const wantedTags = Object.entries(categoryDistribution || {})
+      .filter(([, v]) => Number(v) > 0).map(([k]) => k);
+
+    let pool = mockQuestions;
+    if (wantedTags.length) {
+      const tagged = pool.filter(q => (q.tags || []).some(t => wantedTags.includes(t)) || wantedTags.includes(q.category));
+      if (tagged.length) pool = tagged;
+    }
+
+    const total = Math.max(1, Number(totalCount) || 10);
+    const result = [];
+    const used = new Set();
+    const weights = Object.entries(difficultyDistribution || {}).filter(([, v]) => Number(v) > 0);
+    const weightSum = weights.reduce((s, [, v]) => s + Number(v), 0);
+
+    if (weightSum > 0) {
+      weights.forEach(([level, pct]) => {
+        const want = Math.round((Number(pct) / weightSum) * total);
+        shuffle(pool.filter(q => q.difficulty === level)).slice(0, want).forEach(q => {
+          if (result.length < total && !used.has(q.id)) { used.add(q.id); result.push(q); }
+        });
+      });
+    }
+    // top up (rounding / not enough of one level)
+    shuffle(pool).forEach(q => {
+      if (result.length < total && !used.has(q.id)) { used.add(q.id); result.push(q); }
+    });
+    return shuffle(result);
   },
 
   async getAttempts({ page = 1, pageSize = 10, search = '', status = '' } = {}) {

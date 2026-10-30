@@ -4,7 +4,7 @@ import { Filter, Download, FileText, FileSpreadsheet } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import toast from "react-hot-toast";
-export default function ShortlistedTab({ data }) {
+export default function ShortlistedTab({ data = [], onRemove, saving = false }) {
   const [showFilter, setShowFilter] = useState(false);
 const [showExport, setShowExport] = useState(false);
 
@@ -319,6 +319,7 @@ toast.success("PDF downloaded successfully");
             <th className="text-left p-4">Remarks</th>
 
             <th className="text-center p-4">Status</th>
+            <th className="text-right p-4">Action</th>
 
           </tr>
 
@@ -398,49 +399,22 @@ toast.success("PDF downloaded successfully");
 </td>
 
               <td className="p-4 text-center">
-
                 <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
-                  {student.status}
+                  {student.status || "Visible to Companies"}
                 </span>
-
+              </td>
+              <td className="p-4 text-right">
+                <button disabled={saving} onClick={() => onRemove?.(student.id ?? student.studentId)} className="rounded-lg border px-3 py-2 text-xs font-medium hover:bg-red-50 hover:text-red-700 disabled:opacity-50">Remove</button>
               </td>
 
             </tr>
 
           ))}
+          {!filteredCandidates.length && <tr><td colSpan="5" className="p-8 text-center text-sm text-gray-500">No shortlisted candidates match these filters.</td></tr>}
 
         </tbody>
 
       </table>
-      <div className="flex items-center justify-between px-5 py-4 border-t bg-gray-50">
-
-  <p className="text-sm text-gray-500">
-    Showing {filteredCandidates.length} of {data.length} Candidates
-  </p>
-
-  <div className="flex items-center gap-2">
-
-    <button
-      className="w-8 h-8 border rounded hover:bg-gray-100"
-    >
-      ←
-    </button>
-
-    <button
-      className="w-8 h-8 border rounded bg-blue-600 text-white"
-    >
-      1
-    </button>
-
-    <button
-      className="w-8 h-8 border rounded hover:bg-gray-100"
-    >
-      →
-    </button>
-
-  </div>
-
-</div>
 
     </div>
   );

@@ -1,105 +1,41 @@
-export async function getHiringPipelineData() {
-  return {
-    settings: {
-      minimumScore: 75,
-      requiredSkills: [
-        "React",
-        "Node.js",
-        "PostgreSQL",
-        "Docker",
-        "Git",
-      ],
-    },
+import api from "../../../services/api";
 
-    content: {
-      courses: [
-        {
-          id: 1,
-          title: "MERN Bootcamp",
-          category: "Full-stack",
-          required: true,
-        },
-        {
-          id: 2,
-          title: "Advanced React",
-          category: "Frontend",
-          required: true,
-        },
-        {
-          id: 3,
-          title: "Backend APIs",
-          category: "Backend",
-          required: true,
-        },
-        {
-          id: 4,
-          title: "Git Basics",
-          category: "Version Control",
-          required: false,
-        },
-      ],
+const unwrap = (response) => response?.data ?? {};
 
-      projects: [
-        {
-          id: 1,
-          title: "E-Commerce Website",
-          category: "Full Stack",
-          required: true,
-        },
-        {
-          id: 2,
-          title: "Attendance Optimizer",
-          category: "Algorithms",
-          required: true,
-        },
-        {
-          id: 3,
-          title: "Mini Calculator",
-          category: "JavaScript",
-          required: false,
-        },
-      ],
-    },
+export async function getHiringPipelineData(driveId) {
+  const response = await api.get("/v1/mentor/pipeline", { params: driveId ? { driveId } : {} });
+  return unwrap(response);
+}
 
-    readinessStudents: [
-      {
-        id: 1,
-        name: "John Doe",
-        track: "Computer Science",
-        score: 91,
-        status: "Eligible",
-      },
-      {
-        id: 2,
-        name: "Alex",
-        track: "Data Science",
-        score: 68,
-        status: "Below Threshold",
-      },
-      {
-        id: 3,
-        name: "Sara",
-        track: "Software Engineering",
-        score: 84,
-        status: "Eligible",
-      },
-    ],
+export async function saveDriveSkills(driveId, requiredSkills) {
+  return unwrap(await api.patch(`/v1/mentor/drives/${driveId}/skills`, { requiredSkills }));
+}
 
-    shortlistedCandidates: [
-      {
-        id: 1,
-        name: "John Doe",
-        score: 91,
-        note: "Excellent React developer",
-        status: "Visible to Companies",
-      },
-      {
-        id: 2,
-        name: "Sara",
-        score: 88,
-        note: "Strong backend skills",
-        status: "Visible to Companies",
-      },
-    ],
-  };
+export async function saveReadinessThreshold(driveId, minimumReadinessScore) {
+  return unwrap(await api.patch(`/v1/mentor/drives/${driveId}/readiness-threshold`, { minimumReadinessScore: Number(minimumReadinessScore) }));
+}
+
+export async function updateCourseHiringRelevant(courseId, hiringRelevant) {
+  return unwrap(await api.patch(`/v1/mentor/courses/${courseId}/hiring-relevant`, { hiringRelevant }));
+}
+
+export async function updateProjectHiringRelevant(projectId, hiringRelevant) {
+  return unwrap(await api.patch(`/v1/mentor/projects/${projectId}/hiring-relevant`, { hiringRelevant }));
+}
+
+export async function updateStudentShortlist(studentId, shortlisted) {
+  return unwrap(await api.patch(`/v1/mentor/students/${studentId}/shortlist`, { shortlisted }));
+}
+
+export async function saveStudentRecommendation(studentId, recommendation) {
+  return unwrap(await api.patch(`/v1/mentor/students/${studentId}/recommendation`, { recommendation }));
+}
+
+export async function getMentorSubmissions() {
+  const response = await api.get("/v1/mentor/submissions");
+  return unwrap(response).submissions || [];
+}
+
+export async function sendStudentNudge(studentId) {
+  return unwrap(await api.post(`/v1/mentor/students/${studentId}/nudge`));
 }

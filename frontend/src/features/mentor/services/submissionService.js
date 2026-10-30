@@ -1,23 +1,16 @@
-export const submissions = [
-  {
-    student: "Alex Mercer",
-    project: "Frontend Architecture",
-    progress: 100,
-    status: "Submitted",
-    penalty: "-",
-  },
-  {
-    student: "Team Alpha",
-    project: "API Integration",
-    progress: 65,
-    status: "In Progress",
-    penalty: "-",
-  },
-  {
-    student: "Sarah Chen",
-    project: "Database Design",
-    progress: 90,
-    status: "Late",
-    penalty: "-10%",
-  },
-];
+import api from "../../../services/api";
+
+export async function getMentorSubmissions() {
+  const response = await api.get("/v1/mentor/submissions");
+  return response.data?.submissions || [];
+}
+
+export async function sendStudentNudge(studentId) {
+  const response = await api.post(`/v1/mentor/students/${studentId}/nudge`);
+  return response.data;
+}
+
+export async function saveSubmissionGrade(source, submissionId, score) {
+  const response = await api.patch(`/v1/mentor/submissions/${source}/${submissionId}/grade`, { score: Number(score) });
+  return response.data;
+}
