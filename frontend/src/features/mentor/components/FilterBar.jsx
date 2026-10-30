@@ -4,6 +4,8 @@ import { SlidersHorizontal, Check } from "lucide-react";
 const tabs = [
   "All",
   "Active",
+  "Published",
+  "Draft",
   "Completed",
   "At Risk",
   "Recently Updated",

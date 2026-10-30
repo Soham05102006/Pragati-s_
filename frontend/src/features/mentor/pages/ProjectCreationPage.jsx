@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Loader } from "lucide-react";
 import useProjectCreation from "../hooks/useProjectCreation";

@@ -41,7 +41,6 @@ export default function ProjectCard({
   };
 
   const currentStatus = p.status || status || "active";
-  const isActive = currentStatus === "active";
   const isRisk = currentStatus === "risk";
   const isCompleted = currentStatus === "completed";
 
@@ -65,6 +64,10 @@ export default function ProjectCard({
     ? { text: "AT RISK", bg: "bg-orange-100 text-orange-700" }
     : isCompleted
     ? { text: "COMPLETED", bg: "bg-blue-100 text-blue-700" }
+    : currentStatus === "draft"
+    ? { text: "DRAFT", bg: "bg-gray-100 text-gray-700" }
+    : currentStatus === "published"
+    ? { text: "PUBLISHED", bg: "bg-green-100 text-green-700" }
     : { text: "ACTIVE", bg: "bg-green-100 text-green-700" };
 
   const progressBarColor = isRisk

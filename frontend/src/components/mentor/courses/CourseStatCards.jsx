@@ -38,28 +38,28 @@ export default function CourseStatCards({ courses, loading, error }) {
     {
       title: "Total Courses",
       value: stats.totalCourses.toString(),
-      trend: "+4 this month",
+      trend: "Across all statuses",
       color: "bg-blue-500",
       icon: "📘",
     },
     {
       title: "Published Courses",
       value: stats.publishedCourses.toString(),
-      trend: "+3 this month",
+      trend: "Currently published",
       color: "bg-emerald-500",
       icon: "▶",
     },
     {
       title: "Draft Courses",
       value: stats.draftCourses.toString(),
-      trend: "+1 this month",
+      trend: "Awaiting publication",
       color: "bg-orange-400",
       icon: "✎",
     },
     {
       title: "Total Enrollments",
       value: stats.totalEnrollments.toLocaleString(),
-      trend: "+12% this month",
+      trend: "Active enrollments",
       color: "bg-purple-500",
       icon: "👥",
     },
@@ -78,8 +78,8 @@ export default function CourseStatCards({ courses, loading, error }) {
               <h2 className="mt-2 text-4xl font-bold text-gray-900">
                 {item.value}
               </h2>
-              <p className="mt-3 text-sm font-medium text-emerald-600">
-                {item.trend} ↗
+              <p className="mt-3 text-sm font-medium text-gray-500">
+                {item.trend}
               </p>
             </div>
             <div

@@ -34,7 +34,7 @@ export default function useMentees() {
   }, []);
 
   useEffect(() => {
-    fetchMentees();
+    Promise.resolve().then(fetchMentees);
   }, [fetchMentees]);
 
   // Derived filtered & sorted list
@@ -79,7 +79,9 @@ export default function useMentees() {
         return attB - attA;
       }
       if (sortBy === "lastActive") {
-        return a.lastActive.localeCompare(b.lastActive);
+        const timeA = a.lastActiveAt ? new Date(a.lastActiveAt).getTime() : 0;
+        const timeB = b.lastActiveAt ? new Date(b.lastActiveAt).getTime() : 0;
+        return timeB - timeA;
       }
       return 0;
     });
@@ -91,11 +93,6 @@ export default function useMentees() {
   const totalEntries = filteredMentees.length;
   const totalPages = Math.ceil(totalEntries / itemsPerPage) || 1;
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, filters, sortBy]);
-
   const paginatedMentees = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return filteredMentees.slice(startIndex, startIndex + itemsPerPage);
@@ -103,6 +100,17 @@ export default function useMentees() {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setCurrentPage(1);
+  };
+
+  const handleSearchTermChange = (value) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (value) => {
+    setSortBy(value);
+    setCurrentPage(1);
   };
 
   // Get list of unique courses and batches for dynamic filters
@@ -121,16 +129,17 @@ export default function useMentees() {
 
   return {
     mentees: paginatedMentees,
+    filteredMentees,
     rawMentees: mentees,
     stats,
     loading,
     error,
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: handleSearchTermChange,
     filters,
     handleFilterChange,
     sortBy,
-    setSortBy,
+    setSortBy: handleSortChange,
     currentPage,
     setCurrentPage,
     totalPages,

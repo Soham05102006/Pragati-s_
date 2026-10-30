@@ -9,6 +9,12 @@ import ActivityCard from "./ActivityCard";
 import ActivitySidebar from "./ActivitySidebar";
 import { formatDateRange } from "../../../../utils/dateUtils";
 
+const toDateInputValue = (date) => {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
 const ActivityFeed = () => {
   const navigate = useNavigate();
   const { activities, stats, loading, error, removeActivity } =
@@ -16,6 +22,7 @@ const ActivityFeed = () => {
   const [activeTab, setActiveTab] = useState("feed");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const datePickerRef = useRef(null);
+  const dateRangeEdited = useRef(false);
 
   // Set default date range to last 30 days or based on activities
   const defaultDateRange = useMemo(() => {
@@ -40,6 +47,9 @@ const ActivityFeed = () => {
   }, [activities]);
 
   const [dateRange, setDateRange] = useState(defaultDateRange);
+  useEffect(() => {
+    if (!loading && !dateRangeEdited.current) setDateRange(defaultDateRange);
+  }, [defaultDateRange, loading]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -56,24 +66,19 @@ const ActivityFeed = () => {
 
   const [filters, setFilters] = useState({
     search: "",
-    type: "All Types",
-    status: "All Status",
-    mentee: "All Mentees",
+    type: "all",
+    status: "all",
+    mentee: "all",
   });
 
   // Filter logic based on tabs and dates
   const getFilteredActivities = () => {
     let filtered;
     switch (activeTab) {
-      case "created":
-        filtered = activities;
+      case "published":
+        filtered = activities.filter((a) => a.status === "published");
         break;
-      case "pending":
-        filtered = activities.filter(
-          (a) => a.status === "pending" || a.status === "published",
-        );
-        break;
-      case "templates":
+      case "drafts":
         filtered = activities.filter((a) => a.status === "draft");
         break;
       case "analytics":
@@ -95,34 +100,17 @@ const ActivityFeed = () => {
     }
 
     // Filter by type
-    if (filters.type !== "All Types") {
-      const typeMap = {
-        Assignment: "assignment",
-        Quiz: "quiz",
-        Coding: "coding",
-        "Case Study": "case_study",
-      };
-      if (typeMap[filters.type]) {
-        filtered = filtered.filter((a) => a.type === typeMap[filters.type]);
-      }
+    if (filters.type !== "all") {
+      filtered = filtered.filter((a) => a.type === filters.type);
     }
 
     // Filter by status
-    if (filters.status !== "All Status") {
-      const statusMap = {
-        Pending: "pending", // or 'published' based on previous logic
-        Completed: "completed",
-        "In Progress": "in_progress",
-        Draft: "draft",
-      };
-      if (statusMap[filters.status]) {
-        filtered = filtered.filter(
-          (a) =>
-            a.status === statusMap[filters.status] ||
-            (statusMap[filters.status] === "pending" &&
-              a.status === "published"),
-        );
-      }
+    if (filters.status !== "all") {
+      filtered = filtered.filter((a) => a.status === filters.status);
+    }
+
+    if (filters.mentee !== "all") {
+      filtered = filtered.filter((a) => a.assignTo === filters.mentee);
     }
 
     // Filter by dates
@@ -155,31 +143,21 @@ const ActivityFeed = () => {
             Activity Feed
           </button>
           <button
-            onClick={() => setActiveTab("created")}
-            className={`px-3 py-2 text-sm font-medium rounded-full whitespace-nowrap ${activeTab === "created" ? "text-white bg-indigo-600" : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"}`}
+            onClick={() => setActiveTab("published")}
+            className={`px-3 py-2 text-sm font-medium rounded-full whitespace-nowrap flex items-center ${activeTab === "published" ? "text-white bg-indigo-600" : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"}`}
           >
-            Created Activities
-          </button>
-          <button
-            onClick={() => setActiveTab("pending")}
-            className={`px-3 py-2 text-sm font-medium rounded-full whitespace-nowrap flex items-center ${activeTab === "pending" ? "text-white bg-indigo-600" : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"}`}
-          >
-            Pending Reviews{" "}
+            Published{" "}
             <span
-              className={`ml-2 px-2 py-0.5 text-xs rounded-full ${activeTab === "pending" ? "bg-indigo-100 text-indigo-600" : "bg-indigo-100 text-indigo-600"}`}
+              className="ml-2 px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-600"
             >
-              {
-                activities.filter(
-                  (a) => a.status === "pending" || a.status === "published",
-                ).length
-              }
+              {activities.filter((a) => a.status === "published").length}
             </span>
           </button>
           <button
-            onClick={() => setActiveTab("templates")}
-            className={`px-3 py-2 text-sm font-medium rounded-full whitespace-nowrap ${activeTab === "templates" ? "text-white bg-indigo-600" : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"}`}
+            onClick={() => setActiveTab("drafts")}
+            className={`px-3 py-2 text-sm font-medium rounded-full whitespace-nowrap ${activeTab === "drafts" ? "text-white bg-indigo-600" : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"}`}
           >
-            Templates
+            Drafts
           </button>
           <button
             onClick={() => setActiveTab("analytics")}
@@ -195,7 +173,7 @@ const ActivityFeed = () => {
           >
             <div className="flex items-center">
               <Calendar className="w-4 h-4 mr-2" />
-              <span>{`${formatDateRange(dateRange[0].startDate.toISOString(), dateRange[0].endDate.toISOString())}`}</span>
+              <span>{formatDateRange(toDateInputValue(dateRange[0].startDate), toDateInputValue(dateRange[0].endDate))}</span>
             </div>
             <ChevronDown className="w-4 h-4 ml-2" />
           </button>
@@ -203,15 +181,18 @@ const ActivityFeed = () => {
             <div className="absolute top-full right-0 z-10 mt-2 p-4 bg-white border border-gray-200 rounded-lg shadow-lg flex flex-col sm:flex-row gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Start Date
+                  Creation date from
                 </label>
                 <input
                   type="date"
+                  aria-label="Activity creation date from"
                   className="p-2 border border-gray-300 rounded-md text-sm w-full outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  value={dateRange[0].startDate.toISOString().split("T")[0]}
+                  value={toDateInputValue(dateRange[0].startDate)}
                   onChange={(e) => {
-                    const newDate = new Date(e.target.value);
+                    const [year, month, day] = e.target.value.split("-").map(Number);
+                    const newDate = new Date(year, month - 1, day);
                     if (!isNaN(newDate.getTime())) {
+                      dateRangeEdited.current = true;
                       setDateRange([{ ...dateRange[0], startDate: newDate }]);
                     }
                   }}
@@ -219,15 +200,18 @@ const ActivityFeed = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  End Date
+                  Creation date to
                 </label>
                 <input
                   type="date"
+                  aria-label="Activity creation date to"
                   className="p-2 border border-gray-300 rounded-md text-sm w-full outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  value={dateRange[0].endDate.toISOString().split("T")[0]}
+                  value={toDateInputValue(dateRange[0].endDate)}
                   onChange={(e) => {
-                    const newDate = new Date(e.target.value);
+                    const [year, month, day] = e.target.value.split("-").map(Number);
+                    const newDate = new Date(year, month - 1, day);
                     if (!isNaN(newDate.getTime())) {
+                      dateRangeEdited.current = true;
                       setDateRange([{ ...dateRange[0], endDate: newDate }]);
                     }
                   }}
@@ -244,7 +228,7 @@ const ActivityFeed = () => {
         <div className="lg:col-span-2">
           {activeTab !== "analytics" && (
             <div className="no-print mb-6">
-              <ActivityFilters filters={filters} setFilters={setFilters} />
+              <ActivityFilters filters={filters} setFilters={setFilters} activities={activities} />
             </div>
           )}
           {loading && <p className="text-center py-10">Loading...</p>}
@@ -280,29 +264,26 @@ const ActivityFeed = () => {
                   ))}
                 </div>
               )}
-              <div className="text-center mt-8 no-print">
-                <button className="text-sm font-medium text-indigo-600 hover:text-indigo-800 flex items-center justify-center mx-auto">
-                  Load More Activities <span className="ml-1">↓</span>
-                </button>
-              </div>
             </div>
           )}
           {!loading && !error && activeTab === "analytics" && (
             <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
               <h3 className="text-lg font-semibold mb-4">Analytics Overview</h3>
               <p className="text-gray-600 mb-4">
-                Track completion rates and overall engagement.
+                Counts are based on activities returned by the database. Submission and score metrics are not available in this activity API.
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 bg-indigo-50 rounded-md">
-                  <h4 className="text-indigo-800 font-medium">
-                    Completion Rate
-                  </h4>
-                  <p className="text-2xl font-bold mt-2">78%</p>
+                  <h4 className="text-indigo-800 font-medium">Total Activities</h4>
+                  <p className="text-2xl font-bold mt-2">{stats.total}</p>
                 </div>
                 <div className="p-4 bg-green-50 rounded-md">
-                  <h4 className="text-green-800 font-medium">Average Score</h4>
-                  <p className="text-2xl font-bold mt-2">85/100</p>
+                  <h4 className="text-green-800 font-medium">Published</h4>
+                  <p className="text-2xl font-bold mt-2">{activities.filter((activity) => activity.status === "published").length}</p>
+                </div>
+                <div className="p-4 bg-gray-100 rounded-md">
+                  <h4 className="text-gray-800 font-medium">Drafts</h4>
+                  <p className="text-2xl font-bold mt-2">{stats.drafts}</p>
                 </div>
               </div>
               <button

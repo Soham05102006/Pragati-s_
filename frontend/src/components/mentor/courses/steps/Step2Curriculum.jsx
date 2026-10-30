@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import CurriculumOverview from "../curriculum/CurriculumOverview";
 import SectionBlock from "../curriculum/SectionBlock";
 import AddSectionButton from "../curriculum/AddSectionButton";
@@ -13,41 +13,19 @@ export default function Step2Curriculum({
 }) {
   const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
 
-  const { moduleLoading, moduleError, handleAddModule, handleDeleteModule } =
-    useModules();
+  const {
+    moduleLoading,
+    moduleError,
+    handleAddModule,
+    handleDeleteModule,
+    handleUpdateModule,
+    handleAddLesson,
+    handleUpdateLesson,
+    handleDeleteLesson,
+    handleMoveLesson,
+  } = useModules();
 
-  // Initialize modular curriculum structure state if empty
-  const modules = courseData.modules || [
-    {
-      id: "sec-1",
-      title: "Section 1: Introduction",
-      status: "Published",
-      duration: "25m",
-      lectures: [
-        {
-          id: "lec-1",
-          title: "1.1 Welcome to the Course",
-          type: "Video",
-          duration: "08:15",
-          status: "Published",
-        },
-        {
-          id: "lec-2",
-          title: "1.2 Course Overview",
-          type: "Article",
-          duration: "05:20",
-          status: "Published",
-        },
-        {
-          id: "lec-3",
-          title: "1.3 What You Will Learn",
-          type: "Quiz",
-          duration: "12:00",
-          status: "Published",
-        },
-      ],
-    },
-  ];
+  const modules = courseData.modules || [];
 
   const handleUpdateModules = (updatedModules) => {
     onUpdate({ modules: updatedModules });
@@ -80,9 +58,95 @@ export default function Step2Curriculum({
   };
 
   const handleDeleteSection = async (moduleId) => {
-    await handleDeleteModule(moduleId);
+    try {
+      await handleDeleteModule(moduleId);
+      handleUpdateModules(modules.filter((m) => m.id !== moduleId));
+    } catch (error) {
+      console.error("Failed to delete course section:", error);
+    }
+  };
 
-    handleUpdateModules(modules.filter((m) => m.id !== moduleId));
+  const handleRenameSection = async (moduleId, title) => {
+    try {
+      await handleUpdateModule(moduleId, title);
+      handleUpdateModules(modules.map((module) =>
+        module.id === moduleId ? { ...module, title } : module,
+      ));
+      return true;
+    } catch (error) {
+      console.error("Failed to update course section:", error);
+      return false;
+    }
+  };
+
+  const handleAddLecture = async (moduleId, type) => {
+    const sectionIndex = modules.findIndex((module) => module.id === moduleId);
+    const section = modules[sectionIndex];
+    if (!section) return;
+    const title = `${sectionIndex + 1}.${(section.lectures || []).length + 1} New ${type} Resource`;
+    try {
+      const lesson = await handleAddLesson(moduleId, {
+        title,
+        type,
+        estimatedDuration: 300,
+        status: "draft",
+      });
+      handleUpdateModules(modules.map((module) =>
+        module.id === moduleId
+          ? {
+              ...module,
+              lectures: [
+                ...(module.lectures || []),
+                {
+                  id: lesson.lessonId,
+                  title,
+                  type: lesson.type || type,
+                  duration: "05:00",
+                  status: lesson.status,
+                },
+              ],
+            }
+          : module,
+      ));
+    } catch (error) {
+      console.error("Failed to add course lesson:", error);
+    }
+  };
+
+  const handleRenameLecture = async (moduleId, lessonId, title) => {
+    try {
+      await handleUpdateLesson(lessonId, { title });
+      handleUpdateModules(modules.map((module) =>
+        module.id === moduleId
+          ? {
+              ...module,
+              lectures: (module.lectures || []).map((lecture) =>
+                lecture.id === lessonId ? { ...lecture, title } : lecture,
+              ),
+            }
+          : module,
+      ));
+      return true;
+    } catch (error) {
+      console.error("Failed to update course lesson:", error);
+      return false;
+    }
+  };
+
+  const handleRemoveLecture = async (moduleId, lessonId) => {
+    try {
+      await handleDeleteLesson(lessonId);
+      handleUpdateModules(modules.map((module) =>
+        module.id === moduleId
+          ? {
+              ...module,
+              lectures: (module.lectures || []).filter((lecture) => lecture.id !== lessonId),
+            }
+          : module,
+      ));
+    } catch (error) {
+      console.error("Failed to delete course lesson:", error);
+    }
   };
 
   return (
@@ -106,6 +170,7 @@ export default function Step2Curriculum({
           <div className="flex gap-2">
             <button
               onClick={() => setIsReorderModalOpen(true)}
+              disabled={modules.length < 2 || moduleLoading}
               className="px-3 py-1.5 text-xs font-semibold text-gray-700 border border-gray-300 rounded-lg flex items-center gap-1.5 hover:bg-gray-50 transition-colors"
             >
               Reorder Sections
@@ -114,23 +179,25 @@ export default function Step2Curriculum({
               onClick={handleAddSection}
               disabled={moduleLoading}
             />
-            {moduleError && (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-                {moduleError}
-              </div>
-            )}
           </div>
         </div>
 
+        {moduleError && (
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            {moduleError}
+          </div>
+        )}
+
         {/* Dynamic Section Mapping Blocks */}
         <div className="space-y-4">
-          {modules.map((section, index) => (
+          {modules.map((section) => (
             <SectionBlock
               key={section.id}
               section={section}
-              index={index}
-              modules={modules}
-              onUpdateModules={handleUpdateModules}
+              onRenameSection={handleRenameSection}
+              onAddLecture={handleAddLecture}
+              onRenameLecture={handleRenameLecture}
+              onDeleteLecture={handleRemoveLecture}
               onDeleteSection={handleDeleteSection}
             />
           ))}
@@ -160,6 +227,8 @@ export default function Step2Curriculum({
           modules={modules}
           onClose={() => setIsReorderModalOpen(false)}
           onSave={handleUpdateModules}
+          onMoveLesson={handleMoveLesson}
+          error={moduleError}
         />
       )}
     </div>

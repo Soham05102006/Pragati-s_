@@ -1,48 +1,31 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { GripVertical, Pencil, Trash2, ChevronDown } from "lucide-react";
 import LectureRow from "./LectureRow";
 import AddLectureButton from "./AddLectureButton";
 
 export default function SectionBlock({
   section,
-  index,
-  modules,
-  onUpdateModules,
+  onRenameSection,
+  onAddLecture,
+  onRenameLecture,
+  onDeleteLecture,
   onDeleteSection,
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState(section.title);
 
-  const handleSaveTitle = () => {
-    setIsEditingTitle(false);
-    const updated = modules.map((m) =>
-      m.id === section.id ? { ...m, title: titleInput } : m,
-    );
-    onUpdateModules(updated);
-  };
-
-  const handleAddLecture = (type) => {
-    const updated = modules.map((m) => {
-      if (m.id === section.id) {
-        const lecNum = `${index + 1}.${m.lectures.length + 1}`;
-        return {
-          ...m,
-          lectures: [
-            ...m.lectures,
-            {
-              id: `lec-${Date.now()}`,
-              title: `${lecNum} New ${type} Resource`,
-              type: type,
-              duration: "05:00",
-              status: "Draft",
-            },
-          ],
-        };
-      }
-      return m;
-    });
-    onUpdateModules(updated);
+  const handleSaveTitle = async () => {
+    const title = titleInput.trim();
+    if (!title) return;
+    if (title === section.title) {
+      setIsEditingTitle(false);
+      return;
+    }
+    if (await onRenameSection(section.id, title)) {
+      setTitleInput(title);
+      setIsEditingTitle(false);
+    }
   };
 
   return (
@@ -124,8 +107,8 @@ export default function SectionBlock({
                 key={lecture.id}
                 lecture={lecture}
                 sectionId={section.id}
-                modules={modules}
-                onUpdateModules={onUpdateModules}
+                onRename={onRenameLecture}
+                onDelete={onDeleteLecture}
               />
             ))
           ) : (
@@ -135,7 +118,7 @@ export default function SectionBlock({
           )}
 
           {/* Dedicated Sub Section Trigger Injection Control block action button element */}
-          <AddLectureButton onAdd={handleAddLecture} />
+          <AddLectureButton onAdd={(type) => onAddLecture(section.id, type)} />
         </div>
       )}
     </div>

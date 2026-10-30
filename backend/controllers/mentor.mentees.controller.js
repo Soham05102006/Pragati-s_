@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 
 const NOTES_FILE_PATH = path.resolve(process.cwd(), "database", "mentor_notes.json");
 
-// Helper to read notes from persistent JSON file
+// Retained legacy notes fallback; the Mentees tab now uses PostgreSQL.
+// eslint-disable-next-line no-unused-vars
 const readNotes = () => {
   try {
     if (fs.existsSync(NOTES_FILE_PATH)) {
@@ -18,7 +19,7 @@ const readNotes = () => {
   return {};
 };
 
-// Helper to write notes to persistent JSON file
+// eslint-disable-next-line no-unused-vars
 const writeNotes = (notesMap) => {
   try {
     const dir = path.dirname(NOTES_FILE_PATH);
@@ -31,6 +32,7 @@ const writeNotes = (notesMap) => {
   }
 };
 
+// eslint-disable-next-line no-unused-vars -- Retained legacy search data; search now uses PostgreSQL only.
 const initialMockMentees = [
   {
     id: 1,
@@ -204,25 +206,75 @@ export const getMentees = async (req, res) => {
          s.phone,
          COALESCE(NULLIF(TRIM(s.course), ''), 'General Program') AS course,
          COALESCE(NULLIF(TRIM(s.batch), ''), 'Batch N/A') AS batch,
+         COALESCE(
+           (SELECT ROUND(AVG(scp.progress))
+            FROM student_course_progress scp
+            WHERE scp.student_id = s.user_id),
+           (SELECT ROUND(AVG(sp.completion_pct))
+            FROM student_progress sp
+            WHERE sp.student_id = s.user_id),
+           (SELECT ROUND(AVG(sdp.training_completion))
+            FROM student_drive_progress sdp
+            WHERE sdp.student_id = s.id
+              AND sdp.training_completion IS NOT NULL),
+           0
+         )::int AS progress,
          CASE
-           WHEN s.cgpa IS NULL THEN 0
-           ELSE LEAST(100, GREATEST(0, ROUND((s.cgpa / 10.0) * 100)))
-         END AS progress,
-         CASE
-           WHEN lower(COALESCE(s.status, '')) = 'blocked' THEN '0%'
-           WHEN lower(COALESCE(s.placement_status, '')) IN ('placed', 'selected', 'completed') THEN '100%'
-           WHEN s.cgpa IS NOT NULL THEN CONCAT(LEAST(100, GREATEST(0, ROUND((s.cgpa / 10.0) * 100))), '%')
-           ELSE '85%'
+           WHEN attendance.session_count = 0 THEN NULL
+           ELSE CONCAT(ROUND(100.0 * attendance.attended_count / attendance.session_count), '%')
          END AS attendance,
-         COALESCE(TO_CHAR(s.updated_at, 'Mon DD'), TO_CHAR(s.created_at, 'Mon DD'), 'Recently') AS last_active,
+         recent.last_active_at,
          CASE
-           WHEN lower(COALESCE(s.status, '')) = 'blocked' THEN 'AT RISK'
+           WHEN recent.last_active_at IS NULL THEN 'No activity'
+           ELSE TO_CHAR(recent.last_active_at, 'Mon DD')
+         END AS last_active,
+         CASE
            WHEN lower(COALESCE(s.placement_status, '')) IN ('placed', 'selected', 'completed') THEN 'COMPLETED'
-           WHEN lower(COALESCE(s.status, '')) = 'verified' THEN 'ACTIVE'
-           WHEN lower(COALESCE(s.status, '')) = 'pending' THEN 'INACTIVE'
-           ELSE 'ACTIVE'
-         END AS status
+           WHEN lower(COALESCE(s.status, '')) IN ('blocked', 'at risk') THEN 'AT RISK'
+           WHEN lower(COALESCE(s.status, '')) IN ('verified', 'active') THEN 'ACTIVE'
+           ELSE 'INACTIVE'
+         END AS status,
+         attendance.session_count
        FROM students s
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS session_count,
+                COUNT(*) FILTER (WHERE sa.attended)::int AS attended_count
+         FROM live_sessions ls
+         LEFT JOIN session_attendance sa
+           ON sa.session_id = ls.id AND sa.student_id = s.user_id
+         WHERE ($1 = 'admin' OR ls.mentor_id = (
+                  SELECT m.id FROM mentors m WHERE m.user_id = $2
+                ))
+           AND (
+             (ls.drive_id IS NULL AND sa.id IS NOT NULL)
+             OR EXISTS (
+               SELECT 1
+               FROM student_drive_progress sdp
+               WHERE sdp.student_id = s.id AND sdp.drive_id = ls.drive_id
+             )
+           )
+       ) attendance ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT MAX(activity_at) AS last_active_at
+         FROM (
+           SELECT submission.submitted_at AS activity_at
+           FROM assignments a
+           JOIN assignment_submissions submission ON submission.assignment_id = a.id
+           WHERE a.student_id = s.id
+             AND submission.student_id = s.id
+             AND ($1 = 'admin' OR a.mentor_id = (
+                    SELECT m.id FROM mentors m WHERE m.user_id = $2
+                  ))
+           UNION ALL
+           SELECT COALESCE(sa.attended_at, sa.created_at)
+           FROM session_attendance sa
+           WHERE sa.student_id = s.user_id AND sa.attended = TRUE
+           UNION ALL
+           SELECT project.created_at
+           FROM student_projects project
+           WHERE project.student_id = s.id
+         ) events
+       ) recent ON TRUE
        WHERE $1 = 'admin'
           OR EXISTS (
             SELECT 1
@@ -257,15 +309,16 @@ export const getMentees = async (req, res) => {
       course: student.course,
       batch: student.batch,
       progress: Number(student.progress) || 0,
-      attendance: student.attendance || '0%',
+      attendance: student.attendance || '—',
       lastActive: student.last_active || 'Recently',
+      lastActiveAt: student.last_active_at,
       status: student.status || 'ACTIVE',
     }));
 
     const total = students.length;
     const completed = students.filter((student) => student.status === 'COMPLETED').length;
     const urgent = students.filter((student) => student.status === 'AT RISK').length;
-    const active = total - completed - urgent;
+    const active = students.filter((student) => student.status === 'ACTIVE').length;
 
     return res.status(200).json({
       stats: {
@@ -285,9 +338,18 @@ export const getMentees = async (req, res) => {
 export const getMenteeProfile = async (req, res) => {
   try {
     const studentId = parseInt(req.params.id, 10);
+    const role = String(req.user?.role || "").trim().toLowerCase();
+    const userId = Number(req.user?.id ?? req.user?.uid ?? req.user?.userId);
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      return res.status(400).json({ error: "Invalid student ID" });
+    }
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({ error: "Invalid authenticated user context" });
+    }
     const result = await pool.query(
       `SELECT
          s.id,
+         s.user_id,
          COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), 'Student') AS name,
          s.email,
          s.phone,
@@ -296,10 +358,81 @@ export const getMenteeProfile = async (req, res) => {
          s.created_at,
          s.status,
          s.placement_status,
-         COALESCE(s.cgpa, 0) AS cgpa
+         COALESCE(
+           (SELECT ROUND(AVG(scp.progress))
+            FROM student_course_progress scp
+            WHERE scp.student_id = s.user_id),
+           (SELECT ROUND(AVG(sp.completion_pct))
+            FROM student_progress sp
+            WHERE sp.student_id = s.user_id),
+           (SELECT ROUND(AVG(sdp.training_completion))
+            FROM student_drive_progress sdp
+            WHERE sdp.student_id = s.id
+              AND sdp.training_completion IS NOT NULL),
+           0
+         )::int AS progress,
+         (SELECT COUNT(*)::int
+          FROM assignments a
+          WHERE a.student_id = s.id
+            AND ($2 = 'admin' OR a.mentor_id = (
+              SELECT m.id FROM mentors m WHERE m.user_id = $3
+            ))) AS assignment_count,
+         (SELECT COUNT(DISTINCT a.id)::int
+          FROM assignments a
+          JOIN assignment_submissions submission
+            ON submission.assignment_id = a.id AND submission.student_id = s.id
+          WHERE a.student_id = s.id
+            AND ($2 = 'admin' OR a.mentor_id = (
+              SELECT m.id FROM mentors m WHERE m.user_id = $3
+            ))) AS submitted_assignment_count,
+         (SELECT COUNT(*)::int FROM student_projects project
+          WHERE project.student_id = s.id) AS project_count,
+         (SELECT COUNT(*)::int FROM certificates certificate
+          WHERE certificate.student_id = s.user_id) AS certificate_count,
+         attendance.session_count,
+         attendance.attended_count
        FROM students s
-       WHERE s.id = $1`,
-      [studentId]
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS session_count,
+                COUNT(*) FILTER (WHERE sa.attended)::int AS attended_count
+         FROM live_sessions ls
+         LEFT JOIN session_attendance sa
+           ON sa.session_id = ls.id AND sa.student_id = s.user_id
+         WHERE ($2 = 'admin' OR ls.mentor_id = (
+                  SELECT m.id FROM mentors m WHERE m.user_id = $3
+                ))
+           AND (
+             (ls.drive_id IS NULL AND sa.id IS NOT NULL)
+             OR EXISTS (
+               SELECT 1 FROM student_drive_progress sdp
+               WHERE sdp.student_id = s.id AND sdp.drive_id = ls.drive_id
+             )
+           )
+       ) attendance ON TRUE
+       WHERE s.id = $1
+         AND (
+           $2 = 'admin'
+           OR EXISTS (
+             SELECT 1
+             FROM mentors m
+             WHERE m.user_id = $3
+               AND (
+                 EXISTS (
+                   SELECT 1 FROM mentor_batch_assignments mba
+                   WHERE mba.mentor_id = m.id
+                     AND mba.status = 'active'
+                     AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM(s.batch))
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM student_drive_progress sdp
+                   JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+                   WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
+                 )
+               )
+           )
+         )`,
+      [studentId, role, userId]
     );
 
     if (result.rows.length === 0) {
@@ -307,37 +440,88 @@ export const getMenteeProfile = async (req, res) => {
     }
 
     const student = result.rows[0];
-    const progress = Math.max(0, Math.min(100, Math.round((Number(student.cgpa) / 10) * 100)));
+    const progress = Math.max(0, Math.min(100, Number(student.progress) || 0));
+    const [learningResult, activityResult, notesResult] = await Promise.all([
+      pool.query(
+        `SELECT
+           tc.title || ' · ' || cm.title AS topic,
+           CASE
+             WHEN COUNT(l.id) = 0 THEN 'PENDING'
+             WHEN COUNT(lp.lesson_id) = COUNT(l.id) THEN 'COMPLETED'
+             WHEN COUNT(lp.lesson_id) > 0 THEN 'IN PROGRESS'
+             ELSE 'PENDING'
+           END AS status
+         FROM student_course_enrollments enrollment
+         JOIN training_courses tc ON tc.id = enrollment.course_id
+         JOIN course_modules cm ON cm.course_id = tc.id
+         LEFT JOIN lessons l ON l.module_id = cm.id
+         LEFT JOIN lesson_progress lp
+           ON lp.lesson_id = l.id AND lp.student_id = $1 AND lp.completed = TRUE
+         WHERE enrollment.student_id = $1 AND enrollment.status = 'active'
+         GROUP BY tc.title, cm.id, cm.title, cm.module_order
+         ORDER BY tc.title, cm.module_order
+         LIMIT 10`,
+        [student.user_id],
+      ),
+      pool.query(
+        `SELECT action, TO_CHAR(activity_at, 'Mon DD, YYYY') AS time
+         FROM (
+           SELECT 'Submitted assignment: ' || a.title AS action,
+                  submission.submitted_at AS activity_at
+           FROM assignments a
+           JOIN assignment_submissions submission
+             ON submission.assignment_id = a.id AND submission.student_id = $1
+           WHERE a.student_id = $1
+             AND ($2 = 'admin' OR a.mentor_id = (
+               SELECT m.id FROM mentors m WHERE m.user_id = $3
+             ))
+           UNION ALL
+           SELECT 'Attended session: ' || ls.title,
+                  COALESCE(sa.attended_at, sa.created_at)
+           FROM session_attendance sa
+           JOIN live_sessions ls ON ls.id = sa.session_id
+           WHERE sa.student_id = $4 AND sa.attended = TRUE
+           UNION ALL
+           SELECT 'Created project: ' || COALESCE(NULLIF(project.title, ''), 'Untitled project'),
+                  project.created_at
+           FROM student_projects project
+           WHERE project.student_id = $1
+         ) events
+         WHERE activity_at IS NOT NULL
+         ORDER BY activity_at DESC
+         LIMIT 5`,
+        [student.id, role, userId, student.user_id],
+      ),
+      pool.query(
+        `SELECT notes FROM mentor_student_notes
+         WHERE author_user_id = $1 AND student_id = $2`,
+        [userId, studentId],
+      ),
+    ]);
+
+    const attendance = Number(student.session_count)
+      ? `${Math.round((Number(student.attended_count) / Number(student.session_count)) * 100)}%`
+      : null;
     const profile = {
       id: Number(student.id),
       name: student.name,
       role: 'Student',
-      phone: student.phone || '+91 99999 88888',
+      phone: student.phone,
       email: student.email,
       joinDate: student.created_at ? `Joined ${new Date(student.created_at).toLocaleString('en-US', { month: 'short', year: 'numeric' })}` : 'Joined recently',
       batch: student.batch,
       course: student.course,
       overallProgress: progress,
       performance: {
-        assignments: `${Math.min(20, Math.max(0, Math.round(progress / 5)))} / 20`,
-        projects: progress > 60 ? 2 : 1,
-        certificates: progress > 80 ? 1 : 0,
+        assignments: `${student.submitted_assignment_count} / ${student.assignment_count}`,
+        projects: student.project_count,
+        certificates: student.certificate_count,
       },
-      learningProgress: [
-        { topic: 'Core Coursework', status: progress >= 25 ? 'COMPLETED' : 'IN PROGRESS' },
-        { topic: 'Assignments', status: progress >= 50 ? 'COMPLETED' : 'IN PROGRESS' },
-        { topic: 'Project Work', status: progress >= 75 ? 'COMPLETED' : 'PENDING' },
-        { topic: 'Career Readiness', status: progress >= 90 ? 'COMPLETED' : 'PENDING' },
-      ],
-      recentActivity: [
-        { action: 'Viewed student portal', time: 'Recently' },
-        { action: 'Updated profile details', time: 'Today' },
-      ],
-      notes: '',
+      attendance,
+      learningProgress: learningResult.rows,
+      recentActivity: activityResult.rows,
+      notes: notesResult.rows[0]?.notes || '',
     };
-
-    const notesMap = readNotes();
-    profile.notes = notesMap[studentId] !== undefined ? notesMap[studentId] : profile.notes;
 
     return res.status(200).json(profile);
   } catch (error) {
@@ -349,17 +533,56 @@ export const getMenteeProfile = async (req, res) => {
 export const updateMenteeNotes = async (req, res) => {
   try {
     const studentId = parseInt(req.params.id);
-    const { notes } = req.body;
+    const notes = req.body?.notes;
+    const role = String(req.user?.role || "").trim().toLowerCase();
+    const userId = Number(req.user?.id ?? req.user?.uid ?? req.user?.userId);
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      return res.status(400).json({ error: "Invalid student ID" });
+    }
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({ error: "Invalid authenticated user context" });
+    }
+    if (typeof notes !== "string" || notes.length > 10000) {
+      return res.status(400).json({ error: "Notes must be a string of 10,000 characters or fewer" });
+    }
 
-    const notesMap = readNotes();
-    notesMap[studentId] = notes;
-    writeNotes(notesMap);
+    const result = await pool.query(
+      `INSERT INTO mentor_student_notes (author_user_id, student_id, notes)
+       SELECT $3, s.id, $2
+       FROM students s
+       WHERE s.id = $1
+         AND (
+           $4 = 'admin'
+           OR EXISTS (
+             SELECT 1
+             FROM mentors m
+             WHERE m.user_id = $3
+               AND (
+                 EXISTS (
+                   SELECT 1 FROM mentor_batch_assignments mba
+                   WHERE mba.mentor_id = m.id
+                     AND mba.status = 'active'
+                     AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM(s.batch))
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM student_drive_progress sdp
+                   JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+                   WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
+                 )
+               )
+           )
+         )
+       ON CONFLICT (author_user_id, student_id)
+       DO UPDATE SET notes = EXCLUDED.notes, updated_at = NOW()
+       RETURNING notes`,
+      [studentId, notes, userId, role],
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Student not found" });
+    }
 
-    return res.status(200).json({
-      success: true,
-      message: "Notes updated successfully",
-      notes
-    });
+    return res.status(200).json({ success: true, message: "Notes updated successfully", notes: result.rows[0].notes });
   } catch (error) {
     console.error("Error in updateMenteeNotes controller:", error);
     return res.status(500).json({ error: "Failed to save mentor notes" });
@@ -631,72 +854,61 @@ export const searchMentorEntities = async (req, res) => {
       });
     }
 
-    // 1. Search Mentees (Database + Mentee Cohort)
-    let dbMentees = [];
-    try {
-      const dbResult = await pool.query(
-        `SELECT s.id,
-                COALESCE(NULLIF(TRIM(s.name), ''), NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(u.full_name), ''), 'Student') AS name,
-                s.email,
-                s.course,
-                s.batch
-         FROM students s
-         LEFT JOIN users u ON s.user_id = u.id
-         WHERE LOWER(COALESCE(s.name, s.full_name, u.full_name, '')) LIKE $1
-            OR LOWER(COALESCE(s.email, '')) LIKE $1
-            OR LOWER(COALESCE(s.course, '')) LIKE $1
-         ORDER BY s.id ASC
-         LIMIT 8`,
-        [`%${query}%`]
-      );
-      if (dbResult?.rows) {
-        dbMentees = dbResult.rows.map((s) => {
-          const canonicalId = s.id > 100 ? s.id : s.id + 100;
-          return {
-            id: canonicalId,
-            name: s.name,
-            email: s.email,
-            course: s.course || "Full Stack Web Development",
-            batch: s.batch ? (String(s.batch).startsWith("Batch") ? String(s.batch) : `Batch ${s.batch}`) : "Batch 2026",
-            type: "mentee",
-            link: "/mentor/mentees",
-            state: { openStudentId: canonicalId, studentName: s.name }
-          };
-        });
-      }
-    } catch (err) {
-      console.warn("⚠️ Database query failed in searchMentorEntities for mentees:", err.message);
+    // 1. Search mentees from the same authorized PostgreSQL cohort as the list.
+    const searchRole = String(req.user?.role || "").trim().toLowerCase();
+    const searchUserId = Number(req.user?.id ?? req.user?.uid ?? req.user?.userId);
+    if (!Number.isInteger(searchUserId) || searchUserId <= 0) {
+      return res.status(401).json({ success: false, message: "Invalid authenticated user context" });
     }
-
-    const mockMentees = initialMockMentees
-      .filter((m) =>
-        m.name.toLowerCase().includes(query) ||
-        m.email.toLowerCase().includes(query) ||
-        (m.course && m.course.toLowerCase().includes(query)) ||
-        (m.batch && m.batch.toLowerCase().includes(query))
-      )
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        email: m.email,
-        course: m.course,
-        batch: m.batch,
-        type: "mentee",
-        link: "/mentor/mentees",
-        state: { openStudentId: m.id, studentName: m.name }
-      }));
-
-    // Merge and de-duplicate by normalized email and name
-    const seenEmails = new Set();
-    const matchedMentees = [];
-    for (const m of [...mockMentees, ...dbMentees]) {
-      const key = (m.email || m.name || "").toLowerCase();
-      if (!key || !seenEmails.has(key)) {
-        if (key) seenEmails.add(key);
-        matchedMentees.push(m);
-      }
-      if (matchedMentees.length >= 6) break;
-    }
+    const menteeResult = await pool.query(
+      `SELECT s.id,
+              COALESCE(NULLIF(TRIM(s.name), ''), NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(u.full_name), ''), 'Student') AS name,
+              s.email,
+              COALESCE(NULLIF(TRIM(s.course), ''), 'General Program') AS course,
+              COALESCE(NULLIF(TRIM(s.batch), ''), 'Batch N/A') AS batch
+       FROM students s
+       LEFT JOIN users u ON s.user_id = u.id
+       WHERE (
+         LOWER(COALESCE(s.name, s.full_name, u.full_name, '')) LIKE $1
+         OR LOWER(COALESCE(s.email, '')) LIKE $1
+         OR LOWER(COALESCE(s.course, '')) LIKE $1
+       )
+         AND (
+           $2 = 'admin'
+           OR EXISTS (
+             SELECT 1
+             FROM mentors m
+             WHERE m.user_id = $3
+               AND (
+                 EXISTS (
+                   SELECT 1 FROM mentor_batch_assignments mba
+                   WHERE mba.mentor_id = m.id
+                     AND mba.status = 'active'
+                     AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM(s.batch))
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM student_drive_progress sdp
+                   JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+                   WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
+                 )
+               )
+           )
+         )
+       ORDER BY s.id ASC
+       LIMIT 8`,
+      [`%${query}%`, searchRole, searchUserId],
+    );
+    const matchedMentees = menteeResult.rows.map((student) => ({
+      id: Number(student.id),
+      name: student.name,
+      email: student.email,
+      course: student.course,
+      batch: student.batch,
+      type: "mentee",
+      link: "/mentor/mentees",
+      state: { openStudentId: Number(student.id), studentName: student.name },
+    }));
 
     // 2. Search Projects (Mentor Portal Projects + Database Projects)
     const mentorPortalProjects = [

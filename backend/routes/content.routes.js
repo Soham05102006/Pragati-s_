@@ -13,6 +13,10 @@ import {
   reorderLessons,
   addLesson,
   updateLesson,
+  deleteLesson,
+  moveLesson,
+  updateModule,
+  reorderModules,
   checkLessonAccess,
   addResource,
   deleteResource,
@@ -61,12 +65,16 @@ router.delete("/courses/:courseId", deleteCourse);
 
 // Modules
 router.post("/courses/:courseId/modules", validateAddModule, addModule);
+router.put("/courses/:courseId/modules/reorder", reorderModules);
+router.patch("/modules/:moduleId", updateModule);
 router.delete("/modules/:moduleId", deleteModule);
 
 // Lessons
 router.put("/modules/:moduleId/reorder", reorderLessons);
 router.post("/modules/:moduleId/lessons", addLesson);
 router.patch("/lessons/:lessonId", updateLesson);
+router.patch("/lessons/:lessonId/module", moveLesson);
+router.delete("/lessons/:lessonId", deleteLesson);
 
 // Resources
 router.post("/resources", addResource);

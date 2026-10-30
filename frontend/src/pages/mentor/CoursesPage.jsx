@@ -13,12 +13,11 @@ export default function CoursesPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState({});
 
-  // Fetch courses on mount and when filters change
+  // Keep the full set loaded so summary cards remain independent of table filters.
   useEffect(() => {
-    fetchCourses(filters);
-  }, [fetchCourses, filters]);
+    fetchCourses();
+  }, [fetchCourses]);
 
   // 1. Fully operational Native Data CSV Export Action Function
   const handleExportReport = () => {
@@ -45,7 +44,7 @@ export default function CoursesPage() {
   const handleArchive = async (id) => {
     try {
       await handleArchiveCourse(id);
-      await fetchCourses(filters);
+      await fetchCourses();
     } catch (err) {
       console.error("Archiving routine failed:", err);
     }
@@ -54,23 +53,14 @@ export default function CoursesPage() {
   const handleSetSearch = (val) => {
     setSearchQuery(val);
     setCurrentPage(1);
-    setFilters((prev) => ({ ...prev, search: val }));
   };
   const handleSetCategory = (val) => {
     setSelectedCategory(val);
     setCurrentPage(1);
-    setFilters((prev) => ({
-      ...prev,
-      category: val === "All" ? undefined : val,
-    }));
   };
   const handleSetStatus = (val) => {
     setSelectedStatus(val);
     setCurrentPage(1);
-    setFilters((prev) => ({
-      ...prev,
-      status: val === "All" ? undefined : val,
-    }));
   };
 
   const filteredCourses = courses.filter((course) => {

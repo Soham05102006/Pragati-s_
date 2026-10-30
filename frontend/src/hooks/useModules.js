@@ -43,6 +43,49 @@ export function useModules() {
     }
   };
 
+  const runModuleOperation = async (operation, fallbackMessage) => {
+    setModuleLoading(true);
+    setModuleError(null);
+    try {
+      return await operation();
+    } catch (err) {
+      setModuleError(err.response?.data?.message || fallbackMessage);
+      throw err;
+    } finally {
+      setModuleLoading(false);
+    }
+  };
+
+  const handleUpdateModule = (moduleId, title) =>
+    runModuleOperation(
+      () => moduleService.updateModule(moduleId, title),
+      "Failed to save section title.",
+    );
+
+  const handleAddLesson = (moduleId, lesson) =>
+    runModuleOperation(
+      () => moduleService.addLesson(moduleId, lesson),
+      "Failed to add lesson.",
+    );
+
+  const handleUpdateLesson = (lessonId, updates) =>
+    runModuleOperation(
+      () => moduleService.updateLesson(lessonId, updates),
+      "Failed to save lesson.",
+    );
+
+  const handleDeleteLesson = (lessonId) =>
+    runModuleOperation(
+      () => moduleService.deleteLesson(lessonId),
+      "Failed to delete lesson.",
+    );
+
+  const handleMoveLesson = (lessonId, moduleId) =>
+    runModuleOperation(
+      () => moduleService.moveLesson(lessonId, moduleId),
+      "Failed to move lesson.",
+    );
+
   const handleReorderLessons = async (moduleId, lessonOrderArray) => {
     setModuleLoading(true);
     setModuleError(null);
@@ -90,6 +133,11 @@ export function useModules() {
     moduleError,
     handleAddModule,
     handleDeleteModule,
+    handleUpdateModule,
+    handleAddLesson,
+    handleUpdateLesson,
+    handleDeleteLesson,
+    handleMoveLesson,
     handleReorderLessons,
     handleReorderModules,
   };

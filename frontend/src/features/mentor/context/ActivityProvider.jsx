@@ -44,12 +44,8 @@ export const ActivityProvider = ({ children }) => {
 
   const stats = useMemo(() => ({
     total: activities.length,
-    completed: activities.filter((activity) => activity.status === "completed").length,
-    pending: activities.filter((activity) => ["pending", "published", "in_progress"].includes(activity.status)).length,
+    published: activities.filter((activity) => activity.status === "published").length,
     drafts: activities.filter((activity) => activity.status === "draft").length,
-    avgEngagement: activities.length
-      ? Number((activities.reduce((total, activity) => total + Number(activity.engagement || 0), 0) / activities.length).toFixed(1))
-      : 0,
   }), [activities]);
 
   return (

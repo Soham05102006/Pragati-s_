@@ -5,12 +5,20 @@ import {
   validateAddResource,
   validateCheckAccessParams,
   validateDeleteResourceParams,
+  validateDeleteLessonParams,
+  validateReorderModules,
+  validateUpdateModule,
+  validateMoveLesson,
 } from "../validators/content.validator.js";
 
 import {
   reorderLessonsInModule,
+  reorderModulesInCourse,
   addLessonToModule,
   updateLessonById,
+  deleteLessonById,
+  updateModuleById,
+  moveLessonToModule,
   checkLessonAccessByUser,
   addResourceRecord,
   deleteResourceById,
@@ -81,6 +89,7 @@ export const addLesson = async (req, res) => {
       mentorId,
       moduleId,
       title: req.body.title,
+      type: req.body.type || "Lesson",
       description: req.body.description,
       prerequisites: req.body.prerequisites || [],
       estimatedDuration: req.body.estimatedDuration,
@@ -92,11 +101,54 @@ export const addLesson = async (req, res) => {
       lessonId: result.id,
       orderIndex: result.order_index,
       status: result.status,
+      type: result.lesson_type,
     });
   } catch (error) {
     console.error(error);
     const status = error.statusCode || 500;
     return res.status(status).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const deleteLesson = async (req, res) => {
+  try {
+    const errors = validateDeleteLessonParams(req.params);
+    if (errors) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+
+    await deleteLessonById({
+      mentorId: req.user?.id || req.user?.userId,
+      lessonId: Number(req.params.lessonId),
+    });
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error("Delete Lesson Controller Error:", error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const moveLesson = async (req, res) => {
+  try {
+    const errors = validateMoveLesson(req.body);
+    if (errors) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+    await moveLessonToModule({
+      mentorId: req.user?.id || req.user?.userId,
+      lessonId: Number(req.params.lessonId),
+      moduleId: req.body.moduleId,
+    });
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error("Move Lesson Controller Error:", error);
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Internal server error",
     });
@@ -572,6 +624,48 @@ export const addModule = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+export const updateModule = async (req, res) => {
+  try {
+    const errors = validateUpdateModule(req.body);
+    if (errors) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+    const module = await updateModuleById({
+      userId: req.user.userId,
+      moduleId: Number(req.params.moduleId),
+      title: req.body.title,
+    });
+    return res.status(200).json({ success: true, module });
+  } catch (error) {
+    console.error("Update Module Controller Error:", error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const reorderModules = async (req, res) => {
+  try {
+    const errors = validateReorderModules(req.body);
+    if (errors) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+    const result = await reorderModulesInCourse({
+      userId: req.user.userId,
+      courseId: Number(req.params.courseId),
+      moduleOrder: req.body.moduleOrder,
+    });
+    return res.status(200).json({ success: true, updatedCount: result.updatedCount });
+  } catch (error) {
+    console.error("Reorder Modules Controller Error:", error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Internal server error",
     });
   }
 };

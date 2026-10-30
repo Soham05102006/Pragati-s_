@@ -8,7 +8,6 @@ import {
   Clock,
   Download,
   Plus,
-  Users,
   Code,
   Calendar,
   Send,
@@ -29,6 +28,11 @@ import UpcomingDeadlinesTimeline from "../components/UpcomingDeadlinesTimeline";
 import MentorResourcesSection from "../components/MentorResourcesSection";
 import projectCreationService from "../services/projectCreationService";
 
+const isRecentlyUpdated = (project) => {
+  const updatedAt = Date.parse(project.updatedAt || project.createdAt || "");
+  return Number.isFinite(updatedAt) && updatedAt >= Date.now() - 7 * 24 * 60 * 60 * 1000;
+};
+
 export default function ProjectsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,6 +41,7 @@ export default function ProjectsDashboard() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
+  const [reloadCounter, setReloadCounter] = useState(0);
   const [activeTab, setActiveTab] = useState("All");
   const [sortOption, setSortOption] = useState("Priority");
 
@@ -51,33 +56,51 @@ export default function ProjectsDashboard() {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState(null);
 
-  const loadProjects = async () => {
-    try {
-      setLoading(true);
-      setFetchError(null);
-      const res = await projectCreationService.fetchProjects();
-      if (res && res.success && Array.isArray(res.data)) {
-        setProjects(res.data);
-      } else if (Array.isArray(res)) {
-        setProjects(res);
-      } else {
-        setProjects([]);
-      }
-    } catch (err) {
-      console.error("Error loading mentor projects from server:", err);
-      setFetchError(
-        err?.response?.data?.message ||
-          "Unable to load latest projects from server. Please try again."
-      );
-      setProjects([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadProjects();
-  }, []);
+    let cancelled = false;
+    const loadProjects = async () => {
+      try {
+        const res = await projectCreationService.fetchProjects();
+        if (!res?.success || !Array.isArray(res.data)) {
+          throw new Error("The projects service returned an invalid response");
+        }
+        if (cancelled) return;
+
+        setFetchError(null);
+        setProjects(res.data);
+
+        const targetId = location.state?.newProjectId || location.state?.projectId;
+        const targetTitle = location.state?.newProjectTitle || location.state?.projectTitle;
+        const project =
+          res.data.find((item) => targetId && String(item.id) === String(targetId)) ||
+          res.data.find(
+            (item) => targetTitle && item.title.toLowerCase() === targetTitle.toLowerCase()
+          );
+        if (project) setViewingProject(project);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error loading mentor projects from server:", err);
+        setFetchError(
+          err?.response?.data?.message ||
+            "Unable to load latest projects from server. Please try again."
+        );
+        setProjects([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadProjects();
+    return () => {
+      cancelled = true;
+    };
+  }, [location.state, reloadCounter]);
+
+  const handleRetryLoad = () => {
+    setLoading(true);
+    setFetchError(null);
+    setReloadCounter((count) => count + 1);
+  };
 
   const handleOpenCatalog = async () => {
     setCatalogModalOpen(true);
@@ -94,31 +117,10 @@ export default function ProjectsDashboard() {
     }
   };
 
-  // Automatically open project detail modal when arriving from search navigation or creation
-  useEffect(() => {
-    if (location.state?.newProjectId || location.state?.projectId) {
-      const targetId = location.state.newProjectId || location.state.projectId;
-      const match = projects.find(
-        (p) => String(p.id) === String(targetId)
-      );
-      if (match) {
-        setViewingProject(match);
-      } else if (location.state.newProjectTitle || location.state.projectTitle) {
-        const titleToFind = (location.state.newProjectTitle || location.state.projectTitle).toLowerCase();
-        const titleMatch = projects.find(
-          (p) => p.title.toLowerCase() === titleToFind
-        );
-        if (titleMatch) {
-          setViewingProject(titleMatch);
-        }
-      }
-    }
-  }, [location.state?.newProjectId, location.state?.projectId, location.state?.newProjectTitle, location.state?.projectTitle, projects]);
-
   // Dynamic statistics
   const stats = useMemo(() => {
     const total = projects.length;
-    const active = projects.filter((p) => p.status === "active").length;
+    const active = projects.filter((p) => ["active", "published"].includes(p.status)).length;
     const completed = projects.filter((p) => p.status === "completed").length;
     const risk = projects.filter((p) => p.status === "risk").length;
     const avgProgress =
@@ -135,11 +137,11 @@ export default function ProjectsDashboard() {
     return {
       All: projects.length,
       Active: projects.filter((p) => p.status === "active").length,
+      Published: projects.filter((p) => p.status === "published").length,
+      Draft: projects.filter((p) => p.status === "draft").length,
       Completed: projects.filter((p) => p.status === "completed").length,
       "At Risk": projects.filter((p) => p.status === "risk").length,
-      "Recently Updated": projects.filter((p) =>
-        Boolean(p.updatedAt && String(p.updatedAt).includes("ago"))
-      ).length,
+      "Recently Updated": projects.filter(isRecentlyUpdated).length,
     };
   }, [projects]);
 
@@ -150,20 +152,26 @@ export default function ProjectsDashboard() {
     // Filter by tab
     if (activeTab === "Active") {
       result = result.filter((p) => p.status === "active");
+    } else if (activeTab === "Published") {
+      result = result.filter((p) => p.status === "published");
+    } else if (activeTab === "Draft") {
+      result = result.filter((p) => p.status === "draft");
     } else if (activeTab === "Completed") {
       result = result.filter((p) => p.status === "completed");
     } else if (activeTab === "At Risk") {
       result = result.filter((p) => p.status === "risk");
     } else if (activeTab === "Recently Updated") {
-      result = result.filter((p) => Boolean(p.updatedAt && String(p.updatedAt).includes("ago")));
+      result = result.filter(isRecentlyUpdated);
     }
 
     // Sort
     result.sort((a, b) => {
       if (sortOption === "Priority") {
-        const order = { risk: 0, active: 1, completed: 2 };
-        if (order[a.status] !== order[b.status]) {
-          return order[a.status] - order[b.status];
+        const order = { risk: 0, active: 1, published: 1, draft: 2, completed: 3 };
+        const orderA = order[a.status] ?? 4;
+        const orderB = order[b.status] ?? 4;
+        if (orderA !== orderB) {
+          return orderA - orderB;
         }
         return a.progress - b.progress;
       }
@@ -226,7 +234,7 @@ export default function ProjectsDashboard() {
       document.body.removeChild(link);
 
       toast.success("Projects report exported to CSV successfully!");
-    } catch (err) {
+    } catch {
       toast.error("Failed to export project dataset");
     }
   };
@@ -240,39 +248,37 @@ export default function ProjectsDashboard() {
         : "active";
 
     try {
-      await projectCreationService.updateProject(project.id, {
+      const response = await projectCreationService.updateProject(project.id, {
         status: nextStatus,
         showIssuesButton: nextStatus === "risk",
         progress: nextStatus === "completed" ? 100 : project.progress,
       });
+      const updatedProject = response?.project || response?.data;
+      if (!response?.success || !updatedProject) {
+        throw new Error(response?.message || "The project service did not confirm the status update");
+      }
+      setProjects((prev) =>
+        prev.map((p) => String(p.id) === String(project.id) ? updatedProject : p)
+      );
+      toast.success(`Project "${project.title}" marked as ${nextStatus.toUpperCase()}`);
     } catch (err) {
-      console.warn("Could not sync status change with server:", err);
+      console.error("Could not update project status:", err);
+      toast.error(err.response?.data?.message || err.message || "Failed to update project status");
     }
-
-    setProjects((prev) =>
-      prev.map((p) =>
-        String(p.id) === String(project.id)
-          ? {
-              ...p,
-              status: nextStatus,
-              showIssuesButton: nextStatus === "risk",
-              progress: nextStatus === "completed" ? 100 : p.progress,
-            }
-          : p
-      )
-    );
-
-    toast.success(`Project "${project.title}" marked as ${nextStatus.toUpperCase()}`);
   };
 
   const handleDeleteProject = async (project) => {
     try {
-      await projectCreationService.updateProject(project.id, { status: "archived" });
+      const response = await projectCreationService.updateProject(project.id, { status: "archived" });
+      if (!response?.success) {
+        throw new Error(response?.message || "The project service did not confirm the archive");
+      }
+      setProjects((prev) => prev.filter((p) => String(p.id) !== String(project.id)));
+      toast.success(`Project "${project.title}" archived successfully`);
     } catch (err) {
-      console.warn("Could not archive project on server:", err);
+      console.error("Could not archive project:", err);
+      toast.error(err.response?.data?.message || err.message || "Failed to archive project");
     }
-    setProjects((prev) => prev.filter((p) => String(p.id) !== String(project.id)));
-    toast.success(`Project "${project.title}" archived successfully`);
   };
 
   const handleSaveEdit = async (e) => {
@@ -280,16 +286,20 @@ export default function ProjectsDashboard() {
     if (!editingProject) return;
 
     try {
-      await projectCreationService.updateProject(editingProject.id, editingProject);
+      const response = await projectCreationService.updateProject(editingProject.id, editingProject);
+      const updatedProject = response?.project || response?.data;
+      if (!response?.success || !updatedProject) {
+        throw new Error(response?.message || "The project service did not confirm the update");
+      }
+      setProjects((prev) =>
+        prev.map((p) => String(p.id) === String(editingProject.id) ? updatedProject : p)
+      );
+      toast.success(`Project "${updatedProject.title}" updated successfully!`);
+      setEditingProject(null);
     } catch (err) {
-      console.warn("Could not sync edit with server:", err);
+      console.error("Could not save project edit:", err);
+      toast.error(err.response?.data?.message || err.message || "Failed to save project changes");
     }
-
-    setProjects((prev) =>
-      prev.map((p) => (String(p.id) === String(editingProject.id) ? editingProject : p))
-    );
-    toast.success(`Project "${editingProject.title}" updated successfully!`);
-    setEditingProject(null);
   };
 
   const handleResolveIssue = async (issueId) => {
@@ -297,21 +307,10 @@ export default function ProjectsDashboard() {
 
     try {
       const response = await projectCreationService.resolveIssue(issuesProject.id, issueId);
-
-      const updatedIssues = (issuesProject.issues || []).map((iss) =>
-        String(iss.id) === String(issueId)
-          ? { ...iss, resolved: true, status: "resolved" }
-          : iss
-      );
-
-      const unresolvedRemain = updatedIssues.some((i) => !i.resolved && i.status !== "resolved");
-      const updatedProject = {
-        ...issuesProject,
-        ...(response?.project || {}),
-        issues: updatedIssues,
-        showIssuesButton: unresolvedRemain,
-        status: !unresolvedRemain && issuesProject.status === "risk" ? "active" : issuesProject.status,
-      };
+      if (!response?.success || !response.project) {
+        throw new Error(response?.message || "The project service did not confirm the issue update");
+      }
+      const updatedProject = response.project;
 
       setIssuesProject(updatedProject);
       setProjects((prev) =>
@@ -385,50 +384,45 @@ export default function ProjectsDashboard() {
           type="total"
           title="TOTAL PROJECTS"
           value={String(stats.total)}
-          trend="+4"
-          trendColor="text-green-600"
+          trend={null}
         />
 
         <StatisticsCard
           type="active"
-          title="ACTIVE"
+          title="ACTIVE / PUBLISHED"
           value={String(stats.active)}
-          trend={`${stats.total ? Math.round((stats.active / stats.total) * 100) : 0}%`}
-          trendColor="text-gray-600"
+          trend={null}
         />
 
         <StatisticsCard
           type="completed"
           title="COMPLETED"
           value={String(stats.completed)}
-          trend="+18%"
-          trendColor="text-green-600"
+          trend={null}
         />
 
         <StatisticsCard
           type="risk"
           title="AT RISK"
           value={String(stats.risk)}
-          trend={stats.risk > 0 ? `-${stats.risk}` : "0"}
-          trendColor={stats.risk > 0 ? "text-red-600" : "text-gray-500"}
+          trend={null}
         />
 
         <StatisticsCard
           type="progress"
           title="AVG PROGRESS"
           value={`${stats.avgProgress}%`}
-          trend="+6%"
-          trendColor="text-green-600"
+          trend={null}
         />
       </section>
 
       {/* ================= OVERVIEW + ACTIVITY ================= */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2">
-          <ProjectProgressOverview />
+          <ProjectProgressOverview projects={projects} />
         </div>
 
-        <RecentActivityFeed />
+        <RecentActivityFeed projects={projects} />
       </section>
 
       {/* ================= FILTER & SORT ================= */}
@@ -463,7 +457,7 @@ export default function ProjectsDashboard() {
                 </p>
               </div>
               <button
-                onClick={loadProjects}
+                onClick={handleRetryLoad}
                 className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-[#004ac6] text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition shadow-sm cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -530,7 +524,7 @@ export default function ProjectsDashboard() {
 
         {/* RIGHT SIDE - DEADLINES & RESOURCES */}
         <div className="xl:col-span-3 space-y-6">
-          <UpcomingDeadlinesTimeline />
+          <UpcomingDeadlinesTimeline projects={projects} />
           <MentorResourcesSection onBrowseCatalog={handleOpenCatalog} />
         </div>
       </section>
@@ -886,6 +880,8 @@ export default function ProjectsDashboard() {
                     className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-[#004ac6]"
                   >
                     <option value="active">Active</option>
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
                     <option value="risk">At Risk</option>
                     <option value="completed">Completed</option>
                   </select>
@@ -937,7 +933,7 @@ export default function ProjectsDashboard() {
                   </label>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
                     required
                     value={editingProject.tasks}
                     onChange={(e) =>

@@ -22,6 +22,7 @@ const normalizeActivity = (assessment) => ({
   assignTo: assessment.assign_to || "",
   assignDate: assessment.available_from || "",
   tags: assessment.activity_tags || [],
+  configuration: assessment.activity_configuration || {},
   maxScore: assessment.total_marks,
   enableDiscussion: assessment.enable_discussion,
   allowFileSubmissions: assessment.allow_file_submissions,
@@ -48,6 +49,9 @@ export const createActivity = async (activity) => {
     quiz: "MCQ",
     case_study: "Design",
     coding: "Coding",
+    session: "Design",
+    career: "Behavioural",
+    resource: "Technical",
   }[activity.type];
 
   const response = await api.post("/mentor/assessments", {
@@ -55,7 +59,9 @@ export const createActivity = async (activity) => {
     type: assessmentType,
     activity_type: activity.type,
     difficulty: "Easy",
-    time_limit_minutes: 30,
+    time_limit_minutes: Number(activity.configuration?.quiz?.timeLimit) || 30,
+    max_attempts: Number(activity.configuration?.quiz?.maxAttempts) || 1,
+    shuffle_questions: activity.configuration?.quiz?.randomizeOrder ?? true,
     total_marks: Number(activity.maxScore),
     status: activity.status,
     description: activity.description,
@@ -64,6 +70,7 @@ export const createActivity = async (activity) => {
     available_from: activity.assignDate || null,
     assign_to: activity.assignTo || null,
     activity_tags: activity.tags || [],
+    activity_configuration: activity.configuration || {},
     enable_discussion: activity.enableDiscussion,
     allow_file_submissions: activity.allowFileSubmissions,
     add_to_calendar: activity.addToCalendar,
@@ -76,4 +83,12 @@ export const createActivity = async (activity) => {
 
 export const removeActivity = async (activityId) => {
   await api.delete(`/mentor/assessments/${encodeURIComponent(activityId)}`);
+};
+
+export const getActivityAttempts = async (activityId) => {
+  const response = await api.get(`/mentor/assessments/${encodeURIComponent(activityId)}/submissions`);
+  if (!Array.isArray(response.data?.attempts)) {
+    throw new Error("The activity attempts service returned an invalid response");
+  }
+  return response.data.attempts;
 };

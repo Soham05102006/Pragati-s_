@@ -8,6 +8,7 @@ import {
   ensureMentorProjectsSchema,
   listMentorProjectsFromDb,
   getMentorProjectByIdFromDb,
+  insertMentorProjectToDb,
 } from "../models/mentorProject.model.js";
 
 const TEST_SECRET = process.env.JWT_SECRET || "test_super_secure_jwt_secret_for_audit_2026";
@@ -15,11 +16,20 @@ process.env.JWT_SECRET = TEST_SECRET;
 
 let testServer;
 let baseUrl;
+const createdProjectIds = new Set();
 
 const getServerUrl = async () => {
   if (testServer) return baseUrl;
 
   await ensureMentorProjectsSchema();
+  const issueFixture = await insertMentorProjectToDb({
+    id: `mentor-project-test-${Date.now()}`,
+    title: "Mentor project issue test fixture",
+    status: "risk",
+    issues: [{ id: "fixture-issue", title: "Fixture issue", status: "open", resolved: false }],
+    createdBy: "m-audit-1",
+  });
+  createdProjectIds.add(issueFixture.id);
 
   const app = express();
   app.use(express.json());
@@ -46,8 +56,17 @@ after(async () => {
     testServer.close();
   }
   try {
+    if (createdProjectIds.size > 0) {
+      await pool.query(
+        "DELETE FROM mentor_projects WHERE id = ANY($1::varchar[])",
+        [Array.from(createdProjectIds)],
+      );
+    }
     await pool.end();
-  } catch {}
+  } catch (error) {
+    console.error("Failed to clean up mentor project test records:", error);
+    throw error;
+  }
   setTimeout(() => process.exit(0), 200);
 });
 
@@ -137,6 +156,7 @@ test("Issue 1: POST /api/v1/projects creates project and persists it to database
         { id: "del-2", title: "Workflow YAML", required: true },
       ],
       rubrics: [{ id: "rub-1", title: "Pipeline Speed", weight: 100 }],
+      settings: { allowLateSubmission: true, maxAttempts: 4 },
     }),
   });
 
@@ -150,6 +170,8 @@ test("Issue 1: POST /api/v1/projects creates project and persists it to database
   assert.equal(data.project.createdBy, "m-audit-1");
 
   const createdId = data.project.id;
+  createdProjectIds.add(createdId);
+  assert.deepEqual(data.project.settings, { allowLateSubmission: true, maxAttempts: 4 });
 
   // Verify persistence via GET /:id
   const getRes = await fetch(`${url}/api/v1/projects/${createdId}`, {
@@ -171,6 +193,21 @@ test("Issue 1: POST /api/v1/projects creates project and persists it to database
   const found = listData.data.find((p) => String(p.id) === String(createdId));
   assert.ok(found, "Newly created project must appear in project list");
   assert.equal(found.title, projectTitle);
+
+  const otherMentorToken = makeJwt({ id: "m-audit-other", role: "mentor" });
+  const otherMentorRead = await fetch(`${url}/api/v1/projects/${createdId}`, {
+    headers: { Authorization: `Bearer ${otherMentorToken}` },
+  });
+  assert.equal(otherMentorRead.status, 404);
+  const otherMentorUpdate = await fetch(`${url}/api/v1/projects/${createdId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${otherMentorToken}`,
+    },
+    body: JSON.stringify({ title: "Unauthorized update" }),
+  });
+  assert.equal(otherMentorUpdate.status, 404);
 });
 
 // ==========================================
@@ -196,6 +233,7 @@ test("Issue 2: PATCH /api/v1/projects/:id/publish updates status and persists to
   assert.equal(createRes.status, 201);
   const createData = await createRes.json();
   const projectId = createData.project.id;
+  createdProjectIds.add(projectId);
   assert.equal(createData.project.status, "draft");
 
   // 2. Publish project via PATCH /:id/publish
@@ -333,4 +371,3 @@ test("Issue 5: ensureMentorProjectsSchema does not insert demo projects in produ
     process.env.NODE_ENV = originalEnv;
   }
 });
-

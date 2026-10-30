@@ -2,7 +2,6 @@ import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
-  INITIAL_SEED_PROJECTS,
   listMentorProjectsFromDb,
   getMentorProjectByIdFromDb,
   insertMentorProjectToDb,
@@ -102,8 +101,87 @@ export const PROJECT_TEMPLATES = [
   },
 ];
 
-// In-memory persistent store for mentor projects (initialized with seed data only in non-production)
-let projectsDatabase = process.env.NODE_ENV === "production" ? [] : JSON.parse(JSON.stringify(INITIAL_SEED_PROJECTS));
+const projectStatuses = new Set([
+  "active",
+  "published",
+  "draft",
+  "completed",
+  "risk",
+  "archived",
+]);
+
+const getProjectAccess = (req) => ({
+  userId: req.user?.id ?? req.user?.uid,
+  isAdmin: req.user?.role === "admin",
+});
+
+const validateProjectFields = (data, { creating = false } = {}) => {
+  if (creating && (!data.title || typeof data.title !== "string" || !data.title.trim())) {
+    return "Project title is required";
+  }
+  if (data.title !== undefined && (typeof data.title !== "string" || !data.title.trim() || data.title.length > 255)) {
+    return "Project title must be a non-empty string of at most 255 characters";
+  }
+  if (data.status !== undefined && !projectStatuses.has(data.status)) {
+    return "Invalid project status";
+  }
+  if (data.type !== undefined && !["individual", "team"].includes(data.type)) {
+    return "Invalid project type. Must be 'individual' or 'team'";
+  }
+  if (data.projectType !== undefined && !["individual", "team"].includes(data.projectType)) {
+    return "Invalid project type. Must be 'individual' or 'team'";
+  }
+  if (data.progress !== undefined && (!Number.isInteger(data.progress) || data.progress < 0 || data.progress > 100)) {
+    return "Project progress must be an integer from 0 to 100";
+  }
+  for (const field of ["students", "tasks"]) {
+    if (data[field] !== undefined && (!Number.isInteger(data[field]) || data[field] < 0)) {
+      return `${field} must be a non-negative integer`;
+    }
+  }
+  for (const field of ["description", "problemStatement", "category", "deadline"]) {
+    if (data[field] !== undefined && typeof data[field] !== "string") {
+      return `${field} must be a string`;
+    }
+  }
+  for (const field of ["skills", "skillTags", "techStack", "deliverables", "rubrics", "issues", "milestones", "studentList", "avatars"]) {
+    if (data[field] !== undefined && !Array.isArray(data[field])) {
+      return `${field} must be an array`;
+    }
+  }
+  for (const field of ["settings", "teamSize"]) {
+    if (data[field] !== undefined && (!data[field] || typeof data[field] !== "object" || Array.isArray(data[field]))) {
+      return `${field} must be an object`;
+    }
+  }
+  return null;
+};
+
+const getProjectSettings = (projectData) => ({
+  ...(projectData.settings || {}),
+  ...(projectData.visibility !== undefined && { visibility: projectData.visibility }),
+  ...(projectData.teamSize !== undefined && { teamSize: projectData.teamSize }),
+  ...(projectData.allowStudentInvitations !== undefined && {
+    allowStudentInvitations: projectData.allowStudentInvitations,
+  }),
+  ...(projectData.mentorApprovalRequired !== undefined && {
+    mentorApprovalRequired: projectData.mentorApprovalRequired,
+  }),
+  ...(projectData.allowLateSubmission !== undefined && {
+    allowLateSubmission: projectData.allowLateSubmission,
+  }),
+  ...(projectData.aiReview !== undefined && { aiReview: projectData.aiReview }),
+  ...(projectData.allowResubmission !== undefined && {
+    allowResubmission: projectData.allowResubmission,
+  }),
+  ...(projectData.certificateEligible !== undefined && {
+    certificateEligible: projectData.certificateEligible,
+  }),
+  ...(projectData.publicLeaderboard !== undefined && {
+    publicLeaderboard: projectData.publicLeaderboard,
+  }),
+  ...(projectData.maxAttempts !== undefined && { maxAttempts: projectData.maxAttempts }),
+});
 
 // GET /templates or /project/templates (Templates discovery preserved for students and mentors)
 router.get("/templates", (req, res) => {
@@ -111,59 +189,35 @@ router.get("/templates", (req, res) => {
 });
 
 // GET / - List all projects
-router.get("/", authMiddleware, async (req, res) => {
+router.get("/", authMiddleware, roleMiddleware("mentor", "admin"), async (req, res) => {
   try {
-    const dbProjects = await listMentorProjectsFromDb();
-    if (dbProjects !== null) {
-      // Synchronize in-memory cache
-      if (dbProjects.length > 0 || process.env.NODE_ENV === "production") {
-        projectsDatabase = dbProjects;
-      }
-      return res.status(200).json({
-        success: true,
-        data: dbProjects,
-      });
-    }
-
-    const isProduction = process.env.NODE_ENV === "production";
+    const dbProjects = await listMentorProjectsFromDb(getProjectAccess(req));
     return res.status(200).json({
       success: true,
-      data: isProduction ? [] : projectsDatabase,
+      data: dbProjects,
     });
   } catch (error) {
     console.error("Error listing mentor projects:", error);
-    const isProduction = process.env.NODE_ENV === "production";
-    return res.status(200).json({
-      success: true,
-      data: isProduction ? [] : projectsDatabase,
-    });
+    return res.status(500).json({ success: false, message: "Failed to load projects" });
   }
 });
 
 // GET /:id - Get project by ID
-router.get("/:id", authMiddleware, async (req, res) => {
+router.get("/:id", authMiddleware, roleMiddleware("mentor", "admin"), async (req, res) => {
   if (req.params.id === "templates") {
     return res.status(200).json(PROJECT_TEMPLATES);
   }
 
   try {
-    const dbProject = await getMentorProjectByIdFromDb(req.params.id);
+    const dbProject = await getMentorProjectByIdFromDb(req.params.id, getProjectAccess(req));
     if (dbProject) {
       return res.status(200).json({ success: true, data: dbProject });
     }
 
-    const project = projectsDatabase.find((p) => String(p.id) === String(req.params.id));
-    if (!project) {
-      return res.status(404).json({ success: false, message: "Project not found" });
-    }
-    return res.status(200).json({ success: true, data: project });
+    return res.status(404).json({ success: false, message: "Project not found" });
   } catch (error) {
     console.error("Error getting mentor project by ID:", error);
-    const project = projectsDatabase.find((p) => String(p.id) === String(req.params.id));
-    if (!project) {
-      return res.status(404).json({ success: false, message: "Project not found" });
-    }
-    return res.status(200).json({ success: true, data: project });
+    return res.status(500).json({ success: false, message: "Failed to load project" });
   }
 });
 
@@ -171,17 +225,9 @@ router.get("/:id", authMiddleware, async (req, res) => {
 router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), async (req, res) => {
   try {
     const projectData = req.body || {};
-
-    if (!projectData.title || typeof projectData.title !== "string" || !projectData.title.trim()) {
-      return res.status(400).json({ success: false, message: "Project title is required" });
-    }
-
+    const validationError = validateProjectFields(projectData, { creating: true });
+    if (validationError) return res.status(400).json({ success: false, message: validationError });
     const rawType = projectData.type || projectData.projectType;
-    const allowedTypes = ["individual", "team"];
-    if (rawType && !allowedTypes.includes(rawType)) {
-      return res.status(400).json({ success: false, message: "Invalid project type. Must be 'individual' or 'team'" });
-    }
-
     const projectType = rawType || "individual";
     const skillList = Array.isArray(projectData.skills)
       ? projectData.skills
@@ -193,15 +239,11 @@ router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), async (req, 
       id: `proj_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 5)}`,
       title: projectData.title.trim(),
       status: projectData.status || "active",
-      progress: Number.isFinite(Number(projectData.progress)) ? Number(projectData.progress) : 0,
-      students: Number.isFinite(Number(projectData.students)) ? Number(projectData.students) : 0,
-      tasks: Number.isFinite(Number(projectData.tasks))
-        ? Number(projectData.tasks)
-        : Array.isArray(projectData.deliverables)
-        ? projectData.deliverables.length
-        : 5,
+      progress: projectData.progress ?? 0,
+      students: projectData.students ?? 0,
+      tasks: projectData.tasks ?? projectData.deliverables?.length ?? 0,
       deadline: projectData.deadline || projectData.submissionDeadline || projectData.endDate || "In 4 Weeks",
-      updatedAt: "Just now",
+      updatedAt: new Date().toISOString(),
       category: projectData.category || "General",
       techStack: skillList,
       skills: skillList,
@@ -211,26 +253,21 @@ router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), async (req, 
       problemStatement: projectData.problemStatement || projectData.description || "",
       deliverables: Array.isArray(projectData.deliverables) ? projectData.deliverables : [],
       rubrics: Array.isArray(projectData.rubrics) ? projectData.rubrics : [],
-      settings: typeof projectData.settings === "object" && projectData.settings !== null ? projectData.settings : {},
+      settings: getProjectSettings(projectData),
       issues: Array.isArray(projectData.issues) ? projectData.issues : [],
       milestones: Array.isArray(projectData.milestones) ? projectData.milestones : [],
       studentList: Array.isArray(projectData.studentList) ? projectData.studentList : [],
       avatars: Array.isArray(projectData.avatars) ? projectData.avatars : [],
       showIssuesButton: Boolean(projectData.showIssuesButton),
-      createdBy: req.user?.id,
+      createdBy: req.user?.id ?? req.user?.uid,
       createdAt: new Date().toISOString(),
     };
 
-    // Save to PostgreSQL database
     const savedProject = await insertMentorProjectToDb(newProject);
-
-    // Keep in-memory store in sync
-    projectsDatabase.unshift(savedProject || newProject);
-
     return res.status(201).json({
       success: true,
       message: "Project created successfully",
-      project: savedProject || newProject,
+      project: savedProject,
     });
   } catch (error) {
     console.error("Error creating project:", error);
@@ -246,13 +283,8 @@ router.post("/", authMiddleware, roleMiddleware("mentor", "admin"), async (req, 
 const handlePublishProject = async (req, res) => {
   try {
     const { id } = req.params;
-
-    // Check PostgreSQL
-    let project = await getMentorProjectByIdFromDb(id);
-    if (!project) {
-      project = projectsDatabase.find((p) => String(p.id) === String(id));
-    }
-
+    const access = getProjectAccess(req);
+    const project = await getMentorProjectByIdFromDb(id, access);
     if (!project) {
       return res.status(404).json({ success: false, message: "Project not found" });
     }
@@ -262,19 +294,10 @@ const handlePublishProject = async (req, res) => {
       updatedAt: "Just now",
     };
 
-    // Persist to database
-    const updatedInDb = await updateMentorProjectInDb(id, updates);
-
-    // Update in-memory
-    const memIndex = projectsDatabase.findIndex((p) => String(p.id) === String(id));
-    if (memIndex !== -1) {
-      projectsDatabase[memIndex] = {
-        ...projectsDatabase[memIndex],
-        ...updates,
-      };
+    const resultProject = await updateMentorProjectInDb(id, updates, access);
+    if (!resultProject) {
+      return res.status(404).json({ success: false, message: "Project not found" });
     }
-
-    const resultProject = updatedInDb || { ...project, ...updates };
 
     return res.status(200).json({
       success: true,
@@ -301,26 +324,25 @@ router.patch("/:id", authMiddleware, roleMiddleware("mentor", "admin"), async (r
   try {
     const { id } = req.params;
     const updates = req.body || {};
-
-    const updatedInDb = await updateMentorProjectInDb(id, updates);
-
-    const memIndex = projectsDatabase.findIndex((p) => String(p.id) === String(id));
-    if (memIndex !== -1) {
-      projectsDatabase[memIndex] = {
-        ...projectsDatabase[memIndex],
-        ...updates,
-      };
+    const validationError = validateProjectFields(updates);
+    if (validationError) return res.status(400).json({ success: false, message: validationError });
+    const access = getProjectAccess(req);
+    const updatePayload = { ...updates };
+    if (updates.projectType !== undefined) updatePayload.type = updates.projectType;
+    if (updates.techStack !== undefined && updates.skills === undefined) updatePayload.skills = updates.techStack;
+    if (Object.keys(getProjectSettings(updates)).length > 0) {
+      updatePayload.settings = getProjectSettings(updates);
     }
-
-    if (!updatedInDb && memIndex === -1) {
+    const updatedInDb = await updateMentorProjectInDb(id, updatePayload, access);
+    if (!updatedInDb) {
       return res.status(404).json({ success: false, message: "Project not found" });
     }
 
     return res.status(200).json({
       success: true,
       message: "Project updated successfully",
-      data: updatedInDb || projectsDatabase[memIndex],
-      project: updatedInDb || projectsDatabase[memIndex],
+      data: updatedInDb,
+      project: updatedInDb,
     });
   } catch (error) {
     console.error("Error updating project:", error);
@@ -337,47 +359,19 @@ const handleResolveIssue = async (req, res) => {
   try {
     const { projectId, issueId } = req.params;
 
-    // 1. Attempt PostgreSQL persistence
-    const dbResult = await resolveIssueInDb(projectId, issueId);
-
-    // 2. Also update in-memory cache
-    let memProject = projectsDatabase.find((p) => String(p.id) === String(projectId));
-    let memIssue = null;
-    if (memProject) {
-      memProject.issues = (memProject.issues || []).map((iss) => {
-        if (String(iss.id) === String(issueId)) {
-          memIssue = {
-            ...iss,
-            resolved: true,
-            status: "resolved",
-            resolvedAt: new Date().toISOString(),
-          };
-          return memIssue;
-        }
-        return iss;
-      });
-      const unresolvedRemain = memProject.issues.some((i) => !i.resolved && i.status !== "resolved");
-      memProject.showIssuesButton = unresolvedRemain;
-      if (!unresolvedRemain && memProject.status === "risk") {
-        memProject.status = "active";
-      }
-    }
-
-    if (!dbResult && !memIssue) {
+    const dbResult = await resolveIssueInDb(projectId, issueId, getProjectAccess(req));
+    if (!dbResult) {
       return res.status(404).json({
         success: false,
         message: "Project or issue not found",
       });
     }
 
-    const resolvedIssue = dbResult?.issue || memIssue;
-    const finalProject = dbResult?.project || memProject;
-
     return res.status(200).json({
       success: true,
       message: "Issue marked as resolved successfully",
-      issue: resolvedIssue,
-      project: finalProject,
+      issue: dbResult.issue,
+      project: dbResult.project,
     });
   } catch (error) {
     console.error("Error resolving project issue:", error);

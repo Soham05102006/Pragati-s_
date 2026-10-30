@@ -21,6 +21,8 @@ export const createAssessment = async (req, res) => {
             activity_type,
             difficulty,
             time_limit_minutes,
+            max_attempts,
+            shuffle_questions,
             total_marks,
             status,
             description,
@@ -29,6 +31,7 @@ export const createAssessment = async (req, res) => {
             available_from,
             assign_to,
             activity_tags,
+            activity_configuration,
             enable_discussion,
             allow_file_submissions,
             add_to_calendar
@@ -41,7 +44,7 @@ export const createAssessment = async (req, res) => {
             });
         }
 
-        const activityTypes = ["assignment", "quiz", "case_study", "coding"];
+        const activityTypes = ["assignment", "quiz", "case_study", "coding", "session", "career", "resource"];
         if (activity_type !== undefined && !activityTypes.includes(activity_type)) {
             return res.status(400).json({
                 success: false,
@@ -54,7 +57,10 @@ export const createAssessment = async (req, res) => {
                 assignment: "Technical",
                 quiz: "MCQ",
                 case_study: "Design",
-                coding: "Coding"
+                coding: "Coding",
+                session: "Design",
+                career: "Behavioural",
+                resource: "Technical"
             })[activity_type]
             : type;
         if (!assessmentType || typeof assessmentType !== "string" || !assessmentType.trim()) {
@@ -79,6 +85,15 @@ export const createAssessment = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "activity_tags must be an array of strings"
+            });
+        }
+        if (
+            activity_configuration !== undefined
+            && (!activity_configuration || typeof activity_configuration !== "object" || Array.isArray(activity_configuration))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "activity_configuration must be an object"
             });
         }
         const normalizedStatus = status === "published" || status === "pending"
@@ -124,6 +139,23 @@ export const createAssessment = async (req, res) => {
             parsedTotalMarks = Number(total_marks);
         }
 
+        let parsedMaxAttempts = 1;
+        if (max_attempts !== undefined) {
+            if (!isPositiveInteger(max_attempts)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "max_attempts must be a positive integer"
+                });
+            }
+            parsedMaxAttempts = Number(max_attempts);
+        }
+        if (shuffle_questions !== undefined && typeof shuffle_questions !== "boolean") {
+            return res.status(400).json({
+                success: false,
+                message: "shuffle_questions must be a boolean"
+            });
+        }
+
         const result = await pool.query(
             `
             INSERT INTO assessments (
@@ -132,6 +164,8 @@ export const createAssessment = async (req, res) => {
                 activity_type,
                 difficulty,
                 time_limit_minutes,
+                max_attempts,
+                shuffle_questions,
                 total_marks,
                 status,
                 created_by,
@@ -141,11 +175,12 @@ export const createAssessment = async (req, res) => {
                 available_from,
                 assign_to,
                 activity_tags,
+                activity_configuration,
                 enable_discussion,
                 allow_file_submissions,
                 add_to_calendar
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
             RETURNING *;
             `,
             [
@@ -154,6 +189,8 @@ export const createAssessment = async (req, res) => {
                 activity_type || null,
                 difficulty || "Easy",
                 parsedTimeLimit,
+                parsedMaxAttempts,
+                shuffle_questions ?? true,
                 parsedTotalMarks,
                 normalizedStatus,
                 creatorId,
@@ -163,6 +200,7 @@ export const createAssessment = async (req, res) => {
                 parsedAvailableFrom,
                 assign_to || null,
                 activity_tags || [],
+                JSON.stringify(activity_configuration || {}),
                 enable_discussion ?? true,
                 allow_file_submissions ?? true,
                 add_to_calendar ?? false
@@ -290,6 +328,48 @@ export const archiveAssessment = async (req, res) => {
     } catch (error) {
         console.error("Archive Assessment Error:", error);
         return res.status(500).json({ success: false, message: "Unable to remove activity" });
+    }
+};
+
+export const getAssessmentSubmissions = async (req, res) => {
+    try {
+        const assessmentId = Number(req.params.assessmentId);
+        if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+            return res.status(400).json({ success: false, message: "Valid assessmentId is required" });
+        }
+
+        const isAdmin = req.user?.role === "admin";
+        const userId = Number(req.user?.id ?? req.user?.uid);
+        if (!isAdmin && (!Number.isInteger(userId) || userId <= 0)) {
+            return res.status(403).json({ success: false, message: "Forbidden: Canonical user identity could not be verified" });
+        }
+
+        const assessmentResult = await pool.query(
+            "SELECT id, created_by FROM assessments WHERE id = $1",
+            [assessmentId]
+        );
+        const assessment = assessmentResult.rows[0];
+        if (!assessment) {
+            return res.status(404).json({ success: false, message: "Activity not found" });
+        }
+        if (!isAdmin && Number(assessment.created_by) !== userId) {
+            return res.status(403).json({ success: false, message: "You cannot view attempts for this activity" });
+        }
+
+        const result = await pool.query(
+            `SELECT saa.id, saa.student_id, s.name AS student_name, s.email AS student_email,
+                    saa.attempt_number, saa.status, saa.started_at, saa.submitted_at,
+                    saa.score, saa.total_marks, saa.percentage
+             FROM student_assessment_attempts saa
+             JOIN students s ON s.id = saa.student_id
+             WHERE saa.assessment_id = $1
+             ORDER BY COALESCE(saa.submitted_at, saa.started_at) DESC`,
+            [assessmentId]
+        );
+        return res.status(200).json({ success: true, attempts: result.rows });
+    } catch (error) {
+        console.error("Get Assessment Submissions Error:", error);
+        return res.status(500).json({ success: false, message: "Unable to load assessment attempts" });
     }
 };
 

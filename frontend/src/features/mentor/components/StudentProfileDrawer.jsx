@@ -256,18 +256,21 @@ export default function StudentProfileDrawer({
                 </div>
               </a>
 
-              <a
-                href={`tel:${profile.phone}`}
-                className="flex items-center gap-2.5 rounded-xl border border-slate-150 bg-slate-50/50 p-3 text-xs font-bold text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-all"
-              >
+              <div className="flex items-center gap-2.5 rounded-xl border border-slate-150 bg-slate-50/50 p-3 text-xs font-bold text-slate-600">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200">
                   <Phone className="h-4 w-4 text-[#004ac6]" />
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Phone</div>
-                  <div className="mt-0.5">{profile.phone}</div>
+                  {profile.phone ? (
+                    <a className="mt-0.5 block hover:underline" href={`tel:${profile.phone}`}>
+                      {profile.phone}
+                    </a>
+                  ) : (
+                    <div className="mt-0.5 text-slate-400">Not provided</div>
+                  )}
                 </div>
-              </a>
+              </div>
             </div>
           </div>
         )}

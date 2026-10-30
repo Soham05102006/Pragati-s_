@@ -69,29 +69,20 @@ export const projectCreationService = {
 
   // GET /api/v1/skills
   fetchSkills: async () => {
-    try {
-      const response = await api.get("/v1/skills");
-      return response.data;
-    } catch (error) {
-      console.warn("Backend skills API failed. Using default skills list.", error);
-      return [
-        "React", "Node.js", "MongoDB", "Express", "TypeScript", 
-        "Tailwind CSS", "PostgreSQL", "Next.js", "GraphQL", 
-        "Docker", "Python", "Flask", "Django", "AWS", 
-        "Figma", "UI/UX", "Git", "Redux", "SQL", "Jest"
-      ];
+    const response = await api.get("/v1/skills");
+    if (!Array.isArray(response.data)) {
+      throw new Error("The skills service returned an invalid response");
     }
+    return response.data;
   },
 
   // GET /api/v1/project/templates - Curated Curriculum Templates Catalog
   fetchTemplates: async () => {
-    try {
-      const response = await api.get("/v1/project/templates");
-      return response.data;
-    } catch (error) {
-      console.error("Backend project templates API failed:", error);
-      throw error;
+    const response = await api.get("/v1/project/templates");
+    if (!Array.isArray(response.data)) {
+      throw new Error("The project templates service returned an invalid response");
     }
+    return response.data;
   }
 };
 

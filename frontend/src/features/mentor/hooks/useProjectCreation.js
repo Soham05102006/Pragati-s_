@@ -148,7 +148,7 @@ export const useProjectCreation = (onSuccess) => {
         setSkillsList(skillsData);
         setTemplates(templatesData);
       } catch (err) {
-        setApiError("Failed to fetch initial page data. Some components may use mock configuration.");
+        setApiError("Failed to load project configuration. Please refresh and try again.");
         console.error(err);
       } finally {
         setLoading(false);
@@ -177,6 +177,20 @@ export const useProjectCreation = (onSuccess) => {
         type: data.projectType || data.type || "individual",
         projectType: data.projectType || data.type || "individual",
         skills: data.skillTags || data.skills || [],
+        settings: {
+          visibility: data.visibility,
+          difficulty: data.difficulty,
+          duration: data.duration,
+          teamSize: data.teamSize,
+          allowStudentInvitations: data.allowStudentInvitations,
+          mentorApprovalRequired: data.mentorApprovalRequired,
+          allowLateSubmission: data.allowLateSubmission,
+          aiReview: data.aiReview,
+          allowResubmission: data.allowResubmission,
+          certificateEligible: data.certificateEligible,
+          publicLeaderboard: data.publicLeaderboard,
+          maxAttempts: data.maxAttempts,
+        },
         status: action === "draft" ? "draft" : "published"
       };
       

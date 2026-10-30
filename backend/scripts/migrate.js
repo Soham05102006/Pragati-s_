@@ -85,6 +85,8 @@ const migrationFiles = [
   "051_bridge_mentor_courses_to_student_learning.sql",
   "052_persist_mentor_activity_details.sql",
   "047_create_mentor_projects.sql",
+  "053_activity_configuration.sql",
+  "054_mentor_course_reliability.sql",
 ];
 
 async function runMigrationsFresh() {

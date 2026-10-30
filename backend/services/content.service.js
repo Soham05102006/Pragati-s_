@@ -44,6 +44,7 @@ const getLessonForMentor = async (client, lessonId, mentorId) => {
       l.hls_url,
       l.thumbnail_url,
       l.duration_sec,
+      l.lesson_type,
       l.status,
       l.prerequisites,
       l.chapter_markers,
@@ -178,10 +179,99 @@ export const reorderLessonsInModule = async ({
     }
   });
 
+export const reorderModulesInCourse = async ({
+  userId,
+  courseId,
+  moduleOrder,
+}) =>
+  withClient(async (client) => {
+    await client.query("BEGIN");
+
+    try {
+      const { rows: courseRows } = await client.query(
+        `SELECT courses.id
+         FROM courses
+         JOIN mentors ON mentors.id = courses.mentor_id
+         JOIN users ON users.id = mentors.user_id
+         JOIN auth_users ON auth_users.id = users.auth_user_id
+         WHERE courses.id = $1 AND auth_users.uuid_id = $2`,
+        [courseId, userId],
+      );
+      if (courseRows.length === 0) {
+        const err = new Error("Course not found");
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const { rows: modules } = await client.query(
+        `SELECT id
+         FROM modules
+         WHERE course_id = $1
+         ORDER BY order_index, id
+         FOR UPDATE`,
+        [courseId],
+      );
+      const moduleIds = modules.map(({ id }) => Number(id));
+      const requestedIds = moduleOrder.map(({ id }) => Number(id));
+      if (
+        requestedIds.length !== moduleIds.length ||
+        new Set(requestedIds).size !== requestedIds.length ||
+        moduleIds.some((id) => !requestedIds.includes(id))
+      ) {
+        const err = new Error("moduleOrder must contain every module in this course exactly once");
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await client.query(
+        `UPDATE modules SET order_index = order_index + 100000 WHERE course_id = $1`,
+        [courseId],
+      );
+      for (const item of moduleOrder) {
+        await client.query(
+          `UPDATE modules SET order_index = $1 WHERE id = $2 AND course_id = $3`,
+          [item.orderIndex, item.id, courseId],
+        );
+      }
+
+      await client.query("COMMIT");
+      return { updatedCount: moduleOrder.length };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  });
+
+export const updateModuleById = async ({ userId, moduleId, title }) => {
+  const { rows } = await pool.query(
+    `UPDATE modules
+     SET title = $1
+     WHERE id = $2
+       AND EXISTS (
+         SELECT 1
+         FROM courses
+         JOIN mentors ON mentors.id = courses.mentor_id
+         JOIN users ON users.id = mentors.user_id
+         JOIN auth_users ON auth_users.id = users.auth_user_id
+         WHERE courses.id = modules.course_id
+           AND auth_users.uuid_id = $3
+       )
+     RETURNING id, title`,
+    [title.trim(), moduleId, userId],
+  );
+  if (rows.length === 0) {
+    const err = new Error("Module not found");
+    err.statusCode = 404;
+    throw err;
+  }
+  return rows[0];
+};
+
 export const addLessonToModule = async ({
   mentorId,
   moduleId,
   title,
+  type = "Lesson",
   description,
   prerequisites = [],
   estimatedDuration,
@@ -240,6 +330,7 @@ export const addLessonToModule = async ({
           module_id,
           mentor_module_id,
           title,
+          lesson_type,
           description,
           duration,
           duration_sec,
@@ -249,13 +340,14 @@ export const addLessonToModule = async ({
           lesson_order,
           updated_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, NOW())
-        RETURNING id, order_index, status
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, NOW())
+        RETURNING id, order_index, status, lesson_type
         `,
         [
           module.student_module_id,
           moduleId,
           title,
+          type,
           description || null,
           estimatedDuration === undefined || estimatedDuration === null
             ? null
@@ -351,6 +443,8 @@ export const updateLessonById = async ({ mentorId, lessonId, payload }) =>
 
       const updatedTitle =
         payload.title !== undefined ? payload.title : lesson.title;
+      const updatedType =
+        payload.type !== undefined ? payload.type : lesson.lesson_type;
       const updatedHlsUrl =
         payload.hlsUrl !== undefined ? payload.hlsUrl : lesson.hls_url;
       const updatedThumbnailUrl =
@@ -374,6 +468,7 @@ export const updateLessonById = async ({ mentorId, lessonId, payload }) =>
         `
         UPDATE lessons
         SET title = $1,
+            lesson_type = $14,
             video_url = $2,
             hls_url = $3,
             thumbnail_url = $4,
@@ -405,6 +500,7 @@ export const updateLessonById = async ({ mentorId, lessonId, payload }) =>
           updatedDuration === null || updatedDuration === undefined
             ? null
             : `${Math.ceil(updatedDuration / 60)} min`,
+          updatedType,
         ],
       );
 
@@ -416,6 +512,61 @@ export const updateLessonById = async ({ mentorId, lessonId, payload }) =>
 
       await client.query("COMMIT");
       return rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  });
+
+export const deleteLessonById = async ({ mentorId, lessonId }) =>
+  withClient(async (client) => {
+    const lesson = await getLessonForMentor(client, lessonId, mentorId);
+    if (!lesson) {
+      const err = new Error("Lesson not found");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    await client.query("DELETE FROM lessons WHERE id = $1", [lessonId]);
+    return true;
+  });
+
+export const moveLessonToModule = async ({ mentorId, lessonId, moduleId }) =>
+  withClient(async (client) => {
+    await client.query("BEGIN");
+    try {
+      const lesson = await getLessonForMentor(client, lessonId, mentorId);
+      const destination = await getModuleForMentor(client, moduleId, mentorId);
+      if (!lesson || !destination) {
+        const err = new Error("Lesson or destination section not found");
+        err.statusCode = 404;
+        throw err;
+      }
+      if (Number(lesson.course_id) !== Number(destination.course_id)) {
+        const err = new Error("Lessons can only be moved within the same course");
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const { rows } = await client.query(
+        `SELECT COALESCE(MAX(order_index), -1) + 1 AS next_order
+         FROM lessons
+         WHERE mentor_module_id = $1`,
+        [moduleId],
+      );
+      const nextOrder = Number(rows[0].next_order);
+      await client.query(
+        `UPDATE lessons
+         SET module_id = $1,
+             mentor_module_id = $2,
+             order_index = $3,
+             lesson_order = $3,
+             updated_at = NOW()
+         WHERE id = $4`,
+        [destination.student_module_id, moduleId, nextOrder, lessonId],
+      );
+      await client.query("COMMIT");
+      return true;
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -785,6 +936,13 @@ export const getCoursesService = async ({
         courses.drive_id AS "driveId",
         COALESCE(NULLIF(mentors.name, ''), users.full_name, 'Mentor') AS mentor,
         COUNT(modules.id)::int AS "moduleCount",
+        (
+          SELECT COUNT(DISTINCT enrollment.student_id)::int
+          FROM training_courses tc
+          JOIN student_course_enrollments enrollment
+            ON enrollment.course_id = tc.id AND enrollment.status = 'active'
+          WHERE tc.source_mentor_course_id = courses.id
+        ) AS students,
         courses.created_at AS "createdAt"
       FROM courses
       JOIN mentors ON mentors.id = courses.mentor_id
@@ -802,7 +960,7 @@ export const getCoursesService = async ({
 
     if (status) {
       values.push(status);
-      query += ` AND courses.status = $${values.length}`;
+      query += ` AND LOWER(courses.status) = LOWER($${values.length})`;
     }
 
     if (driveId) {
@@ -862,7 +1020,8 @@ export const getCourseByIdService = async ({ userId, courseId }) => {
         modules.order_index AS "moduleOrder",
         lessons.id AS "lessonId",
         lessons.title AS "lessonTitle",
-        lessons.duration AS "lessonDuration"
+        lessons.duration AS "lessonDuration",
+        lessons.lesson_type AS "lessonType"
       FROM courses
       INNER JOIN mentors ON mentors.id = courses.mentor_id
       INNER JOIN users ON users.id = mentors.user_id
@@ -952,7 +1111,7 @@ export const getCourseByIdService = async ({ userId, courseId }) => {
         const lecture = {
           id: row.lessonId,
           title: row.lessonTitle,
-          type: "Lesson",
+          type: row.lessonType || "Lesson",
           duration: row.lessonDuration || "",
         };
         module.lectures.push(lecture);

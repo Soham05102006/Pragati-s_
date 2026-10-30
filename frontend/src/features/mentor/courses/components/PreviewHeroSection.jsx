@@ -43,9 +43,9 @@ const PreviewHeroSection = ({ data }) => {
               {data.pricingModel || "Paid"} Course
             </div>
           )}
-          <button className="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-semibold py-2 rounded-lg transition-colors">
-            Enroll Now
-          </button>
+          <span className="mt-2 text-xs font-medium text-slate-400">
+            Mentor preview
+          </span>
         </div>
       </div>
     </div>

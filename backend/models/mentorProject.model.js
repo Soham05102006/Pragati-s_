@@ -296,6 +296,10 @@ const normalizeProjectRow = (row) => {
   if (!row) return null;
   const issues = parseJson(row.issues, []);
   const unresolvedCount = issues.filter((i) => !i.resolved && i.status !== "resolved").length;
+  const createdAt = row.created_at
+    ? new Date(row.created_at).toISOString()
+    : new Date().toISOString();
+  const updatedAtValue = row.updated_at ? Date.parse(row.updated_at) : NaN;
 
   return {
     id: row.id,
@@ -305,7 +309,9 @@ const normalizeProjectRow = (row) => {
     students: Number(row.students || 0),
     tasks: Number(row.tasks || 0),
     deadline: row.deadline || "In 4 Weeks",
-    updatedAt: row.updated_at || "Just now",
+    updatedAt: Number.isNaN(updatedAtValue)
+      ? createdAt
+      : new Date(updatedAtValue).toISOString(),
     category: row.category || "General",
     techStack: parseJson(row.skills, []),
     skills: parseJson(row.skills, []),
@@ -326,13 +332,12 @@ const normalizeProjectRow = (row) => {
     avatars: parseJson(row.avatars, []),
     showIssuesButton: Boolean(row.show_issues_button || unresolvedCount > 0),
     createdBy: row.created_by,
-    createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    createdAt,
   };
 };
 
 export const ensureMentorProjectsSchema = async () => {
-  try {
-    await pool.query(`
+  await pool.query(`
       CREATE TABLE IF NOT EXISTS mentor_projects (
         id VARCHAR(100) PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
@@ -359,75 +364,34 @@ export const ensureMentorProjectsSchema = async () => {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
-
-    // Ensure demo projects are not automatically inserted into production data
-    const isProduction = process.env.NODE_ENV === "production";
-    if (!isProduction) {
-      for (const p of INITIAL_SEED_PROJECTS) {
-        await pool.query(
-          `INSERT INTO mentor_projects (
-            id, title, status, progress, students, tasks, deadline, category, skills,
-            type, description, problem_statement, deliverables, rubrics, settings,
-            issues, milestones, student_list, avatars, show_issues_button, updated_at, created_by, created_at
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,NOW())
-          ON CONFLICT (id) DO NOTHING`,
-          [
-            p.id,
-            p.title,
-            p.status,
-            p.progress,
-            p.students,
-            p.tasks,
-            p.deadline,
-            p.category,
-            JSON.stringify(p.skills || p.techStack || []),
-            p.type || "team",
-            p.description || "",
-            p.problemStatement || p.description || "",
-            JSON.stringify(p.deliverables || []),
-            JSON.stringify(p.rubrics || []),
-            JSON.stringify(p.settings || {}),
-            JSON.stringify(p.issues || []),
-            JSON.stringify(p.milestones || []),
-            JSON.stringify(p.studentList || []),
-            JSON.stringify(p.avatars || []),
-            Boolean(p.showIssuesButton),
-            p.updatedAt || "Just now",
-            p.createdBy || "system",
-          ]
-        );
-      }
-    }
-  } catch (error) {
-    console.error("⚠️ Error ensuring mentor projects schema:", error.message);
-  }
 };
 
-export const listMentorProjectsFromDb = async () => {
-  try {
-    const res = await pool.query("SELECT * FROM mentor_projects ORDER BY created_at DESC");
-    return res.rows.map(normalizeProjectRow);
-  } catch (error) {
-    console.warn("Could not query PostgreSQL for mentor projects:", error.message);
-  }
-  return null;
+export const listMentorProjectsFromDb = async ({ userId, isAdmin = false } = {}) => {
+  const res = await pool.query(
+    `SELECT *
+     FROM mentor_projects
+     WHERE ($1::boolean OR created_by = $2)
+       AND status <> 'archived'
+     ORDER BY created_at DESC`,
+    [isAdmin, userId === undefined || userId === null ? null : String(userId)],
+  );
+  return res.rows.map(normalizeProjectRow);
 };
 
-export const getMentorProjectByIdFromDb = async (id) => {
-  try {
-    const res = await pool.query("SELECT * FROM mentor_projects WHERE id = $1 LIMIT 1", [id]);
-    if (res.rows.length > 0) {
-      return normalizeProjectRow(res.rows[0]);
-    }
-  } catch (error) {
-    console.warn("Could not query PostgreSQL for mentor project by ID:", error.message);
-  }
-  return null;
+export const getMentorProjectByIdFromDb = async (id, { userId, isAdmin = false }) => {
+  const res = await pool.query(
+    `SELECT *
+     FROM mentor_projects
+     WHERE id = $1
+       AND ($2::boolean OR created_by = $3)
+     LIMIT 1`,
+    [id, isAdmin, userId === undefined || userId === null ? null : String(userId)],
+  );
+  return res.rows.length > 0 ? normalizeProjectRow(res.rows[0]) : null;
 };
 
 export const insertMentorProjectToDb = async (project) => {
-  try {
-    const res = await pool.query(
+  const res = await pool.query(
       `INSERT INTO mentor_projects (
         id, title, status, progress, students, tasks, deadline, category, skills,
         type, description, problem_statement, deliverables, rubrics, settings,
@@ -440,7 +404,7 @@ export const insertMentorProjectToDb = async (project) => {
         project.status,
         project.progress || 0,
         project.students || 0,
-        project.tasks || (Array.isArray(project.deliverables) ? project.deliverables.length : 5),
+        project.tasks ?? (Array.isArray(project.deliverables) ? project.deliverables.length : 0),
         project.deadline || "In 4 Weeks",
         project.category || "General",
         JSON.stringify(project.skills || []),
@@ -456,33 +420,34 @@ export const insertMentorProjectToDb = async (project) => {
         JSON.stringify(project.avatars || []),
         Boolean(project.showIssuesButton),
         project.updatedAt || "Just now",
-        project.createdBy || null,
+        project.createdBy === undefined || project.createdBy === null
+          ? null
+          : String(project.createdBy),
         project.createdAt ? new Date(project.createdAt) : new Date(),
       ]
     );
-    if (res.rows[0]) {
-      return normalizeProjectRow(res.rows[0]);
-    }
-  } catch (error) {
-    console.warn("Could not insert mentor project into PostgreSQL:", error.message);
-  }
-  return null;
+  return normalizeProjectRow(res.rows[0]);
 };
 
-export const updateMentorProjectInDb = async (id, updates = {}) => {
-  try {
-    const current = await getMentorProjectByIdFromDb(id);
-    if (!current) return null;
+export const updateMentorProjectInDb = async (
+  id,
+  updates = {},
+  { userId, isAdmin = false },
+) => {
+  const current = await getMentorProjectByIdFromDb(id, { userId, isAdmin });
+  if (!current) return null;
 
-    const merged = { ...current, ...updates };
-    const res = await pool.query(
+  const merged = { ...current, ...updates };
+  const res = await pool.query(
       `UPDATE mentor_projects SET
         title = $1, status = $2, progress = $3, students = $4, tasks = $5,
         deadline = $6, category = $7, skills = $8, type = $9, description = $10,
         problem_statement = $11, deliverables = $12, rubrics = $13, settings = $14,
         issues = $15, milestones = $16, student_list = $17, avatars = $18,
-        show_issues_button = $19, updated_at = $20
-      WHERE id = $21
+        show_issues_button = $19,
+        updated_at = NOW()::text
+      WHERE id = $20
+        AND ($21::boolean OR created_by = $22)
       RETURNING *`,
       [
         merged.title,
@@ -504,23 +469,40 @@ export const updateMentorProjectInDb = async (id, updates = {}) => {
         JSON.stringify(merged.studentList || []),
         JSON.stringify(merged.avatars || []),
         Boolean(merged.showIssuesButton),
-        "Just now",
         id,
+        isAdmin,
+        userId === undefined || userId === null ? null : String(userId),
       ]
     );
-    if (res.rows[0]) {
-      return normalizeProjectRow(res.rows[0]);
-    }
-  } catch (error) {
-    console.warn("Could not update mentor project in PostgreSQL:", error.message);
-  }
-  return null;
+  return res.rows[0] ? normalizeProjectRow(res.rows[0]) : null;
 };
 
-export const resolveIssueInDb = async (projectId, issueId) => {
+export const resolveIssueInDb = async (
+  projectId,
+  issueId,
+  { userId, isAdmin = false },
+) => {
+  const client = await pool.connect();
   try {
-    const project = await getMentorProjectByIdFromDb(projectId);
-    if (!project) return null;
+    await client.query("BEGIN");
+    const projectResult = await client.query(
+      `SELECT *
+       FROM mentor_projects
+       WHERE id = $1
+         AND ($2::boolean OR created_by = $3)
+       FOR UPDATE`,
+      [
+        projectId,
+        isAdmin,
+        userId === undefined || userId === null ? null : String(userId),
+      ],
+    );
+    if (!projectResult.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const project = normalizeProjectRow(projectResult.rows[0]);
 
     const issues = project.issues || [];
     let updatedIssue = null;
@@ -538,7 +520,10 @@ export const resolveIssueInDb = async (projectId, issueId) => {
       return iss;
     });
 
-    if (!updatedIssue) return null;
+    if (!updatedIssue) {
+      await client.query("ROLLBACK");
+      return null;
+    }
 
     const unresolvedRemain = newIssues.some((i) => !i.resolved && i.status !== "resolved");
     const updates = {
@@ -548,15 +533,32 @@ export const resolveIssueInDb = async (projectId, issueId) => {
       updatedAt: "Just now",
     };
 
-    const updatedProject = await updateMentorProjectInDb(projectId, updates);
+    const updatedResult = await client.query(
+      `UPDATE mentor_projects
+       SET status = $1,
+           issues = $2,
+           show_issues_button = $3,
+           updated_at = NOW()::text
+       WHERE id = $4
+       RETURNING *`,
+      [
+        updates.status,
+        JSON.stringify(updates.issues),
+        updates.showIssuesButton,
+        projectId,
+      ],
+    );
+    await client.query("COMMIT");
     return {
       issue: updatedIssue,
-      project: updatedProject || { ...project, ...updates },
+      project: normalizeProjectRow(updatedResult.rows[0]),
     };
   } catch (error) {
-    console.warn("Could not resolve issue in PostgreSQL:", error.message);
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
-  return null;
 };
 
 export default {

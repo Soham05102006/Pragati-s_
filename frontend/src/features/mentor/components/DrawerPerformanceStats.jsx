@@ -1,12 +1,11 @@
-import React from "react";
 import { FileText, FolderGit, Award, CalendarDays } from "lucide-react";
 
 export default function DrawerPerformanceStats({
   performance = { assignments: "0/0", projects: 0, certificates: 0 },
-  attendance = "0%"
+  attendance = null
 }) {
-  // Parse attendance percentage
-  const attendanceNum = parseInt(attendance) || 0;
+  const attendanceNum = Number.parseInt(String(attendance || ""), 10) || 0;
+  const hasAttendance = /^\d{1,3}%$/.test(String(attendance || ""));
 
   // Circular progress ring setup
   const radius = 28;
@@ -19,7 +18,9 @@ export default function DrawerPerformanceStats({
     return "text-rose-500 stroke-rose-500";
   };
 
-  const ringColor = getAttendanceColor(attendanceNum);
+  const ringColor = hasAttendance
+    ? getAttendanceColor(attendanceNum)
+    : "text-slate-400 stroke-slate-200";
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -87,7 +88,9 @@ export default function DrawerPerformanceStats({
               />
             </svg>
             <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-xs font-black text-slate-800">{attendanceNum}%</span>
+              <span className="text-xs font-black text-slate-800">
+                {hasAttendance ? `${attendanceNum}%` : "—"}
+              </span>
             </div>
           </div>
 
@@ -97,7 +100,9 @@ export default function DrawerPerformanceStats({
               Attendance
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
-              {attendanceNum >= 85
+              {!hasAttendance
+                ? "No session attendance records"
+                : attendanceNum >= 85
                 ? "Excellent engagement levels"
                 : attendanceNum >= 75
                 ? "Meets minimum attendance criteria"

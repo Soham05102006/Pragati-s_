@@ -1265,11 +1265,14 @@ test("Activity: Mentor can create assessment with valid payload (201)", async ()
         id: 101,
         title: params[0],
         type: params[1],
-        difficulty: params[2],
-        time_limit_minutes: params[3],
-        total_marks: params[4],
-        status: params[5],
-        created_by: params[6]
+        activity_type: params[2],
+        difficulty: params[3],
+        time_limit_minutes: params[4],
+        max_attempts: params[5],
+        shuffle_questions: params[6],
+        total_marks: params[7],
+        status: params[8],
+        created_by: params[9]
       }]
     };
   };
@@ -1306,17 +1309,20 @@ test("Activity: Client-supplied created_by cannot control assessment ownership",
   pool.query = async (text, params) => {
     const sql = String(text || "");
     if (sql.includes("INSERT INTO assessments")) {
-      capturedCreatedBy = params[6];
+      capturedCreatedBy = params[9];
       return {
         rows: [{
           id: 202,
           title: params[0],
           type: params[1],
-          difficulty: params[2],
-          time_limit_minutes: params[3],
-          total_marks: params[4],
-          status: params[5],
-          created_by: params[6]
+          activity_type: params[2],
+          difficulty: params[3],
+          time_limit_minutes: params[4],
+          max_attempts: params[5],
+          shuffle_questions: params[6],
+          total_marks: params[7],
+          status: params[8],
+          created_by: params[9]
         }]
       };
     }
@@ -1934,27 +1940,35 @@ test("Activity: Student role is forbidden from viewing drive submissions with 40
   assert.equal(res.status, 403);
 });
 
-test("Activity: Assessment creation accepts valid numeric strings for time_limit_minutes and total_marks (201)", async () => {
+test("Activity: Assessment creation persists validated quiz settings and numeric values (201)", async () => {
   const baseUrl = await getStage2ServerUrl();
   const originalQuery = pool.query;
   let capturedTimeLimit = null;
+  let capturedMaxAttempts = null;
+  let capturedShuffle = null;
   let capturedTotalMarks = null;
 
   pool.query = async (text, params) => {
     const sql = String(text || "");
     if (sql.includes("INSERT INTO assessments")) {
-      capturedTimeLimit = params[3];
-      capturedTotalMarks = params[4];
+      capturedTimeLimit = params[4];
+      capturedMaxAttempts = params[5];
+      capturedShuffle = params[6];
+      capturedTotalMarks = params[7];
       return {
         rows: [{
           id: 701,
           title: params[0],
           type: params[1],
-          difficulty: params[2],
-          time_limit_minutes: params[3],
-          total_marks: params[4],
-          status: params[5],
-          created_by: params[6]
+          activity_type: params[2],
+          difficulty: params[3],
+          time_limit_minutes: params[4],
+          max_attempts: params[5],
+          shuffle_questions: params[6],
+          total_marks: params[7],
+          status: params[8],
+          created_by: params[9],
+          activity_configuration: JSON.parse(params[16])
         }]
       };
     }
@@ -1972,8 +1986,12 @@ test("Activity: Assessment creation accepts valid numeric strings for time_limit
       body: JSON.stringify({
         title: "Frontend Numeric String Assessment",
         type: "MCQ",
+        activity_type: "quiz",
         time_limit_minutes: "45",
-        total_marks: "100"
+        max_attempts: "3",
+        shuffle_questions: false,
+        total_marks: "100",
+        activity_configuration: { quiz: { timeLimit: 45, maxAttempts: 3, randomizeOrder: false } }
       })
     });
     assert.equal(res.status, 201);
@@ -1981,10 +1999,52 @@ test("Activity: Assessment creation accepts valid numeric strings for time_limit
     assert.equal(data.success, true);
     assert.equal(capturedTimeLimit, 45);
     assert.equal(typeof capturedTimeLimit, "number");
+    assert.equal(capturedMaxAttempts, 3);
+    assert.equal(capturedShuffle, false);
     assert.equal(capturedTotalMarks, 100);
     assert.equal(typeof capturedTotalMarks, "number");
     assert.equal(data.assessment.time_limit_minutes, 45);
+    assert.equal(data.assessment.max_attempts, 3);
+    assert.equal(data.assessment.shuffle_questions, false);
     assert.equal(data.assessment.total_marks, 100);
+    assert.deepEqual(data.assessment.activity_configuration, { quiz: { timeLimit: 45, maxAttempts: 3, randomizeOrder: false } });
+  } finally {
+    pool.query = originalQuery;
+  }
+});
+
+test("Activity: Mentor can only view attempts for owned assessments (200/403)", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalQuery = pool.query;
+  let includeAttempts = false;
+  pool.query = async (text) => {
+    const sql = String(text || "");
+    if (sql.includes("SELECT id, created_by FROM assessments")) {
+      return { rows: [{ id: 702, created_by: 88 }] };
+    }
+    if (sql.includes("FROM student_assessment_attempts saa")) {
+      includeAttempts = true;
+      return { rows: [{ id: 1, student_id: 3, student_name: "Test Student", status: "submitted" }] };
+    }
+    return { rows: [] };
+  };
+
+  try {
+    const ownerToken = createTestJwt({ id: 88, role: "mentor" });
+    const ownerResponse = await fetch(`${baseUrl}/api/mentor/assessments/702/submissions`, {
+      headers: { Authorization: `Bearer ${ownerToken}` }
+    });
+    assert.equal(ownerResponse.status, 200);
+    assert.equal((await ownerResponse.json()).attempts[0].student_name, "Test Student");
+    assert.equal(includeAttempts, true);
+
+    includeAttempts = false;
+    const otherMentorToken = createTestJwt({ id: 89, role: "mentor" });
+    const forbiddenResponse = await fetch(`${baseUrl}/api/mentor/assessments/702/submissions`, {
+      headers: { Authorization: `Bearer ${otherMentorToken}` }
+    });
+    assert.equal(forbiddenResponse.status, 403);
+    assert.equal(includeAttempts, false);
   } finally {
     pool.query = originalQuery;
   }
