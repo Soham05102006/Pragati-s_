@@ -1,0 +1,2 @@
+ALTER TABLE mentor_course_student_access
+  ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;

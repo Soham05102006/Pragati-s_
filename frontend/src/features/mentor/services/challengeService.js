@@ -19,21 +19,23 @@ const toLanguageObjects = (languages = []) =>
       : l))
     .filter((l) => l && l.languageId && l.languageName);
 
-// The backend is unreachable (not started / proxy error / offline). In that
-// case, and only that case, we fall back to the browser store so the mentor
-// can still create challenges while developing the UI.
-const isBackendDown = (err) =>
-  !err?.response || [502, 503, 504].includes(err.response.status);
-
 const apiMessage = (err, fallback) =>
   err?.response?.data?.message || err?.message || fallback;
 
-const readDb = () => {
-  try { return JSON.parse(localStorage.getItem('mock_db') || '{}'); } catch { return {}; }
-};
-const writeDb = (db) => localStorage.setItem('mock_db', JSON.stringify(db));
-
 export const challengeService = {
+
+  // ── GET challenges owned by the authenticated mentor ──
+  getChallenges: async () => {
+    try {
+      const res = await api.get('/v1/challenges');
+      if (!Array.isArray(res.data?.challenges)) {
+        throw new Error('Invalid challenge list response');
+      }
+      return res.data.challenges;
+    } catch (err) {
+      throw new Error(apiMessage(err, 'Failed to load challenges'), { cause: err });
+    }
+  },
 
   // ── 1. POST create challenge (Mentor) ──
   // Backend contract: { title, description, maxScore, allowedLanguages:[{languageId, languageName}] } -> { challengeId }
@@ -41,24 +43,23 @@ export const challengeService = {
     const payload = {
       title: (challengeData.title || '').trim(),
       description: (challengeData.description || '').trim(),
-      maxScore: Number(challengeData.maxScore) || 100,
+      maxScore: Number(challengeData.maxScore),
       allowedLanguages: toLanguageObjects(challengeData.allowedLanguages),
     };
 
     if (payload.title.length < 3) throw new Error('Title must be at least 3 characters');
     if (!payload.description) throw new Error('Description is required');
+    if (!Number.isSafeInteger(payload.maxScore) || payload.maxScore <= 0) {
+      throw new Error('Max score must be a positive whole number');
+    }
     if (payload.allowedLanguages.length === 0) throw new Error('Select at least one language');
 
     try {
       const res = await api.post('/v1/challenges', payload);
-      return { challengeId: res.data.challengeId, savedTo: 'server' };
+      if (!res.data?.challengeId) throw new Error('Invalid challenge creation response');
+      return { challengeId: res.data.challengeId };
     } catch (err) {
-      if (!isBackendDown(err)) throw new Error(apiMessage(err, 'Failed to create challenge'));
-      const challengeId = 'chal_' + Math.random().toString(36).slice(2, 11);
-      const db = readDb();
-      db[challengeId] = { ...payload, id: challengeId, testCases: [], createdAt: new Date().toISOString() };
-      writeDb(db);
-      return { challengeId, savedTo: 'browser' };
+      throw new Error(apiMessage(err, 'Failed to create challenge'), { cause: err });
     }
   },
 
@@ -81,21 +82,11 @@ export const challengeService = {
       throw new Error('Test case weights must total 100%');
     }
 
-    const db = readDb();
-    if (String(challengeId).startsWith('chal_')) {
-      // challenge was created in the browser store
-      if (!db[challengeId]) throw new Error('Challenge not found');
-      db[challengeId].testCases = testCases;
-      db[challengeId].status = 'published';
-      writeDb(db);
-      return { success: true, savedTo: 'browser' };
-    }
-
     try {
       await api.post(`/v1/challenges/${challengeId}/testcases`, { testCases });
-      return { success: true, savedTo: 'server' };
+      return { success: true };
     } catch (err) {
-      throw new Error(apiMessage(err, 'Failed to save test cases'));
+      throw new Error(apiMessage(err, 'Failed to save test cases'), { cause: err });
     }
   },
 

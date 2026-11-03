@@ -4,6 +4,13 @@ import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
   createQuestion,
   getQuestions,
+  getQuestionBankStats,
+  getQuestionBankTags,
+  createQuiz,
+  updateQuiz,
+  getQuizzes,
+  getQuizAttempts,
+  getQuizAttempt,
   getQuestionById,
   updateQuestion,
   deleteQuestion,
@@ -14,10 +21,62 @@ import {
   validateCreateQuestion,
   validateUpdateQuestion,
   validateGenerateQuiz,
+  validateCreateQuiz,
+  validateUpdateQuiz,
 } from "../validators/questionBank.validator.js";
 
 const router = express.Router();
 
+router.get(
+  "/question-bank/stats",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuestionBankStats,
+);
+router.get(
+  "/question-bank/tags",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuestionBankTags,
+);
+router.get(
+  "/question-bank/quizzes",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuizzes,
+);
+router.get(
+  "/question-bank/attempts",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuizAttempts,
+);
+router.get(
+  "/question-bank/attempts/:id",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuizAttempt,
+);
+router.post(
+  "/question-bank/quizzes",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  validateCreateQuiz,
+  createQuiz,
+);
+router.put(
+  "/question-bank/quizzes/:id",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  validateUpdateQuiz,
+  updateQuiz,
+);
+router.get(
+  "/question-bank",
+  authMiddleware,
+  roleMiddleware("mentor"),
+  getQuestions,
+);
 router.post(
   "/question-bank",
   authMiddleware,

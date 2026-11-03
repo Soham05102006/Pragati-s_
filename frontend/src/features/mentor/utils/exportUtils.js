@@ -164,11 +164,12 @@ export const formatAssignmentsForExport = (assignments) => {
   return assignments.map(assignment => ({
     'Title': assignment.title,
     'Description': assignment.description || '',
+    'Student Name': assignment.studentName || '',
     'Assigned Date': new Date(assignment.assignedDate).toLocaleDateString(),
     'Due Date': new Date(assignment.dueDate).toLocaleDateString(),
     'Status': assignment.status,
-    'Submissions': assignment.submissions || 0,
-    'Average Score': assignment.averageScore || 'N/A'
+    'Submissions': assignment.submissions ?? 0,
+    'Average Score': assignment.averageScore ?? 'N/A'
   }));
 };
 
@@ -177,9 +178,10 @@ export const formatQuizzesForExport = (quizzes) => {
   return quizzes.map(quiz => ({
     'Quiz Name': quiz.name,
     'Total Questions': quiz.totalQuestions || 0,
-    'Pass Percentage': quiz.passPercentage || '0%',
-    'Attempts': quiz.attempts || 0,
-    'Average Score': quiz.averageScore || 'N/A',
+    'Pass Percentage': quiz.passPercentage == null ? 'N/A' : `${quiz.passPercentage}%`,
+    'Attempts': quiz.attempts ?? 0,
+    'Average Score': quiz.averageScore == null ? 'N/A' : Math.round(Number(quiz.averageScore)),
+    'Student Name': quiz.studentName || '',
     'Status': quiz.status
   }));
 };
@@ -187,12 +189,12 @@ export const formatQuizzesForExport = (quizzes) => {
 // Format tasks data for export
 export const formatTasksForExport = (tasks) => {
   return tasks.map(task => ({
-    'Task Name': task.name,
+    'Task Name': task.name || task.title,
     'Category': task.category || 'General',
-    'Priority': task.priority || 'Normal',
-    'Assigned To': task.assignedTo || '',
+    'Project': task.project || '',
+    'Student Name': task.studentName || '',
     'Due Date': task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A',
     'Status': task.status,
-    'Completion': task.completion ? `${task.completion}%` : '0%'
+    'Completion': task.completion == null ? 'N/A' : `${task.completion}%`
   }));
 };

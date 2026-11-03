@@ -148,8 +148,13 @@ export default function MenteeDataTable({
                           )}
                         </div>
                         <div>
-                          <div className="font-bold text-slate-800 transition-colors group-hover:text-[#004ac6]">
-                            {student.name}
+                          <div className="flex items-center gap-2 font-bold text-slate-800 transition-colors group-hover:text-[#004ac6]">
+                            <span>{student.name}</span>
+                            {student.isDemo && (
+                              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
+                                Demo
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-slate-400 font-medium">
                             {student.email}

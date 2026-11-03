@@ -37,7 +37,7 @@ export default function useSlots() {
       setSlots(data);
       setError(null);
     } catch (err) {
-      setError(err.message || "Failed to load slots");
+      setError(err.response?.data?.message || err.message || "Failed to load slots");
     } finally {
       setLoading(false);
     }
@@ -49,6 +49,8 @@ export default function useSlots() {
 
   const fetchBookingDetails = async (slotId) => {
     if (!slotId) return;
+    setSelectedSlotId(slotId);
+    setBookingDetails(null);
     try {
       setBookingDetailsLoading(true);
       setBookingDetailsError(null);
@@ -62,9 +64,8 @@ export default function useSlots() {
         duration: slot?.duration || details.duration,
         day: slot?.day || "Mon"
       });
-      setSelectedSlotId(slotId);
     } catch (err) {
-      setBookingDetailsError(err.message || "Failed to load booking details");
+      setBookingDetailsError(err.response?.data?.message || err.message || "Failed to load booking details");
     } finally {
       setBookingDetailsLoading(false);
     }
@@ -96,7 +97,7 @@ export default function useSlots() {
     if (!target) return { success: false, error: "Invalid day" };
     const payload = { day, time, duration, date: target.iso };
 
-    if (slotStartDate(payload.date, time) < new Date()) {
+    if (slotStartDate(payload) < new Date()) {
       return { success: false, error: "Can't create a slot in the past" };
     }
     const clash = findConflict(allSlots, payload);
@@ -105,7 +106,7 @@ export default function useSlots() {
     }
     try {
       const newSlot = await schedulingService.addSlot(payload);
-      setSlots((prev) => [...prev, { ...payload, ...newSlot }]);
+      setSlots((prev) => [...prev, newSlot]);
       return { success: true, slot: newSlot };
     } catch (err) {
       console.error("Failed to add slot", err);
@@ -141,12 +142,14 @@ export default function useSlots() {
   const closeDrawer = () => {
     setSelectedSlotId(null);
     setBookingDetails(null);
+    setBookingDetailsError(null);
   };
 
   return {
     slots,
     loading,
     error,
+    refresh: fetchSlots,
     viewMode,
     setViewMode,
     selectedSlotId,
@@ -163,6 +166,5 @@ export default function useSlots() {
     addSlot,
     bookSlot,
     closeDrawer,
-    refresh: fetchSlots
   };
 }

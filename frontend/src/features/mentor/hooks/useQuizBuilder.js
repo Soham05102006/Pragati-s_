@@ -8,8 +8,10 @@ import { questionBankService } from '../services/questionBankService';
 const defaultConfig = {
   name: '',
   description: '',
+  scheduledAt: '',
   selectionMode: 'manual', // 'manual' | 'random'
   selectedQuestionIds: [],
+  selectedQuestionMarks: {},
   // Random config
   totalQuestions: 10,
   categoryDistribution: {},
@@ -66,31 +68,41 @@ export function useQuizBuilder() {
     }
   }, [config.totalQuestions, config.categoryDistribution, config.difficultyDistribution]);
 
-  const saveQuiz = useCallback(async () => {
+  const saveQuiz = useCallback(async (questions) => {
     try {
       setLoading(true);
       setError(null);
-      const result = await questionBankService.createQuiz({
-        ...config,
-        questions: config.selectionMode === 'random' ? generatedQuestions.map(q => q.id) : config.selectedQuestionIds,
-      });
-      return result;
+      const { quizId, ...quizData } = config;
+      const payload = {
+        ...quizData,
+        scheduledAt: new Date(config.scheduledAt).toISOString(),
+        questions,
+      };
+      return quizId
+        ? await questionBankService.updateQuiz(quizId, payload)
+        : await questionBankService.createQuiz(payload);
     } catch (err) {
       setError(err.message);
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [config, generatedQuestions]);
+  }, [config]);
 
   const summary = useMemo(() => {
-    const questionCount = config.selectionMode === 'random'
+    const questionCount = config.selectionMode === 'random' && !config.quizId
       ? generatedQuestions.length || config.totalQuestions
       : config.selectedQuestionIds.length;
 
-    const totalMarks = config.selectionMode === 'random'
-      ? generatedQuestions.reduce((s, q) => s + (q.marks || 1), 0)
-      : 0;
+    const selectedQuestions = config.selectionMode === 'random' && !config.quizId
+      ? generatedQuestions
+      : config.selectedQuestionIds;
+    const totalMarks = selectedQuestions.reduce((sum, question) => {
+      const marks = typeof question === 'object'
+        ? Number(question.marks) || 1
+        : Number(config.selectedQuestionMarks?.[question]) || 1;
+      return sum + marks;
+    }, 0);
 
     return {
       name: config.name || 'Untitled Quiz',

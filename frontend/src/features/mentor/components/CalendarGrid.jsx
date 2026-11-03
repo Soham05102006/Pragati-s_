@@ -10,7 +10,12 @@ export default function CalendarGrid({ weekDays, slots, onSlotClick, onAddSlotCl
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 overflow-x-auto select-none">
-      <div className="min-w-[800px] grid grid-cols-5 gap-4">
+      {slots.length === 0 && (
+        <p className="mb-4 text-center text-sm font-medium text-slate-400">
+          No slots defined for this week. Add a slot to get started.
+        </p>
+      )}
+      <div className="min-w-[1200px] grid grid-cols-7 gap-4">
         {weekDays.map((day) => {
           const daySlots = slotsByDay[day.key] || [];
           return (

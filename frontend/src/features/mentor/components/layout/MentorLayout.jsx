@@ -113,6 +113,11 @@ export default function MentorLayout() {
       icon: <MonitorCheck className="w-5 h-5" />,
     },
     {
+      name: "Learning Submissions",
+      path: "/mentor/learning-submissions",
+      icon: <MonitorCheck className="w-5 h-5" />,
+    },
+    {
       name: "Analytics",
       path: "/mentor/analytics",
       icon: <PieChart className="w-5 h-5" />,
@@ -425,4 +430,3 @@ export default function MentorLayout() {
     </div>
   );
 }
-

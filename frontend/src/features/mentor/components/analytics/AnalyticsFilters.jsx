@@ -13,9 +13,10 @@ export default function AnalyticsFilters({
       if (onResetGlobal) onResetGlobal();
     } else if (scope === "project") {
       const firstProject = entities.projects?.[0];
+      if (!firstProject) return;
       onFilterChange("contextType", "project", {
-        projectId: firstProject?.id || "proj-1",
-        projectTitle: firstProject?.title || "Course LMS",
+        projectId: firstProject.id,
+        projectTitle: firstProject.title,
         menteeId: null,
         menteeName: null,
         assessmentId: null,
@@ -23,9 +24,10 @@ export default function AnalyticsFilters({
       });
     } else if (scope === "mentee") {
       const firstMentee = entities.mentees?.[0];
+      if (!firstMentee) return;
       onFilterChange("contextType", "mentee", {
-        menteeId: firstMentee?.id || 1,
-        menteeName: firstMentee?.name || "Rahul Sharma",
+        menteeId: firstMentee.id,
+        menteeName: firstMentee.name,
         projectId: null,
         projectTitle: null,
         assessmentId: null,
@@ -33,9 +35,10 @@ export default function AnalyticsFilters({
       });
     } else if (scope === "assessment") {
       const firstAssessment = entities.assessments?.[0];
+      if (!firstAssessment) return;
       onFilterChange("contextType", "assessment", {
-        assessmentId: firstAssessment?.id || 1,
-        assessmentTitle: firstAssessment?.title || "MERN Stack Screening Test",
+        assessmentId: firstAssessment.id,
+        assessmentTitle: firstAssessment.title,
         projectId: null,
         projectTitle: null,
         menteeId: null,
@@ -72,9 +75,9 @@ export default function AnalyticsFilters({
             className="border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold bg-slate-50 text-slate-700 outline-none focus:border-[#004ac6] focus:ring-1 focus:ring-[#004ac6]"
           >
             <option value="global">Global (All Entities)</option>
-            <option value="project">Project Analytics</option>
-            <option value="mentee">Mentee Analytics</option>
-            <option value="assessment">Assessment Analytics</option>
+            <option value="project" disabled={!entities.projects?.length}>Project Analytics</option>
+            <option value="mentee" disabled={!entities.mentees?.length}>Mentee Analytics</option>
+            <option value="assessment" disabled={!entities.assessments?.length}>Assessment Analytics</option>
           </select>
         </div>
 
@@ -100,6 +103,15 @@ export default function AnalyticsFilters({
               onChange={handleEntitySelect}
               className="border border-blue-200 rounded-xl px-3.5 py-2 text-xs font-bold bg-blue-50/50 text-[#004ac6] outline-none focus:border-[#004ac6] focus:ring-1 focus:ring-[#004ac6]"
             >
+              {currentScope === "project" && !entities.projects?.length && (
+                <option value="">No projects available</option>
+              )}
+              {currentScope === "mentee" && !entities.mentees?.length && (
+                <option value="">No mentees available</option>
+              )}
+              {currentScope === "assessment" && !entities.assessments?.length && (
+                <option value="">No assessments available</option>
+              )}
               {currentScope === "project" &&
                 (entities.projects || []).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -134,7 +146,7 @@ export default function AnalyticsFilters({
             onChange={(e) => onFilterChange("batch", e.target.value)}
             className="border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold bg-slate-50 text-slate-700 outline-none focus:border-[#004ac6] focus:ring-1 focus:ring-[#004ac6]"
           >
-            {(entities.batches || ["All Batches", "Batch 12", "Batch 9", "Batch 15"]).map((b) => (
+            {(entities.batches || ["All Batches"]).map((b) => (
               <option key={b} value={b}>
                 {b}
               </option>

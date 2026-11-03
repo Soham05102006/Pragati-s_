@@ -1,9 +1,12 @@
 import api from '../../../services/api';
 
 export const mentorReportService = {
-  getActivities: async () => {
-    const response = await api.get('/mentor/activities');
-    return response.data;
+  getReport: async (params) => {
+    const response = await api.get('/mentor/reports', { params });
+    if (!response.data?.success || !Array.isArray(response.data?.data)) {
+      throw new Error(response.data?.message || 'Invalid report response');
+    }
+    return response.data.data;
   },
 };
 

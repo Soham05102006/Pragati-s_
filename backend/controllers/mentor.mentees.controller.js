@@ -204,6 +204,15 @@ export const getMentees = async (req, res) => {
          COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), 'Student') AS name,
          s.email,
          s.phone,
+         EXISTS (
+           SELECT 1
+           FROM mentor_course_student_access demo_access
+           JOIN courses demo_course ON demo_course.id = demo_access.course_id
+           JOIN mentors demo_mentor ON demo_mentor.id = demo_course.mentor_id
+           WHERE demo_access.student_id = s.user_id
+             AND demo_access.is_demo = TRUE
+             AND demo_mentor.user_id = $2
+         ) AS is_demo,
          COALESCE(NULLIF(TRIM(s.course), ''), 'General Program') AS course,
          COALESCE(NULLIF(TRIM(s.batch), ''), 'Batch N/A') AS batch,
          COALESCE(
@@ -295,6 +304,13 @@ export const getMentees = async (req, res) => {
                   WHERE sdp.student_id = s.id
                     AND rd.mentor_id = m.user_id
                 )
+                OR EXISTS (
+                  SELECT 1
+                  FROM mentor_course_student_access course_access
+                  JOIN courses c ON c.id = course_access.course_id
+                  WHERE course_access.student_id = s.user_id
+                    AND c.mentor_id = m.id
+                )
               )
           )
        ORDER BY s.name ASC`,
@@ -305,6 +321,7 @@ export const getMentees = async (req, res) => {
       id: Number(student.id),
       name: student.name,
       email: student.email,
+      isDemo: student.is_demo,
       phone: student.phone,
       course: student.course,
       batch: student.batch,
@@ -353,6 +370,15 @@ export const getMenteeProfile = async (req, res) => {
          COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), 'Student') AS name,
          s.email,
          s.phone,
+         EXISTS (
+           SELECT 1
+           FROM mentor_course_student_access demo_access
+           JOIN courses demo_course ON demo_course.id = demo_access.course_id
+           JOIN mentors demo_mentor ON demo_mentor.id = demo_course.mentor_id
+           WHERE demo_access.student_id = s.user_id
+             AND demo_access.is_demo = TRUE
+             AND demo_mentor.user_id = $3
+         ) AS is_demo,
          COALESCE(NULLIF(TRIM(s.course), ''), 'General Program') AS course,
          COALESCE(NULLIF(TRIM(s.batch), ''), 'Batch N/A') AS batch,
          s.created_at,
@@ -428,6 +454,13 @@ export const getMenteeProfile = async (req, res) => {
                    FROM student_drive_progress sdp
                    JOIN recruitment_drives rd ON rd.id = sdp.drive_id
                    WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM mentor_course_student_access course_access
+                   JOIN courses c ON c.id = course_access.course_id
+                   WHERE course_access.student_id = s.user_id
+                     AND c.mentor_id = m.id
                  )
                )
            )
@@ -505,6 +538,7 @@ export const getMenteeProfile = async (req, res) => {
     const profile = {
       id: Number(student.id),
       name: student.name,
+      isDemo: student.is_demo,
       role: 'Student',
       phone: student.phone,
       email: student.email,
@@ -570,6 +604,13 @@ export const updateMenteeNotes = async (req, res) => {
                    JOIN recruitment_drives rd ON rd.id = sdp.drive_id
                    WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
                  )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM mentor_course_student_access course_access
+                   JOIN courses c ON c.id = course_access.course_id
+                   WHERE course_access.student_id = s.user_id
+                     AND c.mentor_id = m.id
+                 )
                )
            )
          )
@@ -613,6 +654,13 @@ const resolveMentorConversation = async (client, studentId, userId, role) => {
              JOIN recruitment_drives rd ON rd.id = sdp.drive_id
              WHERE sdp.student_id = s.id
                AND rd.mentor_id = $2
+           )
+           OR EXISTS (
+             SELECT 1
+             FROM mentor_course_student_access course_access
+             JOIN courses c ON c.id = course_access.course_id
+             WHERE course_access.student_id = s.user_id
+               AND c.mentor_id = m.id
            )
          )
        ) AS is_assigned
@@ -891,6 +939,13 @@ export const searchMentorEntities = async (req, res) => {
                    FROM student_drive_progress sdp
                    JOIN recruitment_drives rd ON rd.id = sdp.drive_id
                    WHERE sdp.student_id = s.id AND rd.mentor_id = m.user_id
+                 )
+                 OR EXISTS (
+                   SELECT 1
+                   FROM mentor_course_student_access course_access
+                   JOIN courses c ON c.id = course_access.course_id
+                   WHERE course_access.student_id = s.user_id
+                     AND c.mentor_id = m.id
                  )
                )
            )

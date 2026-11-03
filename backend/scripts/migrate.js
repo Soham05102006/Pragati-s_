@@ -87,6 +87,11 @@ const migrationFiles = [
   "047_create_mentor_projects.sql",
   "053_activity_configuration.sql",
   "054_mentor_course_reliability.sql",
+  "055_persist_mentor_session_slots.sql",
+  "056_mark_mentor_course_demo_access.sql",
+  "057_persist_mentor_forum.sql",
+  "058_persist_mentor_learning_submission_feedback.sql",
+  "059_add_quiz_question_marks.sql",
 ];
 
 async function runMigrationsFresh() {

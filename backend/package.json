@@ -13,6 +13,7 @@
     "seed:student-college": "node scripts/seedStudentCollege.js",
     "seed:student-interviews": "node scripts/seedStudentInterviews.js",
     "seed:student-notifications": "node scripts/seedStudentNotifications.js",
+    "seed:mentor-demo": "node scripts/seedMentorDemoData.js",
     "seed:student-demo": "node scripts/seedStudentDemoData.js",
     "seed:student-all": "node scripts/seedStudentAllData.js",
     "seed:student-starter": "node scripts/installStudentStarterData.js",

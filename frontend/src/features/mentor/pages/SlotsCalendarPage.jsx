@@ -22,11 +22,13 @@ export default function SlotsCalendarPage() {
     slots,
     loading,
     error,
+    refresh,
     viewMode,
     setViewMode,
     selectedSlotId,
     bookingDetails,
     bookingDetailsLoading,
+    bookingDetailsError,
     weekRange,
     weekDays,
     goPrevWeek,
@@ -73,7 +75,7 @@ export default function SlotsCalendarPage() {
     if (!slotToBook) return;
 
     const studentName = bookingStudentName.trim() || location.state?.studentName || "Student";
-    const studentId = location.state?.studentId || 1;
+    const studentId = location.state?.studentId;
 
     setIsBookingSubmitting(true);
     const res = await bookSlot({
@@ -222,8 +224,15 @@ export default function SlotsCalendarPage() {
           <p className="text-sm font-medium">Loading slots schedule...</p>
         </div>
       ) : error ? (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-sm">
+        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-semibold flex items-center justify-between gap-4 shadow-sm">
           <span>{error}</span>
+          <button
+            type="button"
+            onClick={refresh}
+            className="shrink-0 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold hover:bg-red-100"
+          >
+            Retry
+          </button>
         </div>
       ) : viewMode === "Calendar" ? (
         <CalendarGrid
@@ -323,6 +332,7 @@ export default function SlotsCalendarPage() {
         onClose={closeDrawer}
         booking={bookingDetails}
         loading={bookingDetailsLoading}
+        error={bookingDetailsError}
         onCancelBooking={handleCancel}
       />
 

@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import useForum from "../hooks/useForum";
 import ForumSidebar from "../components/ForumSidebar";
 import ForumThreadView from "../components/ForumThreadView";
 import RichTextReplyEditor from "../components/RichTextReplyEditor";
-import { MessageSquare, RefreshCw } from "lucide-react";
+import { MessageSquare, RefreshCw, Plus } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
 const FORUM_CATEGORIES = ["All", "Assignments", "Projects", "Quizzes", "General"];
@@ -22,8 +22,15 @@ export default function DiscussionForumPage() {
     setSearchQuery,
     postReply,
     handleVote,
+    createThread,
+    updateThread,
+    deleteThread,
     refresh
   } = useForum();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingThread, setEditingThread] = useState(null);
+  const [savingThread, setSavingThread] = useState(false);
+  const [draft, setDraft] = useState({ title: "", category: "General", description: "" });
 
   const handlePostReply = async (content, isAnonymous) => {
     const result = await postReply(content, isAnonymous);
@@ -35,8 +42,44 @@ export default function DiscussionForumPage() {
   };
 
   const handleVoteAction = (threadId, postId, direction) => {
-    handleVote(threadId, postId, direction);
-    toast.success(`Post ${direction === "up" ? "upvoted" : "downvoted"}`);
+    handleVote(threadId, postId, direction).then((result) => {
+      if (result.success) toast.success(`Post ${direction === "up" ? "upvoted" : "downvoted"}`);
+      else toast.error(result.error || "Failed to save vote");
+    });
+  };
+
+  const openNewThread = () => {
+    setEditingThread(null);
+    setDraft({ title: "", category: "General", description: "" });
+    setDialogOpen(true);
+  };
+
+  const openEditThread = (thread) => {
+    setEditingThread(thread);
+    setDraft({ title: thread.title, category: thread.category, description: thread.description });
+    setDialogOpen(true);
+  };
+
+  const handleSaveThread = async (event) => {
+    event.preventDefault();
+    setSavingThread(true);
+    const result = editingThread
+      ? await updateThread(editingThread.id, draft)
+      : await createThread(draft);
+    setSavingThread(false);
+    if (!result.success) {
+      toast.error(result.error || "Unable to save discussion");
+      return;
+    }
+    setDialogOpen(false);
+    toast.success(editingThread ? "Discussion updated" : "Discussion created");
+  };
+
+  const handleDeleteThread = async (threadId) => {
+    if (!window.confirm("Delete this discussion and its replies?")) return;
+    const result = await deleteThread(threadId);
+    if (result.success) toast.success("Discussion deleted");
+    else toast.error(result.error || "Unable to delete discussion");
   };
 
   return (
@@ -59,13 +102,22 @@ export default function DiscussionForumPage() {
           </div>
         </div>
         
-        <button
-          onClick={refresh}
-          className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 font-bold text-xs bg-white shadow-sm transition-colors cursor-pointer self-start md:self-auto"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex gap-2 self-start md:self-auto">
+          <button
+            onClick={openNewThread}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New discussion</span>
+          </button>
+          <button
+            onClick={refresh}
+            className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 font-bold text-xs bg-white shadow-sm transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Split View Content Frame */}
@@ -101,6 +153,8 @@ export default function DiscussionForumPage() {
                 <ForumThreadView
                   thread={activeThread}
                   onVote={handleVoteAction}
+                  onEditThread={openEditThread}
+                  onDeleteThread={handleDeleteThread}
                 />
                 
                 {/* Fixed bottom Rich Text Reply Input Box */}
@@ -112,6 +166,38 @@ export default function DiscussionForumPage() {
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {dialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
+          <form onSubmit={handleSaveThread} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-slate-800">
+              {editingThread ? "Edit discussion" : "Start a discussion"}
+            </h2>
+            <label className="block text-sm font-medium text-slate-700">
+              Title
+              <input required maxLength={255} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Category
+              <select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                {FORUM_CATEGORIES.filter((category) => category !== "All").map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Description
+              <textarea required rows={5} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setDialogOpen(false)} className="rounded-lg border px-4 py-2 text-sm text-slate-600">Cancel</button>
+              <button type="submit" disabled={savingThread} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {savingThread ? "Saving..." : editingThread ? "Save changes" : "Create discussion"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -21,6 +21,10 @@ export default function useForum() {
           ? data.find(t => t.startedBy?.toLowerCase().includes(location.state.studentName.toLowerCase()))
           : null;
         setActiveThreadId(studentThread ? studentThread.id : data[0].id);
+      } else if (data.length === 0) {
+        setActiveThreadId(null);
+      } else if (!data.some((thread) => thread.id === activeThreadId)) {
+        setActiveThreadId(data[0].id);
       }
       setError(null);
     } catch (err) {
@@ -59,7 +63,6 @@ export default function useForum() {
       const replyData = {
         content,
         isAnonymous,
-        author: isAnonymous ? "Anonymous Student" : "Dr. Jane Smith" // Mentor avatar/info
       };
       
       const newPost = await communicationService.postReply(activeThreadId, replyData);
@@ -83,52 +86,63 @@ export default function useForum() {
     }
   };
 
-  const handleVote = (threadId, postId, direction) => {
-    setThreads((prevThreads) =>
-      prevThreads.map((t) => {
-        if (t.id === threadId) {
-          const updatedPosts = t.posts.map((p) => {
-            if (p.id === postId) {
-              let voteChange = 0;
-              let newVoted = null;
-
-              if (direction === "up") {
-                if (p.voted === "up") {
-                  voteChange = -1;
-                  newVoted = null;
-                } else if (p.voted === "down") {
-                  voteChange = 2;
-                  newVoted = "up";
-                } else {
-                  voteChange = 1;
-                  newVoted = "up";
-                }
-              } else if (direction === "down") {
-                if (p.voted === "down") {
-                  voteChange = 1;
-                  newVoted = null;
-                } else if (p.voted === "up") {
-                  voteChange = -2;
-                  newVoted = "down";
-                } else {
-                  voteChange = -1;
-                  newVoted = "down";
-                }
-              }
-
-              return {
-                ...p,
-                votes: p.votes + voteChange,
-                voted: newVoted
-              };
+  const handleVote = async (threadId, postId, direction) => {
+    const post = threads.find((thread) => thread.id === threadId)?.posts
+      ?.find((item) => item.id === postId);
+    if (!post) return { success: false, error: "Discussion post not found" };
+    const requestedDirection = post.voted === direction ? "none" : direction;
+    try {
+      const updatedPost = await communicationService.voteOnPost(
+        threadId,
+        postId,
+        requestedDirection,
+      );
+      setThreads((current) => current.map((thread) => (
+        thread.id === threadId
+          ? {
+              ...thread,
+              posts: thread.posts.map((item) => item.id === postId ? updatedPost : item),
             }
-            return p;
-          });
-          return { ...t, posts: updatedPosts };
-        }
-        return t;
-      })
-    );
+          : thread
+      )));
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || "Failed to save vote" };
+    }
+  };
+
+  const createThread = async (threadData) => {
+    try {
+      const thread = await communicationService.createThread(threadData);
+      setSelectedCategory("All");
+      setThreads((current) => [thread, ...current.filter((item) => item.id !== thread.id)]);
+      setActiveThreadId(thread.id);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || "Failed to create discussion" };
+    }
+  };
+
+  const updateThread = async (threadId, threadData) => {
+    try {
+      await communicationService.updateThread(threadId, threadData);
+      await fetchThreads();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || "Failed to update discussion" };
+    }
+  };
+
+  const deleteThread = async (threadId) => {
+    try {
+      await communicationService.deleteThread(threadId);
+      const remaining = threads.filter((thread) => thread.id !== threadId);
+      setThreads(remaining);
+      setActiveThreadId(remaining[0]?.id || null);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || "Failed to delete discussion" };
+    }
   };
 
   return {
@@ -145,6 +159,9 @@ export default function useForum() {
     setSearchQuery,
     postReply,
     handleVote,
+    createThread,
+    updateThread,
+    deleteThread,
     refresh: fetchThreads
   };
 }

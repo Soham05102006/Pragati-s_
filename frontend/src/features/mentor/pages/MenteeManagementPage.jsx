@@ -57,6 +57,7 @@ export default function MenteeManagementPage() {
     // Define headers
     const headers = [
       "Student Name",
+      "Record Type",
       "Email",
       "Course",
       "Batch",
@@ -69,6 +70,7 @@ export default function MenteeManagementPage() {
     // Create rows
     const rows = filteredMentees.map((m) => [
       m.name,
+      m.isDemo ? "Demo" : "Student",
       m.email,
       m.course,
       m.batch,

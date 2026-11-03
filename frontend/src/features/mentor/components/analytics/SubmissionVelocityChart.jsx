@@ -18,7 +18,7 @@ export default function SubmissionVelocityChart({ data, period, onPeriodChange }
     if (Array.isArray(data) && data.length > 0) {
       return data;
     }
-    return view === "week" ? [45, 28, 58, 50, 62, 70, 60] : [30, 55, 42, 68];
+    return [];
   }, [data, view]);
 
   const labels = view === "week" ? weeklyLabels : monthlyLabels;
@@ -60,7 +60,11 @@ export default function SubmissionVelocityChart({ data, period, onPeriodChange }
         </div>
       </div>
 
-      {/* Bars */}
+      {values.length === 0 || values.every((value) => value === 0) ? (
+        <div className="flex h-56 items-center justify-center text-sm text-slate-400">
+          No submissions recorded for this timeframe.
+        </div>
+      ) : (
       <div className="flex items-end justify-between h-56 pt-6 px-2 gap-3">
         {values.map((value, index) => {
           const label = labels[index] || `Period ${index + 1}`;
@@ -97,6 +101,7 @@ export default function SubmissionVelocityChart({ data, period, onPeriodChange }
           );
         })}
       </div>
+      )}
     </div>
   );
 }

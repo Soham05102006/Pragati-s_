@@ -5,6 +5,13 @@ export const addDays = (date, days) => {
   return result;
 };
 
+const toLocalIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export const defaultWeekStart = () => {
   const date = new Date();
   const day = date.getDay();
@@ -16,10 +23,13 @@ export const defaultWeekStart = () => {
 export const getWeekDays = (weekStart) =>
   Array.from({ length: 7 }, (_, index) => {
     const date = addDays(weekStart, index);
+    const key = date.toLocaleDateString("en-US", { weekday: "short" });
     return {
-      date,
-      iso: date.toISOString().slice(0, 10),
-      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      date: date.getDate(),
+      iso: toLocalIsoDate(date),
+      day: key,
+      key,
+      label: date.toLocaleDateString("en-US", { weekday: "long" }),
     };
   });
 
@@ -35,13 +45,17 @@ export const formatWeekRange = (weekStart) => {
   })}`;
 };
 
-export const formatLongDate = (date) =>
-  new Date(date).toLocaleDateString("en-US", {
+export const formatLongDate = (date) => {
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(`${date}T00:00:00`)
+    : new Date(date);
+  return parsedDate.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
   });
+};
 
 export const slotStartDate = (slot) => {
   const date = new Date(`${slot.date}T00:00:00`);
@@ -61,5 +75,5 @@ export const findConflict = (slots, newSlot) =>
     (slot) =>
       slot.id !== newSlot.id &&
       slot.date === newSlot.date &&
-      slot.time === newSlot.time
+      slot.time.trim().toUpperCase() === newSlot.time.trim().toUpperCase()
   );

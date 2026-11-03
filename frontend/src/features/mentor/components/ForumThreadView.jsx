@@ -7,9 +7,11 @@ import {
   MessageSquare, 
   User, 
   Award 
+  ,Pencil
+  ,Trash2
 } from "lucide-react";
 
-export default function ForumThreadView({ thread, onVote }) {
+export default function ForumThreadView({ thread, onVote, onEditThread, onDeleteThread }) {
   if (!thread) {
     return (
       <div className="flex-1 bg-white border border-slate-200 rounded-xl p-8 flex flex-col items-center justify-center text-slate-400 h-[calc(100vh-170px)]">
@@ -41,13 +43,25 @@ export default function ForumThreadView({ thread, onVote }) {
     <div className="flex-1 bg-white border border-slate-200 rounded-xl flex flex-col h-[calc(100vh-170px)] overflow-hidden">
       {/* Thread Header */}
       <div className="p-6 border-b border-slate-100 flex-shrink-0">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
           <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded ${getCategoryBadgeClass(thread.category)}`}>
             {thread.category}
           </span>
           <span className="text-xs text-slate-400 font-medium">
             Started by <span className="font-semibold text-slate-600">{thread.startedBy}</span> • {thread.startedAt}
           </span>
+          </div>
+          {thread.isOwner && (
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => onEditThread(thread)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-slate-600 hover:bg-slate-50">
+                <Pencil className="h-3 w-3" /> Edit
+              </button>
+              <button type="button" onClick={() => onDeleteThread(thread.id)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-rose-600 hover:bg-rose-50">
+                <Trash2 className="h-3 w-3" /> Delete
+              </button>
+            </div>
+          )}
         </div>
         <h2 className="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight leading-snug mb-3">
           {thread.title}

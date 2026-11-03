@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 const LANGUAGE_OPTIONS = [
   "Python 3",
@@ -11,7 +11,7 @@ const LANGUAGE_OPTIONS = [
   "Rust",
 ];
 
-const Step1Metadata = ({ onNext }) => {
+const Step1Metadata = ({ onNext, onCancel }) => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -46,8 +46,8 @@ const Step1Metadata = ({ onNext }) => {
       alert("Description is required.");
       return;
     }
-    if (!(Number(formData.maxScore) > 0)) {
-      alert("Max score must be a positive number.");
+    if (!Number.isSafeInteger(Number(formData.maxScore)) || Number(formData.maxScore) <= 0) {
+      alert("Max score must be a positive whole number.");
       return;
     }
     if (formData.allowedLanguages.length === 0) {
@@ -145,6 +145,8 @@ const Step1Metadata = ({ onNext }) => {
             <input
               type="number"
               name="maxScore"
+              min="1"
+              step="1"
               value={formData.maxScore}
               onChange={handleChange}
               style={styles.input}
@@ -177,6 +179,7 @@ const Step1Metadata = ({ onNext }) => {
         <div style={styles.buttonContainer}>
           <button
             type="button"
+            onClick={onCancel}
             style={styles.cancelBtn}
           >
             Cancel

@@ -1,14 +1,13 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 import TestCaseRow from "./TestCaseRow";
 // Import the custom hook 
 import { useChallenge } from "../../../hooks/useChallenge";
 
-const Step2TestCases = ({ challengeData, onBack }) => {
-  const [testCases, setTestCases] = useState([
+const Step2TestCases = ({ challengeData, onBack, onPublished }) => {
+  const [testCases, setTestCases] = useState(() => [
     {
-      id: Date.now(),
+      id: "initial-test-case",
       input: "",
       output: "",
       timeLimit: 2000,
@@ -17,11 +16,13 @@ const Step2TestCases = ({ challengeData, onBack }) => {
     },
   ]);
 
-  const [totalWeight, setTotalWeight] = useState(0);
-  const [isValid, setIsValid] = useState(false);
+  const totalWeight = useMemo(
+    () => testCases.reduce((sum, tc) => sum + Number(tc.weight || 0), 0),
+    [testCases],
+  );
+  const isValid = totalWeight === 100;
 
   // Bring in the hook for Mentor actions
-  const navigate = useNavigate();
   // keep the id so a retry after a failed test-case save doesn't create a duplicate challenge
   const createdRef = useRef(null);
   const { isLoading, createNewChallenge, saveTestCases } = useChallenge();
@@ -54,16 +55,6 @@ const Step2TestCases = ({ challengeData, onBack }) => {
     );
   };
 
-  useEffect(() => {
-    const total = testCases.reduce(
-      (sum, tc) => sum + Number(tc.weight || 0),
-      0
-    );
-
-    setTotalWeight(total);
-    setIsValid(total === 100);
-  }, [testCases]);
-
   // Handle the full submission flow
   const handlePublish = async () => {
     if (!isValid || isLoading) return;
@@ -84,12 +75,8 @@ const Step2TestCases = ({ challengeData, onBack }) => {
     const saved = await saveTestCases(created.challengeId, testCases);
     if (!saved) return;
 
-    toast.success(
-      saved.savedTo === "browser"
-        ? "Challenge saved in this browser (backend not reachable)."
-        : "Challenge published successfully!"
-    );
-    navigate("/mentor/dashboard");
+    toast.success("Challenge published successfully!");
+    await onPublished();
   };
 
   return (
