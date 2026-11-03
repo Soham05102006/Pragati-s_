@@ -1,4 +1,4 @@
-import { Eye, Pencil, MoreHorizontal } from "lucide-react";
+import { Eye, Pencil, MoreHorizontal, BookOpen } from "lucide-react";
 import CourseStatusBadge from "./CourseStatusBadge";
 
 const CATEGORY_STYLES = {
@@ -29,9 +29,11 @@ export default function CourseTableRow({ course, onArchive, onView, onEdit }) {
             />
           ) : (
             <div
-              aria-label="No course thumbnail"
-              className="h-16 w-16 rounded-2xl bg-gray-100"
-            />
+              aria-label="Course thumbnail placeholder"
+              className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-100 text-sky-700"
+            >
+              <BookOpen size={24} />
+            </div>
           )}
           <div>
             <h3 className="font-semibold text-gray-900">{course.title}</h3>
