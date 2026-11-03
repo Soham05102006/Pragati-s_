@@ -1,5 +1,4 @@
-import React from "react";
-import { Eye, Pencil, MoreHorizontal } from "lucide-react";
+import { Eye, Pencil, MoreHorizontal, BookOpen } from "lucide-react";
 import CourseStatusBadge from "./CourseStatusBadge";
 
 const CATEGORY_STYLES = {
@@ -9,18 +8,33 @@ const CATEGORY_STYLES = {
 };
 
 export default function CourseTableRow({ course, onArchive, onView, onEdit }) {
+  const categoryLabel =
+    course.category === "tech"
+      ? "Web Development"
+      : course.category === "design"
+        ? "Design"
+        : course.category || "Uncategorized";
   const categoryClass =
-    CATEGORY_STYLES[course.category] || "bg-gray-100 text-gray-700";
+    CATEGORY_STYLES[categoryLabel] || "bg-gray-100 text-gray-700";
 
   return (
     <tr className="rounded-2xl border border-gray-100 bg-white shadow-sm">
       <td className="rounded-l-2xl bg-white p-4">
         <div className="flex items-center gap-4">
-          <img
-            src={course.image}
-            alt={course.title}
-            className="h-16 w-16 rounded-2xl object-cover"
-          />
+          {course.thumbnailUrl ? (
+            <img
+              src={course.thumbnailUrl}
+              alt={`${course.title} thumbnail`}
+              className="h-16 w-16 rounded-2xl object-cover"
+            />
+          ) : (
+            <div
+              aria-label="Course thumbnail placeholder"
+              className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-100 text-sky-700"
+            >
+              <BookOpen size={24} />
+            </div>
+          )}
           <div>
             <h3 className="font-semibold text-gray-900">{course.title}</h3>
             <p className="mt-1 max-w-xs text-sm text-gray-500 line-clamp-2">
@@ -34,7 +48,7 @@ export default function CourseTableRow({ course, onArchive, onView, onEdit }) {
         <span
           className={`rounded-full px-4 py-2 text-nowrap text-sm font-medium ${categoryClass}`}
         >
-          {course.category}
+          {categoryLabel}
         </span>
       </td>
 

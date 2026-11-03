@@ -7,7 +7,7 @@ import AttemptDetailsDrawer from '../components/attemptHistory/AttemptDetailsDra
 export default function AttemptHistoryPage() {
   const navigate = useNavigate();
   const {
-    attempts, loading, filters, pagination,
+    attempts, loading, error, filters, pagination,
     selectedAttempt, drawerOpen,
     updateFilter, searchAttempts, goToPage,
     openDrawer, closeDrawer,
@@ -100,6 +100,7 @@ export default function AttemptHistoryPage() {
         loading={loading}
         onRowClick={openDrawer}
       />
+      {error && <p role="alert" style={{ color: '#B91C1C' }}>{error}</p>}
 
       <AttemptDetailsDrawer
         isOpen={drawerOpen}

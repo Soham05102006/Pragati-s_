@@ -6,6 +6,7 @@ export default function BookingDetailsDrawer({
   onClose,
   booking,
   loading,
+  error,
   onCancelBooking
 }) {
   const [copied, setCopied] = useState(false);
@@ -49,6 +50,10 @@ export default function BookingDetailsDrawer({
             <div className="flex flex-col items-center justify-center py-20 text-slate-400">
               <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
               <p className="text-sm font-medium">Loading details...</p>
+            </div>
+          ) : error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+              {error}
             </div>
           ) : booking ? (
             <>
@@ -109,15 +114,19 @@ export default function BookingDetailsDrawer({
                 </h5>
                 <div className="bg-blue-50/30 border border-blue-100 p-4 rounded-xl flex items-center justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <a
-                      href={`https://${booking.link}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-semibold text-blue-700 hover:text-blue-800 underline truncate flex items-center gap-1"
-                    >
-                      <span className="truncate">{booking.link}</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                    </a>
+                    {booking.link ? (
+                      <a
+                        href={`https://${booking.link}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-semibold text-blue-700 hover:text-blue-800 underline truncate flex items-center gap-1"
+                      >
+                        <span className="truncate">{booking.link}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="text-sm font-medium text-slate-400">No meeting link has been added.</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -147,7 +156,8 @@ export default function BookingDetailsDrawer({
           <div className="p-6 border-t border-slate-100 space-y-3 flex-shrink-0 bg-slate-50/30">
             <button
               onClick={handleCopyLink}
-              className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-extrabold text-sm shadow-sm transition-all ${
+              disabled={!booking.link}
+              className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-extrabold text-sm shadow-sm transition-all disabled:cursor-not-allowed disabled:bg-slate-300 ${
                 copied 
                   ? "bg-emerald-600 hover:bg-emerald-700" 
                   : "bg-blue-600 hover:bg-blue-700"

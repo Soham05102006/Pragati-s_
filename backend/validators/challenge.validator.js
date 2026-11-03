@@ -7,14 +7,14 @@ export const validateCreateChallenge = (req, res, next) => {
   if (!description || !description.trim()) {
     return res.status(400).json({ success: false, message: "Description is required" });
   }
-  if (!maxScore || Number(maxScore) <= 0) {
-    return res.status(400).json({ success: false, message: "maxScore must be a positive number" });
+  if (!Number.isSafeInteger(Number(maxScore)) || Number(maxScore) <= 0) {
+    return res.status(400).json({ success: false, message: "maxScore must be a positive whole number" });
   }
   if (!Array.isArray(allowedLanguages) || allowedLanguages.length === 0) {
     return res.status(400).json({ success: false, message: "At least one allowed language is required" });
   }
   for (const lang of allowedLanguages) {
-    if (!lang.languageId || !lang.languageName) {
+    if (!Number.isSafeInteger(Number(lang.languageId)) || Number(lang.languageId) <= 0 || typeof lang.languageName !== "string" || !lang.languageName.trim()) {
       return res.status(400).json({ success: false, message: "Each language must have languageId and languageName" });
     }
   }

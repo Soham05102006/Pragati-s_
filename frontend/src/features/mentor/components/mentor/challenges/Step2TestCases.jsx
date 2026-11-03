@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from "react";
+import { useState, useMemo, useRef } from "react";
+import toast from "react-hot-toast";
 import TestCaseRow from "./TestCaseRow";
 // Import the custom hook 
 import { useChallenge } from "../../../hooks/useChallenge";
 
-const Step2TestCases = ({ challengeData, onBack }) => {
-  const [testCases, setTestCases] = useState([
+const Step2TestCases = ({ challengeData, onBack, onPublished }) => {
+  const [testCases, setTestCases] = useState(() => [
     {
-      id: Date.now(),
+      id: "initial-test-case",
       input: "",
       output: "",
       timeLimit: 2000,
@@ -15,10 +16,15 @@ const Step2TestCases = ({ challengeData, onBack }) => {
     },
   ]);
 
-  const [totalWeight, setTotalWeight] = useState(0);
-  const [isValid, setIsValid] = useState(false);
+  const totalWeight = useMemo(
+    () => testCases.reduce((sum, tc) => sum + Number(tc.weight || 0), 0),
+    [testCases],
+  );
+  const isValid = totalWeight === 100;
 
   // Bring in the hook for Mentor actions
+  // keep the id so a retry after a failed test-case save doesn't create a duplicate challenge
+  const createdRef = useRef(null);
   const { isLoading, createNewChallenge, saveTestCases } = useChallenge();
 
   const addTestCase = () => {
@@ -49,31 +55,28 @@ const Step2TestCases = ({ challengeData, onBack }) => {
     );
   };
 
-  useEffect(() => {
-    const total = testCases.reduce(
-      (sum, tc) => sum + Number(tc.weight || 0),
-      0
-    );
-
-    setTotalWeight(total);
-    setIsValid(total === 100);
-  }, [testCases]);
-
   // Handle the full submission flow
   const handlePublish = async () => {
     if (!isValid || isLoading) return;
 
-    // 1. Create the challenge using data passed from Step 1
-    const newChallengeId = await createNewChallenge(challengeData);
-    
-    // 2. If metadata saved successfully, attach the test cases
-    if (newChallengeId) {
-      const success = await saveTestCases(newChallengeId, testCases);
-      if (success) {
-        // You can add a redirect here later (e.g., navigate('/mentor/dashboard'))
-        console.log("Challenge created successfully!");
-      }
+    if (testCases.some((tc) => !String(tc.input).trim() || !String(tc.output).trim())) {
+      toast.error("Every test case needs an input and an expected output.");
+      return;
     }
+
+    // 1. Create the challenge using data passed from Step 1
+    if (!createdRef.current) {
+      createdRef.current = await createNewChallenge(challengeData);
+    }
+    const created = createdRef.current;
+    if (!created) return;
+
+    // 2. Attach the test cases
+    const saved = await saveTestCases(created.challengeId, testCases);
+    if (!saved) return;
+
+    toast.success("Challenge published successfully!");
+    await onPublished();
   };
 
   return (

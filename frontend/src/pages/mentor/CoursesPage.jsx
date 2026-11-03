@@ -1,23 +1,23 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Download, Plus } from "lucide-react";
 import CourseStatCards from "../../components/mentor/courses/CourseStatCards";
 import CourseTable from "../../components/mentor/courses/CourseTable";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCourses } from "../../hooks/useCourses.js";
 
 export default function CoursesPage() {
+  const navigate = useNavigate();
   const { courses, loading, error, fetchCourses, handleArchiveCourse } =
     useCourses();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState({});
 
-  // Fetch courses on mount and when filters change
+  // Keep the full set loaded so summary cards remain independent of table filters.
   useEffect(() => {
-    fetchCourses(filters);
-  }, [fetchCourses, filters]);
+    fetchCourses();
+  }, [fetchCourses]);
 
   // 1. Fully operational Native Data CSV Export Action Function
   const handleExportReport = () => {
@@ -44,7 +44,7 @@ export default function CoursesPage() {
   const handleArchive = async (id) => {
     try {
       await handleArchiveCourse(id);
-      await fetchCourses(filters);
+      await fetchCourses();
     } catch (err) {
       console.error("Archiving routine failed:", err);
     }
@@ -53,33 +53,31 @@ export default function CoursesPage() {
   const handleSetSearch = (val) => {
     setSearchQuery(val);
     setCurrentPage(1);
-    setFilters((prev) => ({ ...prev, search: val }));
   };
   const handleSetCategory = (val) => {
     setSelectedCategory(val);
     setCurrentPage(1);
-    setFilters((prev) => ({
-      ...prev,
-      category: val === "All" ? undefined : val,
-    }));
   };
   const handleSetStatus = (val) => {
     setSelectedStatus(val);
     setCurrentPage(1);
-    setFilters((prev) => ({
-      ...prev,
-      status: val === "All" ? undefined : val,
-    }));
   };
 
   const filteredCourses = courses.filter((course) => {
+    const categoryLabel =
+      course.category === "tech"
+        ? "Web Development"
+        : course.category === "design"
+          ? "Design"
+          : course.category || "";
     const matchesSearch =
       course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.category.toLowerCase().includes(searchQuery.toLowerCase());
+      categoryLabel.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory =
-      selectedCategory === "All" || course.category === selectedCategory;
+      selectedCategory === "All" || categoryLabel === selectedCategory;
     const matchesStatus =
-      selectedStatus === "All" || course.status === selectedStatus;
+      selectedStatus === "All" ||
+      course.status.toLowerCase() === selectedStatus.toLowerCase();
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
@@ -129,8 +127,8 @@ export default function CoursesPage() {
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             onArchive={handleArchive}
-            onView={(id) => alert(`Viewing ID ${id}`)}
-            onEdit={(id) => alert(`Editing ID ${id}`)}
+            onView={(id) => navigate(`/mentor/courses/${id}/preview`)}
+            onEdit={(id) => navigate(`/mentor/courses/${id}/edit`)}
           />
         </>
       )}

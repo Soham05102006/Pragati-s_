@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -21,27 +21,28 @@ import {
   RotateCcw
 } from "lucide-react";
 import toast from "react-hot-toast";
+import mentorSettingsService from "../../services/mentorSettingsService.js";
 
 export default function SettingsPage() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Profile");
 
-  // --- Initial Data for Resetting ---
+  // Defaults are used only when a setting has not been saved yet.
   const initialProfile = {
-    fullName: "Eleanor Rigby",
-    displayName: "Eleanor R.",
-    professionalTitle: "Senior Staff Engineer",
-    bio: "Passionate about scaling distributed systems and mentoring the next generation of engineering leaders.",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200"
+    fullName: "",
+    displayName: "",
+    professionalTitle: "",
+    bio: "",
+    avatar: ""
   };
 
   const initialProfessional = {
-    currentCompany: "TechNova Solutions",
+    currentCompany: "",
     industry: "Software Technology",
-    expertise: ["Software Engineering", "System Architecture"],
-    linkedin: "https://linkedin.com/in/username",
-    github: "https://github.com/username"
+    expertise: [],
+    linkedin: "",
+    github: ""
   };
 
   const initialPreferences = {
@@ -89,10 +90,65 @@ export default function SettingsPage() {
   });
 
   const [newTag, setNewTag] = useState("");
+  const [savedSettings, setSavedSettings] = useState(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadSettings = async () => {
+      try {
+        const response = await mentorSettingsService.getSettings();
+        const data = response?.data || response || {};
+
+        const loaded = {
+          profile: { ...initialProfile, ...(data.profile || {}) },
+          professional: {
+            ...initialProfessional,
+            ...(data.professional || {}),
+            expertise: Array.isArray(data.professional?.expertise)
+              ? data.professional.expertise
+              : initialProfessional.expertise,
+          },
+          preferences: { ...initialPreferences, ...(data.preferences || {}) },
+          availability: { ...initialAvailability, ...(data.availability || {}) },
+          notifications: { ...initialNotifications, ...(data.notifications || {}) },
+          privacy: { ...initialPrivacy, ...(data.privacy || {}) },
+        };
+
+        if (cancelled) return;
+        setProfile(loaded.profile);
+        setProfessional(loaded.professional);
+        setPreferences(loaded.preferences);
+        setAvailability(loaded.availability);
+        setNotifications(loaded.notifications);
+        setPrivacy(loaded.privacy);
+        setSavedSettings(loaded);
+        setSettingsLoaded(true);
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || "Could not load saved settings.");
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    loadSettings();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // --- Action Handlers ---
-  const handleSave = () => {
-    // Validate password changes if any
+  const handleSave = async () => {
+    if (!settingsLoaded) {
+      toast.error("Settings have not loaded. Refresh and try again.");
+      return;
+    }
+
     if (activeTab === "Security") {
       if (security.newPassword || security.confirmPassword || security.currentPassword) {
         if (!security.currentPassword) {
@@ -108,24 +164,54 @@ export default function SettingsPage() {
           return;
         }
       }
+      toast.error("Password changes are not handled by the profile settings save.");
+      return;
     }
 
-    toast.success("Changes saved successfully!");
-    // Clear security fields on successful save
-    setSecurity({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    if (activeTab === "Danger Zone") return;
+
+    const payload = {
+      profile,
+      professional,
+      preferences,
+      availability,
+      notifications,
+      privacy,
+    };
+
+    setIsSaving(true);
+    try {
+      await mentorSettingsService.saveSettings(payload);
+      setSavedSettings(payload);
+      setSecurity({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      toast.success("Settings saved to the database.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to save settings.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDiscard = () => {
-    if (activeTab === "Profile") setProfile(initialProfile);
-    if (activeTab === "Professional Info") setProfessional(initialProfessional);
-    if (activeTab === "Preferences") setPreferences(initialPreferences);
-    if (activeTab === "Availability") setAvailability(initialAvailability);
-    if (activeTab === "Notifications") setNotifications(initialNotifications);
-    if (activeTab === "Privacy") setPrivacy(initialPrivacy);
+    const snapshot = savedSettings || {
+      profile: initialProfile,
+      professional: initialProfessional,
+      preferences: initialPreferences,
+      availability: initialAvailability,
+      notifications: initialNotifications,
+      privacy: initialPrivacy,
+    };
+
+    if (activeTab === "Profile") setProfile({ ...snapshot.profile });
+    if (activeTab === "Professional Info") setProfessional({ ...snapshot.professional });
+    if (activeTab === "Preferences") setPreferences({ ...snapshot.preferences });
+    if (activeTab === "Availability") setAvailability({ ...snapshot.availability });
+    if (activeTab === "Notifications") setNotifications({ ...snapshot.notifications });
+    if (activeTab === "Privacy") setPrivacy({ ...snapshot.privacy });
     if (activeTab === "Security") {
       setSecurity({ currentPassword: "", newPassword: "", confirmPassword: "" });
     }
-    toast.success("Reset to original settings");
+    toast.success("Unsaved changes discarded.");
   };
 
   const handleLogout = () => {
@@ -219,10 +305,11 @@ export default function SettingsPage() {
           </button>
           <button
             onClick={handleSave}
+            disabled={isLoading || isSaving}
             className="flex flex-1 sm:flex-none justify-center items-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-sky-600 active:scale-95 shadow-sm whitespace-nowrap"
           >
             <Save className="w-4 h-4" />
-            Save Changes
+            {isLoading ? "Loading..." : isSaving ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </div>

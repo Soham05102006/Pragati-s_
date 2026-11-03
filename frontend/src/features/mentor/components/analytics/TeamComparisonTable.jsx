@@ -12,19 +12,11 @@ export default function TeamComparisonTable({ data = [], title = "Performance Br
   const handleExportCSV = () => {
     if (teams.length === 0) return;
 
-    const headers = [
-      "Entity / Module",
-      "Overall",
-      "Architecture",
-      "Code Quality",
-      "Status",
-    ];
+    const headers = ["Submission", "Score (%)", "Status"];
 
     const rows = teams.map((team) => [
       `"${team.team || ""}"`,
       team.overall ?? "",
-      team.architecture ?? "",
-      team.codeQuality ?? "",
       team.status ?? "",
     ]);
 
@@ -74,10 +66,8 @@ export default function TeamComparisonTable({ data = [], title = "Performance Br
             <table className="w-full text-sm">
               <thead className="bg-indigo-50 text-gray-600 rounded-lg">
                 <tr>
-                  <th className="text-left p-3 font-semibold">Entity / Module</th>
-                  <th className="text-center font-semibold">Overall</th>
-                  <th className="text-center font-semibold">Arch.</th>
-                  <th className="text-center font-semibold">Code Q.</th>
+                  <th className="text-left p-3 font-semibold">Submission</th>
+                  <th className="text-center font-semibold">Score (%)</th>
                   <th className="text-center font-semibold">Status</th>
                 </tr>
               </thead>
@@ -93,15 +83,7 @@ export default function TeamComparisonTable({ data = [], title = "Performance Br
                     </td>
 
                     <td className="text-center font-bold text-slate-700">
-                      {team.overall}
-                    </td>
-
-                    <td className="text-center text-slate-600">
-                      {team.architecture}
-                    </td>
-
-                    <td className="text-center text-slate-600">
-                      {team.codeQuality}
+                      {team.overall ?? "--"}
                     </td>
 
                     <td className="text-center">

@@ -1,6 +1,14 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Send, Loader2, User, CheckCheck, Clock } from "lucide-react";
 import { menteeManagementService } from "../services/menteeManagementService";
+
+const getMessageError = (error, fallback) => {
+  if (error.response?.status === 502) {
+    return "The messaging service is temporarily unavailable. Your message may have been sent; reload the conversation before retrying.";
+  }
+
+  return error.response?.data?.error || error.response?.data?.message || fallback;
+};
 
 export default function DirectMessageModal({ isOpen, onClose, student }) {
   const [messages, setMessages] = useState([]);
@@ -9,34 +17,36 @@ export default function DirectMessageModal({ isOpen, onClose, student }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const messagesEndRef = useRef(null);
+  const studentId = student?.id;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const loadMessages = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await menteeManagementService.getDirectMessages(studentId);
+      setMessages(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to load direct messages:", err);
+      setError(getMessageError(err, "Unable to load previous conversation. Please try again."));
+    } finally {
+      setLoading(false);
+    }
+  }, [studentId]);
+
   useEffect(() => {
-    if (isOpen && student?.id) {
+    if (isOpen && studentId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Loading state tracks this external request.
       loadMessages();
     }
-  }, [isOpen, student?.id]);
+  }, [isOpen, loadMessages, studentId]);
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
-
-  const loadMessages = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await menteeManagementService.getDirectMessages(student.id);
-      setMessages(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to load direct messages:", err);
-      setError("Unable to load previous conversation.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -46,14 +56,12 @@ export default function DirectMessageModal({ isOpen, onClose, student }) {
     try {
       setSending(true);
       setError(null);
-      const res = await menteeManagementService.sendDirectMessage(student.id, trimmed);
-      if (res?.message) {
-        setMessages((prev) => [...prev, res.message]);
-        setNewMessageText("");
-      }
+      const sentMessage = await menteeManagementService.sendDirectMessage(student.id, trimmed);
+      setMessages((prev) => [...prev, sentMessage]);
+      setNewMessageText("");
     } catch (err) {
       console.error("Failed to send message:", err);
-      setError("Failed to deliver message. Please retry.");
+      setError(getMessageError(err, "Failed to send message. Please check your connection and try again."));
     } finally {
       setSending(false);
     }
@@ -138,6 +146,9 @@ export default function DirectMessageModal({ isOpen, onClose, student }) {
                       <Clock className="w-2.5 h-2.5" />
                       {msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}
                     </span>
+                    {msg.senderRole === "student" && msg.isRead && (
+                      <CheckCheck className="h-3 w-3 text-emerald-500" aria-label="Read" />
+                    )}
                   </div>
 
                   <div
@@ -147,7 +158,7 @@ export default function DirectMessageModal({ isOpen, onClose, student }) {
                         : "bg-white text-slate-800 border border-slate-200/70 rounded-bl-xs"
                     }`}
                   >
-                    {msg.text}
+                    {msg.text || msg.message}
                   </div>
                 </div>
               );

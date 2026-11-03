@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Step1BasicInfo from "../../components/mentor/courses/steps/Step1BasicInfo";
 import Step2Curriculum from "../../components/mentor/courses/steps/Step2Curriculum";
 import Step4AdditionalSettings from "../../components/mentor/courses/steps/Step4AdditionalSettings";
 import Step3Pricing from "../../components/mentor/courses/steps/Step3Pricing";
 import { useCourses } from "../../hooks/useCourses.js";
+import toast from "react-hot-toast";
+import { updateCourseStudentAccess } from "../../features/mentor/courses/services/courseService.js";
 
 const STEPS = [
   { id: 1, label: "Basic Information" },
@@ -14,8 +16,9 @@ const STEPS = [
 ];
 
 export default function CreateCourse() {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
-  const { handleCreateCourse } = useCourses();
+  const { handleCreateCourse, handleUpdateCourse, loading } = useCourses();
   const [courseData, setCourseData] = useState({
     title: "",
     shortDescription: "",
@@ -80,6 +83,74 @@ export default function CreateCourse() {
       setCurrentStep(2);
     } catch (error) {
       console.error("Failed to create course:", error);
+      toast.error(error.response?.data?.message || "Failed to create course.");
+    }
+  };
+
+  const buildUpdatePayload = (visibility) => ({
+    title: courseData.title,
+    description: courseData.fullDescription,
+    shortDescription: courseData.shortDescription,
+    visibility,
+    status: visibility === "Published" ? "published" : "draft",
+    accessVisibility: courseData.accessVisibility || "Everyone",
+    category: courseData.category,
+    subcategory: courseData.subcategory,
+    level: courseData.level,
+    language: courseData.language,
+    estimatedDuration: courseData.estimatedDuration,
+    thumbnailUrl: courseData.thumbnailUrl || courseData.thumbnail,
+    skillTags: courseData.skillTags,
+    additionalCategories: courseData.additionalCategories || [],
+    additionalTags: courseData.additionalTags || [],
+    requirements: courseData.requirements || "",
+    allowSelfEnroll: courseData.allowSelfEnroll,
+    requireApproval: courseData.requireApproval,
+    enableCertificate: courseData.enableCertificate,
+    downloadableCertificate: courseData.downloadableCertificate,
+    enableDiscussion: courseData.enableDiscussion,
+    enableReviews: courseData.enableReviews,
+    previewLectureId: courseData.previewLectureId || "",
+    metaTitle: courseData.metaTitle || "",
+    metaDescription: courseData.metaDescription || "",
+    pricingModel: courseData.pricingModel,
+    currency: courseData.currency,
+    basePrice: courseData.basePrice,
+  });
+
+  const handleSaveCourse = async (visibility) => {
+    if (!isStep1Valid()) {
+      toast.error("Complete the required Basic Information fields first.");
+      setCurrentStep(1);
+      return;
+    }
+    if (
+      courseData.accessVisibility === "Specific Users" &&
+      !courseData.accessStudentListLoaded
+    ) {
+      toast.error("Wait for the student access list to load before saving.");
+      return;
+    }
+
+    try {
+      let courseId = courseData.courseId;
+      if (!courseId) {
+        const created = await handleCreateCourse({
+          ...courseData,
+          visibility: "Draft",
+        });
+        courseId = created.courseId;
+      }
+
+      await handleUpdateCourse(courseId, buildUpdatePayload(visibility));
+      if (courseData.accessStudentListLoaded) {
+        await updateCourseStudentAccess(courseId, courseData.allowedStudentIds || []);
+      }
+      toast.success(visibility === "Published" ? "Course published." : "Course saved as draft.");
+      navigate("/mentor/courses");
+    } catch (error) {
+      console.error("Failed to save course:", error);
+      toast.error(error.response?.data?.message || error.message || "Failed to save course.");
     }
   };
 
@@ -101,7 +172,9 @@ export default function CreateCourse() {
         <div>
           <button
             type="button"
-            className="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer"
+            onClick={() => handleSaveCourse("Draft")}
+            disabled={loading}
+            className="break-inside rounded-lg p-2 mb-4 mr-3 border border-zinc-400 text-black hover:bg-indigo-500 hover:text-white cursor-pointer disabled:opacity-50"
           >
             <div className="flex items-center space-x-4">
               <span className="text-base font-medium">Save as Draft</span>
@@ -109,7 +182,9 @@ export default function CreateCourse() {
           </button>
           <button
             type="button"
-            className="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer"
+            onClick={() => handleSaveCourse("Published")}
+            disabled={loading}
+            className="break-inside rounded-lg p-2 mb-4 mr-3 bg-indigo-500 border border-indigo-500 hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
           >
             <div className="flex items-center space-x-4">
               <span className="text-base font-medium text-white">

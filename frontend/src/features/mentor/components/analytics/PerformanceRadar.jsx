@@ -3,11 +3,11 @@ import { useMemo } from "react";
 export default function PerformanceRadar({ data }) {
   const scores = useMemo(() => {
     return {
-      architecture: data?.architecture ?? 84,
-      codeQuality: data?.codeQuality ?? 88,
-      documentation: data?.documentation ?? 80,
-      testing: data?.testing ?? 76,
-      problemSolving: data?.problemSolving ?? 85,
+      architecture: data?.architecture,
+      codeQuality: data?.codeQuality,
+      documentation: data?.documentation,
+      testing: data?.testing,
+      problemSolving: data?.problemSolving,
     };
   }, [data]);
 
@@ -37,6 +37,18 @@ export default function PerformanceRadar({ data }) {
 
     return points.join(" ");
   }, [scores]);
+
+  if (!data) {
+    return (
+      <div className="bg-white border rounded-xl p-6 h-full flex flex-col">
+        <h2 className="text-xl font-semibold mb-1 text-slate-800">Performance Radar</h2>
+        <p className="text-xs text-slate-400 mb-4">Competency breakdown & skill balance</p>
+        <div className="flex flex-1 items-center justify-center text-center text-sm text-slate-400">
+          No rubric competency scores are recorded for this scope.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white border rounded-xl p-6 h-full flex flex-col justify-between">

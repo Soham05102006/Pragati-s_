@@ -27,7 +27,7 @@ import CoursePreview from "../courses/pages/CoursePreview";
 import EditCourse from "../courses/pages/EditCourse";
 
 // --- Activities ---
-import { ActivityProvider } from "../context/ActivityContext";
+import { ActivityProvider } from "../context/ActivityProvider";
 import Activities from "../pages/Activities";
 import CreateActivity from "../pages/CreateActivity";
 
@@ -46,6 +46,7 @@ import ChallengeWorkspacePage from "../pages/student/ChallengeWorkspacePage";
 import HiringPipelinePage from "../pages/HiringPipelinePage";
 
 import SubmissionMonitoringPage from "../pages/SubmissionMonitoringPage";
+import LearningSubmissionsPage from "../pages/LearningSubmissionsPage";
 import ReviewGradingPage from "../pages/ReviewGradingPage";
 
 // --- Analytics & Reports ---
@@ -104,6 +105,7 @@ const mentorRoute = (
         <Route path="challenge-creator" element={<ChallengeCreatorPage />} />
         <Route path="challenge-workspace" element={<ChallengeWorkspacePage />} />
         <Route path="submissions/monitoring" element={<SubmissionMonitoringPage />} />
+        <Route path="learning-submissions" element={<LearningSubmissionsPage />} />
         <Route path="submissions/review" element={<ReviewGradingPage />} />
         <Route path="review-grading" element={<ReviewGradingPage />} />
 

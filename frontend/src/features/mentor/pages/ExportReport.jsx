@@ -7,7 +7,7 @@ import {
   formatActivityDataForExport,
   formatAssignmentsForExport,
   formatQuizzesForExport,
-  formatTasksForExport
+  formatTasksForExport,
 } from '../utils/exportUtils';
 import { mentorReportService } from '../services/mentorReportService';
 import {
@@ -23,7 +23,9 @@ import {
   Loader,
   Sheet,
   File,
-  Database
+  Database,
+  CalendarDays,
+  Activity,
 } from 'lucide-react';
 
 const ExportReport = () => {
@@ -35,78 +37,85 @@ const ExportReport = () => {
   const [customEndDate, setCustomEndDate] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
-
-  // Activities now come from the real backend (GET /api/mentor/activities).
-  const [activities, setActivities] = useState([]);
-  const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
-  const [activitiesError, setActivitiesError] = useState('');
+  const [reportRows, setReportRows] = useState([]);
+  const [isReportLoading, setIsReportLoading] = useState(true);
+  const [reportError, setReportError] = useState('');
 
   useEffect(() => {
-    const fetchActivities = async () => {
-      setIsActivitiesLoading(true);
-      setActivitiesError('');
+    let active = true;
+    const fetchReport = async () => {
+      setIsReportLoading(true);
+      setReportError('');
       try {
-        const result = await mentorReportService.getActivities();
-        setActivities(result.data || []);
+        let since;
+        let until;
+        if (dateRange === '7days' || dateRange === '30days') {
+          const start = new Date();
+          start.setDate(start.getDate() - (dateRange === '7days' ? 7 : 30));
+          since = start.toISOString();
+          until = new Date().toISOString();
+        } else if (dateRange === 'custom') {
+          if (!customStartDate || !customEndDate) {
+            throw new Error('Choose both dates for a custom report range.');
+          }
+          const start = new Date(`${customStartDate}T00:00:00`);
+          const end = new Date(`${customEndDate}T00:00:00`);
+          if (start > end) {
+            throw new Error('The report start date must be on or before its end date.');
+          }
+          since = start.toISOString();
+          end.setDate(end.getDate() + 1);
+          until = end.toISOString();
+        }
+        const data = await mentorReportService.getReport({
+          type: selectedDataType,
+          since,
+          until,
+          studentName: location.state?.studentName,
+        });
+        if (active) setReportRows(data);
       } catch (err) {
-        setActivitiesError('Failed to load activities from the server.');
-        setActivities([]);
+        if (active) {
+          setReportRows([]);
+          setReportError(err.response?.data?.message || err.message || 'Failed to load report data.');
+        }
       } finally {
-        setIsActivitiesLoading(false);
+        if (active) setIsReportLoading(false);
       }
     };
 
-    fetchActivities();
-  }, []);
-
-  // Assignments, Quizzes, and Tasks still use mock data -- there is no
-  // backend for these data types yet. Do not remove the "Mock data" label
-  // below until a real endpoint exists for each.
-  // Mock data - In production, this would come from API
-  const mockAssignments = [
-    { title: 'Web Development Project', description: 'Build a responsive website', assignedDate: '2026-05-01', dueDate: '2026-05-15', status: 'Completed', submissions: 45, averageScore: 87 },
-    { title: 'Mobile App Design', description: 'Design a mobile app UI', assignedDate: '2026-05-05', dueDate: '2026-05-20', status: 'In Progress', submissions: 38, averageScore: 82 },
-    { title: 'Database Design', description: 'Design database schema', assignedDate: '2026-05-10', dueDate: '2026-05-25', status: 'In Progress', submissions: 20, averageScore: 85 },
-  ];
-
-  const mockQuizzes = [
-    { name: 'JavaScript Fundamentals', totalQuestions: 20, passPercentage: '80%', attempts: 150, averageScore: 82, status: 'Active' },
-    { name: 'React Basics', totalQuestions: 25, passPercentage: '75%', attempts: 120, averageScore: 78, status: 'Active' },
-    { name: 'CSS Advanced', totalQuestions: 15, passPercentage: '85%', attempts: 100, averageScore: 88, status: 'Completed' },
-  ];
-
-  const mockTasks = [
-    { name: 'Review Student Projects', category: 'Review', priority: 'High', assignedTo: 'Team', dueDate: '2026-05-20', status: 'In Progress', completion: 60 },
-    { name: 'Update Course Content', category: 'Content', priority: 'Medium', assignedTo: 'Content Team', dueDate: '2026-05-25', status: 'Pending', completion: 30 },
-    { name: 'Prepare Assessment', category: 'Assessment', priority: 'High', assignedTo: 'Team', dueDate: '2026-05-22', status: 'In Progress', completion: 80 },
-  ];
+    fetchReport();
+    return () => {
+      active = false;
+    };
+  }, [selectedDataType, dateRange, customStartDate, customEndDate, location.state?.studentName]);
 
   const getFilteredData = () => {
-    let data = [];
-    let formattedData = [];
-
     switch (selectedDataType) {
       case 'activities':
-        data = activities;
-        formattedData = formatActivityDataForExport(data);
-        break;
+        return formatActivityDataForExport(reportRows);
       case 'assignments':
-        data = mockAssignments;
-        formattedData = formatAssignmentsForExport(data);
-        break;
+        return formatAssignmentsForExport(reportRows);
       case 'quizzes':
-        data = mockQuizzes;
-        formattedData = formatQuizzesForExport(data);
-        break;
+        return formatQuizzesForExport(reportRows);
       case 'tasks':
-        data = mockTasks;
-        formattedData = formatTasksForExport(data);
-        break;
+        return formatTasksForExport(reportRows);
+      case 'projects':
+        return formatAssignmentsForExport(reportRows);
+      case 'assessments':
+        return reportRows.map((row) => ({
+          'Assessment': row.title,
+          'Type': row.type,
+          'Student Name': row.studentName,
+          'Submitted Date': row.date ? new Date(row.date).toLocaleDateString() : '',
+          'Status': row.status,
+          'Score': row.score,
+          'Total Marks': row.totalMarks,
+          'Percentage': row.percentage,
+        }));
       default:
-        formattedData = [];
+        return [];
     }
-
-    return formattedData;
   };
 
   const handleExport = async () => {
@@ -180,7 +189,7 @@ const ExportReport = () => {
           </div>
         )}
 
-        {selectedDataType === 'activities' && activitiesError && (
+        {reportError && (
           <div style={{
             padding: '12px 16px',
             borderRadius: '8px',
@@ -190,7 +199,7 @@ const ExportReport = () => {
             fontSize: '13px',
             border: '1px solid #fca5a5'
           }}>
-            {activitiesError}
+            {reportError}
           </div>
         )}
 
@@ -212,10 +221,12 @@ const ExportReport = () => {
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {[
-                  { value: 'activities', label: 'Activities & Sessions', desc: 'All mentoring activities and sessions', icon: BarChart3 },
+                  { value: 'activities', label: 'Activities & Sessions', desc: 'Mentor-led sessions and activities', icon: CalendarDays },
                   { value: 'assignments', label: 'Assignments', desc: 'Assignment details and submissions', icon: FileText },
                   { value: 'quizzes', label: 'Quizzes', desc: 'Quiz performance data', icon: HelpCircle },
-                  { value: 'tasks', label: 'Tasks', desc: 'Task management data', icon: ListTodo }
+                  { value: 'assessments', label: 'Assessments', desc: 'Assessment submissions and scores', icon: Activity },
+                  { value: 'projects', label: 'Projects', desc: 'Student project submissions and reviews', icon: FileText },
+                  { value: 'tasks', label: 'Tasks', desc: 'Project milestones and progress', icon: ListTodo }
                 ].map(option => {
                   const IconComponent = option.icon;
                   return (
@@ -247,6 +258,41 @@ const ExportReport = () => {
                   );
                 })}
               </div>
+            </div>
+
+            <div style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              padding: '24px',
+              marginTop: '24px',
+              marginBottom: '24px',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+              border: '1px solid #e2e8f0'
+            }}>
+              <h2 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>
+                Date Range
+              </h2>
+              <select value={dateRange} onChange={(event) => setDateRange(event.target.value)} style={{
+                width: '100%', padding: '10px 12px', borderRadius: '8px',
+                border: '1px solid #e2e8f0', color: '#334155',
+              }}>
+                <option value="all">All Time</option>
+                <option value="7days">Last 7 Days</option>
+                <option value="30days">Last 30 Days</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              {dateRange === 'custom' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '12px' }}>
+                  <label style={{ fontSize: '12px', color: '#64748b' }}>
+                    From
+                    <input type="date" value={customStartDate} onChange={(event) => setCustomStartDate(event.target.value)} style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '6px' }} />
+                  </label>
+                  <label style={{ fontSize: '12px', color: '#64748b' }}>
+                    To
+                    <input type="date" value={customEndDate} onChange={(event) => setCustomEndDate(event.target.value)} style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '6px' }} />
+                  </label>
+                </div>
+              )}
             </div>
 
             {/* Export Format Selection */}
@@ -319,10 +365,10 @@ const ExportReport = () => {
                 fontSize: '12px',
                 color: '#64748b'
               }}>
-                {selectedDataType === 'activities' && isActivitiesLoading ? (
+                {isReportLoading ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                    Loading activities...
+                    Loading report data...
                   </div>
                 ) : getFilteredData().length > 0 ? (
                   <div>
@@ -373,17 +419,17 @@ const ExportReport = () => {
               )}
               <button
                 onClick={handleExport}
-                disabled={isLoading || getFilteredData().length === 0}
+                disabled={isLoading || isReportLoading || getFilteredData().length === 0}
                 style={{
                   width: '100%',
                   padding: '14px',
-                  backgroundColor: isLoading || getFilteredData().length === 0 ? '#cbd5e1' : '#0284c7',
+                  backgroundColor: isLoading || isReportLoading || getFilteredData().length === 0 ? '#cbd5e1' : '#0284c7',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '8px',
                   fontWeight: '600',
                   fontSize: '14px',
-                  cursor: isLoading || getFilteredData().length === 0 ? 'not-allowed' : 'pointer',
+                  cursor: isLoading || isReportLoading || getFilteredData().length === 0 ? 'not-allowed' : 'pointer',
                   transition: 'all 0.2s',
                   display: 'flex',
                   alignItems: 'center',

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { useActivityContext } from '../context/ActivityContext';
+import { useActivityContext } from '../context/activityContext';
 import ActivityTypePicker from '../components/activities/ActivityTypePicker';
 import QuizConfigFields from '../components/activities/QuizConfigFields';
 import CodingConfigFields from '../components/activities/CodingConfigFields';
@@ -12,13 +12,14 @@ const CreateActivity = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { addActivity } = useActivityContext();
-  const [activityType, setActivityType] = useState(location.state?.type || 'assignment');
+  const normalizeActivityType = (type) => type === "practice_task" ? "coding" : type;
+  const [activityType, setActivityType] = useState(normalizeActivityType(location.state?.type || 'assignment'));
 
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     tags: [],
-    assignTo: '',
+    assignTo: 'all',
     assignDate: '',
     dueDate: '',
     instructions: '',
@@ -26,6 +27,11 @@ const CreateActivity = () => {
     allowFileSubmissions: true,
     addToCalendar: false,
     maxScore: 100,
+    configuration: {
+      quiz: { timeLimit: 30, maxAttempts: 1, randomizeOrder: true },
+      coding: { allowedLanguages: [], testCases: [] },
+      rubric: [],
+    },
   });
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -39,30 +45,36 @@ const CreateActivity = () => {
   };
 
   const handleTypeSelect = (type) => {
-    setActivityType(type);
+    setActivityType(normalizeActivityType(type));
+  };
+
+  const updateConfiguration = (section, value) => {
+    setFormData((previous) => ({
+      ...previous,
+      configuration: { ...previous.configuration, [section]: value },
+    }));
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e, status = 'pending') => {
     e.preventDefault();
-    if (!formData.title || formData.title.length < 3) {
+    if (!formData.title || formData.title.trim().length < 3) {
         toast.error('Title must be at least 3 characters.');
         return;
     }
-    if (!formData.dueDate) {
+    if (status !== 'draft' && !formData.dueDate) {
         toast.error('Due date is required.');
         return;
     }
 
     // Validate dates are not in the past
-    const now = new Date();
-    const due = new Date(formData.dueDate);
-    if (due.setHours(0,0,0,0) < new Date(todayStr).setHours(0,0,0,0)) {
+    const due = formData.dueDate ? new Date(formData.dueDate) : null;
+    if (due && due.setHours(0,0,0,0) < new Date(todayStr).setHours(0,0,0,0)) {
       toast.error('Due date cannot be in the past.');
       return;
     }
-    if (formData.maxScore < 1 || formData.maxScore > 100) {
+    if (!Number.isInteger(Number(formData.maxScore)) || Number(formData.maxScore) < 1 || Number(formData.maxScore) > 100) {
         toast.error('Max score must be between 1 and 100.');
         return;
     }
@@ -73,30 +85,62 @@ const CreateActivity = () => {
         return;
       }
     }
+    if (activityType === "quiz" && (
+      !Number.isInteger(Number(formData.configuration.quiz.timeLimit))
+      || Number(formData.configuration.quiz.timeLimit) < 1
+      || !Number.isInteger(Number(formData.configuration.quiz.maxAttempts))
+      || Number(formData.configuration.quiz.maxAttempts) < 1
+    )) {
+      toast.error("Quiz time limit and maximum attempts must be positive.");
+      return;
+    }
+    if (activityType === "coding" && formData.configuration.coding.allowedLanguages.length === 0) {
+      toast.error("Select at least one allowed coding language.");
+      return;
+    }
+    if (activityType === "coding" && formData.configuration.coding.testCases.some((testCase) => !testCase.input.trim() || !testCase.expectedOutput.trim())) {
+      toast.error("Complete or remove each coding test case.");
+      return;
+    }
+    if (["assignment", "case_study", "career"].includes(activityType) && formData.configuration.rubric.length > 0) {
+      const totalWeight = formData.configuration.rubric.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+      if (formData.configuration.rubric.some((item) => !item.name.trim()) || totalWeight !== 100) {
+        toast.error("Complete each rubric criterion and make the total weight 100%.");
+        return;
+      }
+    }
     
     setIsSubmitting(true);
-    // Add logic here to sum rubric to 100% or enforce quiz time limits depending on `activityType`
-    
-    await addActivity({
+    try {
+      await addActivity({
         ...formData,
         type: activityType,
         status: status,
-    });
-    
-    setIsSubmitting(false);
-    toast.success(`Activity ${status === 'draft' ? 'saved as draft' : 'created successfully'}!`);
-    navigate('/mentor/activities');
+        configuration: {
+          ...formData.configuration,
+          rubric: formData.configuration.rubric,
+        },
+      });
+      toast.success(`Activity ${status === 'draft' ? 'saved as draft' : 'created successfully'}!`);
+      navigate('/mentor/activities');
+    } catch (error) {
+      console.error("Failed to save activity:", error);
+      toast.error(error.response?.data?.message || error.message || "Unable to save activity.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderConditionalFields = () => {
     switch (activityType) {
       case 'quiz':
-        return <QuizConfigFields />;
+        return <QuizConfigFields value={formData.configuration.quiz} onChange={(key, value) => updateConfiguration("quiz", { ...formData.configuration.quiz, [key]: value })} />;
       case 'coding':
-        return <CodingConfigFields />;
+        return <CodingConfigFields value={formData.configuration.coding} onChange={(key, value) => updateConfiguration("coding", { ...formData.configuration.coding, [key]: value })} />;
       case 'assignment':
       case 'case_study':
-        return <RubricBuilder />;
+      case 'career':
+        return <RubricBuilder value={formData.configuration.rubric} onChange={(value) => updateConfiguration("rubric", value)} />;
       default:
         return null;
     }
@@ -120,18 +164,13 @@ const CreateActivity = () => {
               </div>
               <div>
                 <label htmlFor="activityType" className="block text-sm font-medium text-gray-700">Activity Type*</label>
-                <input type="text" name="activityType" id="activityType" value={activityType} readOnly className="block w-full mt-1 px-3 py-2 bg-gray-100 border border-gray-300 rounded-md shadow-sm" />
+                <input type="text" name="activityType" id="activityType" value={activityType.replaceAll("_", " ")} readOnly className="block w-full mt-1 px-3 py-2 bg-gray-100 border border-gray-300 rounded-md shadow-sm capitalize" />
               </div>
             </div>
             <div className="mt-6">
               <label htmlFor="description" className="block text-sm font-medium text-gray-700">Description</label>
               {/* Rich text editor placeholder */}
               <div className="p-3 mt-1 border border-gray-300 rounded-md h-36">
-                <div className="flex space-x-2 border-b pb-2 mb-2">
-                  <button type="button" className="text-sm font-medium">B</button>
-                  <button type="button" className="text-sm font-medium">I</button>
-                  <button type="button" className="text-sm font-medium">U</button>
-                </div>
                 <textarea
                   id="description"
                   name="description"
@@ -159,9 +198,7 @@ const CreateActivity = () => {
               <div>
                   <label htmlFor="assignTo" className="block text-sm font-medium text-gray-700">Assign To*</label>
                   <select id="assignTo" name="assignTo" value={formData.assignTo} onChange={handleInputChange} className="block w-full mt-1 border border-gray-300 px-3 py-2 rounded-md shadow-sm">
-                  <option>Select mentees or groups</option>
                   <option value="all">All Mentees</option>
-                  <option value="groupA">Group A</option>
                 </select>
               </div>
               <div>

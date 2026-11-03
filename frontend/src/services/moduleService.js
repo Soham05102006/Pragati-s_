@@ -10,9 +10,47 @@ export const moduleService = {
     return response.data;
   },
 
+  updateModule: async (moduleId, title) => {
+    const response = await apiClient.patch(`/mentor/modules/${moduleId}`, { title });
+    return response.data;
+  },
+
   // DELETE module
   deleteModule: async (moduleId) => {
     const response = await apiClient.delete(`/mentor/modules/${moduleId}`);
+    return response.data;
+  },
+
+  reorderModules: async (courseId, moduleOrder) => {
+    const response = await apiClient.put(
+      `/mentor/courses/${courseId}/modules/reorder`,
+      { moduleOrder },
+    );
+    return response.data;
+  },
+
+  addLesson: async (moduleId, lesson) => {
+    const response = await apiClient.post(
+      `/mentor/modules/${moduleId}/lessons`,
+      lesson,
+    );
+    return response.data;
+  },
+
+  updateLesson: async (lessonId, updates) => {
+    const response = await apiClient.patch(`/mentor/lessons/${lessonId}`, updates);
+    return response.data;
+  },
+
+  moveLesson: async (lessonId, moduleId) => {
+    const response = await apiClient.patch(`/mentor/lessons/${lessonId}/module`, {
+      moduleId,
+    });
+    return response.data;
+  },
+
+  deleteLesson: async (lessonId) => {
+    const response = await apiClient.delete(`/mentor/lessons/${lessonId}`);
     return response.data;
   },
 

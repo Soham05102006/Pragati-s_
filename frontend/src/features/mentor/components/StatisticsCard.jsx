@@ -42,10 +42,12 @@ export default function StatisticsCard({
           <Icon className="w-7 h-7 text-[#004ac6]" />
         </div>
 
-        <div className={`flex items-center gap-1 text-sm font-semibold ${trendColor}`}>
-          <TrendingUp className="w-4 h-4" />
-          {trend}
-        </div>
+        {trend !== null && trend !== undefined && (
+          <div className={`flex items-center gap-1 text-sm font-semibold ${trendColor}`}>
+            <TrendingUp className="w-4 h-4" />
+            {trend}
+          </div>
+        )}
 
       </div>
 

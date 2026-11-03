@@ -1,6 +1,4 @@
-import React from 'react';
-
-const ActivityFilters = ({ filters = {}, setFilters }) => {
+const ActivityFilters = ({ filters = {}, setFilters, activities = [] }) => {
   const handleChange = (e) => {
     if (!setFilters) return;
     const { name, value } = e.target;
@@ -20,28 +18,29 @@ const ActivityFilters = ({ filters = {}, setFilters }) => {
         />
       </div>
       <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto">
-        <select name="type" value={filters.type || 'All Types'} onChange={handleChange} className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
-          <option>All Types</option>
-          <option>Assignment</option>
-          <option>Quiz</option>
-          <option>Coding</option>
-          <option>Case Study</option>
+        <select name="type" value={filters.type || 'all'} onChange={handleChange} aria-label="Filter by activity type" className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
+          <option value="all">All Types</option>
+          {[
+            ['assignment', 'Assignment'],
+            ['quiz', 'Quiz'],
+            ['coding', 'Practice Task'],
+            ['case_study', 'Case Study'],
+            ['session', 'Session Activity'],
+            ['career', 'Career Activity'],
+            ['resource', 'Resource'],
+          ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <select name="status" value={filters.status || 'All Status'} onChange={handleChange} className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
-          <option>All Status</option>
-          <option>Pending</option>
-          <option>Completed</option>
-          <option>In Progress</option>
-          <option>Draft</option>
+        <select name="status" value={filters.status || 'all'} onChange={handleChange} aria-label="Filter by activity status" className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
+          <option value="all">All Statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
         </select>
-        <select name="mentee" value={filters.mentee || 'All Mentees'} onChange={handleChange} className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
-          <option>All Mentees</option>
-          <option>John Doe</option>
-          <option>Jane Smith</option>
+        <select name="mentee" value={filters.mentee || 'all'} onChange={handleChange} aria-label="Filter by assignment target" className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md">
+          <option value="all">All Assignment Targets</option>
+          {[...new Set(activities.map((activity) => activity.assignTo).filter(Boolean))].map((target) => (
+            <option key={target} value={target}>{target === 'all' ? 'All Mentees' : target}</option>
+          ))}
         </select>
-        <button className="w-full sm:w-auto px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
-          Filter
-        </button>
       </div>
     </div>
   );

@@ -1,4 +1,13 @@
-export default function ProjectProgressOverview() {
+export default function ProjectProgressOverview({ projects = [] }) {
+  const total = projects.length;
+  const averageProgress = total
+    ? Math.round(projects.reduce((sum, project) => sum + (Number(project.progress) || 0), 0) / total)
+    : 0;
+  const active = projects.filter((project) => ["active", "published"].includes(project.status)).length;
+  const completed = projects.filter((project) => project.status === "completed").length;
+  const delayed = projects.filter((project) => project.status === "risk").length;
+  const circumference = 2 * Math.PI * 82;
+
   return (
     <div className="bg-white rounded-2xl border p-6 shadow-sm">
       <h2 className="text-xl font-semibold text-[#141b2b]">
@@ -6,7 +15,7 @@ export default function ProjectProgressOverview() {
       </h2>
 
       <p className="text-gray-500 mt-1">
-        Aggregate performance data across all enterprise tracks.
+        Progress and status summary for your projects.
       </p>
 
       <div className="mt-8 flex flex-col lg:flex-row items-center gap-12">
@@ -28,7 +37,6 @@ export default function ProjectProgressOverview() {
               strokeWidth="14"
             />
 
-            {/* Progress Circle (78%) */}
             <circle
               cx="100"
               cy="100"
@@ -37,14 +45,14 @@ export default function ProjectProgressOverview() {
               stroke="#2563EB"
               strokeWidth="14"
               strokeLinecap="round"
-              strokeDasharray="515"
-              strokeDashoffset="113"
+              strokeDasharray={circumference}
+              strokeDashoffset={circumference * (1 - averageProgress / 100)}
             />
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <h2 className="text-6xl font-bold text-[#141b2b]">
-              78%
+              {averageProgress}%
             </h2>
 
             <p className="text-gray-500 text-xl">
@@ -57,9 +65,7 @@ export default function ProjectProgressOverview() {
         <div className="flex-1">
 
           <p className="text-gray-600 text-lg leading-7">
-            Velocity is up by{" "}
-            <span className="font-semibold">12%</span> compared to the last
-            sprint cycle.
+            Average completion across {total} {total === 1 ? "project" : "projects"}.
           </p>
 
           <div className="grid grid-cols-3 gap-10 mt-10">
@@ -75,7 +81,7 @@ export default function ProjectProgressOverview() {
               </div>
 
               <h3 className="text-4xl font-bold mt-2">
-                14
+                {active}
               </h3>
 
               <p className="text-gray-500">
@@ -94,7 +100,7 @@ export default function ProjectProgressOverview() {
               </div>
 
               <h3 className="text-4xl font-bold mt-2">
-                8
+                {completed}
               </h3>
 
               <p className="text-gray-500">
@@ -113,7 +119,7 @@ export default function ProjectProgressOverview() {
               </div>
 
               <h3 className="text-4xl font-bold mt-2">
-                2
+                {delayed}
               </h3>
 
               <p className="text-gray-500">

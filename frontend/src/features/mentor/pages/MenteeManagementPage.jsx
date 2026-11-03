@@ -12,6 +12,7 @@ export default function MenteeManagementPage() {
   const location = useLocation();
   const {
     mentees,
+    filteredMentees,
     rawMentees,
     stats,
     loading,
@@ -51,11 +52,12 @@ export default function MenteeManagementPage() {
 
   // Export filtered mentees list as CSV
   const handleExportCSV = () => {
-    if (rawMentees.length === 0) return;
+    if (filteredMentees.length === 0) return;
 
     // Define headers
     const headers = [
       "Student Name",
+      "Record Type",
       "Email",
       "Course",
       "Batch",
@@ -66,8 +68,9 @@ export default function MenteeManagementPage() {
     ];
 
     // Create rows
-    const rows = rawMentees.map((m) => [
+    const rows = filteredMentees.map((m) => [
       m.name,
+      m.isDemo ? "Demo" : "Student",
       m.email,
       m.course,
       m.batch,
@@ -102,7 +105,7 @@ export default function MenteeManagementPage() {
     return rawMentees.find((m) => m.id === selectedStudentId);
   }, [rawMentees, selectedStudentId]);
 
-  const selectedStudentAttendance = selectedStudent ? selectedStudent.attendance : "0%";
+  const selectedStudentAttendance = profile?.attendance ?? selectedStudent?.attendance ?? "—";
 
   const enrichedProfile = React.useMemo(() => {
     if (!profile) return null;

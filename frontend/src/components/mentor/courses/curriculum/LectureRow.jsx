@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   GripVertical,
   Video,
@@ -10,26 +10,23 @@ import {
 export default function LectureRow({
   lecture,
   sectionId,
-  modules,
-  onUpdateModules,
+  onRename,
+  onDelete,
 }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState(lecture.title || "");
 
-  const handleSaveTitle = () => {
-    setIsEditingTitle(false);
-    const updated = modules.map((m) => {
-      if (m.id === sectionId) {
-        return {
-          ...m,
-          lectures: m.lectures.map((l) =>
-            l.id === lecture.id ? { ...l, title: titleInput } : l,
-          ),
-        };
-      }
-      return m;
-    });
-    onUpdateModules(updated);
+  const handleSaveTitle = async () => {
+    const title = titleInput.trim();
+    if (!title) return;
+    if (title === lecture.title) {
+      setIsEditingTitle(false);
+      return;
+    }
+    if (await onRename(sectionId, lecture.id, title)) {
+      setTitleInput(title);
+      setIsEditingTitle(false);
+    }
   };
 
   // Resolve core indicator display icons contextually
@@ -46,19 +43,6 @@ export default function LectureRow({
     }
   };
 
-  const handleDeleteLecture = () => {
-    const updated = modules.map((m) => {
-      if (m.id === sectionId) {
-        return {
-          ...m,
-          lectures: m.lectures.filter((l) => l.id !== lecture.id),
-        };
-      }
-      return m;
-    });
-    onUpdateModules(updated);
-  };
-
   return (
     <div className="flex justify-between items-center p-2.5 border border-gray-100 rounded-lg bg-white hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
       <div className="flex items-center gap-3 min-w-0">
@@ -72,6 +56,7 @@ export default function LectureRow({
             type="text"
             value={titleInput}
             onChange={(e) => setTitleInput(e.target.value)}
+            onBlur={handleSaveTitle}
             onKeyDown={(e) => e.key === "Enter" && handleSaveTitle()}
             className="px-2 py-0.5 text-sm font-semibold border rounded outline-none focus:ring-1 focus:ring-blue-500 flex-1 max-w-md"
             autoFocus
@@ -111,7 +96,7 @@ export default function LectureRow({
           {/* Simple Dropdown Menu context panel frame injection positioning */}
           <div className="absolute right-0 top-full hidden group-hover:block bg-white border rounded shadow-md py-1 z-10 w-24">
             <button
-              onClick={handleDeleteLecture}
+              onClick={() => onDelete(sectionId, lecture.id)}
               className="w-full text-left px-2 py-1 text-red-600 hover:bg-gray-50 text-[11px] font-bold"
             >
               Delete

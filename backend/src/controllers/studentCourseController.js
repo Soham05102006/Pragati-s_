@@ -22,6 +22,96 @@ export const listCourses = async (req, res, next) => {
   }
 };
 
+export const listCourseCatalog = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courses = await studentCourseService.listCourseCatalog(studentId);
+    res.status(200).json({ success: true, data: courses });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const enrollInCourse = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const enrollment = await studentCourseService.enrollInCourse(studentId, courseId);
+    res.status(enrollment.status === 'pending' ? 202 : 200).json({
+      success: true,
+      data: enrollment,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseDiscussions = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const discussions = await studentCourseService.getCourseDiscussions(studentId, courseId);
+    res.status(200).json({ success: true, data: discussions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createCourseDiscussion = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const parentId = req.body?.parentId == null
+      ? null
+      : parsePositiveInteger(req.body.parentId, 'parentId');
+    const discussion = await studentCourseService.createCourseDiscussion(
+      studentId,
+      courseId,
+      { body: req.body?.body, parentId },
+    );
+    res.status(201).json({ success: true, data: discussion });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseReviews = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const reviews = await studentCourseService.getCourseReviews(studentId, courseId);
+    res.status(200).json({ success: true, data: reviews });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const saveCourseReview = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const review = await studentCourseService.saveCourseReview(
+      studentId,
+      courseId,
+      req.body || {},
+    );
+    res.status(200).json({ success: true, data: review });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCourseCertificate = async (req, res, next) => {
+  try {
+    const studentId = await normalizeStudentId(req);
+    const courseId = parsePositiveInteger(req.params.courseId, 'courseId');
+    const certificate = await studentCourseService.getCourseCertificate(studentId, courseId);
+    res.status(200).json({ success: true, data: certificate });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getCourse = async (req, res, next) => {
   try {
     const studentId = await normalizeStudentId(req);

@@ -148,7 +148,7 @@ export const useProjectCreation = (onSuccess) => {
         setSkillsList(skillsData);
         setTemplates(templatesData);
       } catch (err) {
-        setApiError("Failed to fetch initial page data. Some components may use mock configuration.");
+        setApiError("Failed to load project configuration. Please refresh and try again.");
         console.error(err);
       } finally {
         setLoading(false);
@@ -174,20 +174,39 @@ export const useProjectCreation = (onSuccess) => {
       setSubmitting(true);
       const payload = {
         ...data,
+        type: data.projectType || data.type || "individual",
+        projectType: data.projectType || data.type || "individual",
+        skills: data.skillTags || data.skills || [],
+        settings: {
+          visibility: data.visibility,
+          difficulty: data.difficulty,
+          duration: data.duration,
+          teamSize: data.teamSize,
+          allowStudentInvitations: data.allowStudentInvitations,
+          mentorApprovalRequired: data.mentorApprovalRequired,
+          allowLateSubmission: data.allowLateSubmission,
+          aiReview: data.aiReview,
+          allowResubmission: data.allowResubmission,
+          certificateEligible: data.certificateEligible,
+          publicLeaderboard: data.publicLeaderboard,
+          maxAttempts: data.maxAttempts,
+        },
         status: action === "draft" ? "draft" : "published"
       };
       
       const response = await projectCreationService.createProject(payload);
       
-      if (response.success || response.id) {
+      if (response && (response.success || response.id || response.project)) {
         toast.success(`Project ${action === "draft" ? "saved as draft" : "published successfully"}!`);
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(response.project || response);
       } else {
-        toast.error("Failed to complete request.");
+        toast.error(response?.message || "Failed to complete request.");
       }
     } catch (err) {
-      toast.error(err.message || "An unexpected error occurred.");
-      console.error(err);
+      const errorMsg =
+        err.response?.data?.message || err.message || "An unexpected error occurred.";
+      toast.error(errorMsg);
+      console.error("Project creation error:", err);
     } finally {
       setSubmitting(false);
     }

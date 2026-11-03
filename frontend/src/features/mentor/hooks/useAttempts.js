@@ -49,9 +49,14 @@ export function useAttempts() {
   }, []);
 
   const openDrawer = useCallback(async (attemptId) => {
-    const attempt = await questionBankService.getAttemptById(attemptId);
-    setSelectedAttempt(attempt);
-    setDrawerOpen(true);
+    try {
+      setError(null);
+      const attempt = await questionBankService.getAttemptById(attemptId);
+      setSelectedAttempt(attempt);
+      setDrawerOpen(true);
+    } catch (err) {
+      setError(err.message || 'Unable to load quiz attempt.');
+    }
   }, []);
 
   const closeDrawer = useCallback(() => {

@@ -11,10 +11,10 @@ export const useChallenge = () => {
     try {
       const result = await challengeService.createChallenge(metadata);
       setIsLoading(false);
-      return result.challengeId;
+      return result;
     } catch (error) {
       setIsLoading(false);
-      toast.error("Failed to create challenge.");
+      toast.error(error.message || "Failed to create challenge.");
       return null;
     }
   };
@@ -22,14 +22,13 @@ export const useChallenge = () => {
   const saveTestCases = async (challengeId, testCases) => {
     setIsLoading(true);
     try {
-      await challengeService.addTestCases(challengeId, { testCases });
+      const result = await challengeService.addTestCases(challengeId, { testCases });
       setIsLoading(false);
-      toast.success("Challenge published successfully!");
-      return true;
+      return result;
     } catch (error) {
       setIsLoading(false);
-      toast.error("Failed to save test cases.");
-      return false;
+      toast.error(error.message || "Failed to save test cases.");
+      return null;
     }
   };
 

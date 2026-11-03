@@ -1,25 +1,22 @@
 import React from "react";
 import { Plus, User, Clock, Check } from "lucide-react";
 
-const DAYS_OF_WEEK = [
-  { key: "Mon", label: "MON", date: "23" },
-  { key: "Tue", label: "TUE", date: "24" },
-  { key: "Wed", label: "WED", date: "25" },
-  { key: "Thu", label: "THU", date: "26" },
-  { key: "Fri", label: "FRI", date: "27" }
-];
-
-export default function CalendarGrid({ slots, onSlotClick, onAddSlotClick, onAvailableSlotClick }) {
+export default function CalendarGrid({ weekDays, slots, onSlotClick, onAddSlotClick, onAvailableSlotClick }) {
   // Group slots by day
-  const slotsByDay = DAYS_OF_WEEK.reduce((acc, day) => {
+  const slotsByDay = weekDays.reduce((acc, day) => {
     acc[day.key] = slots.filter((s) => s.day === day.key);
     return acc;
   }, {});
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 overflow-x-auto select-none">
-      <div className="min-w-[800px] grid grid-cols-5 gap-4">
-        {DAYS_OF_WEEK.map((day) => {
+      {slots.length === 0 && (
+        <p className="mb-4 text-center text-sm font-medium text-slate-400">
+          No slots defined for this week. Add a slot to get started.
+        </p>
+      )}
+      <div className="min-w-[1200px] grid grid-cols-7 gap-4">
+        {weekDays.map((day) => {
           const daySlots = slotsByDay[day.key] || [];
           return (
             <div key={day.key} className="flex flex-col min-h-[450px]">

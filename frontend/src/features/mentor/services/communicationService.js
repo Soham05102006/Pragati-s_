@@ -44,7 +44,7 @@ const MOCK_NOTIFICATIONS = [
   }
 ];
 
-const MOCK_THREADS = [
+export const MOCK_THREADS = [
   {
     id: "thread-1",
     title: "Assignment 3 Discussion - Q5 Ambiguity",
@@ -190,37 +190,41 @@ export const communicationService = {
 
   // 3. Fetch discussion threads by category
   getThreads: async (category) => {
-    try {
-      const response = await api.get("/v1/forum/threads", {
-        params: { category: category !== "All" ? category : undefined }
-      });
-      return response.data;
-    } catch (error) {
-      console.warn("API getThreads call failed, falling back to mock data:", error.message);
-      if (category && category !== "All") {
-        return MOCK_THREADS.filter(t => t.category.toLowerCase() === category.toLowerCase());
-      }
-      return MOCK_THREADS;
+    const response = await api.get("/v1/forum/threads", {
+      params: { category: category !== "All" ? category : undefined }
+    });
+    if (!Array.isArray(response.data)) {
+      throw new Error("Invalid discussion response");
     }
+    return response.data;
   },
 
   // 4. Submit a reply to a thread
   postReply: async (threadId, replyData) => {
-    try {
-      const response = await api.post(`/v1/forum/threads/${threadId}/reply`, replyData);
-      return response.data;
-    } catch (error) {
-      console.warn("API postReply call failed, running locally:", error.message);
-      return {
-        id: `reply-${Date.now()}`,
-        author: replyData.isAnonymous ? "Anonymous Student" : (replyData.author || "Mentor"),
-        isAnonymous: replyData.isAnonymous || false,
-        isMentor: !replyData.isAnonymous,
-        time: "Just now",
-        content: replyData.content,
-        votes: 0,
-        voted: null
-      };
-    }
-  }
+    const response = await api.post(`/v1/forum/threads/${threadId}/reply`, replyData);
+    return response.data;
+  },
+
+  createThread: async (threadData) => {
+    const response = await api.post("/v1/forum/threads", threadData);
+    return response.data;
+  },
+
+  updateThread: async (threadId, threadData) => {
+    const response = await api.put(`/v1/forum/threads/${threadId}`, threadData);
+    return response.data;
+  },
+
+  deleteThread: async (threadId) => {
+    const response = await api.delete(`/v1/forum/threads/${threadId}`);
+    return response.data;
+  },
+
+  voteOnPost: async (threadId, postId, direction) => {
+    const response = await api.post(
+      `/v1/forum/threads/${threadId}/posts/${postId}/vote`,
+      { direction },
+    );
+    return response.data;
+  },
 };

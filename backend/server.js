@@ -10,6 +10,7 @@ import { initializeAssignmentModule } from "./src/database/migrations/assignment
 import { startNotificationDigestScheduler } from "./services/notification.service.js";
 import { ensureStudentAuthSchema } from "./services/studentAuth.service.js";
 import { ensureStudentAssessmentSchema } from "./services/studentAssessmentSchema.service.js";
+import { ensureMentorProjectsSchema } from "./models/mentorProject.model.js";
 
 import adminDashboardRoutes from "./routes/admin.dashboard.routes.js";
 import adminCollegeRoutes from "./routes/admin.college.routes.js";
@@ -198,6 +199,8 @@ connectDB()
     catch (error) { console.error("⚠️ Student auth schema initialization failed:", error.message); }
     try { await ensureStudentAssessmentSchema(); console.log("✅ Student assessment schema ready"); }
     catch (error) { console.error("⚠️ Student assessment schema initialization failed:", error.message); }
+    try { await ensureMentorProjectsSchema(); console.log("✅ Mentor projects schema ready"); }
+    catch (error) { console.error("⚠️ Mentor projects schema initialization failed:", error.message); }
     try { await initializeLiveSessionModule(); console.log("✅ Live session module initialized"); }
     catch (error) { console.error("⚠️ Live session module initialization failed:", error.message); }
     try { await initializeAssignmentModule(); console.log("✅ Assignment module initialized"); }

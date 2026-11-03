@@ -15,7 +15,7 @@ const OnboardingLayout = ({
   ];
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
+    <div className="mentor-shell min-h-screen bg-gray-100 dark:bg-[#0b0f19] dark:text-slate-100 p-6">
 
       {/* LOGO */}
       <div className="mb-8">

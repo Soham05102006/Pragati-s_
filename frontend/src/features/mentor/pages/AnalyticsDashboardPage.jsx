@@ -29,8 +29,9 @@ export default function AnalyticsDashboardPage() {
     projects: [],
     mentees: [],
     assessments: [],
-    batches: ["All Batches", "Batch 12", "Batch 9", "Batch 15"],
+    batches: ["All Batches"],
   });
+  const [entitiesError, setEntitiesError] = useState("");
 
   // Load real entity lists on mount
   useEffect(() => {
@@ -42,7 +43,9 @@ export default function AnalyticsDashboardPage() {
           setEntities(data);
         }
       } catch (err) {
-        console.warn("Failed to load analytics entities:", err);
+        if (isCurrent) {
+          setEntitiesError(err.message || "Failed to load analytics filters.");
+        }
       }
     }
     loadEntities();
@@ -310,6 +313,12 @@ export default function AnalyticsDashboardPage() {
           >
             Retry Request
           </button>
+        </div>
+      )}
+
+      {!entitiesError ? null : (
+        <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          Unable to load analytics filters: {entitiesError}
         </div>
       )}
 

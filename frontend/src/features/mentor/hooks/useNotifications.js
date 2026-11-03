@@ -1,71 +1,80 @@
 import { useState, useEffect, useMemo } from "react";
+import {
+  getNotifications,
+  getSentNotificationsAPI,
+  markNotificationAsReadAPI,
+  sendNotificationAPI,
+} from "../services/notificationService";
 
+const formatTimeAgo = (dateValue) => {
+  if (!dateValue) return "Just now";
+  const date = new Date(dateValue);
+  if (isNaN(date.getTime())) return String(dateValue);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
 
-// Mock Data for the UI task
-const mockNotificationsData = [
-  { 
-    id: "m1", 
-    type: "request", 
-    message: "New Mentee Request: Aakash Sharma.", 
-    timeAgo: "5m ago",
-    read: false
-  },
-  { 
-    id: "m2", 
-    type: "success", 
-    message: "Priya Jha submitted UI/UX Project.", 
-    timeAgo: "1h ago",
-    read: false
-  },
-  { 
-    id: "m3", 
-    type: "alert", 
-    message: "Important System Notice: Platform maintenance scheduled.", 
-    timeAgo: "2h ago",
-    read: false
-  },
-  { 
-    id: "m4",
-    type: "success", 
-    message: "Animesh submitted FullStack Project.", 
-    timeAgo: "3h ago",
-    read: false
-  }
-];
+  if (diffDay > 0) return `${diffDay}d ago`;
+  if (diffHr > 0) return `${diffHr}h ago`;
+  if (diffMin > 0) return `${diffMin}m ago`;
+  return "Just now";
+};
 
 export default function useNotifications() {
   const [notifications, setNotifications] = useState([]);
+  const [sentNotifications, setSentNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("All");
 
+  const normalizeNotification = (item) => {
+    const isRead = Boolean(item.isRead ?? item.is_read ?? item.read);
+    return {
+      id: item.id,
+      title: item.title || "Notification",
+      message: item.message || item.body || "",
+      type: item.type || "info",
+      read: isRead,
+      isRead: isRead,
+      createdAt: item.createdAt || item.created_at,
+      timeAgo: item.timeAgo || formatTimeAgo(item.createdAt || item.created_at),
+      actionLink: item.actionLink || item.linkUrl || item.link_url,
+      recipientName: item.recipientName,
+      recipientEmail: item.recipientEmail,
+      recipientCount: item.recipientCount,
+      readCount: item.readCount,
+      recipients: item.recipients || [],
+    };
+  };
+
   const fetchNotifications = async () => {
-    // ACCEPTANCE CRITERIA: Token missing → redirects to /login
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (!token) {
       window.location.href = "/login";
-      return; 
+      return;
     }
 
     try {
       setLoading(true);
-      
-      // Standard way: Use your teammate's service once the API is ready
-      // const data = await communicationService.getNotifications();
-      
-      // Task way: Simulate network request with mock data
-      await new Promise((resolve) => setTimeout(resolve, 800)); // Fake delay for skeleton loader
-      setNotifications(mockNotificationsData);
-      setError(null);
+      const [receivedItems, sentItems] = await Promise.all([
+        getNotifications(),
+        getSentNotificationsAPI().catch(() => []),
+      ]);
 
+      const normalizedReceived = (Array.isArray(receivedItems) ? receivedItems : []).map(normalizeNotification);
+      const normalizedSent = (Array.isArray(sentItems) ? sentItems : []).map(normalizeNotification);
+
+      setNotifications(normalizedReceived);
+      setSentNotifications(normalizedSent);
+      setError(null);
     } catch (err) {
-      // ACCEPTANCE CRITERIA: 401 response from API → redirects to /login
       if (err?.response?.status === 401 || err?.status === 401) {
         window.location.href = "/login";
         return;
       }
-      
-      // ACCEPTANCE CRITERIA: Error banner shown if API call fails
       setError(err.message || "Failed to fetch notifications");
     } finally {
       setLoading(false);
@@ -81,36 +90,58 @@ export default function useNotifications() {
   }, [notifications]);
 
   const filteredNotifications = useMemo(() => {
+    if (filter === "Sent") return sentNotifications;
     if (filter === "Unread") return notifications.filter((n) => !n.read);
     if (filter === "Read") return notifications.filter((n) => n.read);
     return notifications;
-  }, [notifications, filter]);
+  }, [notifications, sentNotifications, filter]);
 
   const markAsRead = async (id) => {
+    const success = await markNotificationAsReadAPI(id);
+    if (!success) {
+      throw new Error("Failed to mark notification as read");
+    }
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      prev.map((n) => (n.id === id ? { ...n, read: true, isRead: true } : n))
     );
+    return true;
   };
 
   const markAllAsRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    const success = await markNotificationAsReadAPI("all");
+    if (!success) {
+      throw new Error("Failed to mark all notifications as read");
+    }
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, read: true, isRead: true }))
+    );
+    return true;
   };
 
   const sendNotification = async (notificationData) => {
-    const newNotification = {
-      id: Date.now().toString(),
-      type: "info",
-      message: notificationData.message || "New notification",
-      timeAgo: "Just now",
-      read: false
-    };
-    setNotifications((prev) => [newNotification, ...prev]);
-    return { success: true, notification: newNotification };
+    try {
+      await sendNotificationAPI({
+        title: notificationData.title,
+        message: notificationData.message,
+        type: notificationData.type,
+        userIds: notificationData.recipientIds || [],
+        linkUrl: notificationData.actionLink,
+        sendEmail: notificationData.sendAsEmail,
+        recipients: notificationData.recipients || [],
+      });
+
+      // Refetch both received & sent notifications from the database
+      await fetchNotifications();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || "Failed to send notification" };
+    }
   };
 
   return {
     notifications: filteredNotifications,
     rawNotifications: notifications,
+    sentNotifications,
     loading,
     error,
     filter,
@@ -119,6 +150,6 @@ export default function useNotifications() {
     markAsRead,
     markAllAsRead,
     sendNotification,
-    refresh: fetchNotifications
+    refresh: fetchNotifications,
   };
 }

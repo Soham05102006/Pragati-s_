@@ -77,7 +77,25 @@ const migrationFiles = [
   "043_complete_certificate_prd.sql",
   "044_complete_student_interviews.sql",
   "045_fix_activity_submission_student_identity.sql",
+  "046_create_mentor_direct_messages.sql",
+  "047_add_assignment_mentor_owner.sql",
+  "048_backfill_assignment_mentor_owners.sql",
+  "049_add_course_metadata.sql",
+  "050_add_course_settings.sql",
+  "051_bridge_mentor_courses_to_student_learning.sql",
+  "052_persist_mentor_activity_details.sql",
+  "047_create_mentor_projects.sql",
+  "053_activity_configuration.sql",
+  "054_mentor_course_reliability.sql",
+  "055_persist_mentor_session_slots.sql",
+  "056_mark_mentor_course_demo_access.sql",
+  "057_persist_mentor_forum.sql",
+  "058_persist_mentor_learning_submission_feedback.sql",
+  "059_add_quiz_question_marks.sql",
+  "060_backfill_course_assignment_mentor_owners.sql",
+  "061_add_mentor_settings_json.sql"
 ];
+
 
 async function runMigrationsFresh() {
   try {

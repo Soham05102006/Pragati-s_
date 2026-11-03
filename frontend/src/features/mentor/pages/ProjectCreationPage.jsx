@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Loader } from "lucide-react";
 import useProjectCreation from "../hooks/useProjectCreation";
 import ProjectBasicInfo from "../components/ProjectBasicInfo";
@@ -14,6 +14,7 @@ import PublishActions from "../components/PublishActions";
 
 export default function ProjectCreationPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Authentication Check
   useEffect(() => {
@@ -23,8 +24,13 @@ export default function ProjectCreationPage() {
     }
   }, [navigate]);
 
-  const handleSuccess = () => {
-    navigate("/mentor/dashboard");
+  const handleSuccess = (createdProject) => {
+    navigate("/mentor/projects-dashboard", {
+      state: {
+        newProjectId: createdProject?.id,
+        newProjectTitle: createdProject?.title,
+      },
+    });
   };
 
   const {
@@ -50,6 +56,19 @@ export default function ProjectCreationPage() {
     apiError,
     onSubmit,
   } = useProjectCreation(handleSuccess);
+
+  // If redirected from Catalog modal with preselected template, apply values
+  useEffect(() => {
+    if (location.state?.templateTitle) {
+      setValue("title", location.state.templateTitle);
+    }
+    if (location.state?.templateDescription) {
+      setValue("description", location.state.templateDescription);
+    }
+    if (location.state?.templateContent) {
+      setValue("problemStatement", location.state.templateContent);
+    }
+  }, [location.state, setValue]);
 
   if (loading) {
     return (

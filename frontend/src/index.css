@@ -1,3 +1,4 @@
+@import "./styles/mentor-dark.css";
 @import "tailwindcss";
 
 @variant dark (&:is(.dark, .dark *));

@@ -13,7 +13,18 @@ export const courseService = {
   createCourse: async (courseData) => {
     const payload = {
       title: courseData.title,
-      description: courseData.shortDescription || courseData.description,
+      description: courseData.fullDescription || courseData.description || courseData.shortDescription,
+      shortDescription: courseData.shortDescription,
+      category: courseData.category,
+      subcategory: courseData.subcategory,
+      level: courseData.level,
+      language: courseData.language,
+      estimatedDuration: courseData.estimatedDuration,
+      thumbnailUrl: courseData.thumbnailUrl || courseData.thumbnail,
+      visibility: courseData.visibility,
+      pricingModel: courseData.pricingModel,
+      currency: courseData.currency,
+      basePrice: courseData.basePrice,
       skillTags: courseData.skillTags,
       driveId: courseData.driveId,
     };

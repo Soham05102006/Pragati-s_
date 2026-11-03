@@ -185,8 +185,19 @@ const sendPushNotifications = async ({ subscriptions, payload }) => {
   return { sent, skipped: subscriptions.length - sent };
 };
 
-export const sendNotification = async ({ userIds, title, message, type = NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT, linkUrl = null, role, sendEmail = true, sendPush = true }) => {
-  assertNotificationType(type);
+export const sendNotification = async ({ userIds, title, message, type = "info", linkUrl = null, role, sendEmail = true, sendPush = true, senderId = null, recipients = [] }) => {
+  const normalizedType = DEFAULT_PREFERENCES[type] ? type : NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT;
+  
+  // Map recipient information (from explicit recipients array or student database)
+  const recipientInfoMap = new Map();
+  if (Array.isArray(recipients)) {
+    for (const r of recipients) {
+      if (r && r.id) {
+        recipientInfoMap.set(Number(r.id), { name: r.name, email: r.email });
+      }
+    }
+  }
+
   let targetUserIds = Array.isArray(userIds) ? userIds.map(Number).filter((id) => Number.isInteger(id) && id > 0) : [];
   if (role) {
     const { rows } = await pool.query(`SELECT id FROM users WHERE role = $1`, [role]);
@@ -194,15 +205,24 @@ export const sendNotification = async ({ userIds, title, message, type = NOTIFIC
   }
   if (!targetUserIds.length) return { success: true, message: "No users to notify", delivered: 0 };
 
+  const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
   const studentRows = await pool.query(
-    `SELECT u.id AS "userId", s.id AS "studentId"
+    `SELECT u.id AS "userId", s.id AS "studentId", s.name AS "studentName", s.email AS "studentEmail"
      FROM users u JOIN students s ON s.user_id = u.id
      WHERE u.id = ANY($1::int[])`,
     [targetUserIds],
   );
+  for (const row of studentRows.rows) {
+    const uid = Number(row.userId);
+    if (!recipientInfoMap.has(uid)) {
+      recipientInfoMap.set(uid, { name: row.studentName, email: row.studentEmail });
+    }
+  }
+
   const studentIds = studentRows.rows.map((row) => Number(row.studentId));
   const preferenceRows = studentIds.length
-    ? await pool.query(`SELECT student_id, in_app, email, push FROM notification_preferences WHERE student_id = ANY($1::int[]) AND notification_type = $2`, [studentIds, type])
+    ? await pool.query(`SELECT student_id, in_app, email, push FROM notification_preferences WHERE student_id = ANY($1::int[]) AND notification_type = $2`, [studentIds, normalizedType])
     : { rows: [] };
   const preferenceByStudent = new Map(preferenceRows.rows.map((row) => [Number(row.student_id), row]));
   let delivered = 0;
@@ -211,12 +231,18 @@ export const sendNotification = async ({ userIds, title, message, type = NOTIFIC
   for (const targetUserId of targetUserIds) {
     const relation = studentRows.rows.find((row) => Number(row.userId) === targetUserId);
     const studentId = relation ? Number(relation.studentId) : null;
-    const pref = preferenceByStudent.get(studentId) || DEFAULT_PREFERENCES[type];
-    if (pref.in_app) {
-      await pool.query(`INSERT INTO notifications (user_id, title, message, type, link_url, is_read) VALUES ($1, $2, $3, $4, $5, false)`, [targetUserId, title, message, type, linkUrl]);
+    const pref = preferenceByStudent.get(studentId) || DEFAULT_PREFERENCES[normalizedType] || { in_app: true, email: false, push: false };
+    const rInfo = recipientInfoMap.get(targetUserId) || {};
+
+    if (pref.in_app !== false) {
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, message, type, link_url, is_read, sender_id, batch_id, recipient_name, recipient_email)
+         VALUES ($1, $2, $3, $4, $5, false, $6, $7, $8, $9)`,
+        [targetUserId, title, message, type, linkUrl, senderId, batchId, rInfo.name || null, rInfo.email || null]
+      );
       delivered += 1;
     }
-    if (sendEmail && pref.email && isEmailQueueAvailable()) await emailQueue.add({ userId: targetUserId, title, message, type, linkUrl });
+    if (sendEmail && pref.email && isEmailQueueAvailable()) await emailQueue.add({ userId: targetUserId, title, message, type: normalizedType, linkUrl });
     if (sendPush && pref.push) pushUsers.push(targetUserId);
   }
 
@@ -228,10 +254,63 @@ export const sendNotification = async ({ userIds, title, message, type = NOTIFIC
       if (!grouped.has(userId)) grouped.set(userId, []);
       grouped.get(userId).push({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } });
     }
-    for (const userId of pushUsers) await sendPushNotifications({ subscriptions: grouped.get(userId) || [], payload: { title, body: message, type, linkUrl } });
+    for (const userId of pushUsers) await sendPushNotifications({ subscriptions: grouped.get(userId) || [], payload: { title, body: message, type: normalizedType, linkUrl } });
   }
 
-  return { success: true, message: "Notifications dispatched successfully", delivered };
+  return { success: true, message: "Notifications dispatched successfully", delivered, batchId };
+};
+
+export const getSentNotifications = async ({ senderId, page = 1, limit = 50 }) => {
+  const normalizedSenderId = normalizeUserId(senderId);
+  const currentPage = normalizePage(page, 1);
+  const pageSize = normalizeLimit(limit);
+  const offset = (currentPage - 1) * pageSize;
+
+  const query = `
+    SELECT 
+      COALESCE(n.batch_id, 'single_' || n.id) AS "groupKey",
+      MAX(n.id) AS id,
+      MAX(n.title) AS title,
+      MAX(n.message) AS message,
+      MAX(n.type) AS type,
+      MAX(n.link_url) AS "linkUrl",
+      MAX(n.created_at) AS "createdAt",
+      COUNT(DISTINCT n.id)::int AS "recipientCount",
+      COUNT(DISTINCT n.id) FILTER (WHERE n.is_read = true)::int AS "readCount",
+      json_agg(
+        DISTINCT jsonb_build_object(
+          'id', n.id,
+          'recipientUserId', n.user_id,
+          'recipientName', COALESCE(NULLIF(TRIM(n.recipient_name), ''), NULLIF(TRIM(u.full_name), ''), u.email, 'Student'),
+          'recipientEmail', COALESCE(NULLIF(TRIM(n.recipient_email), ''), u.email, 'N/A'),
+          'isRead', n.is_read
+        )
+      ) AS recipients
+    FROM notifications n
+    LEFT JOIN users u ON u.id = n.user_id
+    WHERE n.sender_id = $1
+    GROUP BY COALESCE(n.batch_id, 'single_' || n.id)
+    ORDER BY MAX(n.created_at) DESC
+    LIMIT $2 OFFSET $3
+  `;
+
+  const countQuery = `
+    SELECT COUNT(DISTINCT COALESCE(batch_id, 'single_' || id))::int AS total
+    FROM notifications
+    WHERE sender_id = $1
+  `;
+
+  const [countResult, dataResult] = await Promise.all([
+    pool.query(countQuery, [normalizedSenderId]),
+    pool.query(query, [normalizedSenderId, pageSize, offset]),
+  ]);
+
+  const total = Number(countResult.rows[0]?.total || 0);
+  return {
+    success: true,
+    notifications: dataResult.rows,
+    pagination: { page: currentPage, limit: pageSize, total, totalPages: Math.ceil(total / pageSize) },
+  };
 };
 
 export const sendNotificationToStudents = async ({ studentIds, title, message, type, linkUrl = null, sendEmail = true, sendPush = true }) => {

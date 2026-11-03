@@ -28,7 +28,7 @@ import {
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 import { useTheme } from "../../../../context/ThemeContext";
-
+import uptoskillsLogo from "../../../../assets/uptoskills-logo.jpg";
 export default function MentorLayout() {
   const { logout, user, token } = useAuth();
   const location = useLocation();
@@ -110,6 +110,11 @@ export default function MentorLayout() {
     {
       name: "Submissions",
       path: "/mentor/submissions/monitoring",
+      icon: <MonitorCheck className="w-5 h-5" />,
+    },
+    {
+      name: "Learning Submissions",
+      path: "/mentor/learning-submissions",
       icon: <MonitorCheck className="w-5 h-5" />,
     },
     {
@@ -276,10 +281,11 @@ export default function MentorLayout() {
             to="/mentor/dashboard"
             className="flex items-center gap-2.5 pl-1 no-underline"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 font-extrabold text-white">
-              U
-            </div>
-            <span
+            <img
+  src={uptoskillsLogo}
+  alt="UptoSkills Logo"
+  className="h-10 w-auto max-w-[140px] object-contain"
+/>            <span
               className={`text-lg font-extrabold tracking-tight ${
                 darkMode ? "text-white" : "text-slate-900"
               }`}
@@ -424,4 +430,3 @@ export default function MentorLayout() {
     </div>
   );
 }
-

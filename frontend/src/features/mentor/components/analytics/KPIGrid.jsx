@@ -4,35 +4,25 @@ export default function KPIGrid({ data = {} }) {
       title: "Submission Rate",
       value: data?.submissionRate ?? "--",
       suffix: "%",
-      change: data?.submissionRate ? (data.submissionRate >= 80 ? "+2%" : "-4%") : null,
-      positive: (data?.submissionRate ?? 0) >= 80,
     },
     {
       title: "Avg Score",
       value: data?.avgScore ?? "--",
       suffix: "/100",
-      change: data?.avgScore ? (data.avgScore >= 75 ? "+3 pts" : "-2 pts") : null,
-      positive: (data?.avgScore ?? 0) >= 75,
     },
     {
       title: "Avg Review Time",
       value: data?.avgReviewTime ?? "--",
-      change: "Turnaround",
-      positive: true,
     },
     {
       title: "Late %",
       value: data?.lateRate ?? "--",
       suffix: "%",
-      change: (data?.lateRate ?? 0) > 10 ? "Elevated" : "Normal",
-      positive: (data?.lateRate ?? 0) <= 10,
     },
     {
       title: "Pass Rate",
       value: data?.passRate ?? "--",
       suffix: "%",
-      change: (data?.passRate ?? 0) >= 80 ? "On Target" : "Review Needed",
-      positive: (data?.passRate ?? 0) >= 80,
     },
   ];
 
@@ -58,17 +48,6 @@ export default function KPIGrid({ data = {} }) {
               </span>
             )}
 
-            {card.change && (
-              <span
-                className={`text-xs mb-1 font-semibold ml-auto px-1.5 py-0.5 rounded ${
-                  card.positive
-                    ? "text-emerald-700 bg-emerald-50"
-                    : "text-rose-700 bg-rose-50"
-                }`}
-              >
-                {card.change}
-              </span>
-            )}
           </div>
         </div>
       ))}

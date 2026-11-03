@@ -30,8 +30,8 @@ class AssignmentService {
         return assignmentModel.listAssignments(filters);
     }
 
-    static async getAssignmentById(id, studentId = null) {
-        const assignment = await assignmentModel.getAssignmentById(id, studentId);
+    static async getAssignmentById(id, studentId = null, mentorId = null) {
+        const assignment = await assignmentModel.getAssignmentById(id, studentId, mentorId);
         if (!assignment) throw normalizeError('Assignment not found', 404);
         return assignment;
     }

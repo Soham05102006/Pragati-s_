@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { GripVertical, X } from "lucide-react";
 import { useModules } from "../../../../hooks/useModules.js";
 
@@ -7,20 +7,18 @@ export default function ReorderSectionsModal({
   courseId,
   onClose,
   onSave,
+  onMoveLesson,
+  error,
 }) {
-  const [localSections, setLocalSections] = useState([]);
+  const [localSections, setLocalSections] = useState(() =>
+    JSON.parse(JSON.stringify(modules || [])),
+  );
   const [reorderMode, setReorderMode] = useState(false);
   const [dragItem, setDragItem] = useState(null);
 
   // Instantiating hook context safely
-  const { handleReorderModules, handleReorderLessons, moduleLoading } =
+  const { handleReorderModules, handleReorderLessons, moduleLoading, moduleError } =
     useModules();
-
-  useEffect(() => {
-    if (modules) {
-      setLocalSections(JSON.parse(JSON.stringify(modules)));
-    }
-  }, [modules]);
 
   const moveSection = (index, direction) => {
     const nextIndex = index + direction;
@@ -48,6 +46,19 @@ export default function ReorderSectionsModal({
   // Fixed Save routine handling both modules sequencing and inner items sequencings sequential processing
   const handleSaveSubmit = async () => {
     try {
+      const originalModuleByLesson = new Map(
+        modules.flatMap((module) =>
+          (module.lectures || []).map((lecture) => [Number(lecture.id), Number(module.id)]),
+        ),
+      );
+      for (const section of localSections) {
+        for (const lecture of section.lectures || []) {
+          if (originalModuleByLesson.get(Number(lecture.id)) !== Number(section.id)) {
+            await onMoveLesson(lecture.id, section.id);
+          }
+        }
+      }
+
       // 1. Fire Module Reorder API
       const modulePayload = localSections.map((mod, index) => ({
         id: mod.id,
@@ -69,7 +80,7 @@ export default function ReorderSectionsModal({
       onSave(localSections);
       onClose();
     } catch (err) {
-      console.error("Backend sequencing save failed: ", err);
+      console.error("Backend sequencing save failed:", err);
     }
   };
 
@@ -141,6 +152,11 @@ export default function ReorderSectionsModal({
         </div>
 
         <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+          {(error || moduleError) && (
+            <p role="alert" className="rounded border border-red-200 bg-red-50 p-2 text-xs text-red-600">
+              {error || moduleError}
+            </p>
+          )}
           {localSections.map((module, moduleIdx) => (
             <div
               key={module.id || `module-${moduleIdx}`}

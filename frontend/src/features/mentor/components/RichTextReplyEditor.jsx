@@ -14,12 +14,18 @@ import {
 export default function RichTextReplyEditor({ onPostReply }) {
   const [content, setContent] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!content.trim()) return;
-    onPostReply(content, isAnonymous);
-    setContent("");
+    if (!content.trim() || saving) return;
+    setSaving(true);
+    try {
+      const result = await onPostReply(content, isAnonymous);
+      if (result?.success) setContent("");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleToolbarClick = (tag) => {
@@ -186,7 +192,7 @@ export default function RichTextReplyEditor({ onPostReply }) {
         
         <button
           type="submit"
-          disabled={!content.trim()}
+          disabled={!content.trim() || saving}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-bold text-xs shadow-sm transition-all ${
             content.trim() 
               ? "bg-blue-600 hover:bg-blue-700 text-white cursor-pointer" 

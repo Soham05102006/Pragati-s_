@@ -1,8 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { schedulingService } from "../services/schedulingService";
+import {
+  addDays, defaultWeekStart, findConflict, formatWeekRange,
+  getWeekDays, slotStartDate,
+} from "../utils/slotDates";
 
 export default function useSlots() {
-  const [slots, setSlots] = useState([]);
+  const [allSlots, setSlots] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
@@ -12,13 +16,19 @@ export default function useSlots() {
   const [bookingDetailsLoading, setBookingDetailsLoading] = useState(false);
   const [bookingDetailsError, setBookingDetailsError] = useState(null);
   
-  // Dates for the mock week of Oct 23 - 27, 2023
-  const [weekRange, setWeekRange] = useState({
-    start: "Oct 23",
-    end: "27",
-    year: "2023",
-    label: "Oct 23 - 27, 2023"
-  });
+  const [weekStart, setWeekStart] = useState(defaultWeekStart);
+  const weekDays = useMemo(() => getWeekDays(weekStart), [weekStart]);
+  const weekRange = useMemo(() => ({ label: formatWeekRange(weekStart) }), [weekStart]);
+
+  // Only slots that fall inside the visible week (slots without a date are always shown)
+  const slots = useMemo(() => {
+    const isos = new Set(weekDays.map((d) => d.iso));
+    return allSlots.filter((s) => !s.date || isos.has(s.date));
+  }, [allSlots, weekDays]);
+
+  const goPrevWeek = () => setWeekStart((w) => addDays(w, -7));
+  const goNextWeek = () => setWeekStart((w) => addDays(w, 7));
+  const goToday = () => setWeekStart(defaultWeekStart());
 
   const fetchSlots = async () => {
     try {
@@ -27,7 +37,7 @@ export default function useSlots() {
       setSlots(data);
       setError(null);
     } catch (err) {
-      setError(err.message || "Failed to load slots");
+      setError(err.response?.data?.message || err.message || "Failed to load slots");
     } finally {
       setLoading(false);
     }
@@ -39,12 +49,14 @@ export default function useSlots() {
 
   const fetchBookingDetails = async (slotId) => {
     if (!slotId) return;
+    setSelectedSlotId(slotId);
+    setBookingDetails(null);
     try {
       setBookingDetailsLoading(true);
       setBookingDetailsError(null);
       const details = await schedulingService.getBookingDetails(slotId);
       // Inject slot time/day info if needed
-      const slot = slots.find(s => s.id === slotId);
+      const slot = allSlots.find(s => s.id === slotId);
       setBookingDetails({
         ...details,
         slotId,
@@ -52,9 +64,8 @@ export default function useSlots() {
         duration: slot?.duration || details.duration,
         day: slot?.day || "Mon"
       });
-      setSelectedSlotId(slotId);
     } catch (err) {
-      setBookingDetailsError(err.message || "Failed to load booking details");
+      setBookingDetailsError(err.response?.data?.message || err.message || "Failed to load booking details");
     } finally {
       setBookingDetailsLoading(false);
     }
@@ -62,7 +73,7 @@ export default function useSlots() {
 
   const cancelBooking = async (slotId, bookingId) => {
     try {
-      await schedulingService.cancelBooking(bookingId);
+      await schedulingService.cancelBooking(bookingId, slotId);
       // Update local slots list to set slot back to Available
       setSlots((prevSlots) =>
         prevSlots.map((s) =>
@@ -81,10 +92,21 @@ export default function useSlots() {
     }
   };
 
-  const addSlot = async (slotData) => {
+  const addSlot = async ({ day, time, duration }) => {
+    const target = weekDays.find((d) => d.key === day);
+    if (!target) return { success: false, error: "Invalid day" };
+    const payload = { day, time, duration, date: target.iso };
+
+    if (slotStartDate(payload) < new Date()) {
+      return { success: false, error: "Can't create a slot in the past" };
+    }
+    const clash = findConflict(allSlots, payload);
+    if (clash) {
+      return { success: false, error: `Conflicts with the existing ${clash.time} (${clash.duration}) slot on ${day}` };
+    }
     try {
-      const newSlot = await schedulingService.addSlot(slotData);
-      setSlots((prevSlots) => [...prevSlots, newSlot]);
+      const newSlot = await schedulingService.addSlot(payload);
+      setSlots((prev) => [...prev, newSlot]);
       return { success: true, slot: newSlot };
     } catch (err) {
       console.error("Failed to add slot", err);
@@ -120,12 +142,14 @@ export default function useSlots() {
   const closeDrawer = () => {
     setSelectedSlotId(null);
     setBookingDetails(null);
+    setBookingDetailsError(null);
   };
 
   return {
     slots,
     loading,
     error,
+    refresh: fetchSlots,
     viewMode,
     setViewMode,
     selectedSlotId,
@@ -133,11 +157,14 @@ export default function useSlots() {
     bookingDetailsLoading,
     bookingDetailsError,
     weekRange,
+    weekDays,
+    goPrevWeek,
+    goNextWeek,
+    goToday,
     fetchBookingDetails,
     cancelBooking,
     addSlot,
     bookSlot,
     closeDrawer,
-    refresh: fetchSlots
   };
 }

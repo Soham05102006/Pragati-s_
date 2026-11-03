@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import StudentPageShell from '../../components/common/StudentPageShell';
 import StudentPageHeader from '../../components/common/StudentPageHeader';
 import EmptyState from '../../components/common/EmptyState';
-import { getCourses } from '../../services/studentCourse.service';
+import { enrollInCourse, getCourseCatalog, getCourses } from '../../services/studentCourse.service';
 
 const ProgressRing = ({ value }) => (
   <div
@@ -22,6 +22,8 @@ const ProgressRing = ({ value }) => (
 export default function CoursesPage() {
   const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [enrollingCourseId, setEnrollingCourseId] = useState(null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,9 +35,10 @@ export default function CoursesPage() {
       setLoading(true);
       setError('');
       try {
-        const data = await getCourses();
+        const [data, catalogData] = await Promise.all([getCourses(), getCourseCatalog()]);
         if (!active) return;
         setCourses(Array.isArray(data) ? data : []);
+        setCatalog(Array.isArray(catalogData) ? catalogData : []);
       } catch (err) {
         if (!active) return;
         setError(err?.response?.data?.message || err?.message || 'Unable to load courses.');
@@ -64,6 +67,21 @@ export default function CoursesPage() {
     if (!courses.length) return 0;
     return Math.round(courses.reduce((sum, course) => sum + Number(course.progress || 0), 0) / courses.length);
   }, [courses]);
+
+  const handleEnroll = async (courseId) => {
+    setEnrollingCourseId(courseId);
+    setError('');
+    try {
+      await enrollInCourse(courseId);
+      const [courseData, catalogData] = await Promise.all([getCourses(), getCourseCatalog()]);
+      setCourses(Array.isArray(courseData) ? courseData : []);
+      setCatalog(Array.isArray(catalogData) ? catalogData : []);
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || 'Unable to enroll in this course.');
+    } finally {
+      setEnrollingCourseId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -157,6 +175,29 @@ export default function CoursesPage() {
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{course.level}</span>
                 {course.duration && (
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{course.duration}</span>
+                )}
+
+                {catalog.length > 0 && (
+                  <section className="mt-10">
+                    <h2 className="mb-4 text-xl font-semibold text-slate-900">Available courses</h2>
+                    <div className="grid gap-5 lg:grid-cols-2">
+                      {catalog.map((course) => (
+                        <article key={course.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-600">{course.category}</p>
+                          <h3 className="text-lg font-semibold text-slate-900">{course.title}</h3>
+                          <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{course.description}</p>
+                          <button
+                            type="button"
+                            disabled={enrollingCourseId === course.id || course.enrollmentStatus === 'pending'}
+                            onClick={() => handleEnroll(course.id)}
+                            className={`mt-5 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition disabled:opacity-50 ${course.enrollmentStatus === 'pending' ? 'bg-slate-400' : 'bg-blue-600 hover:bg-blue-700'}`}
+                          >
+                            {enrollingCourseId === course.id ? 'Requesting...' : course.enrollmentStatus === 'pending' ? 'Enrollment pending' : 'Enroll'}
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
                 )}
                 <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
                   {course.completedLessons || 0}/{course.totalLessons || 0} lessons
