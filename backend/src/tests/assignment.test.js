@@ -14,6 +14,7 @@ import assignmentSubmissionModel from '../models/assignmentSubmissionModel.js';
 import assignmentFeedbackModel from '../models/assignmentFeedbackModel.js';
 import assignmentGradeModel from '../models/assignmentGradeModel.js';
 import assignmentRoutes from '../routes/assignmentRoutes.js';
+import * as assignmentController from '../controllers/assignmentController.js';
 import { normalizeError } from '../utils/assignmentHelpers.js';
 import { pool } from '../../config/db.js';
 
@@ -236,7 +237,7 @@ test('Model: getAssignmentById scopes mentor requests to the selected mentee and
 });
 
 // 3. Assignment Submission model test
-test('Model: submitAssignment uses ON CONFLICT clause', async () => {
+test('Model: submitAssignment inserts submission attempt', async () => {
     const originalQuery = pool.query;
     let capturedQuery = '';
     let capturedValues = [];
@@ -244,6 +245,12 @@ test('Model: submitAssignment uses ON CONFLICT clause', async () => {
     pool.query = async (text, values) => {
         capturedQuery = text;
         capturedValues = values;
+        if (text.includes('FROM assignments')) {
+            return { rows: [{ due_date: new Date('2026-12-31'), grace_days: 0, penalty_per_day: 0, allow_resubmission: true, max_resubmissions: 3, submission_type: 'both', status: 'Open' }] };
+        }
+        if (text.includes('SELECT attempt_number')) {
+            return { rows: [] };
+        }
         return { rows: [{ id: 1, assignment_id: 2, student_id: 3, content: 'Text', file_url: null, status: 'Submitted', submitted_at: new Date() }] };
     };
 
@@ -254,8 +261,8 @@ test('Model: submitAssignment uses ON CONFLICT clause', async () => {
     }
 
     assert.match(capturedQuery, /INSERT INTO assignment_submissions/);
-    assert.match(capturedQuery, /ON CONFLICT/);
-    assert.match(capturedQuery, /DO UPDATE SET/);
+
+
     assert.equal(capturedValues[0], 2);
     assert.equal(capturedValues[1], 3);
 });
@@ -328,7 +335,8 @@ test('Model: addFeedback uses ON CONFLICT clause', async () => {
 
     assert.match(capturedQuery, /INSERT INTO assignment_feedback/);
     assert.match(capturedQuery, /ON CONFLICT/);
-    assert.deepEqual(capturedValues, [1, 2, 'Nice', 'A']);
+
+    assert.deepEqual(capturedValues, [1, 2, 'Nice', 'A', null]);
 });
 
 test('Model: addGrade inserts grade and score', async () => {
@@ -411,4 +419,291 @@ test('Helpers: normalizeError creates Error with status', () => {
     assert.ok(error instanceof Error);
     assert.equal(error.status, 400);
     assert.equal(error.message, 'Bad request');
+});
+
+
+// 11. Mentor mentee assignment authorization regression tests
+test('Authorization: mentor can retrieve assignments for a mentee associated through course access', async () => {
+    const originalQuery = pool.query;
+    const capturedQueries = [];
+    const capturedValues = [];
+
+    pool.query = async (text, values) => {
+        capturedQueries.push(text);
+        capturedValues.push(values);
+        if (text.includes('can_access_student')) {
+            return { rows: [{ mentor_id: 12, can_access_student: true }] };
+        }
+        if (text.includes('FROM assignments a')) {
+            return {
+                rows: [{
+                    id: 101,
+                    student_id: 49,
+                    mentor_id: 12,
+                    title: 'Course Access Assignment',
+                    subject: 'Full Stack',
+                    due_date: new Date('2026-09-01'),
+                    total_marks: 100,
+                    status: 'Open',
+                    created_at: new Date('2026-08-01'),
+                }],
+            };
+        }
+        return { rows: [] };
+    };
+
+    let statusCode = null;
+    let jsonBody = null;
+    const req = {
+        user: { id: 5, role: 'mentor' },
+        query: { studentId: '49' },
+    };
+    const res = {
+        status(code) {
+            statusCode = code;
+            return this;
+        },
+        json(data) {
+            jsonBody = data;
+            return this;
+        },
+    };
+    let nextError = null;
+
+    try {
+        await assignmentController.listAssignments(req, res, (err) => { nextError = err; });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.equal(nextError, null);
+    assert.equal(statusCode, 200);
+    assert.equal(jsonBody.success, true);
+    assert.equal(jsonBody.data.length, 1);
+    assert.equal(jsonBody.data[0].id, 101);
+    assert.equal(jsonBody.data[0].studentId, 49);
+    assert.equal(jsonBody.data[0].mentorId, 12);
+
+    const authQuery = capturedQueries.find((q) => q.includes('can_access_student'));
+    assert.ok(authQuery);
+    assert.match(authQuery, /mentor_course_student_access/);
+    assert.match(authQuery, /course_access\.student_id = s\.user_id/);
+    assert.match(authQuery, /c\.mentor_id = m\.id/);
+    assert.match(authQuery, /COALESCE\(m\.is_active, TRUE\) = TRUE/);
+});
+
+test('Authorization: batch-associated mentees remain accessible', async () => {
+    const originalQuery = pool.query;
+    const capturedQueries = [];
+
+    pool.query = async (text, values) => {
+        capturedQueries.push(text);
+        if (text.includes('can_access_student')) {
+            return { rows: [{ mentor_id: 8, can_access_student: true }] };
+        }
+        if (text.includes('FROM assignments a')) {
+            return {
+                rows: [{
+                    id: 102,
+                    student_id: 50,
+                    mentor_id: 8,
+                    title: 'Batch Assignment',
+                    subject: 'Java Enterprise',
+                    due_date: new Date('2026-09-01'),
+                    total_marks: 100,
+                    status: 'Open',
+                    created_at: new Date('2026-08-01'),
+                }],
+            };
+        }
+        return { rows: [] };
+    };
+
+    let statusCode = null;
+    let jsonBody = null;
+    const req = {
+        user: { id: 3, role: 'mentor' },
+        query: { studentId: '50' },
+    };
+    const res = {
+        status(code) {
+            statusCode = code;
+            return this;
+        },
+        json(data) {
+            jsonBody = data;
+            return this;
+        },
+    };
+    let nextError = null;
+
+    try {
+        await assignmentController.listAssignments(req, res, (err) => { nextError = err; });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.equal(nextError, null);
+    assert.equal(statusCode, 200);
+    assert.equal(jsonBody.success, true);
+    assert.equal(jsonBody.data[0].studentId, 50);
+
+    const authQuery = capturedQueries.find((q) => q.includes('can_access_student'));
+    assert.ok(authQuery);
+    assert.match(authQuery, /mentor_batch_assignments/);
+    assert.match(authQuery, /mba\.mentor_id = m\.id/);
+});
+
+test('Authorization: recruitment-drive-associated mentees remain accessible', async () => {
+    const originalQuery = pool.query;
+    const capturedQueries = [];
+
+    pool.query = async (text, values) => {
+        capturedQueries.push(text);
+        if (text.includes('can_access_student')) {
+            return { rows: [{ mentor_id: 9, can_access_student: true }] };
+        }
+        if (text.includes('FROM assignments a')) {
+            return {
+                rows: [{
+                    id: 103,
+                    student_id: 51,
+                    mentor_id: 9,
+                    title: 'Drive Assignment',
+                    subject: 'Algorithms',
+                    due_date: new Date('2026-09-01'),
+                    total_marks: 100,
+                    status: 'Open',
+                    created_at: new Date('2026-08-01'),
+                }],
+            };
+        }
+        return { rows: [] };
+    };
+
+    let statusCode = null;
+    let jsonBody = null;
+    const req = {
+        user: { id: 4, role: 'mentor' },
+        query: { studentId: '51' },
+    };
+    const res = {
+        status(code) {
+            statusCode = code;
+            return this;
+        },
+        json(data) {
+            jsonBody = data;
+            return this;
+        },
+    };
+    let nextError = null;
+
+    try {
+        await assignmentController.listAssignments(req, res, (err) => { nextError = err; });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.equal(nextError, null);
+    assert.equal(statusCode, 200);
+    assert.equal(jsonBody.success, true);
+    assert.equal(jsonBody.data[0].studentId, 51);
+
+    const authQuery = capturedQueries.find((q) => q.includes('can_access_student'));
+    assert.ok(authQuery);
+    assert.match(authQuery, /student_drive_progress/);
+    assert.match(authQuery, /rd\.mentor_id = m\.user_id/);
+});
+
+test('Authorization: unrelated mentors still receive 403', async () => {
+    const originalQuery = pool.query;
+
+    pool.query = async (text, values) => {
+        if (text.includes('can_access_student')) {
+            return { rows: [{ mentor_id: 99, can_access_student: false }] };
+        }
+        return { rows: [] };
+    };
+
+    let statusCode = null;
+    let jsonBody = null;
+    const req = {
+        user: { id: 99, role: 'mentor' },
+        query: { studentId: '49' },
+    };
+    const res = {
+        status(code) {
+            statusCode = code;
+            return this;
+        },
+        json(data) {
+            jsonBody = data;
+            return this;
+        },
+    };
+    let nextError = null;
+
+    try {
+        await assignmentController.listAssignments(req, res, (err) => { nextError = err; });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.ok(nextError);
+    assert.equal(nextError.status, 403);
+    assert.equal(nextError.message, 'You are not authorized to manage assignments for this mentee');
+    assert.equal(statusCode, null);
+});
+
+test('Authorization: existing authentication and ownership restrictions remain enforced', async () => {
+    // 1. Unauthenticated request throws 401
+    let unauthError = null;
+    await assignmentController.listAssignments({ user: null, query: { studentId: '49' } }, {}, (err) => {
+        unauthError = err;
+    });
+    assert.ok(unauthError);
+    assert.equal(unauthError.status, 401);
+    assert.equal(unauthError.message, 'Authentication required');
+
+    // 2. Inactive mentor profile receives 403
+    const originalQuery = pool.query;
+    pool.query = async (text) => {
+        if (text.includes('can_access_student')) {
+            return { rows: [] };
+        }
+        return { rows: [] };
+    };
+
+    let inactiveError = null;
+    try {
+        await assignmentController.listAssignments(
+            { user: { id: 7, role: 'mentor' }, query: { studentId: '49' } },
+            {},
+            (err) => { inactiveError = err; }
+        );
+    } finally {
+        pool.query = originalQuery;
+    }
+    assert.ok(inactiveError);
+    assert.equal(inactiveError.status, 403);
+
+    // 3. Ownership restrictions: mentor assignment query strictly scopes to mentor_id
+    let capturedListQuery = '';
+    let capturedListValues = [];
+    pool.query = async (text, values) => {
+        capturedListQuery = text;
+        capturedListValues = values;
+        return { rows: [] };
+    };
+
+    try {
+        await assignmentModel.listAssignments({ studentId: 49, mentorId: 12 });
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.match(capturedListQuery, /a\.student_id = \$1/);
+    assert.match(capturedListQuery, /a\.mentor_id = \$2/);
+    assert.deepEqual(capturedListValues, [49, 12]);
 });

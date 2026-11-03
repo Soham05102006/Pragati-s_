@@ -28,11 +28,18 @@ const getAuthorizedMentorId = async (userId, studentId) => {
                             WHERE sdp.student_id = s.id
                               AND rd.mentor_id = m.user_id
                         )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM mentor_course_student_access course_access
+                            JOIN courses c ON c.id = course_access.course_id
+                            WHERE course_access.student_id = s.user_id
+                              AND c.mentor_id = m.id
+                        )
                       )
                 ) AS can_access_student
          FROM mentors m
          WHERE m.user_id = $1
-           AND m.is_active = TRUE`,
+           AND COALESCE(m.is_active, TRUE) = TRUE`,
         [userId, studentId],
     );
 

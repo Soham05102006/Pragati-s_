@@ -92,7 +92,9 @@ const migrationFiles = [
   "057_persist_mentor_forum.sql",
   "058_persist_mentor_learning_submission_feedback.sql",
   "059_add_quiz_question_marks.sql",
+  "060_backfill_course_assignment_mentor_owners.sql"
 ];
+
 
 async function runMigrationsFresh() {
   try {
