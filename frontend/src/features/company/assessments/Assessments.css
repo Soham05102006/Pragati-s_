@@ -1047,3 +1047,183 @@
   font-size: 14px;
   font-weight: 500;
 }
+
+/* =====================================
+   ASSESSMENTS - DARK THEME
+===================================== */
+
+/* Main page */
+html.dark .company-shell .assessments-wrapper {
+  color: #f1f5f9;
+}
+
+/* Page heading */
+html.dark .company-shell .assessments-header h1 {
+  color: #f8fafc !important;
+}
+
+html.dark .company-shell .assessments-header p {
+  color: #94a3b8 !important;
+}
+
+/* Table card */
+html.dark .company-shell .table-card {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+/* Search box */
+html.dark .company-shell .search-box {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+}
+
+html.dark .company-shell .search-box input {
+  background: transparent !important;
+  color: #f8fafc !important;
+}
+
+html.dark .company-shell .search-box input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.dark .company-shell .search-icon {
+  color: #94a3b8 !important;
+}
+
+/* Filter dropdowns */
+html.dark .company-shell .filter-btn {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+html.dark .company-shell .filter-btn option {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+/* Table heading */
+html.dark .company-shell .assessment-table th {
+  background: #111827 !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+/* Table rows and cells */
+html.dark .company-shell .assessment-table tbody tr {
+  background: #1e293b !important;
+}
+
+html.dark .company-shell .assessment-table tbody td {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+/* Empty state */
+html.dark .company-shell .assessments-empty-state {
+  color: #cbd5e1 !important;
+}
+
+/* Pagination */
+html.dark .company-shell .pagination {
+  border-color: #334155 !important;
+}
+
+html.dark .company-shell .pagination span {
+  color: #f1f5f9 !important;
+}
+
+html.dark .company-shell .pagination button {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #475569 !important;
+}
+
+/* Actions menu */
+html.dark .company-shell .assessment-actions-menu {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+}
+
+html.dark .company-shell .assessment-actions-menu button {
+  color: #f1f5f9 !important;
+}
+
+html.dark .company-shell .assessment-actions-menu button:hover {
+  background: #334155 !important;
+}
+
+/* Create assessment panel */
+html.dark .company-shell .create-panel {
+  background: #111827 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .company-shell .panel-header,
+html.dark .company-shell .panel-footer {
+  background: #111827 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .company-shell .panel-header h2,
+html.dark .company-shell .panel-body label,
+html.dark .company-shell .question-top p {
+  color: #f1f5f9 !important;
+}
+
+html.dark .company-shell .panel-body input,
+html.dark .company-shell .panel-body select {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+html.dark .company-shell .panel-body input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.dark .company-shell .question-box,
+html.dark .company-shell .options-grid label {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+}
+
+/* Modals */
+html.dark .company-shell .assessment-modal-content {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+html.dark .company-shell .assessment-modal-content h2,
+html.dark .company-shell .assessment-modal-content h3,
+html.dark .company-shell .assessment-modal-content p,
+html.dark .company-shell .assessment-modal-content strong {
+  color: #f1f5f9;
+}
+
+html.dark .company-shell .assessment-modal-content input,
+html.dark .company-shell .assessment-modal-content select {
+  background: #111827 !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+/* Dark Theme - Cancel Button */
+html.dark .company-shell .panel-footer .draft-btn {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+  border: 1px solid #475569 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hover Effect */
+html.dark .company-shell .panel-footer .draft-btn:hover {
+  background-color: #475569 !important;
+  color: #ffffff !important;
+}
