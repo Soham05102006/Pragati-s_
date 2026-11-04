@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { GlobalSearch } from "./GlobalSearch";
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
+import logo from "../../../../assets/image.png";
 
 import { FiBell, FiSettings, FiSearch, FiMenu } from "react-icons/fi";
 import {
@@ -579,8 +580,31 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
           >
             <FiMenu size={20} />
           </button>
-          <div className="navbar-logo">P</div>
-          <h2>Pragati</h2>
+          <div
+            style={{
+              width: "230px",
+              height: "70px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-start",
+              flexShrink: 0,
+              background: "transparent",
+              padding: 0,
+              margin: "10px",
+            }}
+          >
+            <img
+              src="https://uptoskills.com/logo.png"
+              alt="UptoSkills Logo"
+              style={{
+                width: "230px",
+                height: "70px",
+                objectFit: "contain",
+                display: "block",
+                background: "transparent",
+              }}
+            />
+          </div>
         </div>
 
         {/* Center */}
