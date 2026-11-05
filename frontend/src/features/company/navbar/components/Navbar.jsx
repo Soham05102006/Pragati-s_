@@ -581,8 +581,9 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
             <FiMenu size={20} />
           </button>
           <div
+            className="navbar-logo-area"
             style={{
-              width: "230px",
+              maxWidth: "200px",
               height: "70px",
               display: "flex",
               alignItems: "center",
@@ -590,15 +591,17 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
               flexShrink: 0,
               background: "transparent",
               padding: 0,
-              margin: "10px",
+              margin: "0 8px",
+              overflow: "hidden",
             }}
           >
             <img
               src="https://uptoskills.com/logo.png"
               alt="UptoSkills Logo"
               style={{
-                width: "230px",
-                height: "70px",
+                maxWidth: "100%",
+                height: "auto",
+                maxHeight: "54px",
                 objectFit: "contain",
                 display: "block",
                 background: "transparent",

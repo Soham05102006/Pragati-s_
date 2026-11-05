@@ -2,17 +2,16 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { sidebarItems } from "../sidebar/components/sidebarData";
-import logo from "../../../assets/logo.png";
 import { RiCloseLine } from "react-icons/ri";
 
 export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }) {
   return (
     <aside
       className={`
-        fixed top-0 left-0 z-50
+        fixed left-0 z-50
         h-screen w-64
-        overflow-y-auto
-        border-r transition-all duration-300
+        overflow-y-auto overflow-x-hidden
+        border-r transition-transform duration-300 ease-in-out
         ${
           darkMode
             ? "bg-[#111827] border-gray-800 text-white"
@@ -20,22 +19,28 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
         }
         ${openSidebar ? "translate-x-0" : "-translate-x-full"}
         md:translate-x-0
-        md:top-[70px]
+        top-0 md:top-[70px]
         md:h-[calc(100vh-70px)]
       `}
     >
-      {/* Mobile Close Button */}
-      <button
-        onClick={() => setOpenSidebar && setOpenSidebar(false)}
-        className={`md:hidden absolute top-5 right-5 text-2xl transition-colors ${
-          darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-700"
-        }`}
-      >
-        <RiCloseLine />
-      </button>
+      {/* Mobile Header */}
+      <div className={`md:hidden flex items-center justify-between px-4 py-4 border-b ${darkMode ? "border-gray-700" : "border-gray-200"}`}>
+        <span className={`text-base font-semibold ${darkMode ? "text-white" : "text-gray-800"}`}>
+          Navigation
+        </span>
+        <button
+          onClick={() => setOpenSidebar && setOpenSidebar(false)}
+          className={`p-1.5 rounded-lg transition-colors ${
+            darkMode ? "text-gray-400 hover:text-white hover:bg-gray-700" : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+          }`}
+          aria-label="Close sidebar"
+        >
+          <RiCloseLine size={22} />
+        </button>
+      </div>
 
       {/* Navigation Links */}
-      <div className="px-3 pt-6 pb-8 space-y-1">
+      <div className="px-3 pt-4 pb-8 space-y-1">
         {sidebarItems.map((item, index) => {
           const Icon = item.icon;
           return (
@@ -62,12 +67,12 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
               {({ isActive }) => (
                 <>
                   <div
-                    className="flex items-center justify-center text-lg transition-transform duration-200"
+                    className="flex items-center justify-center text-lg transition-transform duration-200 flex-shrink-0"
                     style={{ color: isActive ? "inherit" : item.color }}
                   >
                     <Icon size={18} />
                   </div>
-                  <span className="text-[15px] font-medium">{item.name}</span>
+                  <span className="text-[15px] font-medium truncate">{item.name}</span>
                 </>
               )}
             </NavLink>

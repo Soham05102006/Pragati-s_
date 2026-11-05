@@ -64,23 +64,13 @@ html.dark .dashboard-header p {
 
 @media (max-width: 768px) {
   .company-dashboard {
-    padding: 16px;
+    padding: 0;
+    overflow-x: hidden;
+    max-width: 100%;
   }
 
   .dashboard-header h1 {
-    font-size: 26px;
-  }
-}
-
-@media (max-width: 768px) {
-  .company-dashboard {
-    overflow-x: hidden;
-  }
-}
-
-@media (max-width: 768px) {
-  .company-dashboard {
-    max-width: 100%;
+    font-size: 24px;
   }
 }
 .stats-grid {

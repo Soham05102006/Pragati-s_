@@ -1,11 +1,25 @@
+/* Default desktop margin (matches 280px old sidebar) */
+.main-content {
+  margin-left: 280px;
+}
+
+/* Tablet: sidebar collapses to 88px */
 @media screen and (max-width: 1023px) {
   .main-content {
     margin-left: 88px !important;
   }
 }
 
+/* Mobile: sidebar hides completely, main takes full width */
+@media screen and (max-width: 767px) {
+  .main-content {
+    margin-left: 0 !important;
+    padding: 16px !important;
+  }
+}
+
 @media screen and (max-width: 480px) {
   .main-content {
-    padding: 16px !important;
+    padding: 12px !important;
   }
 }

@@ -11,7 +11,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  z-index: 40;
+  z-index: 1000;
+  box-sizing: border-box;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
@@ -26,6 +27,7 @@ html.dark .navbar {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .navbar-logo {
@@ -57,6 +59,7 @@ html.dark .navbar-left h2 {
   flex: 1;
   max-width: 420px;
   margin: 0 24px;
+  min-width: 0;
 }
 
 .navbar-search-container {
@@ -109,6 +112,7 @@ html.dark .navbar-search-input:focus {
   display: flex;
   align-items: center;
   gap: 16px;
+  flex-shrink: 0;
 }
 
 .nav-icon {
@@ -195,6 +199,31 @@ html.dark .nav-icon:hover {
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
+/* Profile circle avatar */
+.profile-circle {
+  height: 38px;
+  width: 38px;
+  border-radius: 50%;
+  background-color: #0d9488;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex-shrink: 0;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Logo area responsive */
+.navbar-logo-area {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
 /* Shift layout left on desktop to make room for fixed sidebar */
 @media (min-width: 768px) {
   .navbar {
@@ -203,14 +232,37 @@ html.dark .nav-icon:hover {
 }
 
 /* Responsiveness fixes */
+@media (max-width: 1024px) {
+  .navbar-center {
+    max-width: 300px;
+  }
+}
+
 @media (max-width: 900px) {
   .navbar-center {
     display: none;
   }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .navbar-right {
+    gap: 6px;
+  }
+
+  .nav-icon {
+    height: 36px;
+    width: 36px;
+  }
+}
+
+@media (max-width: 480px) {
   .navbar-left h2 {
     display: none;
   }
 }
+

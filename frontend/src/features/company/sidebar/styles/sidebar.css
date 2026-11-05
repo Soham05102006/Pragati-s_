@@ -21,6 +21,16 @@
   padding: 20px 16px;
 
   overflow-y: auto;
+
+  /* smooth slide transition for mobile */
+  transition: transform 0.3s ease;
+
+  z-index: 50;
+}
+
+html.dark .sidebar {
+  background: #111827;
+  border-right-color: #1f293d;
 }
 
 .sidebar-menu {
@@ -50,8 +60,16 @@
   transition: all 0.2s ease;
 }
 
+html.dark .sidebar-item {
+  color: #94a3b8;
+}
+
 .sidebar-item:hover {
   background: #f8fafc;
+}
+
+html.dark .sidebar-item:hover {
+  background: #1e293b;
 }
 
 .sidebar-item.active {
@@ -62,6 +80,7 @@
   white-space: nowrap;
 }
 
+/* ── Tablet (1024px and below): collapse to icon-only ── */
 @media screen and (max-width: 1023px) {
   .sidebar {
     width: 88px;
@@ -76,11 +95,32 @@
     padding: 0;
   }
 
-  main {
-    margin-left: 88px !important;
-  }
-
   .navbar-right input {
     display: none;
+  }
+}
+
+/* ── Mobile (768px and below): hide sidebar completely, show when open ── */
+@media screen and (max-width: 767px) {
+  .sidebar {
+    width: 260px;
+    transform: translateX(-100%);
+    top: 0;
+    height: 100vh;
+    padding-top: 20px;
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  /* Restore icon + text on mobile drawer */
+  .sidebar-item span {
+    display: inline;
+  }
+
+  .sidebar-item {
+    justify-content: flex-start;
+    padding: 0 18px;
   }
 }
