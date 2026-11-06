@@ -10,7 +10,8 @@
 -- Departments
 INSERT INTO departments (name, code, hod) VALUES
   ('Computer Science Engineering', 'CSE', 'Dr. Rajesh Kumar'),
-  ('Information Technology', 'IT', 'Dr. Anil Sharma');
+  ('Information Technology', 'IT', 'Dr. Anil Sharma')
+  ON CONFLICT (code) DO NOTHING;
 
 -- Courses (looked up by department code via subquery, so we don't
 -- need to hardcode department ids)

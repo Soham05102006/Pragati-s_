@@ -81,7 +81,7 @@ END $$;
 DO $$ BEGIN
   ALTER TABLE student_drive_progress ADD CONSTRAINT student_drive_progress_unique
     UNIQUE (student_id, drive_id);
-EXCEPTION WHEN duplicate_object THEN NULL;
+EXCEPTION WHEN duplicate_table OR duplicate_object THEN NULL;
 END $$;
 
 
