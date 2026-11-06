@@ -122,6 +122,25 @@ const persistAnswer = async (client, attemptId, questionId, answer) => {
   );
 };
 
+const persistGradedAnswer = async (client, attemptId, questionId, answer, isCorrect, marksAwarded) => {
+  await client.query(
+    `INSERT INTO student_assessment_answers (attempt_id, question_id, answer, is_correct, marks_awarded, answered_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+     ON CONFLICT (attempt_id, question_id)
+     DO UPDATE SET
+       is_correct = EXCLUDED.is_correct,
+       marks_awarded = EXCLUDED.marks_awarded,
+       updated_at = NOW()`,
+    [
+      attemptId,
+      questionId,
+      answer !== undefined && answer !== null ? JSON.stringify(answer) : null,
+      isCorrect,
+      marksAwarded,
+    ],
+  );
+};
+
 class StudentAssessmentService {
   async listAssessments(studentId, statusFilter = "all") {
     const result = await pool.query(
@@ -261,7 +280,9 @@ class StudentAssessmentService {
       if(Array.isArray(answersPayload)){
         for(const entry of answersPayload){if(!entry)continue;const questionId=Number(entry.questionId??entry.question_id);if(!Number.isInteger(questionId)||questionId<=0)continue;const questionResult=await client.query(`SELECT aq.*,saq.option_order FROM student_assessment_attempt_questions saq JOIN assessment_questions aq ON aq.id=saq.question_id WHERE saq.attempt_id=$1 AND aq.id=$2`,[attemptId,questionId]);if(!questionResult.rows[0])continue;const q=questionResult.rows[0];const type=normalizeQuestionType(q.type);let normalized=entry.answer;if(type==="MCQ"){const optionOrder=Array.isArray(q.option_order)?q.option_order.map(Number):[];const options=normalizeOptions(q.options);const index=Number(entry.answer?.optionIndex);if(!Number.isInteger(index)||index<0||index>=optionOrder.length)throw Object.assign(new Error("Selected option is invalid for this attempt"),{statusCode:422});normalized={optionIndex:index,optionId:options[optionOrder[index]]?.id??`option_${optionOrder[index]}`};}else if(type==="TRUE_FALSE"){const raw=entry.answer?.value??entry.answer?.answer??entry.answer;if(typeof raw!=="boolean"&&!['true','false'].includes(String(raw).trim().toLowerCase()))throw Object.assign(new Error("True/False answer is invalid"),{statusCode:422});normalized={value:typeof raw==='boolean'?raw:String(raw).trim().toLowerCase()==='true'};}else if(type==="FILL_BLANK"){const text=String(entry.answer?.text??entry.answer?.value??"").trim();if(!text||text.length>500)throw Object.assign(new Error("Fill-in-the-blank answer must be 1-500 characters"),{statusCode:422});normalized={text};}else if(type==="MATCH"){const matches=entry.answer?.matches??{};if(!matches||typeof matches!=="object"||!Object.keys(matches).length)throw Object.assign(new Error("Match-the-following answer is required"),{statusCode:422});normalized={matches};}else throw Object.assign(new Error(`Unsupported assessment question type: ${q.type}`),{statusCode:422});await persistAnswer(client,attemptId,questionId,normalized);}}
       const questions=await getAttemptQuestions(client,attemptId);const requiredIds=questions.filter((question)=>question.is_required!==false).map((question)=>Number(question.id));const storedAnswers=await getStoredAnswers(client,attemptId);const missing=requiredIds.filter((id)=>!storedAnswers.has(id));const expired=attempt.status==='expired'||new Date(attempt.expires_at)<=new Date();const auto=expired||String(reason).toLowerCase()==='timeout';if(missing.length&&!auto)throw Object.assign(new Error(`Answer all required questions before submitting (${missing.length} remaining)`),{statusCode:400});
-      const grading=gradeAssessment(questions,storedAnswers);const percentage=grading.totalMarks>0?Number(((grading.score/grading.totalMarks)*100).toFixed(2)):0;const passed=percentage>=Number(attempt.passing_percentage||PASSING_DEFAULT);const status=auto?'auto_submitted':'submitted';const updated=await client.query(`UPDATE student_assessment_attempts SET status=$1,submitted_at=NOW(),score=$2,total_marks=$3,percentage=$4,passed=$5,updated_at=NOW() WHERE id=$6 RETURNING *`,[status,grading.score,grading.totalMarks,percentage,passed,attemptId]);const updatedAttempt=updated.rows[0];
+      const grading=gradeAssessment(questions,storedAnswers);
+      for(const res of grading.results){await persistGradedAnswer(client,attemptId,res.questionId,storedAnswers.get(res.questionId),res.isCorrect,res.marksAwarded);}
+      const percentage=grading.totalMarks>0?Number(((grading.score/grading.totalMarks)*100).toFixed(2)):0;const passed=percentage>=Number(attempt.passing_percentage||PASSING_DEFAULT);const status=auto?'auto_submitted':'submitted';const updated=await client.query(`UPDATE student_assessment_attempts SET status=$1,submitted_at=NOW(),score=$2,total_marks=$3,percentage=$4,passed=$5,updated_at=NOW() WHERE id=$6 RETURNING *`,[status,grading.score,grading.totalMarks,percentage,passed,attemptId]);const updatedAttempt=updated.rows[0];
       await client.query(`INSERT INTO activity_submissions (student_id,assessment_id,attempt_id,activity_type,score,total_marks,percentage,status,time_taken_seconds,tab_switch_count,submitted_at,updated_at) VALUES ($1,$2,$3,'assessment',$4,$5,$6,$7,GREATEST(0,FLOOR(EXTRACT(EPOCH FROM (COALESCE($8,NOW())-$9)))::INTEGER),$10,COALESCE($8,NOW()),NOW()) ON CONFLICT (attempt_id) DO UPDATE SET score=EXCLUDED.score,total_marks=EXCLUDED.total_marks,percentage=EXCLUDED.percentage,status=EXCLUDED.status,time_taken_seconds=EXCLUDED.time_taken_seconds,tab_switch_count=EXCLUDED.tab_switch_count,submitted_at=EXCLUDED.submitted_at,updated_at=NOW()`,[studentId,attempt.assessment_id,attemptId,grading.score,grading.totalMarks,percentage,status,updatedAttempt.submitted_at,attempt.started_at,Number(updatedAttempt.tab_switch_count||0)]);
       await client.query(`UPDATE student_drive_progress sdp SET assessment_score=$1,stage_updated_at=NOW() WHERE sdp.id=(SELECT sdp2.id FROM student_drive_progress sdp2 JOIN assessment_assignments aa ON aa.drive_id=sdp2.drive_id WHERE sdp2.student_id=$2 AND aa.assessment_id=$3 ORDER BY sdp2.stage_updated_at DESC LIMIT 1)`,[percentage,studentId,attempt.assessment_id]);
       await client.query("COMMIT");return this.getResult(studentId,updatedAttempt.id);
