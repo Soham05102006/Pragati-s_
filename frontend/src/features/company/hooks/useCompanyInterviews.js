@@ -37,11 +37,15 @@ export const useCompanyInterviews = () => {
               ? 'final' 
               : 'technical';
 
-        const statusLabel = item.status === 'scheduled' 
-          ? 'Scheduled' 
-          : item.status === 'completed' 
-            ? 'Completed' 
-            : 'No Show';
+        const statusLabel = item.status === 'scheduled'
+          ? 'Scheduled'
+          : item.status === 'completed'
+            ? 'Completed'
+            : item.status === 'cancelled'
+              ? 'Cancelled'
+              : item.status === 'no_show'
+                ? 'No Show'
+                : 'Unknown';
 
         const resultLabel = item.result === 'PASS' 
           ? 'Pass' 
