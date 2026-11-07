@@ -943,8 +943,8 @@ const CompanySettings = () => {
       )}
 
       {showTeamModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-100 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="team-modal-overlay">
+        <div className="team-modal">
             <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
               <div>
                 <h3 className="text-xl font-bold text-slate-900">{editingMember ? "Edit Recruiter" : "Add Recruiter"}</h3>

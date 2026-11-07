@@ -1,59 +1,85 @@
+
 import "./../styles/companyDashboard.css";
-import { useCompanyDashboard } from '../hooks/useCompanyDashboard';
+import { useCompanyDashboard } from "../hooks/useCompanyDashboard";
 
 import ActivityFeed from "../components/ActivityFeed";
 import QuickActions from "../components/QuickActions";
-
 import CompanyStatsRow from "../components/CompanyStatsRow";
 import CandidateFunnelChart from "../components/CandidateFunnelChart";
 import CollegeParticipationTable from "../components/CollegeParticipationTable";
 
 const CompanyDashboard = () => {
-  const { stats, funnelData, collegeStats, activities, loading, error } = useCompanyDashboard();
+  const {
+    stats,
+    funnelData,
+    collegeStats,
+    activities,
+    loading,
+    error,
+  } = useCompanyDashboard();
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full animate-spin inline-block"></div>
-          <p className="text-gray-600 mt-4 font-semibold">Loading dashboard data...</p>
-        </div>
+      <div className="dashboard-loading">
+        <div className="dashboard-spinner"></div>
+        <p>Loading dashboard data...</p>
       </div>
     );
   }
 
   return (
-    <div className="company-dashboard">
-      <div className="dashboard-header">
-        <h1>Dashboard</h1>
+    <main className="company-dashboard">
 
-        <p>
-          Welcome back! Here's what's happening
-          with your recruitment.
-        </p>
-      </div>
+      {/* Dashboard Header */}
+      <header className="dashboard-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>
+            Welcome back! Here's what's happening
+            with your recruitment.
+          </p>
+        </div>
+      </header>
 
+      {/* Error Message */}
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg shadow-sm text-red-700 text-sm font-medium">
+        <div className="dashboard-error">
           {error}
         </div>
       )}
 
-      <CompanyStatsRow stats={stats} />
+      {/* Statistics */}
+      <section className="dashboard-stats-section">
+        <CompanyStatsRow stats={stats} />
+      </section>
 
-      <div className="dashboard-grid">
-        <CandidateFunnelChart data={funnelData} />
+      {/* Charts and College Statistics */}
+      <section className="dashboard-grid">
 
-        <CollegeParticipationTable
-          data={collegeStats}
-        />
-      </div>
-      <div className="dashboard-bottom-grid">
-        <ActivityFeed activities={activities} />
+        <div className="dashboard-panel funnel-panel">
+          <CandidateFunnelChart data={funnelData} />
+        </div>
 
-        <QuickActions />
-      </div>
-    </div>
+        <div className="dashboard-panel college-panel">
+          <CollegeParticipationTable data={collegeStats} />
+        </div>
+
+      </section>
+
+      {/* Activity and Quick Actions */}
+      <section className="dashboard-bottom-grid">
+
+        <div className="dashboard-panel activity-panel">
+          <ActivityFeed activities={activities} />
+        </div>
+
+        <div className="dashboard-panel actions-panel">
+          <QuickActions />
+        </div>
+
+      </section>
+
+    </main>
   );
 };
 

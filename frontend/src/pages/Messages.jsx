@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -6,10 +7,12 @@ const Messages = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
     if (!recipient) {
       toast.error("Please select a recipient");
       return;
     }
+
     toast.success("Notification sent successfully!");
   };
 
@@ -18,7 +21,8 @@ const Messages = () => {
       style={{
         background: "#f5f6fa",
         minHeight: "100vh",
-        padding: "30px",
+        padding: "clamp(12px, 3vw, 30px)",
+        boxSizing: "border-box",
       }}
     >
       {/* HEADER */}
@@ -37,7 +41,8 @@ const Messages = () => {
         <p
           style={{
             color: "#6b7280",
-            fontSize: "16px",
+            fontSize: "clamp(13px, 2vw, 16px)",
+            margin: 0,
           }}
         >
           Send notifications and messages to candidates
@@ -49,8 +54,11 @@ const Messages = () => {
         style={{
           background: "white",
           borderRadius: "18px",
-          padding: "30px",
+          padding: "clamp(16px, 3vw, 30px)",
           boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+          width: "100%",
+          maxWidth: "100%",
+          boxSizing: "border-box",
         }}
       >
         {/* RECIPIENTS */}
@@ -75,6 +83,9 @@ const Messages = () => {
               borderRadius: "10px",
               border: "1px solid #d1d5db",
               fontSize: "16px",
+              boxSizing: "border-box",
+              background: "white",
+              outlineColor: "#2563eb",
             }}
           >
             <option value="">Select a recipient...</option>
@@ -96,7 +107,12 @@ const Messages = () => {
           }}
         >
           {/* SEND VIA */}
-          <div style={{ flex: 1 }}>
+          <div
+            style={{
+              flex: "1 1 250px",
+              minWidth: 0,
+            }}
+          >
             <label
               style={{
                 fontWeight: "600",
@@ -107,7 +123,14 @@ const Messages = () => {
               Send Via
             </label>
 
-            <div style={{ display: "flex", gap: "20px" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "15px",
+                flexWrap: "wrap",
+                alignItems: "center",
+              }}
+            >
               <label>
                 <input type="checkbox" defaultChecked /> Email
               </label>
@@ -123,7 +146,12 @@ const Messages = () => {
           </div>
 
           {/* TEMPLATE */}
-          <div style={{ flex: 1 }}>
+          <div
+            style={{
+              flex: "1 1 250px",
+              minWidth: 0,
+            }}
+          >
             <label
               style={{
                 fontWeight: "600",
@@ -141,6 +169,8 @@ const Messages = () => {
                 borderRadius: "10px",
                 border: "1px solid #d1d5db",
                 fontSize: "16px",
+                boxSizing: "border-box",
+                background: "white",
               }}
             >
               <option>Custom Message</option>
@@ -173,6 +203,8 @@ const Messages = () => {
               borderRadius: "10px",
               border: "1px solid #d1d5db",
               fontSize: "16px",
+              boxSizing: "border-box",
+              outlineColor: "#2563eb",
             }}
           />
         </div>
@@ -200,6 +232,8 @@ const Messages = () => {
               borderTopRightRadius: "10px",
               display: "flex",
               gap: "18px",
+              flexWrap: "wrap",
+              alignItems: "center",
             }}
           >
             <span><b>B</b></span>
@@ -218,16 +252,21 @@ const Messages = () => {
               border: "1px solid #d1d5db",
               borderBottomLeftRadius: "10px",
               borderBottomRightRadius: "10px",
-              resize: "none",
+              resize: "vertical",
               fontSize: "15px",
+              boxSizing: "border-box",
+              outlineColor: "#2563eb",
+              fontFamily: "inherit",
             }}
-          ></textarea>
+          />
 
           <p
             style={{
               marginTop: "12px",
               color: "#9ca3af",
-              fontSize: "14px",
+              fontSize: "clamp(12px, 2vw, 14px)",
+              lineHeight: "1.6",
+              overflowWrap: "break-word",
             }}
           >
             You can use the following placeholders:
@@ -236,7 +275,12 @@ const Messages = () => {
         </div>
 
         {/* BUTTON */}
-        <div style={{ textAlign: "right" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+          }}
+        >
           <button
             type="button"
             onClick={handleSubmit}
@@ -249,6 +293,8 @@ const Messages = () => {
               fontSize: "16px",
               fontWeight: "600",
               cursor: "pointer",
+              width: "auto",
+              maxWidth: "100%",
             }}
           >
             Send Notification

@@ -1,123 +1,476 @@
+
+/* =========================================
+   COMPANY DASHBOARD - PROFESSIONAL UI
+========================================= */
+
 .company-dashboard {
-  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 12px 8px 30px;
+  box-sizing: border-box;
   background: transparent;
-  min-height: auto;
+  overflow-x: clip;
+  color: #1e293b;
 }
 
+/* =========================================
+   DASHBOARD HEADER
+========================================= */
+
 .dashboard-header {
-  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 30px;
 }
 
 .dashboard-header h1 {
-  font-size: 30px;
-  font-weight: 700;
-  color: #111827;
-}
-
-html.dark .dashboard-header h1 {
-  color: #ffffff;
+  margin: 0;
+  font-size: 29px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  line-height: 1.3;
+  color: #172033;
 }
 
 .dashboard-header p {
-  margin-top: 4px;
+  margin: 8px 0 0;
   font-size: 14px;
-  color: #6b7280;
+  line-height: 1.6;
+  color: #64748b;
+  font-weight: 400;
+}
+
+html.dark .dashboard-header h1 {
+  color: #f8fafc;
 }
 
 html.dark .dashboard-header p {
   color: #94a3b8;
 }
 
-/* Top Grid */
+/* =========================================
+   LOADING STATE
+========================================= */
 
-.dashboard-grid {
-  display: grid;
-
-  grid-template-columns: 1.7fr 1fr;
-
-  gap: 20px;
-
-  margin-top: 22px;
+.dashboard-loading {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #64748b;
+  font-size: 14px;
 }
 
-/* Bottom Grid */
-
-.dashboard-bottom-grid {
-  display: grid;
-
-  grid-template-columns: 1.7fr 1fr;
-
-  gap: 20px;
-
-  margin-top: 20px;
+.dashboard-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: dashboard-spin 0.8s linear infinite;
 }
 
-/* Responsive */
-
-@media (max-width: 1023px) {
-
-  .dashboard-grid,
-  .dashboard-bottom-grid {
-    grid-template-columns: 1fr;
+@keyframes dashboard-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@media (max-width: 768px) {
-  .company-dashboard {
-    padding: 16px;
-  }
+/* =========================================
+   ERROR MESSAGE
+========================================= */
 
-  .dashboard-header h1 {
-    font-size: 26px;
-  }
+.dashboard-error {
+  padding: 15px 18px;
+  margin-bottom: 24px;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #ef4444;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
-  .company-dashboard {
-    overflow-x: hidden;
-  }
+html.dark .dashboard-error {
+  background: #351d26;
+  border-color: #7f1d1d;
+  color: #fecaca;
 }
 
-@media (max-width: 768px) {
-  .company-dashboard {
-    max-width: 100%;
-  }
+/* =========================================
+   STATISTICS SECTION
+========================================= */
+
+.dashboard-stats-section {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 28px;
 }
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
+  gap: 20px;
+  width: 100%;
 }
 
-@media (max-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.stats-grid > * {
+  min-width: 0;
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
+/* =========================================
+   MAIN CONTENT GRID
+========================================= */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-bottom: 24px;
+  align-items: stretch;
+  min-width: 0;
 }
-/* Training Cards */
+
+/* =========================================
+   BOTTOM CONTENT GRID
+========================================= */
+
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* =========================================
+   PROFESSIONAL CARDS
+========================================= */
+
+.dashboard-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.03),
+    0 5px 15px rgba(15, 23, 42, 0.025);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dashboard-panel:hover {
+  border-color: #d5deeb;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* Dark theme */
+
+html.dark .dashboard-panel {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+html.dark .dashboard-panel:hover {
+  border-color: #475569;
+}
+
+html.dark .dashboard-panel h2,
+html.dark .dashboard-panel h3 {
+  color: #f1f5f9;
+}
+
+html.dark .dashboard-panel p {
+  color: #cbd5e1;
+}
+
+/* =========================================
+   CHILD COMPONENT SAFETY
+========================================= */
+
+.dashboard-panel > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dashboard-panel img,
+.dashboard-panel canvas,
+.dashboard-panel svg {
+  max-width: 100%;
+}
+
+/* =========================================
+   TRAINING STATISTICS
+========================================= */
 
 .training-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
   margin-bottom: 24px;
 }
 
-@media (max-width: 1024px) {
+.training-stats-grid > * {
+  min-width: 0;
+}
+
+/* =========================================
+   COLLEGE TABLE
+========================================= */
+
+.college-panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.college-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.college-panel th {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.college-panel td {
+  padding: 13px 12px;
+  font-size: 13px;
+  color: #334155;
+  border-bottom: 1px solid #edf0f5;
+}
+
+html.dark .college-panel th {
+  background: #263449;
+  color: #cbd5e1;
+}
+
+html.dark .college-panel td {
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+/* =========================================
+   TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 1100px) {
+
+  .stats-grid,
   .training-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .dashboard-grid,
+  .dashboard-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 768px) {
+
+  .company-dashboard {
+    padding: 12px 8px 24px;
+  }
+
+  .dashboard-header {
+    margin-bottom: 24px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-header p {
+    font-size: 13px;
+  }
+
+  .dashboard-stats-section {
+    margin-bottom: 22px;
+  }
+
+  .stats-grid,
+  .training-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .dashboard-grid,
+  .dashboard-bottom-grid {
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .dashboard-panel {
+    padding: 18px;
+    border-radius: 12px;
+  }
+
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+
+  .company-dashboard {
+    padding: 10px 5px 20px;
+  }
+
+  .dashboard-header {
+    margin-bottom: 20px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 23px;
+  }
+
+  .dashboard-header p {
+    font-size: 12px;
+  }
+
+  .stats-grid,
+  .training-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .dashboard-panel {
+    padding: 14px;
+    border-radius: 11px;
+  }
+
+  .dashboard-grid,
+  .dashboard-bottom-grid {
+    gap: 14px;
+  }
+
+}
+
+/* =========================================
+   EXTRA SMALL DEVICES
+========================================= */
+
+@media (max-width: 360px) {
+
+  .dashboard-header h1 {
+    font-size: 21px;
+  }
+
+  .dashboard-panel {
+    padding: 12px;
+  }
+
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-panel,
+  .dashboard-spinner {
+    animation: none;
+    transition: none;
   }
 }
 
-@media (max-width: 768px) {
-  .training-stats-grid {
-    grid-template-columns: 1fr;
+
+/* =================================
+   COMPANY MESSAGES RESPONSIVE
+================================= */
+
+.company-messages-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0;
+  overflow-x: clip;
+}
+
+.company-messages-page *,
+.company-messages-page *::before,
+.company-messages-page *::after {
+  box-sizing: border-box;
+}
+
+.company-messages-page input,
+.company-messages-page select,
+.company-messages-page textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.company-messages-page textarea {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.company-messages-page .company-history-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.company-messages-page .company-history-scroll table {
+  min-width: 800px;
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+  .company-messages-page {
+    padding: 0;
+  }
+
+  .company-messages-page h1 {
+    font-size: 23px;
+  }
+
+  .company-messages-page button {
+    max-width: 100%;
+  }
+
+  .company-messages-page input[type="datetime-local"] {
+    width: 100%;
+  }
+}
+
+/* Tablet */
+@media (min-width: 481px) and (max-width: 1023px) {
+  .company-messages-page {
+    padding: 0;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  .company-messages-page {
+    padding: 0;
   }
 }

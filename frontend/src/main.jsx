@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { Toaster } from "react-hot-toast";
 
+
 // ← ADD THESE 3 LINES
 if (localStorage.getItem('theme') === 'dark') {
   document.documentElement.classList.add('dark')

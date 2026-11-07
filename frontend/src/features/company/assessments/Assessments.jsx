@@ -100,7 +100,7 @@ const Assessments = () => {
 
   const [dialogMode, setDialogMode] = useState(null); // 'view' | 'edit' | 'delete'
   const [selectedAssessment, setSelectedAssessment] = useState(null);
-  
+
   const [editForm, setEditForm] = useState({
     title: "",
     type: "Technical",
@@ -114,7 +114,7 @@ const Assessments = () => {
   const [duration, setDuration] = useState("");
   const [passingScore, setPassingScore] = useState("");
   const [selectedDriveId, setSelectedDriveId] = useState("");
-  
+
   const [questions, setQuestions] = useState([
     {
       id: 1,

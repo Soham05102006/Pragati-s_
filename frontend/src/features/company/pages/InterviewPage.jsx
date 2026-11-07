@@ -437,8 +437,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
     rating: 4,
     strengths: "",
     improvements: "",
-    comments: "",
-    attendance: "present"
+    comments: ""
   });
 
   const handleChange = (e) => {
@@ -479,17 +478,17 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
               <input className="form-control" value={interview.candidate} disabled />
             </div>
             <div className="form-group">
-  <label htmlFor="edit-interviewer">Interviewer</label>
-  <input
-    id="edit-interviewer"
-    type="text"
-    name="interviewer"
-    className="form-control"
-    value={form.interviewer}
-    onChange={handleChange}
-    placeholder="e.g. Priya Sharma"
-  />
-</div>
+              <label htmlFor="edit-interviewer">Interviewer</label>
+              <input
+                id="edit-interviewer"
+                type="text"
+                name="interviewer"
+                className="form-control"
+                value={form.interviewer}
+                onChange={handleChange}
+                placeholder="e.g. Priya Sharma"
+              />
+            </div>
             <div className="form-group">
               <label>Interviewer</label>
               <input className="form-control" value={interview.interviewer} disabled />
@@ -497,19 +496,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
             <div className="form-group">
               <label>Round</label>
               <input className="form-control" value={interview.round} disabled />
-            </div>
-
-            <div className="form-group">
-              <label>Attendance</label>
-              <select
-                name="attendance"
-                className="form-control"
-                value={form.attendance}
-                onChange={handleChange}
-              >
-                <option value="present">Present</option>
-                <option value="absent">Absent / No Show</option>
-              </select>
             </div>
 
             <div className="form-group">
@@ -656,7 +642,6 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCan
           <th>Time</th>
           <th>Round</th>
           <th>Status</th>
-          <th>Attendance</th>
           <th>Result</th>
           <th>Actions</th>
         </tr>
@@ -693,7 +678,9 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCan
 
             {/* Round */}
             <td>
-              <span className={`round-badge ${row.roundType}`}>{row.round}</span>
+              <span className={`round-badge ${row.round?.toLowerCase().replace(/\s+/g, "-")}`}>
+                {row.round}
+              </span>
             </td>
 
             {/* Status */}
@@ -702,14 +689,6 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCan
                 {row.status}
               </span>
             </td>
-
-            {/* Attendance */}
-            <td>
-              <span className={`attendance-badge ${row.attendance ? row.attendance.toLowerCase().replace(' ', '-') : 'pending'}`}>
-                {row.attendance || 'Pending'}
-              </span>
-            </td>
-
             {/* Result */}
             <td>
               <span className={`result-badge ${row.result ? row.result.toLowerCase() : "pending"}`}>
@@ -791,7 +770,7 @@ const InterviewPage = () => {
 
       // 2. Mark pass/fail result
       const uppercaseResult = feedback.result === "Pass" ? "PASS" : "FAIL";
-      await updateResult(feedbackInterview.id, uppercaseResult, feedback.attendance);
+      await updateResult(feedbackInterview.id, uppercaseResult);
 
       toast.success("Interview feedback and results updated successfully");
       setFeedbackInterview(null);
@@ -872,7 +851,7 @@ const InterviewPage = () => {
 
   /* Save edit -> calls PUT /api/v1/company/interviews/:id */
   const handleSaveEdit = async (updatedFields) => {
-    try{
+    try {
       await updateInterview(editingInterview.id, updatedFields);
       toast.success("Interview updated successfully");
       setEditingInterview(null);

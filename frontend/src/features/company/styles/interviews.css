@@ -1,883 +1,1425 @@
-/* ─── Interviews Page ─── */
+
+/* =========================================
+   INTERVIEWS PAGE - THEME VARIABLES
+========================================= */
 
 .interviews-page {
-  padding: 28px 28px 40px;
-  background: #f6f8fb;
-  min-height: 100%;
+  --iv-bg: #f5f7fb;
+  --iv-card: #ffffff;
+  --iv-card-secondary: #f8fafc;
+  --iv-text: #172033;
+  --iv-muted: #64748b;
+  --iv-border: #e2e8f0;
+  --iv-input: #ffffff;
+  --iv-input-text: #172033;
+  --iv-hover: #f1f5f9;
+  --iv-primary: #3b82f6;
+  --iv-primary-hover: #2563eb;
+  --iv-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--iv-bg);
+  color: var(--iv-text);
+  box-sizing: border-box;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
-/* ─── Page Header ─── */
+.interviews-page *,
+.interviews-page *::before,
+.interviews-page *::after {
+  box-sizing: border-box;
+}
+
+/* Dark theme support */
+.dark .interviews-page,
+.dark-theme .interviews-page,
+[data-theme="dark"] .interviews-page,
+html.dark .interviews-page,
+body.dark .interviews-page {
+  --iv-bg: #111827;
+  --iv-card: #1f2937;
+  --iv-card-secondary: #273449;
+  --iv-text: #f1f5f9;
+  --iv-muted: #a3b2c7;
+  --iv-border: #37465b;
+  --iv-input: #182335;
+  --iv-input-text: #f1f5f9;
+  --iv-hover: #334155;
+  --iv-primary: #3b82f6;
+  --iv-primary-hover: #2563eb;
+  --iv-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
 
 .interviews-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
+  gap: 20px;
   margin-bottom: 24px;
-  gap: 16px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
-.interviews-header-text h1 {
-  font-size: 26px;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.2;
+.interviews-header-text {
+  min-width: 0;
+}
+
+.interviews-header h1 {
+  margin: 0 0 7px;
+  color: var(--iv-text);
+  font-size: 27px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.interviews-header p {
   margin: 0;
-}
-
-.interviews-header-text p {
-  margin-top: 4px;
+  color: var(--iv-muted);
   font-size: 14px;
-  color: #6b7280;
-  margin-bottom: 0;
 }
-
-/* ─── Schedule Button ─── */
 
 .btn-schedule {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
-  background: #3b82f6;
+  gap: 9px;
+  min-height: 44px;
+  padding: 11px 19px;
+  border: 1px solid var(--iv-primary);
+  border-radius: 9px;
+  background: var(--iv-primary);
   color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 20px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-  flex-shrink: 0;
+  transition: 0.2s ease;
 }
 
 .btn-schedule:hover {
-  background: #2563eb;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+  background: var(--iv-primary-hover);
+  border-color: var(--iv-primary-hover);
+  transform: translateY(-1px);
 }
 
-/* ─── Table Card ─── */
+/* =========================================
+   MAIN CARD
+========================================= */
 
 .interviews-card {
-  background: #ffffff;
-  border-radius: 16px;
-  border: 1px solid #e5e7eb;
+  width: 100%;
+  min-width: 0;
+  background: var(--iv-card);
+  border: 1px solid var(--iv-border);
+  border-radius: 14px;
+  box-shadow: var(--iv-shadow);
   overflow: visible;
 }
 
-/* ─── Toolbar (search + filters) ─── */
+/* =========================================
+   TOOLBAR
+========================================= */
 
 .interviews-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
   flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  padding: 18px;
+  border-bottom: 1px solid var(--iv-border);
 }
 
 .interviews-search-wrap {
-  flex: 1;
-  min-width: 180px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 9px 14px;
-  transition: border-color 0.2s;
+  gap: 10px;
+  flex: 1 1 240px;
+  min-width: 180px;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--iv-border);
+  border-radius: 9px;
+  background: var(--iv-input);
+  color: var(--iv-muted);
+  transition: border-color 0.2s ease;
 }
 
 .interviews-search-wrap:focus-within {
-  border-color: #3b82f6;
-  background: #fff;
-}
-
-.interviews-search-wrap svg {
-  color: #9ca3af;
-  flex-shrink: 0;
+  border-color: var(--iv-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
 .interviews-search-wrap input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
   border: none;
   outline: none;
   background: transparent;
+  color: var(--iv-input-text);
   font-size: 14px;
-  color: #374151;
-  width: 100%;
-  min-width: 0;
 }
 
 .interviews-search-wrap input::placeholder {
-  color: #9ca3af;
-}
-
-/* ─── Filter Buttons ─── */
-
-.filter-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #374151;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.filter-btn:hover {
-  border-color: #3b82f6;
-  color: #3b82f6;
+  color: var(--iv-muted);
 }
 
 .interviews-filter-wrap {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+}
+
+.filter-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--iv-border);
+  border-radius: 9px;
+  background: var(--iv-input);
+  color: var(--iv-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.filter-btn:hover {
+  border-color: var(--iv-primary);
+  color: var(--iv-primary);
 }
 
 .interviews-filter-dropdown {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
-  z-index: 50;
-  min-width: 220px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-  padding: 4px;
-  overflow: hidden;
+  left: 0;
+  z-index: 100;
+  width: 190px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--iv-border);
+  border-radius: 10px;
+  background: var(--iv-card);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.round-filter-dropdown {
+  width: 210px;
 }
 
 .interviews-filter-option {
   display: block;
   width: 100%;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
-  color: #374151;
-  cursor: pointer;
-  font-size: 13px;
+  color: var(--iv-text);
   text-align: left;
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s ease;
 }
 
-.interviews-filter-option:hover {
-  background: #f1f5f9;
-}
-
+.interviews-filter-option:hover,
 .interviews-filter-option.active {
-  background: #eff6ff;
-  color: #2563eb;
-  font-weight: 600;
+  background: var(--iv-hover);
+  color: var(--iv-primary);
 }
 
-/* ─── Table ─── */
+/* =========================================
+   TABLE - DESKTOP
+========================================= */
 
 .interviews-table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  border-radius: 0 0 14px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
 }
 
 .interviews-table {
   width: 100%;
-  border-collapse: collapse;
-  min-width: 680px;
+  min-width: 1000px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--iv-text);
+  font-size: 13px;
 }
 
 .interviews-table thead {
-  background: #f8fafc;
+  background: var(--iv-card-secondary);
 }
 
 .interviews-table th {
-  padding: 12px 16px;
-  text-align: left;
+  padding: 16px 15px;
+  border-bottom: 1px solid var(--iv-border);
+  color: var(--iv-muted);
   font-size: 11px;
-  font-weight: 700;
-  color: #9ca3af;
+  font-weight: 750;
+  letter-spacing: 0.5px;
+  text-align: left;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-bottom: 1px solid #f1f5f9;
   white-space: nowrap;
 }
 
 .interviews-table td {
-  padding: 14px 16px;
-  font-size: 14px;
-  color: #374151;
-  border-bottom: 1px solid #f8fafc;
+  padding: 16px 15px;
+  border-bottom: 1px solid var(--iv-border);
+  color: var(--iv-text);
   vertical-align: middle;
+  white-space: nowrap;
+}
+
+.interviews-table tbody tr {
+  background: var(--iv-card);
+  transition: background 0.2s ease;
+}
+
+.interviews-table tbody tr:hover {
+  background: var(--iv-hover);
 }
 
 .interviews-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.interviews-table tbody tr:hover {
-  background: #fafbfc;
-}
-
-/* ─── Candidate Cell ─── */
+/* =========================================
+   CANDIDATE CELL
+========================================= */
 
 .candidate-cell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  min-width: 150px;
 }
 
 .avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
   display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
+  align-items: center;
   flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 750;
 }
-
-.avatar-rp { background: linear-gradient(135deg, #3b82f6, #6366f1); }
-.avatar-sr { background: linear-gradient(135deg, #ec4899, #f43f5e); }
-.avatar-ak { background: linear-gradient(135deg, #10b981, #059669); }
-.avatar-ps { background: linear-gradient(135deg, #f59e0b, #f97316); }
-.avatar-rv { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
-.avatar-default { background: linear-gradient(135deg, #64748b, #475569); }
 
 .candidate-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
+  color: var(--iv-text);
+  font-size: 13px;
+  font-weight: 650;
 }
 
-/* ─── Date / Time cells ─── */
+/* =========================================
+   DATE AND TIME
+========================================= */
 
 .date-cell,
 .time-cell {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #374151;
-  font-size: 13px;
-  white-space: nowrap;
+  gap: 8px;
+  color: var(--iv-muted);
+  font-size: 12px;
 }
 
 .date-cell svg,
 .time-cell svg {
-  color: #9ca3af;
   flex-shrink: 0;
+  color: var(--iv-primary);
 }
 
-/* ─── Round Badge ─── */
+/* =========================================
+   ROUND BADGES
+========================================= */
 
-.round-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 20px;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.round-badge.technical {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.round-badge.hr {
-  background: #f0fdf4;
-  color: #16a34a;
-}
-
-.round-badge.final {
-  background: #faf5ff;
-  color: #7c3aed;
-}
-
-.round-badge.managerial {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-/* ─── Attendance Badge ─── */
-
-.attendance-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 20px;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.attendance-badge.present {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-.attendance-badge.absent,
-.attendance-badge.absent-\/-no-show,
-.attendance-badge.absent-no-show {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.attendance-badge.pending {
-  background: #f3f4f6;
-  color: #6b7280;
-}
-
-/* ─── Status Badge ─── */
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 20px;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.status-badge.scheduled {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.status-badge.completed {
-  background: #f0fdf4;
-  color: #16a34a;
-}
-
-.status-badge.cancelled {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-/* ─── Result Badge ─── */
-
+.round-badge,
+.status-badge,
 .result-badge {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
 }
 
-.result-badge.pass {
-  background: #047857;
-  color: #f0fdf4;
-}
-
-.result-badge.fail {
-  background: #991b1b;
-  color: #fef2f2;
-}
-
-.result-badge.pending {
-  background: #e2e8f0;
-  color: #475569;
-}
-
-/* ─── Helper Form Components ─── */
-
-.btn-auto-generate {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.round-badge {
   background: #eff6ff;
   color: #2563eb;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.btn-auto-generate:hover {
+.round-badge.technical,
+.round-badge.technical-round-1,
+.round-badge.technical-round-2 {
   background: #dbeafe;
   color: #1d4ed8;
 }
 
-.checkbox-group {
-  margin-top: 4px;
+.round-badge.hr,
+.round-badge.hr-round {
+  background: #f3e8ff;
+  color: #7e22ce;
 }
 
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-  font-size: 13px;
-  color: #374151;
+.round-badge.final,
+.round-badge.managerial,
+.round-badge.managerial-round {
+  background: #ffedd5;
+  color: #c2410c;
 }
 
-.checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: #3b82f6;
-  cursor: pointer;
-}
+/* =========================================
+   STATUS BADGES
+========================================= */
 
-/* ─── Feedback Chips ─── */
-
-.feedback-chips {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.feedback-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border: 1px solid #d1d5db;
-  border-radius: 999px;
-  background: #fafafa;
-  color: #374151;
-  cursor: pointer;
-  font-size: 13px;
-  transition: all 0.15s ease;
-}
-
-.feedback-chip.active {
-  background: #eff6ff;
-  border-color: #3b82f6;
+.status-badge.scheduled {
+  background: #dbeafe;
   color: #1d4ed8;
 }
 
-.feedback-chip input {
-  display: none;
+.status-badge.completed {
+  background: #dcfce7;
+  color: #15803d;
 }
 
-/* ─── Actions Menu ─── */
+.status-badge.no-show {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.status-badge.cancelled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* =========================================
+   RESULT
+========================================= */
+.result-badge.pass {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.result-badge.fail {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.result-badge.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* =========================================
+   ACTION BUTTON AND DROPDOWN
+========================================= */
 
 .action-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 8px;
-  color: #9ca3af;
-  display: flex;
-  align-items: center;
+  display: inline-flex;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--iv-muted);
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .action-btn:hover {
-  background: #f1f5f9;
-  color: #374151;
+  border-color: var(--iv-border);
+  background: var(--iv-hover);
+  color: var(--iv-primary);
 }
 
 .action-dropdown {
   position: absolute;
+  top: calc(100% + 5px);
   right: 0;
-  top: 36px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  z-index: 150;
+  width: 190px;
+  padding: 6px;
+  border: 1px solid var(--iv-border);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  min-width: 140px;
-  z-index: 200;
-  overflow: hidden;
+  background: var(--iv-card);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
 
 .action-dropdown button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 10px 14px;
-  background: none;
+  padding: 10px 11px;
   border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--iv-text);
   font-size: 13px;
-  color: #374151;
-  cursor: pointer;
   text-align: left;
-  transition: background 0.15s;
+  cursor: pointer;
+  transition: 0.15s ease;
 }
 
 .action-dropdown button:hover {
-  background: #f8fafc;
+  background: var(--iv-hover);
+  color: var(--iv-primary);
 }
 
 .action-dropdown button.danger {
-  color: #dc2626;
+  color: #ef4444;
 }
 
 .action-dropdown button.danger:hover {
-  background: #fff5f5;
+  background: rgba(239, 68, 68, 0.1);
 }
 
-/* ─── Modal Overlay ─── */
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.interviews-empty {
+  padding: 55px 20px;
+  color: var(--iv-muted);
+  text-align: center;
+}
+
+.interviews-empty svg {
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.interviews-empty p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* =========================================
+   MODAL OVERLAY
+========================================= */
 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.5);
-  backdrop-filter: blur(2px);
-  /* above navbar (1000) so modal is always on top */
-  z-index: 1100;
+  z-index: 9999;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 80px 16px 16px; /* top padding clears the fixed navbar */
-  animation: fadeIn 0.15s ease;
+  align-items: center;
   overflow-y: auto;
+  padding: 25px 16px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(3px);
 }
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-/* ─── Modal Box ─── */
 
 .modal-box {
-  background: #fff;
-  border-radius: 16px;
   width: 100%;
-  max-width: 520px;
-  /* no max-height — let the overlay scroll instead */
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
-  animation: slideUp 0.2s ease;
-  margin: auto; /* centres vertically inside the flex overlay */
+  max-width: 570px;
+  max-height: calc(100dvh - 50px);
+  overflow: hidden;
+  border: 1px solid var(--iv-border);
+  border-radius: 15px;
+  background: var(--iv-card);
+  color: var(--iv-text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: interviewModalIn 0.2s ease;
 }
 
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
+@keyframes interviewModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-
-/* ─── Modal Header ─── */
 
 .modal-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  align-items: center;
+  gap: 15px;
+  padding: 19px 22px;
+  border-bottom: 1px solid var(--iv-border);
+  background: var(--iv-card);
 }
 
 .modal-header h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: #111827;
   margin: 0;
+  color: var(--iv-text);
+  font-size: 19px;
+  font-weight: 750;
 }
 
 .modal-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #9ca3af;
-  display: flex;
-  align-items: center;
+  display: inline-flex;
   justify-content: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 0.15s, background 0.15s;
+  align-items: center;
   flex-shrink: 0;
+  width: 35px;
+  height: 35px;
+  border: none;
+  border-radius: 8px;
+  background: var(--iv-hover);
+  color: var(--iv-text);
+  cursor: pointer;
 }
 
 .modal-close:hover {
-  color: #374151;
-  background: #f1f5f9;
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
 }
 
-/* ─── Modal Body ─── */
+.modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
-.modal-body {
-  padding: 20px 24px 24px;
+/* =========================================
+   MODAL FORM
+========================================= */
+
+.modal-box form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.modal-body {
+  padding: 21px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--iv-card);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 17px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
 }
 
 .form-group label {
+  color: var(--iv-text);
   font-size: 13px;
-  font-weight: 600;
-  color: #374151;
+  font-weight: 650;
 }
 
-/* Input / Select base */
-
 .form-control {
+  display: block;
   width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 14px;
-  color: #111827;
-  background: #fff;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  box-sizing: border-box;
-  -webkit-appearance: none;
-  appearance: none;
+  background: var(--iv-input);
+  color: var(--iv-input-text);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .form-control:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: var(--iv-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.form-control:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+  background: var(--iv-card-secondary);
+  color: var(--iv-muted);
 }
 
 .form-control::placeholder {
-  color: #9ca3af;
+  color: var(--iv-muted);
+  opacity: 0.8;
 }
 
-/* Select wrapper */
-
-.select-wrap {
-  position: relative;
+.form-control option {
+  background: var(--iv-card);
+  color: var(--iv-text);
 }
 
-.select-wrap .form-control {
-  padding-left: 38px;
-  padding-right: 36px;
-  cursor: pointer;
+.textarea {
+  min-height: 75px;
+  resize: vertical;
+  line-height: 1.5;
 }
-
-.select-wrap .select-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-  pointer-events: none;
-}
-
-.select-wrap .chevron-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-  pointer-events: none;
-}
-
-/* Date + Time row */
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
 }
 
-/* Input with icon */
-
-.input-wrap {
+.input-wrap,
+.select-wrap {
   position: relative;
-}
-
-.input-wrap .input-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-  pointer-events: none;
+  width: 100%;
+  min-width: 0;
 }
 
 .input-wrap .form-control {
   padding-left: 38px;
 }
 
-/* Textarea */
-
-.form-control.textarea {
-  min-height: 90px;
-  resize: vertical;
-  line-height: 1.5;
+.input-icon,
+.select-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  color: var(--iv-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
-/* ─── Modal Footer ─── */
+.chevron-icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--iv-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.select-wrap select {
+  appearance: none;
+  padding-right: 35px;
+}
+
+.btn-auto-generate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--iv-primary);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.btn-auto-generate:hover {
+  background: rgba(59, 130, 246, 0.18);
+}
+
+/* =========================================
+   CHECKBOX
+========================================= */
+
+.checkbox-group {
+  padding: 12px;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
+  background: var(--iv-card-secondary);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--iv-primary);
+  flex-shrink: 0;
+}
+
+.checkbox-text {
+  color: var(--iv-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   FEEDBACK CHIPS
+========================================= */
+
+.feedback-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.feedback-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
+  background: var(--iv-input);
+  color: var(--iv-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.feedback-chip input {
+  accent-color: var(--iv-primary);
+}
+
+.feedback-chip.active {
+  border-color: var(--iv-primary);
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--iv-primary);
+}
+
+/* =========================================
+   MODAL FOOTER
+========================================= */
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  padding: 0 24px 24px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--iv-border);
+  background: var(--iv-card);
+}
+
+.btn-cancel,
+.btn-submit {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 41px;
+  padding: 10px 17px;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .btn-cancel {
-  padding: 10px 20px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #374151;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
+  background: var(--iv-card);
+  color: var(--iv-text);
 }
 
 .btn-cancel:hover {
-  background: #f8fafc;
-  border-color: #d1d5db;
+  background: var(--iv-hover);
 }
 
 .btn-submit {
-  padding: 10px 22px;
-  background: #3b82f6;
-  border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s, box-shadow 0.2s;
+  border-color: var(--iv-primary);
+  background: var(--iv-primary);
+  color: #ffffff;
 }
 
 .btn-submit:hover {
-  background: #2563eb;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+  border-color: var(--iv-primary-hover);
+  background: var(--iv-primary-hover);
 }
 
-/* ─── Responsive: tablet (sidebar collapses to 88px) ─── */
+.btn-cancel:disabled,
+.btn-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   LOADING AND ERROR
+========================================= */
+
+.interviews-page .text-gray-600 {
+  color: var(--iv-muted);
+}
+
+.interviews-page .bg-red-50 {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (max-width: 1024px) {
+  .interviews-page {
+    padding: 20px;
+  }
+
+  .interviews-header h1 {
+    font-size: 25px;
+  }
+
+  .interviews-toolbar {
+    padding: 15px;
+  }
+
+  .interviews-table {
+    min-width: 950px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+   Convert each table row into a card.
+========================================= */
 
 @media (max-width: 768px) {
   .interviews-page {
-    padding: 20px 16px 32px;
+    padding: 15px;
   }
 
   .interviews-header {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 18px;
   }
 
-  .interviews-header-text h1 {
-    font-size: 22px;
+  .interviews-header h1 {
+    font-size: 23px;
   }
 
   .btn-schedule {
-    padding: 9px 14px;
-    font-size: 13px;
+    width: 100%;
   }
 
-  .interviews-toolbar {
-    padding: 12px 14px;
-    gap: 8px;
-  }
-
-  .filter-btn span {
-    display: none;
-  }
-
-  .filter-btn {
-    padding: 8px 10px;
-  }
-
-  .interviews-table th,
-  .interviews-table td {
-    padding: 10px 12px;
-  }
-
-  .modal-overlay {
-    padding: 80px 12px 12px;
-    align-items: flex-start;
-  }
-
-  .modal-box {
+  .interviews-card {
     border-radius: 12px;
   }
 
-  .modal-body {
-    padding: 16px 16px 20px;
-    gap: 14px;
-  }
-
-  .modal-header {
-    padding: 16px 16px 12px;
-  }
-
-  .modal-footer {
-    padding: 0 16px 20px;
-    flex-wrap: wrap;
-  }
-
-  .modal-footer .btn-cancel,
-  .modal-footer .btn-submit {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .form-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ─── Responsive: mobile ─── */
-
-@media (max-width: 480px) {
-  .interviews-page {
-    padding: 16px 12px 28px;
-  }
-
-  .interviews-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  .btn-schedule {
-    width: 100%;
-    justify-content: center;
-  }
-
   .interviews-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 13px;
   }
 
   .interviews-search-wrap {
-    min-width: unset;
+    grid-column: 1 / -1;
     width: 100%;
-  }
-
-  .filter-btn {
-    width: 100%;
-    justify-content: center;
+    min-width: 0;
   }
 
   .interviews-filter-wrap {
     width: 100%;
+    min-width: 0;
   }
 
-  .filter-btn span {
-    display: inline;
+  .filter-btn {
+    width: 100%;
+    padding: 0 9px;
+  }
+
+  .interviews-filter-dropdown {
+    width: 100%;
+    min-width: 160px;
+  }
+
+  /* Hide desktop table header */
+  .interviews-table-wrap {
+    overflow: visible;
+    padding: 12px;
+  }
+
+  .interviews-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .interviews-table thead {
+    display: none;
+  }
+
+  .interviews-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .interviews-table tbody tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 13px;
+    border: 1px solid var(--iv-border);
+    border-radius: 12px;
+    background: var(--iv-card);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  .interviews-table tbody tr:hover {
+    background: var(--iv-card);
+  }
+
+  .interviews-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 43px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--iv-border);
+    white-space: normal;
+    text-align: right;
+  }
+
+  .interviews-table td:last-child {
+    border-bottom: none;
+  }
+
+  /* Column labels on mobile */
+  .interviews-table td::before {
+    content: "";
+    flex: 0 0 88px;
+    color: var(--iv-muted);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.4px;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .interviews-table td:nth-child(1)::before {
+    content: "Candidate";
+  }
+
+  .interviews-table td:nth-child(2)::before {
+    content: "Interviewer";
+  }
+
+  .interviews-table td:nth-child(3)::before {
+    content: "Date";
+  }
+
+  .interviews-table td:nth-child(4)::before {
+    content: "Time";
+  }
+
+  .interviews-table td:nth-child(5)::before {
+    content: "Round";
+  }
+
+  .interviews-table td:nth-child(6)::before {
+    content: "Status";
+  }
+
+  .interviews-table td:nth-child(7)::before {
+    content: "Attendance";
+  }
+
+  .interviews-table td:nth-child(8)::before {
+    content: "Result";
+  }
+
+  .interviews-table td:nth-child(9)::before {
+    content: "Actions";
+  }
+
+  .candidate-cell {
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .candidate-name {
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .avatar {
+    width: 35px;
+    height: 35px;
+  }
+
+  .date-cell,
+  .time-cell {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .interviews-table td:nth-child(9) {
+    justify-content: space-between;
+  }
+
+  .interviews-table td:nth-child(9) > div {
+    position: relative;
+    margin-left: auto;
+  }
+
+  .action-dropdown {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 5px);
+  }
+
+  /* Modals */
+  .modal-overlay {
+    align-items: flex-start;
+    padding: 18px 12px;
+  }
+
+  .modal-box {
+    max-height: calc(100dvh - 36px);
+    border-radius: 12px;
+  }
+
+  .modal-header {
+    padding: 15px 16px;
+  }
+
+  .modal-header h2 {
+    font-size: 17px;
+  }
+
+  .modal-body {
+    padding: 17px 16px;
+  }
+
+  .modal-footer {
+    padding: 13px 16px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .interviews-page {
+    padding: 11px;
+  }
+
+  .interviews-header h1 {
+    font-size: 21px;
+  }
+
+  .interviews-header p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .btn-schedule {
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .interviews-toolbar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .interviews-search-wrap {
+    height: 42px;
+  }
+
+  .filter-btn {
+    min-height: 41px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .interviews-table-wrap {
+    padding: 9px;
+  }
+
+  .interviews-table tbody {
+    gap: 11px;
+  }
+
+  .interviews-table tbody tr {
+    padding: 7px 10px;
+  }
+
+  .interviews-table td {
+    gap: 7px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .interviews-table td::before {
+    flex-basis: 76px;
+    font-size: 9px;
+  }
+
+  .candidate-cell {
+    gap: 6px;
+  }
+
+  .candidate-name {
+    font-size: 11px;
+  }
+
+  .avatar {
+    width: 31px;
+    height: 31px;
+    font-size: 11px;
+  }
+
+  .round-badge,
+  .status-badge,
+  .attendance-badge,
+  .result-badge {
+    padding: 5px 8px;
+    font-size: 10px;
   }
 
   .modal-overlay {
-    padding: 72px 8px 8px;
+    padding: 10px;
   }
+
+  .modal-box {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .modal-header {
+    padding: 13px;
+  }
+
+  .modal-header h2 {
+    font-size: 16px;
+  }
+
+  .modal-body {
+    padding: 14px 13px;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .form-control {
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .modal-footer {
+    padding: 12px 13px;
+  }
+
+  .btn-cancel,
+  .btn-submit {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   VERY SMALL MOBILE
+========================================= */
+
+@media (max-width: 360px) {
+  .interviews-page {
+    padding: 8px;
+  }
+
+  .interviews-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .interviews-search-wrap {
+    grid-column: auto;
+  }
+
+  .interviews-filter-wrap,
+  .filter-btn {
+    width: 100%;
+  }
+
+  .interviews-table-wrap {
+    padding: 7px;
+  }
+
+  .interviews-table tbody tr {
+    padding: 6px 8px;
+  }
+
+  .interviews-table td::before {
+    flex-basis: 68px;
+    font-size: 9px;
+  }
+
+  .candidate-name {
+    max-width: 115px;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .btn-cancel,
+  .btn-submit {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY AND SCROLLBARS
+========================================= */
+
+.interviews-page button:focus-visible,
+.interviews-page input:focus-visible,
+.interviews-page select:focus-visible,
+.interviews-page textarea:focus-visible {
+  outline: 2px solid var(--iv-primary);
+  outline-offset: 2px;
+}
+
+.modal-body::-webkit-scrollbar,
+.interviews-filter-dropdown::-webkit-scrollbar,
+.interviews-table-wrap::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.modal-body::-webkit-scrollbar-thumb,
+.interviews-filter-dropdown::-webkit-scrollbar-thumb,
+.interviews-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #94a3b8;
+}
+
+
+/* =========================
+   LIGHT THEME
+========================= */
+
+.round-badge {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e8efff;
+    color: #2457c5;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-badge.scheduled {
+    background: #e0efff;
+    color: #1762b8;
+}
+
+.status-badge.completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-badge.no-show {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.result-badge {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.result-badge.pass {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.result-badge.fail {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.result-badge.pending {
+    background: #fef3c7;
+    color: #a16207;
+}
+
+
+/* =========================
+   DARK THEME
+========================= */
+
+[data-theme="dark"] .round-badge {
+    background: #263b5e;
+    color: #a9c8ff;
+}
+
+[data-theme="dark"] .status-badge.scheduled {
+    background: #203b59;
+    color: #8bc5ff;
+}
+
+[data-theme="dark"] .status-badge.completed {
+    background: #194332;
+    color: #86efac;
+}
+
+[data-theme="dark"] .status-badge.no-show {
+    background: #512b32;
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .result-badge.pass {
+    background: #194332;
+    color: #86efac;
+}
+
+[data-theme="dark"] .result-badge.fail {
+    background: #512b32;
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .result-badge.pending {
+    background: #51401f;
+    color: #fcd77a;
 }
