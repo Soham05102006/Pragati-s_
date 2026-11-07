@@ -1,6 +1,8 @@
 -- ENUM: difficulty_level
+DO $$ BEGIN
 CREATE TYPE difficulty_level AS ENUM ('easy', 'medium', 'hard');
-
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 -- TABLE: question_bank
 CREATE TABLE IF NOT EXISTS question_bank (
   id              SERIAL PRIMARY KEY,

@@ -11,8 +11,9 @@ const listCandidates = async (companyId, filters = {}, pagination = {}) => {
       COALESCE(s.cgpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
+      COALESCE(rd.job_title, rd.title) AS "role",
       '[]'::json AS "certifications",
-      0.00 AS "score",
+      COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.stage AS "current_stage",
       sdp.stage AS "status",
       0.00 AS "trainingProgress"
@@ -76,6 +77,7 @@ const listCandidates = async (companyId, filters = {}, pagination = {}) => {
     SELECT COUNT(*)::int AS total
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
+    LEFT JOIN colleges c ON c.id = s.college_id
     JOIN recruitment_drives rd ON rd.id = sdp.drive_id
     WHERE sdp.company_id = $1
     ${query.split('WHERE sdp.company_id = $1')[1].split('ORDER BY')[0]}
@@ -128,14 +130,16 @@ const getCandidateById = async (candidateId, companyId) => {
       COALESCE(s.cgpa, 0.00) AS "gpa",
       s.skills AS "skills",
       c.name AS "college",
+      COALESCE(rd.job_title, rd.title) AS "role",
       '[]'::json AS "certifications",
-      0.00 AS "score",
+      COALESCE(sdp.assessment_score, 0.00) AS "score",
       sdp.stage AS "current_stage",
       sdp.stage AS "status",
       0.00 AS "trainingProgress"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
     LEFT JOIN colleges c ON c.id = s.college_id
+    JOIN recruitment_drives rd ON rd.id = sdp.drive_id
     WHERE sdp.id = $1 AND sdp.company_id = $2
   `;
 
@@ -148,6 +152,70 @@ const getCandidateById = async (candidateId, companyId) => {
     : 'C';
 
   return { ...row, avatar };
+};
+
+const updateCandidateProfile = async (candidateId, companyId, fields) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const candidateResult = await client.query(
+      `SELECT student_id
+       FROM student_drive_progress
+       WHERE id = $1 AND company_id = $2
+       FOR UPDATE`,
+      [candidateId, companyId]
+    );
+
+    if (!candidateResult.rows.length) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const studentId = candidateResult.rows[0].student_id;
+
+    let collegeId = null;
+
+    if (fields.college !== undefined) {
+      const collegeResult = await client.query(
+        `SELECT id FROM colleges WHERE name ILIKE $1 LIMIT 1`,
+        [fields.college.trim()]
+      );
+
+      if (!collegeResult.rows.length) {
+        throw new Error('College not found. Please enter an existing college name.');
+      }
+
+      collegeId = collegeResult.rows[0].id;
+    }
+
+    await client.query(
+      `UPDATE students
+       SET name = COALESCE($1, name),
+           college_id = COALESCE($2, college_id)
+       WHERE id = $3`,
+      [fields.name ?? null, collegeId, studentId]
+    );
+
+    await client.query(
+      `UPDATE student_drive_progress
+       SET college_id = COALESCE($1, college_id),
+           assessment_score = COALESCE($2, assessment_score),
+           updated_at = NOW()
+       WHERE id = $3 AND company_id = $4`,
+      [collegeId, fields.score ?? null, candidateId, companyId]
+    );
+
+    await client.query('COMMIT');
+
+    return { id: candidateId, name: fields.name, college: fields.college, score: fields.score };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 const shortlistCandidate = async (candidateId, companyId) => {
@@ -219,5 +287,6 @@ export {
   moveCandidateStage,
   bulkShortlistCandidates,
   bulkRejectCandidates,
-  bulkMoveCandidatesStage
+  bulkMoveCandidatesStage,
+  updateCandidateProfile,
 };

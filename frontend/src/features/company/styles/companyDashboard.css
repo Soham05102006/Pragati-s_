@@ -294,64 +294,23 @@ html.dark .college-panel td {
 @media (max-width: 768px) {
 
   .company-dashboard {
-    padding: 12px 8px 24px;
-  }
-
-  .dashboard-header {
-    margin-bottom: 24px;
+    padding: 16px;
   }
 
   .dashboard-header h1 {
-    font-size: 25px;
+    font-size: 26px;
   }
-
-  .dashboard-header p {
-    font-size: 13px;
-  }
-
-  .dashboard-stats-section {
-    margin-bottom: 22px;
-  }
-
-  .stats-grid,
-  .training-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px;
-  }
-
-  .dashboard-grid,
-  .dashboard-bottom-grid {
-    gap: 16px;
-    margin-bottom: 18px;
-  }
-
-  .dashboard-panel {
-    padding: 18px;
-    border-radius: 12px;
-  }
-
 }
 
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (max-width: 480px) {
-
+@media (max-width: 768px) {
   .company-dashboard {
-    padding: 10px 5px 20px;
+    overflow-x: hidden;
   }
+}
 
-  .dashboard-header {
-    margin-bottom: 20px;
-  }
-
-  .dashboard-header h1 {
-    font-size: 23px;
-  }
-
-  .dashboard-header p {
-    font-size: 12px;
+@media (max-width: 768px) {
+  .company-dashboard {
+    max-width: 100%;
   }
 
   .stats-grid,

@@ -56,10 +56,10 @@ const CompanyLayout = () => {
         )}
 
         {/* Main Section */}
-        <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
+        <div className="flex-1 md:ml-64 flex flex-col min-h-screen min-w-0">
 
           {/* Page Content */}
-          <main className="flex-1 pt-20 p-6">
+          <main className="flex-1 pt-[70px] p-4 md:p-6 min-w-0 overflow-x-hidden">
 
             <Outlet
               context={{

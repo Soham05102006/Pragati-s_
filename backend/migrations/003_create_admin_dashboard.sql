@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS student_drive_progress (
   UNIQUE(student_id, drive_id)
 );
 
-CREATE TABLE admin_audit_log (
+CREATE TABLE IF NOT EXISTS admin_audit_log (
   id          SERIAL PRIMARY KEY,
   admin_id    INTEGER NOT NULL REFERENCES users(id),
   action      VARCHAR(100) NOT NULL,

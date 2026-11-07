@@ -323,12 +323,12 @@ const STATUSES = ['Shortlisted', 'Assessment', 'Interview', 'Training', 'Selecti
 
 const EditCandidateModal = ({ candidate, onClose, onSave }) => {
   const [form, setForm] = useState({
-    name: candidate.name || '',
-    college: candidate.college || '',
-    role: candidate.role || '',
-    score: candidate.score ?? '',
-    status: candidate.status || '',
-  });
+  name: candidate.name || '',
+  college: candidate.college || '',
+  role: candidate.role || '',
+  score: candidate.score ?? '',
+  status: candidate.status || '',
+});
   const [errors, setErrors] = useState({});
 
   const handleChange = (field, value) => {
@@ -339,8 +339,6 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
   const validate = () => {
     const newErrors = {};
     if (!form.name.trim()) newErrors.name = 'Candidate name is required';
-    if (!form.college.trim()) newErrors.college = 'College is required';
-    if (!form.role.trim()) newErrors.role = 'Role is required';
     if (!form.status) newErrors.status = 'Status is required';
     return newErrors;
   };
@@ -355,11 +353,8 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
     onSave({
       name: form.name.trim(),
       college: form.college.trim(),
-      role: form.role.trim(),
-      score: form.score === '' ? candidate.score : Number(form.score),
+      score: form.score === '' ? null : Number(form.score),
       status: form.status,
-      // Recompute avatar initial from updated name
-      avatar: form.name.trim().charAt(0).toUpperCase(),
     });
   };
 
@@ -410,14 +405,14 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             </label>
             <input
               type="text"
-              value={form.college}
+              value={form.college || ''}
+              //readonly
               onChange={(e) => handleChange('college', e.target.value)}
               className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
                 errors.college ? 'border-red-400 bg-red-50' : 'border-gray-200'
               }`}
               placeholder="e.g. IIT Bombay"
             />
-            {errors.college && <p className="text-red-500 text-xs mt-1">{errors.college}</p>}
           </div>
 
           {/* Role */}
@@ -427,14 +422,14 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             </label>
             <input
               type="text"
-              value={form.role}
-              onChange={(e) => handleChange('role', e.target.value)}
+              value={form.role || ''}
+              readonly
+              //onChange={(e) => handleChange('role', e.target.value)}
               className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${
                 errors.role ? 'border-red-400 bg-red-50' : 'border-gray-200'
               }`}
               placeholder="e.g. Software Engineer"
             />
-            {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role}</p>}
           </div>
 
           {/* Score */}
@@ -444,7 +439,8 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
               type="number"
               min="0"
               max="100"
-              value={form.score}
+              value={form.score || ''}
+              //readonly
               onChange={(e) => handleChange('score', e.target.value)}
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
               placeholder="e.g. 92"

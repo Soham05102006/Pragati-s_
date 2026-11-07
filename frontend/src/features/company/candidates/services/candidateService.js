@@ -72,6 +72,17 @@ export const candidateService = {
     }
   },
 
+    // Update candidate profile
+  updateCandidate: async (id, payload) => {
+    try {
+      const response = await api.patch(`/v1/company/candidates/${id}`, payload);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating candidate:', error);
+      throw error;
+    }
+  },
+
   // Update candidate status
   updateCandidateStatus: async (id, status) => {
     try {

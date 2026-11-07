@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -28,15 +28,15 @@ const ROUND_TYPES = [
   "Managerial Round",
 ];
 
-const STATUS_FILTERS = ["Scheduled", "Completed", "No Show"];
+const STATUS_FILTERS = ["Scheduled", "Completed", "No Show", "Cancelled"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
 
 const generateRandomMeetLink = () =>
   `https://meet.google.com/meet-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
 
-/* ─────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Schedule Interview Modal
-───────────────────────────────────────────── */
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
   const [form, setForm] = useState({
     candidate: "",
@@ -123,7 +123,7 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">Select a candidate…</option>
+                  <option value="">Select a candidateâ€¦</option>
                   {candidatesList.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} - {c.college || 'College'} ({c.status || 'Active'})
@@ -272,9 +272,9 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
   );
 };
 
-/* ─────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Edit Interview Modal
-───────────────────────────────────────────── */
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const EditInterviewModal = ({ interview, onClose, onSave }) => {
   const scheduledDate = interview.scheduledAt ? new Date(interview.scheduledAt) : null;
   const hasValidDate = scheduledDate && !isNaN(scheduledDate.getTime());
@@ -297,10 +297,9 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(form);
-    onClose();
+    await onSave({ date: form.date, time: form.time, round: form.round });
   };
 
   useEffect(() => {
@@ -383,9 +382,9 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
   );
 };
 
-/* ─────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Delete / Cancel Confirmation Modal
-───────────────────────────────────────────── */
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
   useEffect(() => {
     const handler = (e) => e.key === "Escape" && !isDeleting && onClose();
@@ -428,9 +427,9 @@ const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
   );
 };
 
-/* ─────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Feedback & Result Modal
-───────────────────────────────────────────── */
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const FeedbackModal = ({ interview, onClose, onSave }) => {
   const [form, setForm] = useState({
     result: interview.result || RESULT_OPTIONS[0],
@@ -447,10 +446,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!interview.interviewer || interview.interviewer === 'Unassigned') {
-      toast.error("Please assign an interviewer before submitting the interview result.");
-      return;
-    }
     onSave(form);
     onClose();
   };
@@ -478,17 +473,17 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
               <input className="form-control" value={interview.candidate} disabled />
             </div>
             <div className="form-group">
-              <label htmlFor="edit-interviewer">Interviewer</label>
-              <input
-                id="edit-interviewer"
-                type="text"
-                name="interviewer"
-                className="form-control"
-                value={form.interviewer}
-                onChange={handleChange}
-                placeholder="e.g. Priya Sharma"
-              />
-            </div>
+  <label htmlFor="edit-interviewer">Interviewer</label>
+  <input
+    id="edit-interviewer"
+    type="text"
+    name="interviewer"
+    className="form-control"
+    value={form.interviewer}
+    onChange={handleChange}
+    placeholder="e.g. Priya Sharma"
+  />
+</div>
             <div className="form-group">
               <label>Interviewer</label>
               <input className="form-control" value={interview.interviewer} disabled />
@@ -712,9 +707,9 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCan
   </div>
 );
 
-/* ─────────────────────────────────────────────
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Main Interviews Page
-───────────────────────────────────────────── */
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const InterviewPage = () => {
   const location = useLocation();
   const navigate = useNavigate();

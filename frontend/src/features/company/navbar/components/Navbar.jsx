@@ -201,7 +201,7 @@ const ProfileModal = ({ profile, onClose, onSave }) => {
     toast.success("Profile updated successfully");
   };
 
-  const Field = ({ label, value, field }) => (
+  const renderField = ({ label, value, field }) => (
     <div>
       <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
         {label}
@@ -263,11 +263,11 @@ const ProfileModal = ({ profile, onClose, onSave }) => {
         </div>
       </div>
 
-      <Field label="Name" value={profile.name} field="name" />
-      <Field label="Email" value={profile.email} field="email" />
-      <Field label="Role" value={profile.role} field="role" />
-      <Field label="Department" value={profile.department} field="department" />
-      <Field label="Phone" value={profile.phone} field="phone" />
+      {renderField({ label: "Name", value: profile.name, field: "name" })}
+      {renderField({ label: "Email", value: profile.email, field: "email" })}
+      {renderField({ label: "Role", value: profile.role, field: "role" })}
+      {renderField({ label: "Department", value: profile.department, field: "department" })}
+      {renderField({ label: "Phone", value: profile.phone, field: "phone" })}
     </Modal>
   );
 };
@@ -581,8 +581,9 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
             <FiMenu size={20} />
           </button>
           <div
+            className="navbar-logo-area"
             style={{
-              width: "230px",
+              maxWidth: "200px",
               height: "70px",
               display: "flex",
               alignItems: "center",
@@ -590,15 +591,17 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
               flexShrink: 0,
               background: "transparent",
               padding: 0,
-              margin: "10px",
+              margin: "0 8px",
+              overflow: "hidden",
             }}
           >
             <img
               src="https://uptoskills.com/logo.png"
               alt="UptoSkills Logo"
               style={{
-                width: "230px",
-                height: "70px",
+                maxWidth: "100%",
+                height: "auto",
+                maxHeight: "54px",
                 objectFit: "contain",
                 display: "block",
                 background: "transparent",

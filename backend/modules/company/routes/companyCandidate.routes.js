@@ -12,6 +12,7 @@ router.get('/export', controller.exportCandidates);
 router.patch('/bulk-shortlist', controller.bulkShortlistCandidates);
 router.patch('/bulk-reject', controller.bulkRejectCandidates);
 router.patch('/bulk-movestage', controller.bulkMoveCandidatesStage);
+router.patch('/:id', controller.updateCandidate);
 router.get('/:id', controller.getCandidateById);
 router.patch('/:id/shortlist', controller.shortlistCandidate);
 router.patch('/:id/reject', controller.rejectCandidate);

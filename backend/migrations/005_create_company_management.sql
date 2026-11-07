@@ -191,4 +191,4 @@ VALUES
     30,
     20,
     95.8
-);
+)ON CONFLICT (company_id) DO NOTHING;

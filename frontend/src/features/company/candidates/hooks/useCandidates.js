@@ -100,44 +100,33 @@ export const useCandidates = () => {
     setCurrentPage(1);
   }, []);
 
-  // Update candidate status (shortlist/reject)
-  const updateCandidateStatus = useCallback(async (id, status) => {
-    try {
-      await candidateService.updateCandidateStatus(id, status);
-      // Refresh the filtered list
-      await fetchCandidates();
-      setError(null);
-    } catch (err) {
-      setError('Failed to update candidate status');
-      console.error(err);
-    }
-  }, [fetchCandidates]);
+  // Update candidate status
+const updateCandidateStatus = useCallback(async (id, status) => {
+  try {
+    await candidateService.updateCandidateStatus(id, status);
+    await fetchCandidates();
+    setError(null);
+  } catch (err) {
+    setError('Failed to update candidate status');
+    console.error(err);
+    throw err;
+  }
+}, [fetchCandidates]);
 
-  // Update candidate details / stage / notes
+    // Update candidate profile and status
   const updateCandidate = useCallback(async (id, updatedFields) => {
     try {
-      let currentStage = 'screening';
-      if (updatedFields.status === 'Shortlisted') {
-        currentStage = 'shortlist';
-      } else if (updatedFields.status === 'Assessment') {
-        currentStage = 'screening';
-      } else if (updatedFields.status === 'Interview') {
-        currentStage = 'interviews';
-      } else if (updatedFields.status === 'Rejected' || updatedFields.status === 'Offered') {
-        currentStage = 'selection';
+      await candidateService.updateCandidate(id, updatedFields);
+      if (updatedFields.status) {
+        await candidateService.updateCandidateStatus(id, updatedFields.status);
       }
-      
-      const payload = {
-        current_stage: currentStage,
-        stage: updatedFields.status,
-        notes: updatedFields.notes
-      };
-      await candidateService.moveCandidateStage(id, payload);
+
       await fetchCandidates();
       setError(null);
     } catch (err) {
       setError('Failed to update candidate details');
       console.error(err);
+      throw err;
     }
   }, [fetchCandidates]);
 
