@@ -2,7 +2,7 @@ import axios from "axios";
 import { mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+  baseURL: import.meta.env.VITE_API_URL || "",
 });
 
 API.interceptors.request.use(
@@ -336,6 +336,16 @@ export const fetchCollegePerformance = async () => {
   } catch (error) {
     console.warn("fetchCollegePerformance error:", error?.message || error);
     return { colleges: [] };
+  }
+};
+
+export const fetchExtendedAnalytics = async (range = 'all') => {
+  try {
+    const response = await API.get(`/api/v1/admin/dashboard/analytics?range=${range}`, getConfig());
+    return response.data;
+  } catch (error) {
+    console.warn('fetchExtendedAnalytics error:', error?.message || error);
+    return null;
   }
 };
 
@@ -1153,4 +1163,54 @@ export const createNotificationTemplate = async (payload) => {
     console.log(error);
     throw error;
   }
+};
+
+
+export const getColleges = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/colleges", {
+    ...getConfig(),
+    params,
+  });
+  return response.data;
+};
+
+export const getCollegeById = async (id) => {
+  const response = await API.get(`/api/v1/admin/colleges/${id}`, getConfig());
+  return response.data;
+};
+
+export const getCollegeStats = async (id) => {
+  const response = await API.get(`/api/v1/admin/colleges/${id}/stats`, getConfig());
+  return response.data;
+};
+
+export const getAssessments = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/assessments", {
+    ...getConfig(),
+    params,
+  });
+  return response.data?.assessments || response.data || [];
+};
+
+export const updateAssessment = async (assessmentId, payload) => {
+  const response = await API.put(`/api/v1/admin/assessments/${assessmentId}`, payload, getConfig());
+  return response.data;
+};
+
+export const archiveAssessment = async (assessmentId) => {
+  const response = await API.patch(`/api/v1/admin/assessments/${assessmentId}/archive`, {}, getConfig());
+  return response.data;
+};
+
+export const createAssessment = async (payload) => {
+  const response = await API.post("/api/v1/admin/assessments", payload, getConfig());
+  return response.data;
+};
+
+export const getNotifications = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/notifications", {
+    ...getConfig(),
+    params,
+  });
+  return response.data;
 };

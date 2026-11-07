@@ -116,7 +116,7 @@ function AssessmentDetail() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
       {/* Header */}
       <div
         className={`${
