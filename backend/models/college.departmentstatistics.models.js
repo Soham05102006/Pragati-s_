@@ -141,16 +141,22 @@ export const recomputeDepartmentStatistics = async (departmentId) => {
     [departmentId]
   );
 
-  const totalCourses = Number(aggregateRows[0].total_courses);
-  const averageCredits = Number(aggregateRows[0].average_credits);
+  const { rows: studentRows } = await pool.query(
+    `
+    SELECT COUNT(*)::INT AS total_students
+    FROM students
+    WHERE department_id = $1
+       OR LOWER(TRIM(department)) = (SELECT LOWER(TRIM(name)) FROM departments WHERE id = $1)
+    `,
+    [departmentId]
+  );
 
   const existing = await getDepartmentStatistics(departmentId);
 
-  const totalStudents =
-    existing?.total_students ?? 0;
-
-  const totalFaculty =
-    existing?.total_faculty ?? 0;
+  const totalCourses = Number(aggregateRows[0]?.total_courses) || 0;
+  const averageCredits = Number(aggregateRows[0]?.average_credits) || 0;
+  const totalStudents = Number(studentRows[0]?.total_students) || 0;
+  const totalFaculty = existing?.total_faculty ?? 0;
 
   const { rows } = await pool.query(
     `

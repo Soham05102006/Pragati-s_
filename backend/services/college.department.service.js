@@ -27,6 +27,7 @@ export const getDepartments = async ({
   page = 1,
   pageSize = 20,
   activeOnly = false,
+  collegeId = null,
 } = {}) => {
   const limit = Math.min(Math.max(Number(pageSize) || 20, 1), 100);
   const offset = (Math.max(Number(page) || 1, 1) - 1) * limit;
@@ -36,6 +37,7 @@ export const getDepartments = async ({
       limit,
       offset,
       activeOnly,
+      collegeId,
     }),
     departmentModel.countDepartments({
       activeOnly,
@@ -53,8 +55,8 @@ export const getDepartments = async ({
   };
 };
 
-export const getDepartment = async (id) => {
-  const department = await departmentModel.getDepartmentById(id);
+export const getDepartment = async (id, collegeId = null) => {
+  const department = await departmentModel.getDepartmentById(id, collegeId);
 
   if (!department) {
     const err = new Error(`Department with id ${id} was not found.`);
@@ -99,7 +101,21 @@ export const addDepartment = async (payload) => {
   });
 
   // Create statistics row
-  await statsModel.recomputeDepartmentStatistics(created.id);
+  if (payload.totalCourses !== undefined || payload.totalStudents !== undefined || payload.totalFaculty !== undefined) {
+    const numCourses = payload.totalCourses !== undefined && payload.totalCourses !== "" && !Number.isNaN(Number(payload.totalCourses))
+      ? Number(payload.totalCourses)
+      : undefined;
+    const numStudents = payload.totalStudents !== undefined && payload.totalStudents !== "" && !Number.isNaN(Number(payload.totalStudents))
+      ? Number(payload.totalStudents)
+      : undefined;
+    await statsModel.updateDepartmentStatistics(created.id, {
+      totalCourses: numCourses,
+      totalStudents: numStudents,
+      totalFaculty: payload.totalFaculty !== undefined ? Number(payload.totalFaculty) : undefined,
+    });
+  } else {
+    await statsModel.recomputeDepartmentStatistics(created.id);
+  }
 
   // Fetch updated department including statistics
   const department = await departmentModel.getDepartmentById(created.id);
@@ -159,8 +175,20 @@ export const editDepartment = async (id, payload) => {
 
   await departmentModel.updateDepartment(id, fields);
 
-  // Recompute statistics after update
-  await statsModel.recomputeDepartmentStatistics(id);
+  if (payload.totalCourses !== undefined || payload.courses !== undefined || payload.totalStudents !== undefined || payload.totalFaculty !== undefined) {
+    const numCourses = payload.totalCourses !== undefined
+      ? Number(payload.totalCourses)
+      : (Array.isArray(payload.courses) ? payload.courses.length : undefined);
+
+    await statsModel.updateDepartmentStatistics(id, {
+      totalCourses: numCourses,
+      totalStudents: payload.totalStudents !== undefined ? Number(payload.totalStudents) : undefined,
+      totalFaculty: payload.totalFaculty !== undefined ? Number(payload.totalFaculty) : undefined,
+    });
+  } else {
+    // Recompute statistics after update
+    await statsModel.recomputeDepartmentStatistics(id);
+  }
 
   // Return updated department with statistics
   const updated = await departmentModel.getDepartmentById(id);

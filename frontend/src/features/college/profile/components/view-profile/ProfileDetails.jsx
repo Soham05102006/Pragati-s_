@@ -26,12 +26,21 @@ export default function ProfileDetails({ profile }) {
     phone = "",
     contact_lead = "N/A",
     collegeType = "N/A",
+    category = "",
     accreditation = "N/A",
     learners_guided = "N/A",
     aboutCollege = "",
+    about = "",
     contact_person = "N/A",
+    designation = "",
     socialLinks = {}
   } = profile;
+
+  const displayAbout = about || aboutCollege || "N/A";
+  const displayCategory = category || collegeType || "N/A";
+  const displayDesignation = designation || "Placement Lead";
+  const displayContactPerson = (contact_person && contact_person !== "N/A") ? contact_person : ((contact_lead && contact_lead !== "N/A") ? contact_lead : "N/A");
+  const resolvedSocialLinks = profile.socialLinks || profile.social_links || socialLinks || {};
 
   const labelClass = "text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1.5";
   const textClass = `text-sm font-semibold ${darkMode ? "text-gray-200" : "text-gray-700"}`;
@@ -109,7 +118,7 @@ export default function ProfileDetails({ profile }) {
                 <label className={labelClass}>Organization Type</label>
                 <div className="flex items-center gap-2.5">
                   <Building2 className={iconClass} />
-                  <span className={textClass}>{collegeType}</span>
+                  <span className={textClass}>{displayCategory}</span>
                 </div>
               </div>
 
@@ -133,7 +142,7 @@ export default function ProfileDetails({ profile }) {
                 <label className={labelClass}>About</label>
                 <div className="flex items-start gap-2.5">
                   <Info className={iconClass + " mt-0.5"} />
-                  <span className={textClass + " leading-relaxed"}>{aboutCollege}</span>
+                  <span className={textClass + " leading-relaxed"}>{displayAbout}</span>
                 </div>
               </div>
             </div>
@@ -150,14 +159,14 @@ export default function ProfileDetails({ profile }) {
           <div className="flex flex-col items-center text-center p-2">
 
             <div className="w-16 h-16 rounded-full bg-[#00bea3]/10 text-[#00bea3] flex items-center justify-center font-bold text-xl border-2 border-[#00bea3]/20 shadow-sm mb-3 shrink-0 select-none">
-              {contact_person ? contact_person.split(' ').map(n => n[0]).join('') : 'CP'}
+              {displayContactPerson && displayContactPerson !== "N/A" ? displayContactPerson.split(' ').map(n => n[0]).join('') : 'CP'}
             </div>
 
             <h4 className={`text-base font-bold ${darkMode ? "text-white" : "text-gray-800"}`}>
-              {contact_person || "N/A"}
+              {displayContactPerson}
             </h4>
 
-            <p className="text-xs font-semibold text-gray-400 mt-0.5 mb-5 block">{"N/A"}</p>
+            <p className="text-xs font-semibold text-gray-400 mt-0.5 mb-5 block">{displayDesignation}</p>
 
             <div className={`w-full h-px mb-5 ${darkMode ? "bg-[#3D3D3D]" : "bg-gray-100"}`}></div>
 
@@ -198,8 +207,19 @@ export default function ProfileDetails({ profile }) {
                   <Icon className="w-4.5 h-4.5" style={{ color }} />
                   <span className={`text-sm font-bold ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{name}</span>
                 </div>
-                {socialLinks[key] ? (
-                  <a href={`https://${socialLinks[key]}`} target="_blank" rel="noopener noreferrer" className={linkClass}>{socialLinks[key]}</a>
+                {resolvedSocialLinks[key] && String(resolvedSocialLinks[key]).trim() ? (
+                  <a
+                    href={
+                      String(resolvedSocialLinks[key]).startsWith("http")
+                        ? resolvedSocialLinks[key]
+                        : `https://${resolvedSocialLinks[key]}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    {resolvedSocialLinks[key]}
+                  </a>
                 ) : (
                   <span className={textClass}>N/A</span>
                 )}

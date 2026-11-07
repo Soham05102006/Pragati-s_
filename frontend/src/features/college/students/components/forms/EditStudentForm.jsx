@@ -13,6 +13,7 @@ const lbl = (darkMode) => darkMode ? "text-xs text-gray-500 mb-1 block" : "text-
 const EditStudentForm = ({ student, onSubmit, onCancel, loading, darkMode }) => {
   const [form, setForm] = useState({ ...student, skills: student.skills?.join(", ") || "" })
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState("")
 
   useEffect(() => {
     setForm({ ...student, skills: student.skills?.join(", ") || "" })
@@ -20,12 +21,28 @@ const EditStudentForm = ({ student, onSubmit, onCancel, loading, darkMode }) => 
 
   const set = (f) => (e) => setForm({ ...form, [f]: e.target.value })
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    setServerError("")
     const skillsArray = form.skills ? form.skills.split(",").map((s) => s.trim()).filter(Boolean) : []
-    const data = { ...form, skills: skillsArray, cgpa: parseFloat(form.cgpa), semester: parseInt(form.semester) }
+    const cleanedPhone = form.phone ? String(form.phone).replace(/[\s\-\(\)\+]/g, "") : ""
+    const normalizedPhone = cleanedPhone.startsWith("91") && cleanedPhone.length === 12 ? cleanedPhone.slice(2) : cleanedPhone
+
+    const data = {
+      ...form,
+      phone: normalizedPhone || form.phone,
+      skills: skillsArray,
+      cgpa: form.cgpa !== "" && form.cgpa !== null && form.cgpa !== undefined ? parseFloat(form.cgpa) : null,
+      semester: form.semester !== "" && form.semester !== null && form.semester !== undefined ? parseInt(form.semester) : null,
+    }
     const { isValid, errors: err } = validateStudent(data)
     if (!isValid) { setErrors(err); return }
-    onSubmit(data)
+    const res = await onSubmit(data)
+    if (res && !res.success) {
+      setServerError(res.message || "Failed to update student.")
+      if (res.conflictField) {
+        setErrors((prev) => ({ ...prev, [res.conflictField]: res.message }))
+      }
+    }
   }
 
   return (
@@ -122,20 +139,27 @@ const EditStudentForm = ({ student, onSubmit, onCancel, loading, darkMode }) => 
           </div>
         </div>
 
-        <div className={`flex gap-3 p-5 border-t ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="flex-1 bg-[#ff6d34] text-white rounded-xl h-10 text-sm font-semibold hover:bg-[#e85d2b] cursor-pointer disabled:opacity-60"
-          >
-            {loading ? "Saving..." : "Save Changes"}
-          </button>
-          <button
-            onClick={onCancel}
-            className={`flex-1 rounded-xl h-10 text-sm font-semibold cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 hover:bg-[#3D3D3D]' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-          >
-            Cancel
-          </button>
+        <div className={`p-5 border-t ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
+          {serverError && (
+            <div className="p-3 mb-3 bg-red-500/10 border border-red-500/30 rounded-xl">
+              <p className="text-red-400 text-xs font-semibold">{serverError}</p>
+            </div>
+          )}
+          <div className="flex gap-3">
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="flex-1 bg-[#ff6d34] text-white rounded-xl h-10 text-sm font-semibold hover:bg-[#e85d2b] cursor-pointer disabled:opacity-60"
+            >
+              {loading ? "Saving..." : "Save Changes"}
+            </button>
+            <button
+              onClick={onCancel}
+              className={`flex-1 rounded-xl h-10 text-sm font-semibold cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 hover:bg-[#3D3D3D]' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
     </div>

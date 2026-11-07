@@ -140,3 +140,43 @@ export const getNominatedStudents = async (company_id) => {
   );
   return result.rows;
 };
+
+// ─── Bulk Create Nominations ──────────────────────────────────────────────────
+export const bulkCreateNominations = async ({
+  student_ids = [],
+  company_id,
+  company_name,
+  role,
+  package: pkg,
+  nominated_by,
+  remarks,
+}) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const results = [];
+    for (const student_id of student_ids) {
+      const existing = await client.query(
+        `SELECT id FROM student_nominations WHERE student_id = $1 AND (company_id = $2 OR $2 IS NULL)`,
+        [student_id, company_id || null]
+      );
+      if (existing.rows.length === 0) {
+        const res = await client.query(
+          `INSERT INTO student_nominations
+             (student_id, company_id, company_name, role, package, nominated_by, remarks)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           RETURNING *`,
+          [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks]
+        );
+        results.push(res.rows[0]);
+      }
+    }
+    await client.query('COMMIT');
+    return results;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};

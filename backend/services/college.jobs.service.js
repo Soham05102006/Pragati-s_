@@ -149,9 +149,20 @@ const addJobPosting = async (jobData) => {
 
 const editJobPosting = async (id, jobData) => {
 
+    let companyId = jobData.company_id;
+    if (!companyId && jobData.company) {
+        const companyRes = await pool.query(
+            `SELECT id FROM companies WHERE name = $1`,
+            [jobData.company]
+        );
+        if (companyRes.rows.length > 0) {
+            companyId = companyRes.rows[0].id;
+        }
+    }
+
     const payload = {
 
-        company_id: jobData.company_id,
+        company_id: companyId,
 
         role: jobData.role,
 
@@ -181,8 +192,9 @@ const editJobPosting = async (id, jobData) => {
         hiring_process:
             jobData.hiring_process ?? jobData.hiringProcess,
 
-
-        status: jobData.status || "Open"
+        status: (jobData.application_deadline && new Date(jobData.application_deadline) < new Date().setHours(0, 0, 0, 0))
+            ? "Closed"
+            : (jobData.status || "Open")
 
     };
 
@@ -205,9 +217,12 @@ const publishJobPosting = async (id) => {
         throw new Error("Job Posting not found");
     }
 
-    job.status = "Open";
+    // Check if deadline has already passed
+    if (job.deadline && new Date(job.deadline) < new Date().setHours(0, 0, 0, 0)) {
+        throw new Error("Cannot publish a job posting with an expired deadline");
+    }
 
-    return await jobModel.updateJobPosting(id, job);
+    return await jobModel.updateJobStatus(id, "Open");
 };
 
 const closeJobPosting = async (id) => {
@@ -218,9 +233,7 @@ const closeJobPosting = async (id) => {
         throw new Error("Job Posting not found");
     }
 
-    job.status = "Closed";
-
-    return await jobModel.updateJobPosting(id, job);
+    return await jobModel.updateJobStatus(id, "Closed");
 };
 
 const getOpenJobs = async () => {

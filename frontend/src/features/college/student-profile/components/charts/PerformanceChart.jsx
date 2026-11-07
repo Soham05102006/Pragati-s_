@@ -22,6 +22,11 @@ const CustomTooltip = ({ active, payload, label, darkMode }) => {
 };
 
 export const PerformanceChart = ({ data = [], darkMode }) => {
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const chartData = data.map((item) => ({
     semester: item.semester,
     sgpa: parseFloat(item.sgpa)
@@ -33,16 +38,16 @@ export const PerformanceChart = ({ data = [], darkMode }) => {
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>SGPA Trend</h3>
         <p className="text-xs text-gray-400">Semester-wise academic score trajectory</p>
       </div>
-      <div className="h-64 w-full">
+      <div className="h-64 w-full min-w-0">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-400">
             No semester data available
           </div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+        ) : mounted ? (
+          <ResponsiveContainer width="100%" height={250} debounce={50} minWidth={100} minHeight={250}>
             <LineChart
               data={chartData}
-              margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+              margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
               <XAxis
@@ -57,7 +62,7 @@ export const PerformanceChart = ({ data = [], darkMode }) => {
                 tick={{ fill: "#9CA3AF", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                width={36}
+                width={40}
               />
               <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
               <Line
@@ -70,6 +75,8 @@ export const PerformanceChart = ({ data = [], darkMode }) => {
               />
             </LineChart>
           </ResponsiveContainer>
+        ) : (
+          <div className="h-64 w-full" />
         )}
       </div>
     </div>

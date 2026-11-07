@@ -822,3 +822,15 @@ html.dark .admin-shell .text-amber-700 {
 }
 
 
+
+
+/* Global Select Dropdown Option Styling */
+select option {
+  background-color: #ffffff;
+  color: #111827;
+}
+html.dark select option,
+.dark select option {
+  background-color: #2D2D2D;
+  color: #ffffff;
+}

@@ -9,11 +9,13 @@ import { getPagination, getPaginationMeta } from '../utils/pagination.js';
 // collegeId is forwarded from the JWT so each college only sees its own students
 export const getEligibleStudentsService = async (query, collegeId = null) => {
   const { page, limit, offset } = getPagination(query);
-  const { department, batch } = query;
+  const { department, batch, driveId, drive_id } = query;
+  const drive = driveId || drive_id;
   const { rows, total } = await getEligibleStudents({
     department,
     batch,
     collegeId,
+    driveId: drive,
     limit,
     offset,
   });

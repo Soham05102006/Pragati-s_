@@ -4,9 +4,11 @@ export const validateEmail = (email) => {
 }
 
 export const validatePhone = (phone) => {
-  const regex = /^[6-9]\d{9}$/
-  return regex.test(phone)
-}
+  if (!phone) return false;
+  const digitsOnly = String(phone).replace(/[\s\-\(\)\+]/g, "");
+  const normalized = digitsOnly.startsWith("91") && digitsOnly.length === 12 ? digitsOnly.slice(2) : digitsOnly;
+  return /^[6-9]\d{9}$/.test(normalized);
+};
 
 export const validateCGPA = (cgpa) => {
   const num = parseFloat(cgpa)

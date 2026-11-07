@@ -2,32 +2,36 @@ import {
   getNominationStatisticsService,
   getCompanyStatisticsService,
   getDepartmentStatisticsService,
-} from '../services/collegeNominationStatistics.service.js'
-import { successResponse } from '../utils/responseHandler.js'
+} from '../services/collegeNominationStatistics.service.js';
+import { successResponse } from '../utils/responseHandler.js';
+import { getCollegeId } from '../utils/userResolver.js';
 
 export const getNominationStatistics = async (req, res, next) => {
   try {
-    const stats = await getNominationStatisticsService()
-    return successResponse(res, stats, 'Statistics fetched successfully')
+    const collegeId = await getCollegeId(req.user);
+    const stats = await getNominationStatisticsService(collegeId);
+    return successResponse(res, stats, 'Statistics fetched successfully');
   } catch (err) {
-    next(err)
+    next(err);
   }
-}
+};
 
 export const getCompanyStatistics = async (req, res, next) => {
   try {
-    const stats = await getCompanyStatisticsService()
-    return successResponse(res, stats, 'Company statistics fetched successfully')
+    const collegeId = await getCollegeId(req.user);
+    const stats = await getCompanyStatisticsService(collegeId);
+    return successResponse(res, stats, 'Company statistics fetched successfully');
   } catch (err) {
-    next(err)
+    next(err);
   }
-}
+};
 
 export const getDepartmentStatistics = async (req, res, next) => {
   try {
-    const stats = await getDepartmentStatisticsService()
-    return successResponse(res, stats, 'Department statistics fetched successfully')
+    const collegeId = await getCollegeId(req.user);
+    const stats = await getDepartmentStatisticsService(collegeId);
+    return successResponse(res, stats, 'Department statistics fetched successfully');
   } catch (err) {
-    next(err)
+    next(err);
   }
-}
+};

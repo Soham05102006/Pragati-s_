@@ -46,6 +46,8 @@ export const createJobPosting = async (job) => {
 export const updateJobPosting = async (id, job) => {
 
   const payload = {
+    company_id: job.company_id,
+    company: job.company,
     role: job.role,
     department: job.department,
     location: job.location,

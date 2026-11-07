@@ -83,7 +83,7 @@ const CollegeLayout = () => {
         {/* Main Section */}
         <div className="flex-1 md:ml-64 flex flex-col h-screen overflow-hidden">
           {/* Page Content */}
-          <main className="flex-1 pt-20 p-6 overflow-y-auto">
+          <main className="flex-1 pt-16 sm:pt-20 p-3 sm:p-6 overflow-y-auto min-w-0">
             <Outlet
               context={{
                 darkMode,

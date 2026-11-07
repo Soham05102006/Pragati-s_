@@ -2,12 +2,14 @@ import express from 'express'
 import {
   getNominations,
   nominateStudent,
+  bulkNominateStudents,
   updateNomination,
   removeNomination,
   getNominatedStudents,
 } from '../controllers/collegeNominations.controller.js'
 import {
   getShortlists,
+  bulkShortlistStudents,
   getCompanyShortlist,
   updateShortlist,
   removeShortlistedStudent,
@@ -41,6 +43,7 @@ router.get('/nominations/eligible/:studentId', checkEligibility)
 // Nomination Routes
 router.get('/nominations', getNominations)
 router.post('/nominations', nominateStudent)
+router.post('/nominations/bulk', bulkNominateStudents)
 router.put('/nominations/:id', updateNomination)
 router.delete('/nominations/:id', removeNomination)
 router.get('/nominations/company/:companyId', getNominatedStudents)
@@ -52,6 +55,7 @@ router.get('/nominations/department-statistics', getDepartmentStatistics)
 
 // Shortlist Routes
 router.get('/shortlists', getShortlists)
+router.post('/shortlists/bulk', bulkShortlistStudents)
 router.get('/shortlists/company/:companyId', getCompanyShortlist)
 router.put('/shortlists/:id', updateShortlist)
 router.delete('/shortlists/:id', removeShortlistedStudent)

@@ -12,23 +12,22 @@ const useJobFilters = ({
 
   const filteredCompanies = useMemo(() => {
     return companies.filter((item) => {
-
-      const companyName =
-        item.company || item.name || "";
-
-      return companyName
+      const companyName = item.company || item.name || "";
+      const matchesSearch = companyName
         .toLowerCase()
         .includes(search.toLowerCase());
+      const matchesCompany =
+        !company || companyName.toLowerCase() === company.toLowerCase();
 
+      return matchesSearch && matchesCompany;
     });
-  }, [companies, search]);
-
+  }, [companies, search, company]);
 
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
-
+      const jobCompanyName = job.company || job.company_name || "";
       const matchesCompany =
-        !company || job.company === company;
+        !company || jobCompanyName.toLowerCase() === company.toLowerCase();
 
       const matchesDepartment =
         !department || job.department === department;
@@ -45,7 +44,6 @@ const useJobFilters = ({
         matchesBatch &&
         matchesStatus
       );
-
     });
   }, [jobs, company, department, batch, status]);
 

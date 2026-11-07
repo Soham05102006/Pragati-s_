@@ -69,6 +69,12 @@ export const validateCompany = (
 
   }
 
+  const email = (data.email || "").trim();
+  if (!email) {
+    errors.email = "Company email is required";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Please enter a valid email address";
+  }
 
   return errors;
 

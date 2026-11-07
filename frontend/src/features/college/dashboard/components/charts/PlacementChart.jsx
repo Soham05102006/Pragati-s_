@@ -52,7 +52,7 @@ const PlacementChart = ({ data, darkMode }) => {
       subtitle="Student placement growth over time"
       badge="Last 6 months"
     >
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={250}>
         <LineChart
           data={chartData}
           margin={{ top: 10, right: 16, left: -10, bottom: 0 }}

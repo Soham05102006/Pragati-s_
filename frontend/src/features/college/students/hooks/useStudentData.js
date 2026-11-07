@@ -48,15 +48,31 @@ const useStudentData = () => {
         console.error("Student creation validation errors:", serverErrors)
       }
       console.error("Add student failed:", serverMessage)
-      return { success: false, message: serverMessage, errors: serverErrors }
+      return {
+        success: false,
+        message: serverMessage,
+        errors: serverErrors,
+        conflictField: err.response?.data?.conflictField,
+      }
     }
   }
 
   const editStudent = async (id, data) => {
-    const res = await updateStudent(id, data)
-    if (res.success)
-      setStudents((prev) => prev.map((s) => (s.id === id ? res.data : s)))
-    return res
+    try {
+      const res = await updateStudent(id, data)
+      if (res.success)
+        setStudents((prev) => prev.map((s) => (s.id === id ? res.data : s)))
+      return res
+    } catch (err) {
+      const serverErrors = err.response?.data?.errors
+      const serverMessage = err.response?.data?.message || err.message
+      return {
+        success: false,
+        message: serverMessage,
+        errors: serverErrors,
+        conflictField: err.response?.data?.conflictField,
+      }
+    }
   }
 
   const removeStudent = async (id) => {

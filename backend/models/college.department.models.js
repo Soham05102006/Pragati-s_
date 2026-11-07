@@ -4,54 +4,45 @@ import { pool } from "../config/db.js";
  * backend/models/college.department.models.js
  */
 
-const BASE_SELECT = `
-SELECT
-    d.id,
-    d.name,
-    d.code,
-    d.hod,
-    d.description,
-    d.is_active,
-    d.created_at,
-    d.updated_at,
-
-    COALESCE(ds.total_students, 0) AS total_students,
-    COUNT(c.id)::int AS total_courses
-
-FROM departments d
-
-LEFT JOIN department_statistics ds
-ON ds.department_id = d.id
-
-LEFT JOIN college_courses c
-ON c.department_id = d.id
-
-GROUP BY
-    d.id,
-    d.name,
-    d.code,
-    d.hod,
-    d.description,
-    d.is_active,
-    d.created_at,
-    d.updated_at,
-    ds.total_students
-`;
-
 export const getAllDepartments = async ({
     limit = 50,
     offset = 0,
     activeOnly = false,
+    collegeId = null,
 } = {}) => {
+    const studentJoin = collegeId
+      ? `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name))) AND s.college_id = $3`
+      : `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name)))`;
+
+    const studentCount = collegeId
+      ? `COUNT(DISTINCT s.id) FILTER (WHERE s.college_id = $3)::int`
+      : `COUNT(DISTINCT s.id)::int`;
 
     const where = activeOnly ? "WHERE d.is_active = TRUE" : "";
+    const params = [limit, offset];
+    if (collegeId) params.push(collegeId);
 
     const { rows } = await pool.query(
-        `${BASE_SELECT}
+        `SELECT
+            d.id,
+            d.name,
+            d.code,
+            d.hod,
+            d.description,
+            d.is_active,
+            d.created_at,
+            d.updated_at,
+            ${studentCount} AS total_students,
+            COUNT(DISTINCT c.id) FILTER (WHERE c.is_active = TRUE)::int AS total_courses
+        FROM departments d
+        ${studentJoin}
+        LEFT JOIN college_courses c ON c.department_id = d.id
         ${where}
+        GROUP BY
+            d.id, d.name, d.code, d.hod, d.description, d.is_active, d.created_at, d.updated_at
         ORDER BY d.name
         LIMIT $1 OFFSET $2`,
-        [limit, offset]
+        params
     );
 
     return rows;
@@ -72,13 +63,35 @@ export const countDepartments = async ({
     return rows[0].total;
 };
 
-export const getDepartmentById = async (id) => {
+export const getDepartmentById = async (id, collegeId = null) => {
+    const studentJoin = collegeId
+      ? `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name))) AND s.college_id = $2`
+      : `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name)))`;
 
-    const { rows } = await pool.query(
-        `${BASE_SELECT}
-         HAVING d.id = $1`,
-        [id]
-    );
+    const studentCount = collegeId
+      ? `COUNT(DISTINCT s.id) FILTER (WHERE s.college_id = $2)::int`
+      : `COUNT(DISTINCT s.id)::int`;
+
+    const query = `
+      SELECT
+          d.id,
+          d.name,
+          d.code,
+          d.hod,
+          d.description,
+          d.is_active,
+          d.created_at,
+          d.updated_at,
+          ${studentCount} AS total_students,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.is_active = TRUE)::int AS total_courses
+      FROM departments d
+      ${studentJoin}
+      LEFT JOIN college_courses c ON c.department_id = d.id
+      WHERE d.id = $1
+      GROUP BY
+          d.id, d.name, d.code, d.hod, d.description, d.is_active, d.created_at, d.updated_at
+    `;
+    const { rows } = await pool.query(query, collegeId ? [id, collegeId] : [id]);
 
     return rows[0] || null;
 };
@@ -233,7 +246,7 @@ export const searchDepartments = async (
             d.updated_at,
 
             COALESCE(ds.total_students,0) AS total_students,
-            COUNT(c.id)::int AS total_courses
+            GREATEST(COUNT(DISTINCT c.id) FILTER (WHERE c.is_active = TRUE)::int, COALESCE(ds.total_courses, 0)) AS total_courses
 
         FROM departments d
 
@@ -257,7 +270,8 @@ export const searchDepartments = async (
             d.is_active,
             d.created_at,
             d.updated_at,
-            ds.total_students
+            ds.total_students,
+            ds.total_courses
 
         ORDER BY d.name
 

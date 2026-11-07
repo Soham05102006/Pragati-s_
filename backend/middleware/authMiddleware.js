@@ -79,4 +79,33 @@ const authMiddleware = async (req, res, next) => {
   }
 };
 
+export const optionalAuthMiddleware = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+      const jwtSecret = process.env.JWT_SECRET;
+      if (jwtSecret) {
+        try {
+          const decoded = jwt.verify(token, jwtSecret);
+          const numericId = Number(decoded.id ?? decoded.uid);
+          if (Number.isInteger(numericId) && numericId > 0) {
+            decoded.id = numericId;
+            decoded.uid = decoded.uid ?? numericId;
+          }
+          if (!decoded.userId) {
+            decoded.userId = decoded.id ?? decoded.uid;
+          }
+          req.user = decoded;
+        } catch (_) {
+          // Token invalid/expired - proceed unauthenticated
+        }
+      }
+    }
+  } catch (_) {
+    // Proceed unauthenticated
+  }
+  next();
+};
+
 export default authMiddleware;

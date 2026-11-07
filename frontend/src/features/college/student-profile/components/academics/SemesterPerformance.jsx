@@ -41,14 +41,14 @@ export const SemesterPerformance = ({ academics = [], selectedSemester, onSelect
                     </span>
                     <div>
                       <span className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Semester {sem.semester}</span>
-                      <span className="block text-[10px] text-gray-400">Attendance: {sem.attendance}</span>
+                      <span className="block text-[10px] text-gray-400">Attendance: {sem.attendance || "N/A"}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
                       <span className="text-xs text-gray-400 block font-medium">SGPA</span>
-                      <span className={`text-sm font-extrabold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{sem.sgpa.toFixed(2)}</span>
+                      <span className={`text-sm font-extrabold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : "N/A"}</span>
                     </div>
                     {isExpanded ? (
                       <ChevronUp className="w-4.5 h-4.5 text-gray-400" />

@@ -9,28 +9,58 @@ import { pool } from "../config/db.js";
 const SQL_AVG_PACKAGE = `COALESCE(AVG(NULLIF(regexp_replace(package, '[^0-9.]', '', 'g'), '')::numeric), 0)`;
 
 /**
- * Gets dashboard analytics summary.
+ * Helper to build filter conditions and params for student queries
  */
-export const getDashboardAnalytics = async (collegeId) => {
-  const { rows } = await pool.query(
-    "SELECT * FROM analytics_dashboard WHERE college_id = $1",
-    [collegeId]
-  );
+export const buildStudentFilterWhere = (collegeId, filters = {}, baseParamIdx = 1) => {
+  const conditions = [`college_id = $${baseParamIdx}`];
+  const params = [collegeId];
+  let idx = baseParamIdx;
 
-  if (rows.length > 0) {
-    return rows[0];
+  if (filters.batch && filters.batch !== 'All') {
+    idx++;
+    conditions.push(`batch = $${idx}`);
+    params.push(filters.batch);
+  }
+  if (filters.department && filters.department !== 'All') {
+    idx++;
+    conditions.push(`department ILIKE $${idx}`);
+    params.push(`%${filters.department}%`);
+  }
+  if (filters.company && filters.company !== 'All') {
+    idx++;
+    // Option A: Filter by actual placement company (students.placed_at)
+    conditions.push(`placed_at ILIKE $${idx}`);
+    params.push(`%${filters.company}%`);
+  }
+  if (filters.startDate) {
+    idx++;
+    conditions.push(`created_at >= $${idx}`);
+    params.push(filters.startDate);
+  }
+  if (filters.endDate) {
+    idx++;
+    conditions.push(`created_at <= $${idx}`);
+    params.push(filters.endDate);
   }
 
-  // Fallback: Compute dynamically from students table
+  return { whereClause: conditions.join(' AND '), params };
+};
+
+/**
+ * Gets dashboard analytics summary.
+ */
+export const getDashboardAnalytics = async (collegeId, filters = {}) => {
+  const { whereClause, params } = buildStudentFilterWhere(collegeId, filters);
+
+  // Compute dynamically from students table with filters
   const statsRes = await pool.query(
     `SELECT 
       COUNT(*)::int as total_students,
       COUNT(*) FILTER (WHERE placement_status = 'Placed')::int as total_placed,
-      ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package,
-      COUNT(DISTINCT placed_at)::int as total_companies
+      ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package
      FROM students 
-     WHERE college_id = $1`,
-    [collegeId]
+     WHERE ${whereClause}`,
+    params
   );
 
   const stats = statsRes.rows[0];
@@ -42,13 +72,22 @@ export const getDashboardAnalytics = async (collegeId) => {
   const recRes = await pool.query(
     `SELECT placed_at as top_recruiter, COUNT(*) as count 
      FROM students 
-     WHERE college_id = $1 AND placement_status = 'Placed' AND placed_at IS NOT NULL 
+     WHERE ${whereClause} AND placement_status = 'Placed' AND placed_at IS NOT NULL AND placed_at <> ''
      GROUP BY placed_at 
      ORDER BY count DESC, placed_at ASC 
      LIMIT 1`,
-    [collegeId]
+    params
   );
   const topRecruiter = recRes.rows[0]?.top_recruiter || null;
+
+  // Active drives and total companies match dashboard single source of truth
+  const drivesRes = await pool.query(
+    "SELECT COUNT(*)::int as count FROM placement_drives WHERE status IN ('Active', 'Open', 'Upcoming')"
+  );
+  const activeDrives = parseInt(drivesRes.rows[0]?.count || 0, 10);
+
+  const compRes = await pool.query("SELECT COUNT(*)::int as count FROM companies");
+  const totalCompanies = parseInt(compRes.rows[0]?.count || 0, 10);
 
   return {
     college_id: collegeId,
@@ -57,32 +96,25 @@ export const getDashboardAnalytics = async (collegeId) => {
     placement_rate: parseFloat(placementRate),
     average_package: parseFloat(stats.average_package || 0),
     top_recruiter: topRecruiter,
-    active_drives: 0,
-    total_companies: stats.total_companies,
+    active_drives: activeDrives,
+    total_companies: totalCompanies,
   };
 };
 
 /**
  * Gets overview statistics (total students, placed, rates, active drives, companies).
  */
-export const getOverviewStatistics = async (collegeId) => {
-  return getDashboardAnalytics(collegeId);
+export const getOverviewStatistics = async (collegeId, filters = {}) => {
+  return getDashboardAnalytics(collegeId, filters);
 };
 
 /**
  * Gets placement analytics.
  */
-export const getPlacementAnalytics = async (collegeId) => {
-  const { rows } = await pool.query(
-    "SELECT * FROM placement_statistics WHERE college_id = $1 ORDER BY year ASC",
-    [collegeId]
-  );
+export const getPlacementAnalytics = async (collegeId, filters = {}) => {
+  const { whereClause, params } = buildStudentFilterWhere(collegeId, filters);
 
-  if (rows.length > 0) {
-    return rows;
-  }
-
-  // Fallback: Compute dynamically from students batch years
+  // Compute dynamically from students batch years
   const batchRes = await pool.query(
     `SELECT 
       batch::int as year,
@@ -91,10 +123,10 @@ export const getPlacementAnalytics = async (collegeId) => {
       ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package,
       COALESCE(MAX(NULLIF(regexp_replace(package, '[^0-9.]', '', 'g'), '')::numeric), 0)::numeric(8,2) as highest_package
      FROM students 
-     WHERE college_id = $1 AND batch ~ '^[0-9]+$'
+     WHERE ${whereClause} AND batch ~ '^[0-9]+$'
      GROUP BY batch 
      ORDER BY batch ASC`,
-    [collegeId]
+    params
   );
 
   return batchRes.rows.map(r => ({
@@ -106,24 +138,10 @@ export const getPlacementAnalytics = async (collegeId) => {
 /**
  * Gets department-wise analytics.
  */
-export const getDepartmentAnalytics = async (collegeId) => {
-  const { rows } = await pool.query(
-    `SELECT 
-      ds.*,
-      d.name as department_name,
-      d.code as department_code
-     FROM department_statistics ds
-     JOIN departments d ON d.id = ds.department_id
-     WHERE ds.college_id = $1
-     ORDER BY d.name ASC`,
-    [collegeId]
-  );
+export const getDepartmentAnalytics = async (collegeId, filters = {}) => {
+  const { whereClause, params } = buildStudentFilterWhere(collegeId, filters);
 
-  if (rows.length > 0) {
-    return rows;
-  }
-
-  // Fallback: Compute dynamically from students grouped by department
+  // Compute dynamically from students grouped by department
   const deptRes = await pool.query(
     `SELECT 
       department as department_name,
@@ -131,10 +149,10 @@ export const getDepartmentAnalytics = async (collegeId) => {
       COUNT(*) FILTER (WHERE placement_status = 'Placed')::int as total_placed,
       ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package
      FROM students 
-     WHERE college_id = $1 AND department IS NOT NULL
+     WHERE ${whereClause} AND department IS NOT NULL
      GROUP BY department
      ORDER BY total_students DESC`,
-    [collegeId]
+    params
   );
 
   return deptRes.rows.map((r, index) => ({
@@ -151,27 +169,20 @@ export const getDepartmentAnalytics = async (collegeId) => {
 /**
  * Gets company hiring statistics.
  */
-export const getCompanyAnalytics = async (collegeId) => {
-  const { rows } = await pool.query(
-    "SELECT * FROM company_statistics WHERE college_id = $1 ORDER BY total_hired DESC",
-    [collegeId]
-  );
+export const getCompanyAnalytics = async (collegeId, filters = {}) => {
+  const { whereClause, params } = buildStudentFilterWhere(collegeId, filters);
 
-  if (rows.length > 0) {
-    return rows;
-  }
-
-  // Fallback: Compute dynamically from students placed
+  // Compute dynamically from students placed
   const companyRes = await pool.query(
     `SELECT 
       placed_at as company_name,
       COUNT(*)::int as total_hired,
       ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package
      FROM students 
-     WHERE college_id = $1 AND placement_status = 'Placed' AND placed_at IS NOT NULL AND placed_at <> ''
+     WHERE ${whereClause} AND placement_status = 'Placed' AND placed_at IS NOT NULL AND placed_at <> ''
      GROUP BY placed_at
      ORDER BY total_hired DESC`,
-    [collegeId]
+    params
   );
 
   return companyRes.rows.map((r, index) => ({

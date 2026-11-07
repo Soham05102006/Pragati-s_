@@ -3,13 +3,16 @@ import {
   getCompanyShortlistService,
   updateShortlistService,
   removeShortlistedStudentService,
+  bulkShortlistStudentsService,
 } from '../services/collegeShortlists.service.js'
 import { validateShortlistUpdate } from '../validators/collegeShortlists.validator.js'
 import { successResponse, errorResponse, paginatedResponse } from '../utils/responseHandler.js'
+import { getCollegeId } from '../utils/userResolver.js'
 
 export const getShortlists = async (req, res, next) => {
   try {
-    const { shortlists, pagination } = await getShortlistedStudentsService(req.query)
+    const collegeId = await getCollegeId(req.user)
+    const { shortlists, pagination } = await getShortlistedStudentsService(req.query, collegeId)
     return paginatedResponse(res, shortlists, pagination, 'Shortlists fetched successfully')
   } catch (err) {
     next(err)
@@ -18,7 +21,8 @@ export const getShortlists = async (req, res, next) => {
 
 export const getCompanyShortlist = async (req, res, next) => {
   try {
-    const { shortlists, pagination } = await getCompanyShortlistService(req.params.companyId, req.query)
+    const collegeId = await getCollegeId(req.user)
+    const { shortlists, pagination } = await getCompanyShortlistService(req.params.companyId, req.query, collegeId)
     return paginatedResponse(res, shortlists, pagination, 'Company shortlist fetched successfully')
   } catch (err) {
     next(err)
@@ -45,3 +49,28 @@ export const removeShortlistedStudent = async (req, res, next) => {
     next(err)
   }
 }
+
+export const bulkShortlistStudents = async (req, res, next) => {
+  try {
+    const { studentIds, student_ids, nominationIds, nomination_ids, companyId, company_id, companyName, company_name, round, remarks } = req.body;
+    const finalStudentIds = studentIds || student_ids || [];
+    const finalNominationIds = nominationIds || nomination_ids || [];
+
+    if (finalStudentIds.length === 0 && finalNominationIds.length === 0) {
+      return errorResponse(res, 'studentIds or nominationIds array is required and must not be empty', 400);
+    }
+
+    const result = await bulkShortlistStudentsService({
+      student_ids: finalStudentIds,
+      nomination_ids: finalNominationIds,
+      company_id: companyId || company_id,
+      company_name: companyName || company_name,
+      round: round || 'Round 1',
+      remarks: remarks || 'Bulk Shortlisted',
+    });
+
+    return successResponse(res, result, 'Students shortlisted successfully in bulk', 201);
+  } catch (err) {
+    next(err);
+  }
+};

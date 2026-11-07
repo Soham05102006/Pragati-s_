@@ -7,11 +7,23 @@ export const StudentStatistics = ({ student, academics = [], placements = [], da
   // Performance Optimization: Memoize all metric calculations
   const semestersCompleted = useMemo(() => academics.length, [academics]);
   
-  const techSkillsCount = useMemo(() => safeStudent.skills?.technical?.length || 0, [safeStudent.skills?.technical]);
-  const softSkillsCount = useMemo(() => safeStudent.skills?.soft?.length || 0, [safeStudent.skills?.soft]);
+  const techSkillsCount = useMemo(() => {
+    if (Array.isArray(safeStudent.skills)) return safeStudent.skills.length;
+    return safeStudent.skills?.technical?.length || 0;
+  }, [safeStudent.skills]);
+
+  const softSkillsCount = useMemo(() => {
+    if (Array.isArray(safeStudent.skills)) return 0;
+    return safeStudent.skills?.soft?.length || 0;
+  }, [safeStudent.skills]);
+
   const totalSkills = useMemo(() => techSkillsCount + softSkillsCount, [techSkillsCount, softSkillsCount]);
   
-  const totalApplied = useMemo(() => placements.length, [placements]);
+  const totalApplied = useMemo(() => {
+    if (placements.length > 0) return placements.length;
+    if (safeStudent.placementStatus === "Placed") return 1;
+    return 0;
+  }, [placements, safeStudent.placementStatus]);
   
   const interviewsScheduled = useMemo(() => {
     return placements.reduce(
@@ -21,10 +33,13 @@ export const StudentStatistics = ({ student, academics = [], placements = [], da
   }, [placements]);
   
   const activeOffers = useMemo(() => {
-    return placements.filter(
+    const fromPlacements = placements.filter(
       (item) => item && (item.status === "Placed" || item.status === "Offered")
     ).length;
-  }, [placements]);
+    if (fromPlacements > 0) return fromPlacements;
+    if (safeStudent.placementStatus === "Placed") return 1;
+    return 0;
+  }, [placements, safeStudent.placementStatus]);
 
   const stats = [
     {
@@ -71,7 +86,7 @@ export const StudentStatistics = ({ student, academics = [], placements = [], da
         return (
           <div
             key={idx}
-            className={`rounded-2xl border p-4 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between transition-all duration-300 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D] hover:shadow-[0_6px_25px_rgba(0,0,0,0.2)]' : 'bg-white border-gray-100 hover:shadow-[0_6px_25px_rgba(0,0,0,0.04)]'}`}
+            className={`rounded-2xl border p-4 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between min-w-0 transition-all duration-300 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D] hover:shadow-[0_6px_25px_rgba(0,0,0,0.2)]' : 'bg-white border-gray-100 hover:shadow-[0_6px_25px_rgba(0,0,0,0.04)]'}`}
           >
             <div className="flex justify-between items-start mb-2">
               <span className="text-[10px] font-bold text-gray-400 tracking-wider uppercase">

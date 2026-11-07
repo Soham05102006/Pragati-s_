@@ -16,7 +16,7 @@ import {
   searchDepartments,
   filterDepartments,
 } from "../utils/departmentHelpers";
- 
+
 import {
   updateDepartmentStatistics,
 } from "../services/departmentStatisticsService";
@@ -70,24 +70,24 @@ export const useDepartmentData = () => {
   // ================= Load Data =================
 
   const loadData = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const departmentResponse = await getDepartments();
-    const courseResponse = await getCourses();
+      const departmentResponse = await getDepartments();
+      const courseResponse = await getCourses();
 
-   setDepartments(departmentResponse.data || departmentResponse);
-   setCourses(courseResponse.data || courseResponse);
-  } catch (error) {
-    console.error("Error loading data:", error);
-  } finally {
-    setLoading(false);
-  }
-};
+      setDepartments(departmentResponse.data || departmentResponse);
+      setCourses(courseResponse.data || courseResponse);
+    } catch (error) {
+      console.error("Error loading data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-useEffect(() => {
-  loadData();
-}, []);
+  useEffect(() => {
+    loadData();
+  }, []);
 
   // ================= Filtered Departments =================
 
@@ -201,86 +201,111 @@ useEffect(() => {
   };
 
   // ================= Department CRUD =================
-    const handleAddDepartment = async (data) => {
-  try {
-    await addDepartment(data);
+  const handleAddDepartment = async (data) => {
+    try {
+      const numCourses = data.totalCourses !== undefined && data.totalCourses !== "" && !Number.isNaN(Number(data.totalCourses))
+        ? Number(data.totalCourses)
+        : undefined;
+      const numStudents = data.totalStudents !== undefined && data.totalStudents !== "" && !Number.isNaN(Number(data.totalStudents))
+        ? Number(data.totalStudents)
+        : undefined;
 
-    await loadData();
+      const res = await addDepartment({
+        ...data,
+        totalCourses: numCourses,
+        totalStudents: numStudents,
+      });
 
-    closeDepartmentForm();
-  } catch (error) {
-    console.error("Error adding department:", error);
-  }
-};
+      if (res?.data?.id && (numStudents !== undefined || numCourses !== undefined)) {
+        await updateDepartmentStatistics({
+          departmentId: res.data.id,
+          totalStudents: numStudents,
+          totalCourses: numCourses,
+        });
+      }
 
-const handleEditDepartment = async (data) => {
-  try {
-    await updateDepartment(selectedDepartment.id, {
-      name: data.name,
-      code: data.code,
-      hod: data.hod,
-      description: data.description,
-    });
+      await loadData();
 
-    if (data.totalStudents !== undefined && data.totalStudents !== "" && !Number.isNaN(Number(data.totalStudents))) {
-    await updateDepartmentStatistics({
-      departmentId: selectedDepartment.id,
-      totalStudents: Number(data.totalStudents),
-    });
-}
-    await loadData();
+      closeDepartmentForm();
+    } catch (error) {
+      console.error("Error adding department:", error);
+    }
+  };
 
-    closeEditDepartment();
-  } catch (error) {
-    console.error("Error updating department:", error);
-  }
-};
+  const handleEditDepartment = async (data) => {
+    try {
+      await updateDepartment(selectedDepartment.id, {
+        name: data.name,
+        code: data.code,
+        hod: data.hod,
+        description: data.description,
+        totalCourses: data.totalCourses !== undefined && data.totalCourses !== "" ? Number(data.totalCourses) : undefined,
+        totalStudents: data.totalStudents !== undefined && data.totalStudents !== "" ? Number(data.totalStudents) : undefined,
+      });
 
-const handleDeleteDepartment = async () => {
-  if (!departmentToDelete) return;
+      if (
+        (data.totalStudents !== undefined && data.totalStudents !== "" && !Number.isNaN(Number(data.totalStudents))) ||
+        (data.totalCourses !== undefined && data.totalCourses !== "" && !Number.isNaN(Number(data.totalCourses)))
+      ) {
+        await updateDepartmentStatistics({
+          departmentId: selectedDepartment.id,
+          totalStudents: data.totalStudents !== undefined && data.totalStudents !== "" ? Number(data.totalStudents) : undefined,
+          totalCourses: data.totalCourses !== undefined && data.totalCourses !== "" ? Number(data.totalCourses) : undefined,
+        });
+      }
+      await loadData();
 
-  try {
-    await deleteDepartment(departmentToDelete.id);
+      closeEditDepartment();
+    } catch (error) {
+      console.error("Error updating department:", error);
+    }
+  };
 
-    await loadData();
+  const handleDeleteDepartment = async () => {
+    if (!departmentToDelete) return;
 
-    closeDeleteDepartment();
-  } catch (error) {
-    console.error("Error deleting department:", error);
-  }
-};
+    try {
+      await deleteDepartment(departmentToDelete.id);
+
+      await loadData();
+
+      closeDeleteDepartment();
+    } catch (error) {
+      console.error("Error deleting department:", error);
+    }
+  };
 
   // ================= Course CRUD =================
 
   const handleCourseSubmit = async (data) => {
-  try {
-    if (selectedCourse) {
-      await updateCourse(selectedCourse.id, data);
-    } else {
-      await addCourse(data);
+    try {
+      if (selectedCourse) {
+        await updateCourse(selectedCourse.id, data);
+      } else {
+        await addCourse(data);
+      }
+
+      await loadData();
+
+      closeCourseForm();
+    } catch (error) {
+      console.error("Error saving course:", error);
     }
+  };
 
-    await loadData();
+  const handleDeleteCourse = async () => {
+    if (!courseToDelete) return;
 
-    closeCourseForm();
-  } catch (error) {
-    console.error("Error saving course:", error);
-  }
-};
+    try {
+      await deleteCourse(courseToDelete.id);
 
-const handleDeleteCourse = async () => {
-  if (!courseToDelete) return;
+      await loadData();
 
-  try {
-    await deleteCourse(courseToDelete.id);
-
-    await loadData();
-
-    closeCourseDelete();
-  } catch (error) {
-    console.error("Error deleting course:", error);
-  }
-};
+      closeCourseDelete();
+    } catch (error) {
+      console.error("Error deleting course:", error);
+    }
+  };
 
   // ================= Return =================
 

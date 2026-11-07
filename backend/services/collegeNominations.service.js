@@ -2,6 +2,7 @@ import {
   getAllNominations,
   getNominationById,
   createNomination,
+  bulkCreateNominations,
   updateNomination,
   deleteNomination,
   getNominatedStudents,
@@ -10,15 +11,21 @@ import { checkEligibility } from '../models/collegeEligibilities.model.js'
 import { createShortlist } from '../models/collegeShortlists.model.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
 
-export const getStudentsService = async (query) => {
-  const { page, limit, offset } = getPagination(query)
-  const { status, company_id } = query
-  const { rows, total } = await getAllNominations({ status, company_id, limit, offset })
+export const getStudentsService = async (query, collegeId = null) => {
+  const { page, limit, offset } = getPagination(query);
+  const { status, company_id } = query;
+  const { rows, total } = await getAllNominations({
+    status,
+    company_id,
+    college_id: collegeId,
+    limit,
+    offset,
+  });
   return {
     nominations: rows,
     pagination: getPaginationMeta(total, page, limit),
-  }
-}
+  };
+};
 
 export const nominateStudentService = async (data) => {
   const {
@@ -75,3 +82,48 @@ export const removeNominationService = async (id) => {
 export const getNominatedStudentsService = async (company_id) => {
   return await getNominatedStudents(company_id)
 }
+
+export const bulkNominateStudentsService = async (data) => {
+  const {
+    student_ids = [],
+    company_id,
+    company_name,
+    role,
+    package: pkg,
+    nominated_by,
+    remarks,
+  } = data;
+
+  if (!Array.isArray(student_ids) || student_ids.length === 0) {
+    throw new Error('No student IDs provided for bulk nomination');
+  }
+
+  // Filter eligible students
+  const eligibleIds = [];
+  for (const sid of student_ids) {
+    const isEligible = await checkEligibility(sid);
+    if (isEligible) {
+      eligibleIds.push(sid);
+    }
+  }
+
+  if (eligibleIds.length === 0) {
+    throw new Error('None of the selected students are eligible for nomination');
+  }
+
+  const results = await bulkCreateNominations({
+    student_ids: eligibleIds,
+    company_id,
+    company_name,
+    role,
+    package: pkg,
+    nominated_by,
+    remarks,
+  });
+
+  return {
+    totalRequested: student_ids.length,
+    totalNominated: results.length,
+    nominations: results,
+  };
+};

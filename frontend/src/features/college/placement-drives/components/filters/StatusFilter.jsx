@@ -16,10 +16,14 @@ const StatusFilter = ({
             : 'border-gray-300 bg-white text-gray-700 focus:border-[#ff7a00] focus:ring-[#ff7a00]/20'
         }`}
       >
-        <option value="">All Status</option>
+        <option value="" className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}>All Status</option>
 
         {DRIVE_STATUS.map((status) => (
-          <option key={status} value={status}>
+          <option
+            key={status}
+            value={status}
+            className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
+          >
             {status}
           </option>
         ))}

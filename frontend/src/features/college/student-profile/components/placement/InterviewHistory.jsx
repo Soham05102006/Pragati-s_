@@ -20,7 +20,7 @@ export const InterviewHistory = ({ placements = [], darkMode }) => {
   }, [placements]);
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Interview Log</h3>
         <p className="text-xs text-gray-400">Detailed records of interview rounds and feedback</p>

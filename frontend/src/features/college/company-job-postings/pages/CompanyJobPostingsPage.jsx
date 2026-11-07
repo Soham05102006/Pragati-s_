@@ -36,6 +36,7 @@ const CompanyJobPostingsPage = () => {
     companies,
     loading: companyLoading,
     error: companyError,
+    clearError: clearCompanyError,
     addCompany,
     editCompany,
     removeCompany,
@@ -45,6 +46,7 @@ const CompanyJobPostingsPage = () => {
     jobs,
     loading: jobLoading,
     error: jobError,
+    clearError: clearJobError,
     addJob,
     editJob,
     removeJob,
@@ -94,51 +96,48 @@ const CompanyJobPostingsPage = () => {
     setViewCompany(company);
   };
 
- const handleSubmitCompany = async (data) => {
+  const handleSubmitCompany = async (data) => {
+    const payload = {
+      name: data.name,
+      location: data.location,
+      package: data.package,
+      email: data.email,
+    };
 
-  const payload = {
-    name: data.name,
-    location: data.location,
-    package: data.package
-};
-
-
-  if (editingCompany) {
-
-    await editCompany(
-      editingCompany.id,
-      payload
-    );
-
-    setEditingCompany(null);
-
-    if (viewCompany?.id === editingCompany.id) {
-
-      setViewCompany({
-        ...viewCompany,
-        ...payload,
-      });
-
+    try {
+      if (editingCompany) {
+        await editCompany(editingCompany.id, payload);
+        setEditingCompany(null);
+        if (viewCompany?.id === editingCompany.id) {
+          setViewCompany({
+            ...viewCompany,
+            ...payload,
+          });
+        }
+      } else {
+        await addCompany(payload);
+      }
+    } catch {
+      // Error state automatically handles notification with 5s auto-dismiss
     }
+  };
 
-  } else {
-
-    await addCompany(payload);
-
-  }
-
-};
   const handleDeleteCompanyClick = (id) => {
     setCompanyToDelete(id);
   };
 
   const handleConfirmDeleteCompany = async () => {
     if (companyToDelete) {
-      await removeCompany(companyToDelete);
-      if (viewCompany?.id === companyToDelete) {
-        setViewCompany(null);
+      try {
+        await removeCompany(companyToDelete);
+        if (viewCompany?.id === companyToDelete) {
+          setViewCompany(null);
+        }
+      } catch {
+        // Handled by timed error state
+      } finally {
+        setCompanyToDelete(null);
       }
-      setCompanyToDelete(null);
     }
   };
 
@@ -149,11 +148,15 @@ const CompanyJobPostingsPage = () => {
   };
 
   const handleSubmitJob = async (data) => {
-    if (editingJob) {
-      await editJob(editingJob.id, data);
-      setEditingJob(null);
-    } else {
-      await addJob(data);
+    try {
+      if (editingJob) {
+        await editJob(editingJob.id, data);
+        setEditingJob(null);
+      } else {
+        await addJob(data);
+      }
+    } catch {
+      // Handled by timed error state
     }
   };
 
@@ -168,21 +171,32 @@ const CompanyJobPostingsPage = () => {
     }
   };
 
+  const currentError = companyError || jobError;
+  const handleDismissError = () => {
+    if (clearCompanyError) clearCompanyError();
+    if (clearJobError) clearJobError();
+  };
+
   if (companyLoading || jobLoading) {
     return <LoadingSpinner darkMode={darkMode} />;
   }
 
-  if (companyError || jobError) {
-    return (
-      <ErrorState
-        message={companyError || jobError}
-        darkMode={darkMode}
-      />
-    );
-  }
-
   return (
     <div className={`min-h-screen p-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
+
+      {/* Error Notification Banner with Go Back & 5s Auto-Close */}
+      {currentError && (
+        <div className="mb-6">
+          <ErrorState
+            message={currentError}
+            darkMode={darkMode}
+            onClose={handleDismissError}
+            autoClose={true}
+            autoCloseDuration={5000}
+            showBackButton={true}
+          />
+        </div>
+      )}
 
       {/* Header */}
 

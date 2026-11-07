@@ -37,12 +37,24 @@ import ErrorState from "../components/common/ErrorState";
 import { PROFILE_TABS } from "../constants/studentProfileConstants";
 
 export const StudentProfilePage = () => {
-  const { id } = useParams();
+  const { id, studentId: routeStudentId } = useParams();
   const navigate = useNavigate();
   const { darkMode } = useOutletContext();
   const [activeTab, setActiveTab] = useState("overview");
 
-  const studentId = id || "1";
+  const studentId = routeStudentId || id;
+
+  // Reset tab to overview whenever student changes
+  React.useEffect(() => {
+    setActiveTab("overview");
+  }, [studentId]);
+
+  // If no student ID provided in URL, redirect to student selection list
+  React.useEffect(() => {
+    if (!studentId) {
+      navigate("/college/student-performance", { replace: true });
+    }
+  }, [studentId, navigate]);
 
   // Call Hooks
   const {
@@ -57,6 +69,7 @@ export const StudentProfilePage = () => {
     academics,
     loading: academicsLoading,
     error: academicsError,
+    cgpa: calculatedCGPA,
     refetch: refetchAcademics
   } = useAcademicPerformance(studentId);
 
@@ -67,8 +80,17 @@ export const StudentProfilePage = () => {
     refetch: refetchPlacements
   } = usePlacementTracking(studentId);
 
+  // Compute effective profile with CGPA dynamically derived from semester academic records if available
+  const effectiveProfile = React.useMemo(() => {
+    if (!profile) return profile;
+    return {
+      ...profile,
+      cgpa: calculatedCGPA && !isNaN(calculatedCGPA) && calculatedCGPA > 0 ? calculatedCGPA : (profile.cgpa ?? 0),
+    };
+  }, [profile, calculatedCGPA]);
+
   const isLoading = profileLoading || academicsLoading || placementsLoading;
-  const isError = profileError || academicsError || placementsError;
+  const isError = Boolean(profileError);
 
   const handleRetry = () => {
     refetchProfile();
@@ -76,8 +98,15 @@ export const StudentProfilePage = () => {
     refetchPlacements();
   };
 
+  const handleBack = () => {
+    if (window.history.length > 2) {
+      navigate(-1);
+    } else {
+      navigate("/college/student-performance");
+    }
+  };
+
   const handleAcceptOffer = (offerId, companyName) => {
-    // Local state modification mock or real API hook integration
     updateProfileLocal({ placementStatus: "Placed" });
     toast.success(`Congratulations! You have accepted the job offer from ${companyName}.`);
   };
@@ -96,55 +125,66 @@ export const StudentProfilePage = () => {
 
   if (isError) {
     return (
-      <div className={`p-6 min-h-screen flex items-center justify-center ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
+      <div className={`p-6 min-h-screen flex flex-col items-center justify-center gap-4 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
         <ErrorState
           darkMode={darkMode}
-          message={profileError || academicsError || placementsError}
+          message={profileError}
           onRetry={handleRetry}
         />
+        <button
+          onClick={() => navigate("/college/student-performance")}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border border-gray-300 dark:border-[#3D3D3D] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2D2D2D] transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Students List
+        </button>
       </div>
     );
   }
 
   return (
-    <div className={`p-6 min-h-screen flex flex-col gap-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
+    <div className="flex flex-col gap-4 sm:gap-6 w-full min-w-0">
       {/* Back Button & Header */}
       <div className="flex items-center gap-3">
         <button
-          onClick={() => navigate(-1)}
-          className={`p-2 rounded-xl border shadow-sm cursor-pointer transition-colors ${
+          type="button"
+          onClick={handleBack}
+          aria-label="Back"
+          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border shrink-0 flex items-center justify-center shadow-xs cursor-pointer transition-colors ${
             darkMode
               ? 'bg-[#2D2D2D] border-[#3D3D3D] text-gray-400 hover:text-white hover:bg-[#3D3D3D]'
               : 'bg-white border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-slate-50'
           }`}
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
-        <div>
-          <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Student Profile Dashboard</h1>
-          <p className="text-xs text-gray-400">Detailed overview of student career, grades, and placements</p>
+        <div className="min-w-0 flex-1">
+          <h1 className={`text-lg sm:text-2xl font-bold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>Student Profile Dashboard</h1>
+          <p className="text-xs text-gray-400 truncate">Detailed overview of student career, grades, and placements</p>
         </div>
       </div>
 
-      {/* Tab pill-capsule switcher */}
-      <div className={`flex rounded-xl p-1 gap-1 w-fit border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-gray-100 border-gray-200/40'}`}>
-        {PROFILE_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap cursor-pointer transition-all ${
-              activeTab === tab.id
-                ? darkMode
-                  ? "bg-[#3D3D3D] text-[#ff6d34] shadow-sm font-bold"
-                  : "bg-white text-[#ff6d34] shadow-sm font-bold"
-                : darkMode
-                  ? "text-gray-400 hover:text-white"
-                  : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Tab pill-capsule switcher (horizontally scrollable on mobile) */}
+      <div className="w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className={`flex rounded-xl p-1 gap-1 w-max border min-w-full sm:min-w-0 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-gray-100 border-gray-200/40'}`}>
+          {PROFILE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-all ${
+                activeTab === tab.id
+                  ? darkMode
+                    ? "bg-[#3D3D3D] text-[#ff6d34] shadow-sm font-bold"
+                    : "bg-white text-[#ff6d34] shadow-sm font-bold"
+                  : darkMode
+                    ? "text-gray-400 hover:text-white"
+                    : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Dynamic Tab Contents */}
@@ -152,45 +192,49 @@ export const StudentProfilePage = () => {
         {activeTab === "overview" && (
           <div className="space-y-6">
             {/* Header profile details */}
-            <StudentProfileCard student={profile} darkMode={darkMode} />
+            <StudentProfileCard student={effectiveProfile} darkMode={darkMode} />
 
             {/* Overall numeric stats */}
-            <StudentStatistics student={profile} academics={academics} placements={placements} darkMode={darkMode} />
+            <StudentStatistics student={effectiveProfile} academics={academics} placements={placements} darkMode={darkMode} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Profile details */}
               <div className="lg:col-span-2 space-y-6">
-                <StudentOverview student={profile} academics={academics} placements={placements} darkMode={darkMode} />
+                <StudentOverview student={effectiveProfile} academics={academics} placements={placements} darkMode={darkMode} />
               </div>
 
               {/* Personal Info & Contacts */}
               <div className="lg:col-span-1 flex flex-col gap-6">
-                <StudentBasicInfo student={profile} darkMode={darkMode} />
-                <StudentContactInfo student={profile} darkMode={darkMode} />
+                <StudentBasicInfo student={effectiveProfile} darkMode={darkMode} />
+                <StudentContactInfo student={effectiveProfile} darkMode={darkMode} />
               </div>
             </div>
           </div>
         )}
 
         {activeTab === "academics" && (
-          <AcademicPerformance academics={academics} student={profile} darkMode={darkMode} />
+          <AcademicPerformance academics={academics} student={effectiveProfile} darkMode={darkMode} />
         )}
 
         {activeTab === "placement" && (
           <div className="space-y-6">
             <PlacementProgress studentStatus={profile.placementStatus} darkMode={darkMode} />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Column: Placement Status & Funnel Chart */}
               <div className="lg:col-span-1 flex flex-col gap-6">
                 <PlacementStatus student={profile} placements={placements} darkMode={darkMode} />
                 <PlacementChart placements={placements} darkMode={darkMode} />
+              </div>
+
+              {/* Right Column: Offers, Applications & Interview Records */}
+              <div className="lg:col-span-2 flex flex-col gap-6">
                 <OfferHistory
                   placements={placements}
+                  student={effectiveProfile}
                   onAcceptOffer={handleAcceptOffer}
                   onRejectOffer={handleRejectOffer}
                   darkMode={darkMode}
                 />
-              </div>
-              <div className="lg:col-span-2 flex flex-col gap-6">
                 <AppliedCompanies placements={placements} darkMode={darkMode} />
                 <InterviewHistory placements={placements} darkMode={darkMode} />
               </div>
@@ -208,14 +252,14 @@ export const StudentProfilePage = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <ProjectsCard projects={profile.projects} darkMode={darkMode} />
+                <ProjectsCard projects={profile?.projects || []} darkMode={darkMode} />
               </div>
               <div className="lg:col-span-1">
-                <Achievements achievements={profile.achievements} darkMode={darkMode} />
+                <Achievements achievements={profile?.achievements || []} darkMode={darkMode} />
               </div>
             </div>
 
-            <InternshipCard internships={profile.internships} darkMode={darkMode} />
+            <InternshipCard internships={profile?.internships || []} darkMode={darkMode} />
           </div>
         )}
       </div>

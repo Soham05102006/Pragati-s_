@@ -1,6 +1,7 @@
 import {
   getStudentsService,
   nominateStudentService,
+  bulkNominateStudentsService,
   updateNominationService,
   removeNominationService,
   getNominatedStudentsService,
@@ -8,10 +9,12 @@ import {
 import { validateNomination, validateNominationUpdate } from '../validators/collegeNominations.validator.js'
 import { successResponse, errorResponse, paginatedResponse } from '../utils/responseHandler.js'
 import { pool } from "../config/db.js";
+import { getCollegeId } from '../utils/userResolver.js';
 
 export const getNominations = async (req, res, next) => {
   try {
-    const { nominations, pagination } = await getStudentsService(req.query)
+    const collegeId = await getCollegeId(req.user);
+    const { nominations, pagination } = await getStudentsService(req.query, collegeId);
     return paginatedResponse(res, nominations, pagination, 'Nominations fetched successfully')
   } catch (err) {
     next(err)
@@ -61,3 +64,28 @@ export const getNominatedStudents = async (req, res, next) => {
     next(err)
   }
 }
+
+export const bulkNominateStudents = async (req, res, next) => {
+  try {
+    const { studentIds, student_ids, companyId, company_id, companyName, company_name, role, package: pkg, remarks } = req.body;
+    const finalStudentIds = studentIds || student_ids || [];
+
+    if (!Array.isArray(finalStudentIds) || finalStudentIds.length === 0) {
+      return errorResponse(res, 'studentIds array is required and must not be empty', 400);
+    }
+
+    const result = await bulkNominateStudentsService({
+      student_ids: finalStudentIds,
+      company_id: companyId || company_id,
+      company_name: companyName || company_name,
+      role,
+      package: pkg,
+      nominated_by: req.user?.authUserId || req.user?.id || 1,
+      remarks,
+    });
+
+    return successResponse(res, result, 'Students nominated successfully in bulk', 201);
+  } catch (err) {
+    next(err);
+  }
+};

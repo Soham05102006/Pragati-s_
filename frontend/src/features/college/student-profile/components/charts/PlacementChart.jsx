@@ -17,6 +17,11 @@ const STATUS_COLORS = {
 };
 
 export const PlacementChart = ({ placements = [], darkMode }) => {
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Aggregate application statuses
   const statusCounts = placements.reduce((acc, curr) => {
     const status = curr.status || "Pending";
@@ -33,23 +38,23 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
   const totalApplications = placements.length;
 
   return (
-    <div className={`rounded-2xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
       <div>
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Application Funnel</h3>
         <p className="text-xs text-gray-400">Status breakdown of applied companies</p>
       </div>
 
-      <div className="h-56 w-full relative my-2">
+      <div className="h-56 w-full min-w-0 relative my-2">
         {totalApplications === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-400">No applications tracked</div>
-        ) : (
+        ) : mounted ? (
           <>
             {/* Center Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className={`block text-2xl font-black ${darkMode ? 'text-white' : 'text-gray-800'}`}>{totalApplications}</span>
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Applied</span>
             </div>
-            <ResponsiveContainer width="100%" height={224} minWidth={100} minHeight={224}>
+            <ResponsiveContainer width="100%" height={220} debounce={50} minWidth={100} minHeight={220}>
               <PieChart>
                 <Pie
                   data={chartData}
@@ -78,6 +83,8 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
               </PieChart>
             </ResponsiveContainer>
           </>
+        ) : (
+          <div className="h-56 w-full" />
         )}
       </div>
 

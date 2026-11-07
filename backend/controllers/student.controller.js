@@ -1,18 +1,34 @@
 import * as studentService from '../services/student.service.js';
 import { validateStudent, validateAcademicDetails, validateSkill, validateRequestBody } from '../validators/student.validator.js';
 import { pool } from '../config/db.js';
-import { resolveUserIntId } from '../utils/userResolver.js';
+import { resolveCollegeId } from '../services/collegeContext.service.js';
 import { MIN_CGPA_FOR_ELIGIBILITY } from '../constants/collegeStudentNominations.constants.js';
 
 // Helper: get college details for the logged-in user
-const getCollegeDetails = async (authUserId) => {
+const getCollegeDetails = async (user) => {
   try {
-    const intUserId = Number.isInteger(Number(authUserId)) ? Number(authUserId) : await resolveUserIntId(authUserId);
-    const res = await pool.query('SELECT id, name FROM colleges WHERE user_id = $1', [intUserId]);
+    const collegeId = await resolveCollegeId(user);
+    if (!collegeId) return null;
+    const res = await pool.query('SELECT id, name FROM colleges WHERE id = $1', [collegeId]);
     return res.rows[0] || null;
   } catch {
     return null;
   }
+};
+
+// Helper: verify if the student belongs to the authenticated college
+const checkStudentCollegeAccess = async (studentId, user) => {
+  const result = await studentService.getStudent(studentId);
+  if (!result.success) {
+    return { error: true, status: 404, response: { success: false, message: 'Student not found' } };
+  }
+  if (user && user.role === 'college') {
+    const college = await getCollegeDetails(user);
+    if (result.data.collegeId !== college?.id && result.data.college !== college?.name) {
+      return { error: true, status: 403, response: { success: false, message: 'Forbidden: Student belongs to another college' } };
+    }
+  }
+  return { error: false, student: result.data };
 };
 
 // ─── GET /api/students ────────────────────────────────────────────────────────
@@ -23,7 +39,7 @@ export const getStudents = async (req, res, next) => {
     let collegeFilter = req.query.college;
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
+      const college = await getCollegeDetails(req.user);
       // If a college user doesn't have a profile yet, they should see no students
       if (!college) return res.status(200).json({ success: true, data: [], pagination: {} });
       collegeFilter = college.name;
@@ -43,19 +59,11 @@ export const getStudents = async (req, res, next) => {
 // ─── GET /api/students/:id ────────────────────────────────────────────────────
 export const getStudentById = async (req, res, next) => {
   try {
-    const result = await studentService.getStudent(parseInt(req.params.id));
-    if (!result.success) return res.status(404).json(result);
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
 
-    // Security check: If role is college, ensure this student belongs to them
-    if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
-      // Fallback: Check if they match either by exact college_id (preferred) or string name
-      if (result.data.collegeId !== college.id && result.data.college !== college.name) {
-        return res.status(403).json({ success: false, message: 'Forbidden: Student belongs to another college' });
-      }
-    }
-
-    return res.status(200).json(result);
+    return res.status(200).json({ success: true, data: access.student });
   } catch (error) {
     next(error);
   }
@@ -67,7 +75,7 @@ export const createStudent = async (req, res, next) => {
     if (!validateRequestBody(req, res, validateStudent)) return;
 
     if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
+      const college = await getCollegeDetails(req.user);
       if (!college) return res.status(400).json({ success: false, message: 'College profile required to add students' });
       req.body.college = college.name;
       req.body.collegeId = college.id;
@@ -87,8 +95,8 @@ export const updateStudent = async (req, res, next) => {
     if (req.user.role === 'college') {
       const result = await studentService.getStudent(parseInt(req.params.id));
       if (!result.success) return res.status(404).json(result);
-      const college = await getCollegeDetails(req.user.authUserId);
-      if (result.data.collegeId !== college.id && result.data.college !== college.name) return res.status(403).json({ success: false, message: 'Forbidden' });
+      const college = await getCollegeDetails(req.user);
+      if (result.data.collegeId !== college?.id && result.data.college !== college?.name) return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
     const result = await studentService.editStudent(parseInt(req.params.id), req.body);
@@ -105,8 +113,8 @@ export const deleteStudent = async (req, res, next) => {
     if (req.user.role === 'college') {
       const result = await studentService.getStudent(parseInt(req.params.id));
       if (!result.success) return res.status(404).json(result);
-      const college = await getCollegeDetails(req.user.authUserId);
-      if (result.data.collegeId !== college.id && result.data.college !== college.name) return res.status(403).json({ success: false, message: 'Forbidden' });
+      const college = await getCollegeDetails(req.user);
+      if (result.data.collegeId !== college?.id && result.data.college !== college?.name) return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
     const result = await studentService.removeStudent(parseInt(req.params.id));
@@ -124,7 +132,7 @@ export const searchStudents = async (req, res, next) => {
     let collegeFilter = null;
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
+      const college = await getCollegeDetails(req.user);
       if (!college) return res.status(200).json({ success: true, data: [], pagination: {} });
       collegeFilter = college.name;
       collegeIdFilter = college.id;
@@ -272,7 +280,7 @@ export const getStudentStatistics = async (req, res, next) => {
     let collegeFilter = req.query.college;
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
+      const college = await getCollegeDetails(req.user);
       if (!college) return res.status(200).json({ success: true, data: {} });
       collegeFilter = college.name;
       collegeIdFilter = college.id;
@@ -288,7 +296,11 @@ export const getStudentStatistics = async (req, res, next) => {
 // ─── GET /api/students/:id/academic ───────────────────────────────────────────
 export const getAcademicDetails = async (req, res, next) => {
   try {
-    const result = await studentService.getAcademicDetails(parseInt(req.params.id));
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
+    const result = await studentService.getAcademicDetails(studentId);
     if (!result.success) return res.status(404).json(result);
     return res.status(200).json(result);
   } catch (error) {
@@ -299,9 +311,13 @@ export const getAcademicDetails = async (req, res, next) => {
 // ─── PUT /api/students/:id/academic ──────────────────────────────────────────
 export const updateAcademicDetails = async (req, res, next) => {
   try {
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
     if (!validateRequestBody(req, res, validateAcademicDetails)) return;
 
-    const result = await studentService.updateAcademicDetails(parseInt(req.params.id), req.body);
+    const result = await studentService.updateAcademicDetails(studentId, req.body);
     if (!result.success) return res.status(404).json(result);
     return res.status(200).json(result);
   } catch (error) {
@@ -312,7 +328,11 @@ export const updateAcademicDetails = async (req, res, next) => {
 // ─── GET /api/students/:id/skills ─────────────────────────────────────────────
 export const getStudentSkills = async (req, res, next) => {
   try {
-    const result = await studentService.getStudentSkills(parseInt(req.params.id));
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
+    const result = await studentService.getStudentSkills(studentId);
     if (!result.success) return res.status(404).json(result);
     return res.status(200).json(result);
   } catch (error) {
@@ -323,8 +343,12 @@ export const getStudentSkills = async (req, res, next) => {
 // ─── POST /api/students/:id/skills ────────────────────────────────────────────
 export const addStudentSkill = async (req, res, next) => {
   try {
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
     if (!validateRequestBody(req, res, validateSkill)) return;
-    const result = await studentService.addStudentSkill(parseInt(req.params.id), req.body.skillName);
+    const result = await studentService.addStudentSkill(studentId, req.body.skillName);
     if (!result.success) return res.status(404).json(result);
     return res.status(201).json(result);
   } catch (error) {
@@ -335,8 +359,12 @@ export const addStudentSkill = async (req, res, next) => {
 // ─── DELETE /api/students/:id/skills/:skillId ─────────────────────────────────
 export const deleteStudentSkill = async (req, res, next) => {
   try {
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
     const result = await studentService.deleteStudentSkill(
-      parseInt(req.params.id),
+      studentId,
       parseInt(req.params.skillId)
     );
     if (!result.success) return res.status(404).json(result);

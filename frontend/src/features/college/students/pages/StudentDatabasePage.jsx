@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useNavigate } from "react-router-dom"
+import toast from "react-hot-toast"
 import useStudentData from "../hooks/useStudentData"
 import useStudentFilters from "../hooks/useStudentFilters"
 import usePagination from "../hooks/usePagination"
@@ -21,6 +22,7 @@ import LoadingSpinner from "../components/common/LoadingSpinner"
 import ErrorState from "../components/common/ErrorState"
 
 const StudentDatabasePage = () => {
+  const navigate = useNavigate()
   const { darkMode } = useOutletContext()
   const { students, loading, error, fetchStudents, addStudent, editStudent, removeStudent } = useStudentData()
   const filters = useStudentFilters(students)
@@ -35,8 +37,7 @@ const StudentDatabasePage = () => {
   const [formLoading, setFormLoading] = useState(false)
 
   const handleView = (student) => {
-    setSelectedStudent(student)
-    setShowProfile(true)
+    navigate(`/college/student-performance/${student.id}`)
   }
 
   const handleEdit = (student) => {
@@ -55,16 +56,25 @@ const StudentDatabasePage = () => {
     const res = await addStudent(data)
     setFormLoading(false)
     if (res?.success) {
+      toast.success(res.message || "Student added successfully!")
       setShowAddForm(false)
+    } else {
+      toast.error(res?.message || "Failed to add student.")
     }
-    // form stays open on failure so the user can see/fix the error
+    return res
   }
 
   const handleEditSubmit = async (data) => {
     setFormLoading(true)
-    await editStudent(selectedStudent.id, data)
+    const res = await editStudent(selectedStudent.id, data)
     setFormLoading(false)
-    setShowEditForm(false)
+    if (res?.success) {
+      toast.success(res.message || "Student updated successfully!")
+      setShowEditForm(false)
+    } else {
+      toast.error(res?.message || "Failed to update student.")
+    }
+    return res
   }
 
   const handleDeleteConfirm = async () => {

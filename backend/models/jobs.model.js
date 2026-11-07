@@ -10,6 +10,7 @@ const getAllCompanies = async () => {
         SELECT
             id,
             name,
+            email,
             location,
             package,
             status,
@@ -28,6 +29,7 @@ const getCompanyById = async (id) => {
         SELECT
             id,
             name,
+            email,
             location,
             package,
             status,
@@ -58,8 +60,13 @@ const getCompanyByName = async (name) => {
 const createCompany = async ({
     name,
     location,
-    package: packageValue
+    package: packageValue,
+    email
 }) => {
+    if (!email || !email.trim()) {
+        throw new Error("Company email is required to satisfy database constraint");
+    }
+    const cleanEmail = email.trim();
 
     const result = await pool.query(
         `
@@ -67,18 +74,20 @@ const createCompany = async ({
         (
             name,
             location,
-            package
+            package,
+            email
         )
         VALUES
         (
-            $1,$2,$3
+            $1,$2,$3,$4
         )
         RETURNING *
         `,
         [
             name,
             location,
-            packageValue
+            packageValue,
+            cleanEmail
         ]
     );
 
@@ -89,7 +98,8 @@ const updateCompany = async (
     {
         name,
         location,
-        package: packageValue
+        package: packageValue,
+        email
     }
 ) => {
 
@@ -97,17 +107,19 @@ const updateCompany = async (
         `
         UPDATE companies
         SET
-            name=$1,
-            location=$2,
-            package=$3,
-            updated_at=NOW()
-        WHERE id=$4
+            name = COALESCE($1, name),
+            location = COALESCE($2, location),
+            package = COALESCE($3, package),
+            email = COALESCE($4, email),
+            updated_at = NOW()
+        WHERE id = $5
         RETURNING *
         `,
         [
             name,
             location,
             packageValue,
+            email,
             id
         ]
     );
@@ -149,6 +161,13 @@ const searchCompanies = async (keyword) => {
    Job Posting Model
 ========================================== */
 
+const SQL_JOB_STATUS_CASE = `
+CASE 
+    WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
+    THEN 'Closed' 
+    ELSE jp.status 
+END`;
+
 const getAllJobPostings = async () => {
 
     const result = await pool.query(
@@ -174,7 +193,11 @@ const getAllJobPostings = async () => {
 
             jp.hiring_process AS "hiringProcess",
 
-            jp.status,
+            CASE 
+                WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
+                THEN 'Closed' 
+                ELSE jp.status 
+            END AS status,
 
             jp.created_at
 
@@ -194,9 +217,28 @@ const getAllJobPostings = async () => {
 const getJobPostingById = async (id) => {
     const result = await pool.query(
         `
-        SELECT *
-        FROM job_postings
-        WHERE id = $1
+        SELECT
+            jp.id,
+            jp.company_id,
+            c.name AS company,
+            jp.role,
+            jp.department,
+            jp.location,
+            jp.package,
+            jp.cgpa_limit AS cgpa,
+            jp.batch,
+            jp.application_deadline AS deadline,
+            jp.job_description AS "jobDescription",
+            jp.hiring_process AS "hiringProcess",
+            CASE 
+                WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
+                THEN 'Closed' 
+                ELSE jp.status 
+            END AS status,
+            jp.created_at
+        FROM job_postings jp
+        LEFT JOIN companies c ON jp.company_id = c.id
+        WHERE jp.id = $1
         `,
         [id]
     );
@@ -269,33 +311,33 @@ const updateJobPosting = async (id, job) => {
         `
         UPDATE job_postings
         SET
-            company_id = $1,
-            role = $2,
-            department = $3,
-            location = $4,
-            package = $5,
-            cgpa_limit = $6,
-            batch = $7,
-            application_deadline = $8,
-            job_description = $9,
-            hiring_process = $10,
-            status = $11,
+            company_id = COALESCE($1, company_id),
+            role = COALESCE($2, role),
+            department = COALESCE($3, department),
+            location = COALESCE($4, location),
+            package = COALESCE($5, package),
+            cgpa_limit = COALESCE($6, cgpa_limit),
+            batch = COALESCE($7, batch),
+            application_deadline = COALESCE($8, application_deadline),
+            job_description = COALESCE($9, job_description),
+            hiring_process = COALESCE($10, hiring_process),
+            status = COALESCE($11, status),
             updated_at = NOW()
 
         WHERE id = $12
         `,
         [
-            job.company_id,
-            job.role,
-            job.department,
-            job.location,
-            job.package,
-            job.cgpa_limit,
-            job.batch,
-            job.application_deadline,
-            job.job_description,
-            job.hiring_process,
-            job.status || "Open",
+            job.company_id || null,
+            job.role || null,
+            job.department || null,
+            job.location || null,
+            job.package || null,
+            job.cgpa_limit != null ? Number(job.cgpa_limit) : null,
+            job.batch || null,
+            job.application_deadline || null,
+            job.job_description || null,
+            job.hiring_process || null,
+            job.status || null,
             id
         ]
     );
@@ -373,6 +415,20 @@ const getClosedJobs = async () => {
     `);
 
     return result.rows;
+};
+
+const updateJobStatus = async (id, status) => {
+    const result = await pool.query(
+        `
+        UPDATE job_postings
+        SET status = $1, updated_at = NOW()
+        WHERE id = $2
+        RETURNING *
+        `,
+        [status, id]
+    );
+
+    return result.rows[0];
 };
 
 /* ==========================================
@@ -480,9 +536,11 @@ export {
     getJobPostingById,
     createJobPosting,
     updateJobPosting,
+    updateJobStatus,
     deleteJobPosting,
     getOpenJobs,
     getClosedJobs,
+    SQL_JOB_STATUS_CASE,
 
     // Eligibility
     getEligibility,

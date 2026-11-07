@@ -25,8 +25,8 @@ export const PlacementProgress = ({ studentStatus = "Eligible", darkMode }) => {
   }
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
-      <div className="mb-6">
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+      <div className="mb-4 sm:mb-6">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Placement Pipeline</h3>
         <p className="text-xs text-gray-400">Chronological stages of your placement lifecycle</p>
       </div>
@@ -36,7 +36,7 @@ export const PlacementProgress = ({ studentStatus = "Eligible", darkMode }) => {
           Your pipeline is currently paused due to eligibility status: Not Eligible. Please clear backlogs or contact your placement administrator.
         </div>
       ) : (
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-4">
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           {/* Connector Line (Desktop) */}
           <div className={`absolute top-[17px] left-8 right-8 h-0.5 hidden md:block z-0 ${darkMode ? 'bg-[#3D3D3D]' : 'bg-gray-100'}`} />
 
@@ -57,14 +57,14 @@ export const PlacementProgress = ({ studentStatus = "Eligible", darkMode }) => {
             }
 
             return (
-              <div key={idx} className="relative flex md:flex-col items-center gap-4 md:gap-2.5 flex-1 z-10 text-center">
+              <div key={idx} className="relative flex md:flex-col items-center gap-3 md:gap-2.5 flex-1 z-10 text-left md:text-center">
                 {/* Visual Step Circle */}
-                <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-300 ${circleClass}`}>
-                  {isCompleted ? <Check className="w-4 h-4 stroke-[3px]" /> : <StepIcon className="w-4.5 h-4.5" />}
+                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 shrink-0 flex items-center justify-center text-xs font-bold transition-all duration-300 ${circleClass}`}>
+                  {isCompleted ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3px]" /> : <StepIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />}
                 </div>
 
                 {/* Step Label */}
-                <div>
+                <div className="min-w-0 flex-1">
                   <span className="block text-[10px] text-gray-400 font-extrabold uppercase tracking-wide">
                     Step {idx + 1}
                   </span>

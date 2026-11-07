@@ -1,6 +1,7 @@
 import * as model from '../models/collegeReports.model.js';
 import { buildReportPayload, buildReportSummary, buildDynamicReportContent } from '../utils/reportGenerator.js';
 import { convertToCSV, convertToHTMLReport } from '../utils/exportHelper.js';
+import { generateReportPdf } from '../utils/pdfGenerator.js';
 import { exportReport } from './collegeReportExports.service.js';
 
 const listReports = async (filters = {}) => {
@@ -100,17 +101,31 @@ const reportColumns = {
   ],
 };
 
-const exportAnalytics = async (collegeId, format, reportType = 'dashboard') => {
+const exportAnalytics = async (collegeId, format = 'pdf', reportType = 'dashboard') => {
   const type = reportColumns[reportType?.toLowerCase()] ? reportType.toLowerCase() : 'dashboard';
   const data = await model.exportAnalyticsReport(collegeId, type);
   const [headers, labels] = reportColumns[type];
-  const isExcel = format.toLowerCase() === 'excel';
+  const isExcel = format.toLowerCase() === 'excel' || format.toLowerCase() === 'csv';
+
+  if (isExcel) {
+    return {
+      content: convertToCSV(data, headers, labels),
+      contentType: 'text/csv',
+      filename: `${type}_report_${Date.now()}.csv`,
+    };
+  }
+
+  // Generate real PDF document
+  const pdfBuffer = await generateReportPdf({
+    title: `${type[0].toUpperCase()}${type.slice(1)} Analytics Report`,
+    type: type,
+    content: { records: data, summary: { totalRecords: data.length } },
+  });
+
   return {
-    content: isExcel
-      ? convertToCSV(data, headers, labels)
-      : convertToHTMLReport(data, `${type[0].toUpperCase()}${type.slice(1)} Analytics Report`, headers, labels),
-    contentType: isExcel ? 'text/csv' : 'text/html',
-    filename: `${type}_report_${Date.now()}.${isExcel ? 'csv' : 'html'}`,
+    content: pdfBuffer,
+    contentType: 'application/pdf',
+    filename: `${type}_report_${Date.now()}.pdf`,
   };
 };
 

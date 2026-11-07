@@ -1,5 +1,18 @@
 import { pool } from "../config/db.js";
 
+export const SQL_DRIVE_STATUS_CASE = `
+CASE 
+  WHEN pd.status IN ('Active', 'Open', 'Upcoming') 
+       AND pd.drive_date < CURRENT_DATE 
+       AND NOT EXISTS (
+         SELECT 1 FROM interviews i 
+         WHERE i.drive_id = pd.id 
+           AND COALESCE(i.status, 'Scheduled') NOT IN ('Completed', 'Finished', 'Concluded')
+       )
+  THEN 'Completed'
+  ELSE pd.status
+END`;
+
 const BASE_DRIVE_QUERY = `
   SELECT 
     pd.id,
@@ -8,7 +21,17 @@ const BASE_DRIVE_QUERY = `
     pd.package,
     pd.drive_date,
     pd.deadline,
-    pd.status,
+    CASE 
+      WHEN pd.status IN ('Active', 'Open', 'Upcoming') 
+           AND pd.drive_date < CURRENT_DATE 
+           AND NOT EXISTS (
+             SELECT 1 FROM interviews i 
+             WHERE i.drive_id = pd.id 
+               AND COALESCE(i.status, 'Scheduled') NOT IN ('Completed', 'Finished', 'Concluded')
+           )
+      THEN 'Completed'
+      ELSE pd.status
+    END AS status,
     pd.created_at,
     pd.updated_at,
     de.cgpa_cutoff,
@@ -20,9 +43,11 @@ const BASE_DRIVE_QUERY = `
         SELECT json_agg(
           json_build_object(
             'id', ir.id,
+            'name', ir.round_name,
             'round_name', ir.round_name,
             'description', ir.description,
-            'round_order', ir.round_order
+            'round_order', ir.round_order,
+            'order', ir.round_order
           ) ORDER BY ir.round_order ASC
         )
         FROM interview_rounds ir

@@ -14,16 +14,24 @@ const CompanyFilter = ({
           : 'border border-slate-300 focus:border-blue-500 focus:ring-blue-200'
       }`}
     >
-      <option value="">All Companies</option>
+      <option value="" className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}>
+        All Companies
+      </option>
 
-      {companies.map((company) => (
-        <option
-          key={company.id}
-          value={company.company}
-        >
-          {company.company}
-        </option>
-      ))}
+      {companies.map((company, index) => {
+        const name = typeof company === "string" ? company : (company?.name || company?.company || "");
+        const id = company?.id ?? (name || index);
+        if (!name) return null;
+        return (
+          <option
+            key={id}
+            value={name}
+            className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
+          >
+            {name}
+          </option>
+        );
+      })}
     </select>
   );
 };

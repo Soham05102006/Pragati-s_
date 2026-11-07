@@ -11,9 +11,13 @@ import ReportsPage from "../reports/pages/ReportsPage";
 import StudentNominationPage from "../student-nomination/pages/StudentNominationPage";
 import CompanyJobPostingsPage from "../company-job-postings/pages/CompanyJobPostingsPage";
 import StudentProfilePage from "../student-profile/pages/StudentProfilePage";
+import StudentPerformanceListPage from "../student-profile/pages/StudentPerformanceListPage";
 import DepartmentsPage from "../departments/pages/DepartmentsPage";
 import PlacementDrivesPage from "../placement-drives/pages/PlacementDrivesPage";
 import AnalyticsDashboardPage from "../analytics/pages/AnalyticsDashboardPage";
+import CollegeSettingsPage from "../pages/CollegeSettingsPage";
+import CollegeHelpPage from "../pages/CollegeHelpPage";
+import PlaceholderPage from "../pages/PlaceholderPage";
 
 const collegeRoute = (
   <Route element={<PrivateRoute />}>
@@ -25,6 +29,7 @@ const collegeRoute = (
         <Route path="add-profile" element={<OrganizationProfile />} />
         <Route path="profile" element={<CollegeProfilePage />} />
         <Route path="update-profile" element={<OrganizationProfile />} />
+        <Route path="update_profile" element={<OrganizationProfile />} />
 
         {/* Dashboard */}
         <Route path="dashboard" element={<DashboardPage />} />
@@ -34,13 +39,30 @@ const collegeRoute = (
 
         {/* Students */}
         <Route path="student" element={<StudentDatabasePage />} />
-        <Route path="student-profile" element={<StudentProfilePage />} />
+        <Route path="student-profile" element={<StudentPerformanceListPage />} />
         <Route path="student-profile/:id" element={<StudentProfilePage />} />
-        <Route path="student-performance" element={<StudentProfilePage />} />
+        <Route path="student-performance" element={<StudentPerformanceListPage />} />
+        <Route path="student-performance/:id" element={<StudentProfilePage />} />
 
         {/* Student Nomination */}
         <Route
           path="student-nomination"
+          element={<StudentNominationPage />}
+        />
+        <Route
+          path="student%20nomination"
+          element={<StudentNominationPage />}
+        />
+        <Route
+          path="student nomination"
+          element={<StudentNominationPage />}
+        />
+        <Route
+          path="student_nomination"
+          element={<StudentNominationPage />}
+        />
+        <Route
+          path="nominations"
           element={<StudentNominationPage />}
         />
 
@@ -65,17 +87,21 @@ const collegeRoute = (
           path="drives"
           element={<PlacementDrivesPage />}
         />
+        <Route
+          path="placement-drives"
+          element={<PlacementDrivesPage />}
+        />
 
-        {/* Reports */}
+        {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="analytics" element={<AnalyticsDashboardPage />} />
 
+        {/* Settings & Help */}
+        <Route path="settings" element={<CollegeSettingsPage />} />
+        <Route path="help" element={<CollegeHelpPage />} />
 
         {/* Fallback */}
-
-        {/* Render a blank page with sidebar/footer if page is not created yet */}
-
-        <Route path="*" element={<div className="min-h-[400px]" />} />
+        <Route path="*" element={<PlaceholderPage />} />
       </Route>
     </Route>
   </Route>

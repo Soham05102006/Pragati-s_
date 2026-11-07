@@ -5,7 +5,7 @@ import { Building2, ChevronDown, Search, X } from "lucide-react";
 const CompanyFilter = ({
   value,
   onChange,
-  companies = ["Google", "Lenovo", "Apple", "Microsoft"],
+  companies = [],
 }) => {
   // Safe context fallback prevents crashes outside Outlet context
   const { darkMode = false } = useOutletContext() || {};

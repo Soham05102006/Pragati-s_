@@ -77,22 +77,31 @@ export const updateStatistics = async (payload) => {
   }
 
   const {
+    totalCourses,
     totalStudents,
     totalFaculty,
   } = payload;
 
-  // Always recompute courses & average credits first
-  await statsModel.recomputeDepartmentStatistics(
-    departmentId
-  );
+  const numCourses =
+    totalCourses !== undefined && totalCourses !== "" && !Number.isNaN(Number(totalCourses))
+      ? Number(totalCourses)
+      : undefined;
+
+  // Only recompute from college_courses if totalCourses was not explicitly provided
+  if (numCourses === undefined) {
+    await statsModel.recomputeDepartmentStatistics(
+      departmentId
+    );
+  }
 
   // Then update editable fields
   const updated =
     await statsModel.updateDepartmentStatistics(
       departmentId,
       {
-        totalStudents,
-        totalFaculty,
+        totalCourses: numCourses,
+        totalStudents: totalStudents !== undefined && totalStudents !== "" && !Number.isNaN(Number(totalStudents)) ? Number(totalStudents) : undefined,
+        totalFaculty: totalFaculty !== undefined && totalFaculty !== "" && !Number.isNaN(Number(totalFaculty)) ? Number(totalFaculty) : undefined,
       }
     );
 

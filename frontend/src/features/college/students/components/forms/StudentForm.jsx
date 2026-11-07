@@ -30,9 +30,12 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
     const parsedCgpa = form.cgpa !== "" ? parseFloat(form.cgpa) : null
     const parsedSemester = form.semester !== "" ? parseInt(form.semester) : null
+    const cleanedPhone = form.phone ? String(form.phone).replace(/[\s\-\(\)\+]/g, "") : ""
+    const normalizedPhone = cleanedPhone.startsWith("91") && cleanedPhone.length === 12 ? cleanedPhone.slice(2) : cleanedPhone
 
     const data = {
       ...form,
+      phone: normalizedPhone || form.phone,
       skills: skillsArray,
       cgpa: parsedCgpa,
       semester: parsedSemester,
@@ -47,6 +50,9 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
         ? res.errors.join(", ")
         : res.message || "Failed to add student."
       setServerError(msg)
+      if (res.conflictField) {
+        setErrors((prev) => ({ ...prev, [res.conflictField]: res.message }))
+      }
     }
   }
 
@@ -154,7 +160,9 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
         <div className={`p-5 border-t ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
           {serverError && (
-            <p className="text-red-400 text-xs mb-3">{serverError}</p>
+            <div className="p-3 mb-3 bg-red-500/10 border border-red-500/30 rounded-xl">
+              <p className="text-red-400 text-xs font-semibold">{serverError}</p>
+            </div>
           )}
           <div className="flex gap-3">
             <button

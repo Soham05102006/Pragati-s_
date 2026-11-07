@@ -23,21 +23,23 @@ export const PlacementTrendChart = ({ data = [], darkMode = false }) => {
       darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100"
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Placement Trends</h4>
-      <ResponsiveContainer width="100%" height={220}>
-        <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <defs>
-            <linearGradient id="tealGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#00bea3" stopOpacity={darkMode ? 0.25 : 0.15} />
-              <stop offset="95%" stopColor="#00bea3" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-          <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#00bea3", strokeWidth: 1, strokeDasharray: "4 4" }} />
-          <Area type="monotone" dataKey="placed" stroke="#00bea3" fill="url(#tealGrad)" strokeWidth={2.5} dot={{ r: 4, fill: "#00bea3", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#00bea3", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} />
-        </AreaChart>
-      </ResponsiveContainer>
+      <div className="w-full h-[220px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+          <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="tealGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#00bea3" stopOpacity={darkMode ? 0.25 : 0.15} />
+                <stop offset="95%" stopColor="#00bea3" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#00bea3", strokeWidth: 1, strokeDasharray: "4 4" }} />
+            <Area type="monotone" dataKey="placed" stroke="#00bea3" fill="url(#tealGrad)" strokeWidth={2.5} dot={{ r: 4, fill: "#00bea3", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#00bea3", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

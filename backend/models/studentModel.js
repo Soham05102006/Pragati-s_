@@ -50,18 +50,25 @@ const formatStudent = (row, skills = []) => ({
   id:              row.id,
   enrollmentNo:    row.enrollment_no,
   name:            row.name,
+  fullName:        row.full_name,
   email:           row.email,
   phone:           row.phone,
+  gender:          row.gender || null,
+  dateOfBirth:     row.date_of_birth || null,
   department:      row.department,
+  departmentId:    row.department_id,
   course:          row.course,
   semester:        row.semester,
   batch:           row.batch,
+  graduationYear:  row.graduation_year || null,
   cgpa:            row.cgpa !== null ? parseFloat(row.cgpa) : null,
   placementStatus: row.placement_status,
   address:         row.address,
   resumeStatus:    row.resume_status,
-  linkedin:        row.linkedin,
-  github:          row.github,
+  resumeUrl:       row.resume_url || null,
+  bio:             row.bio || null,
+  linkedin:        row.linkedin || row.linkedin_url || null,
+  github:          row.github || row.github_url || null,
   placedAt:        row.placed_at,
   package:         row.package,
   college:         row.college,
@@ -118,8 +125,19 @@ export const getStudentById = async (id) => {
 
 // ─── Check if enrollment_no or email already exists ──────────────────────────
 export const checkDuplicate = async (enrollmentNo, email, excludeId = null) => {
-  let query = 'SELECT id FROM students WHERE (enrollment_no = $1 OR email = $2)';
-  const values = [enrollmentNo, email];
+  const cleanEnrollment = typeof enrollmentNo === 'string' ? enrollmentNo.trim() : null;
+  const cleanEmail = typeof email === 'string' ? email.trim() : null;
+
+  let query = `
+    SELECT id, enrollment_no, email 
+    FROM students 
+    WHERE (
+      ($1::text IS NOT NULL AND $1::text != '' AND LOWER(TRIM(enrollment_no)) = LOWER($1::text))
+      OR 
+      ($2::text IS NOT NULL AND $2::text != '' AND LOWER(TRIM(email)) = LOWER($2::text))
+    )
+  `;
+  const values = [cleanEnrollment, cleanEmail];
   if (excludeId) {
     query += ` AND id != $3`;
     values.push(excludeId);
@@ -136,10 +154,12 @@ export const createStudent = async (data, skills = []) => {
 
     const insertResult = await client.query(
       `INSERT INTO students
-        (enrollment_no, name, email, phone, department, course, semester, batch,
+        (enrollment_no, name, email, phone, department, department_id, course, semester, batch,
          cgpa, placement_status, address, resume_status, linkedin, github,
          placed_at, package, college, college_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+       VALUES ($1,$2,$3,$4,$5,
+         (SELECT id FROM departments WHERE LOWER(TRIM(name)) = LOWER(TRIM($5)) OR code = $5 LIMIT 1),
+         $6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        RETURNING *`,
       [
         data.enrollmentNo,
@@ -198,6 +218,10 @@ export const updateStudent = async (id, data, skills) => {
         email            = COALESCE($3, email),
         phone            = COALESCE($4, phone),
         department       = COALESCE($5, department),
+        department_id    = CASE 
+                             WHEN $5::text IS NOT NULL THEN (SELECT id FROM departments WHERE LOWER(TRIM(name)) = LOWER(TRIM($5)) OR code = $5 LIMIT 1)
+                             ELSE department_id
+                           END,
         course           = COALESCE($6, course),
         semester         = COALESCE($7, semester),
         batch            = COALESCE($8, batch),

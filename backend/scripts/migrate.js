@@ -93,7 +93,9 @@ const migrationFiles = [
   "058_persist_mentor_learning_submission_feedback.sql",
   "059_add_quiz_question_marks.sql",
   "060_backfill_course_assignment_mentor_owners.sql",
-  "061_add_mentor_settings_json.sql"
+  "061_add_mentor_settings_json.sql",
+  "062_add_college_social_links.sql",
+  "063_link_student_departments.sql"
 ];
 
 

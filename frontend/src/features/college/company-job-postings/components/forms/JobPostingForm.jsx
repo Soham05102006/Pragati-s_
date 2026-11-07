@@ -4,6 +4,7 @@ import { validateJobPosting } from "../../validations/companyJobPostingValidatio
 import { DEPARTMENTS, BATCHES } from "../../constants/companyJobPostingConstants";
 import { getCompanies } from "../../services/companyJobPostingService";
 const getInitialFormData = (job) => ({
+  company_id: job?.company_id || "",
   role: job?.role || "",
   company: job?.company || "",
   location: job?.location || "",
@@ -116,6 +117,11 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
     (company) => company.id === companyId
   );
 
+  dispatch({
+    type: "change",
+    name: "company_id",
+    value: companyId || "",
+  });
 
   dispatch({
     type: "change",
@@ -124,11 +130,13 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
   });
 
 
-  dispatch({
-    type: "change",
-    name: "location",
-    value: selectedCompany?.location || "",
-  });
+  if (selectedCompany?.location && !formData.location) {
+    dispatch({
+      type: "change",
+      name: "location",
+      value: selectedCompany.location,
+    });
+  }
 
 };
 
@@ -280,7 +288,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
     name="location"
     placeholder="Location"
     value={formData.location}
-    readOnly
+    onChange={handleChange}
     className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
       darkMode
         ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'

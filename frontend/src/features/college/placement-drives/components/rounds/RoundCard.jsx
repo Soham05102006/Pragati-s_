@@ -24,7 +24,7 @@ const RoundCard = ({
           {index + 1}
         </div>
         <div>
-          <h4 className={`text-sm font-semibold ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{round.name}</h4>
+          <h4 className={`text-sm font-semibold ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{round.name || round.round_name || `Round ${index + 1}`}</h4>
           {round.date && (
             <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
               Scheduled Date: {new Date(round.date).toLocaleDateString()}

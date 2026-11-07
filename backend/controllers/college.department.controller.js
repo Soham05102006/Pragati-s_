@@ -1,4 +1,5 @@
 import * as departmentService from "../services/college.department.service.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
 
 /**
  * Location: backend/controllers/college.department.controller.js
@@ -7,10 +8,16 @@ import * as departmentService from "../services/college.department.service.js";
 export const getDepartments = async (req, res, next) => {
   try {
     const { page, pageSize, activeOnly } = req.query;
+    let collegeId = req.query.collegeId || req.query.college_id;
+    if (!collegeId && req.user) {
+      collegeId = await resolveCollegeId(req.user);
+    }
+
     const result = await departmentService.getDepartments({
       page,
       pageSize,
       activeOnly: activeOnly === "true",
+      collegeId,
     });
     res.status(200).json({ success: true, data: result.departments, meta: result.meta });
   } catch (err) {
@@ -20,7 +27,11 @@ export const getDepartments = async (req, res, next) => {
 
 export const getDepartmentById = async (req, res, next) => {
   try {
-    const department = await departmentService.getDepartment(req.params.id);
+    let collegeId = req.query.collegeId || req.query.college_id;
+    if (!collegeId && req.user) {
+      collegeId = await resolveCollegeId(req.user);
+    }
+    const department = await departmentService.getDepartment(req.params.id, collegeId);
     res.status(200).json({ success: true, data: department });
   } catch (err) {
     next(err);

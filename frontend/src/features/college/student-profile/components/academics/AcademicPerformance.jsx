@@ -5,25 +5,23 @@ import SemesterPerformance from "./SemesterPerformance";
 import AcademicTimeline from "./AcademicTimeline";
 import CGPATrendChart from "../charts/CGPATrendChart";
 import PerformanceChart from "../charts/PerformanceChart";
+import { calculateCGPA } from "../../utils/studentProfileHelpers";
 
 export const AcademicPerformance = ({ academics = [], student = {}, darkMode }) => {
   const [selectedSemester, setSelectedSemester] = useState(null);
 
-  const semestersCompleted = academics.length;
-  
-  // Calculate CGPA safely
-  const cgpa = academics.length > 0
-    ? (academics.reduce((sum, sem) => sum + (parseFloat(sem.sgpa) || 0), 0) / semestersCompleted).toFixed(2)
-    : "0.00";
+  const calculated = calculateCGPA(academics);
+  const cgpa = calculated > 0 ? calculated.toFixed(2) : Number(student.cgpa || 0).toFixed(2);
+  const semestersCompleted = academics.length > 0 ? academics.length : (student.semester || 0);
 
-  // Calculate Average Attendance safely (falling back to student.attendance if semester-specific attendance is missing)
+  // Calculate Average Attendance safely
   const avgAttendance = academics.length > 0
     ? Math.round(
         academics.reduce((sum, sem) => {
           const attendanceStr = sem.attendance || student.attendance || "0%";
           const attendanceVal = parseFloat(String(attendanceStr).replace("%", ""));
           return sum + (isNaN(attendanceVal) ? 0 : attendanceVal);
-        }, 0) / semestersCompleted
+        }, 0) / academics.length
       )
     : 0;
 

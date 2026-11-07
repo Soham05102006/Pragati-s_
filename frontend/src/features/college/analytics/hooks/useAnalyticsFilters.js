@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 
 export const useAnalyticsFilters = () => {
   const [filters, setFilters] = useState({
-    batch: '2026',
+    batch: 'All',
     department: 'All',
     company: 'All',
     reportType: 'Overview',
@@ -36,7 +36,7 @@ export const useAnalyticsFilters = () => {
 
   const resetFilters = useCallback(() => {
     setFilters({
-      batch: '2026',
+      batch: 'All',
       department: 'All',
       company: 'All',
       reportType: 'Overview',

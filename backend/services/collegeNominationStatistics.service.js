@@ -2,16 +2,16 @@ import {
   getNominationStatistics,
   getCompanyWiseStatistics,
   getDepartmentWiseStatistics,
-} from '../models/collegeNominationStatistics.model.js'
+} from '../models/collegeNominationStatistics.model.js';
 
-export const getNominationStatisticsService = async () => {
-  return await getNominationStatistics()
-}
+export const getNominationStatisticsService = async (collegeId = null) => {
+  return await getNominationStatistics(collegeId);
+};
 
-export const getCompanyStatisticsService = async () => {
-  return await getCompanyWiseStatistics()
-}
+export const getCompanyStatisticsService = async (collegeId = null) => {
+  return await getCompanyWiseStatistics(collegeId);
+};
 
-export const getDepartmentStatisticsService = async () => {
-  return await getDepartmentWiseStatistics()
-}
+export const getDepartmentStatisticsService = async (collegeId = null) => {
+  return await getDepartmentWiseStatistics(collegeId);
+};

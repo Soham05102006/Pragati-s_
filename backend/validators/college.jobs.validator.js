@@ -46,6 +46,34 @@ const validateJobId = (req, res, next) => {
     next();
 };
 
+const validateCompany = (req, res, next) => {
+    const { name, email, location } = req.body;
+    const pkg = req.body.package;
+
+    if (!name || typeof name !== 'string' || !name.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Company name is required",
+        });
+    }
+
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return res.status(400).json({
+            success: false,
+            message: "A valid company email address is required",
+        });
+    }
+
+    if (!location || typeof location !== 'string' || !location.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Company location is required",
+        });
+    }
+
+    next();
+};
+
 const validateCreateJob = (req, res, next) => {
 
     const {
@@ -184,19 +212,15 @@ const validateJobPosting = (req, res, next) => {
 };
 
 const validateUpdateJobPosting = (req, res, next) => {
-    console.log("UPDATE VALIDATOR BODY:", req.body);
-    const {
-        role,
-        department,
-        location,
-        package: pkg,
-        cgpa_limit,
-        batch,
-        application_deadline,
-        job_description,
-        hiring_process
-    } = req.body;
-
+    const role = req.body.job_title ?? req.body.jobTitle ?? req.body.role;
+    const department = req.body.department;
+    const location = req.body.location;
+    const pkg = req.body.package;
+    const cgpa_limit = req.body.cgpa_limit ?? req.body.cgpa;
+    const batch = req.body.batch;
+    const application_deadline = req.body.application_deadline ?? req.body.deadline;
+    const job_description = req.body.job_description ?? req.body.jobDescription;
+    const hiring_process = req.body.hiring_process ?? req.body.hiringProcess;
 
     if (!role)
         return res.status(400).json({
@@ -331,6 +355,7 @@ export {
     sanitizeInput,
 
     validateJobId,
+    validateCompany,
     validateCreateJob,
 
     validateJobPosting,

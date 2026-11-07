@@ -47,8 +47,13 @@ const getCompanyById = async (req, res) => {
 
 const createCompany = async (req, res) => {
     try {
-
-        console.log("Company Request Body:", req.body);
+        const { name, email, location } = req.body;
+        if (!email || !email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid company email address is required",
+            });
+        }
 
         const company = await service.addCompany(req.body);
 
@@ -235,12 +240,20 @@ const updateJobPosting = async (req, res) => {
         const existingJob =
             await service.getJobPosting(req.params.id);
 
+        if (!existingJob) {
+            return res.status(404).json({
+                success: false,
+                message: "Job posting not found",
+            });
+        }
 
         const updatedJob = {
 
             company_id:
-                existingJob.company_id,
+                req.body.company_id ?? existingJob.company_id,
 
+            company:
+                req.body.company ?? existingJob.company,
 
             role:
                 req.body.role ?? existingJob.role,
@@ -261,7 +274,9 @@ const updateJobPosting = async (req, res) => {
             cgpa_limit:
                 Number(
                     req.body.cgpa_limit ??
-                    existingJob.cgpa_limit
+                    req.body.cgpa ??
+                    existingJob.cgpa_limit ??
+                    existingJob.cgpa
                 ),
 
 
@@ -271,17 +286,23 @@ const updateJobPosting = async (req, res) => {
 
             application_deadline:
                 req.body.application_deadline ??
-                existingJob.application_deadline,
+                req.body.deadline ??
+                existingJob.application_deadline ??
+                existingJob.deadline,
 
 
             job_description:
                 req.body.job_description ??
-                existingJob.job_description,
+                req.body.jobDescription ??
+                existingJob.job_description ??
+                existingJob.jobDescription,
 
 
             hiring_process:
                 req.body.hiring_process ??
-                existingJob.hiring_process,
+                req.body.hiringProcess ??
+                existingJob.hiring_process ??
+                existingJob.hiringProcess,
 
 
             status:

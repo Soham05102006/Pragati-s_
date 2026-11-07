@@ -43,11 +43,11 @@ const ConversionFunnelChart = ({
   ];
 
   return (
-    <div className="w-full h-[350px] min-w-0" style={{ width: "100%", height: 350, minWidth: 0, minHeight: 350 }}>
+    <div className="w-full h-[350px] min-w-0" style={{ width: "100%", height: 350, minWidth: 100, minHeight: 350 }}>
       <ResponsiveContainer
         width="100%"
-        height={350}
-        minWidth={0}
+        height="100%"
+        minWidth={100}
         minHeight={350}
       >
         <BarChart

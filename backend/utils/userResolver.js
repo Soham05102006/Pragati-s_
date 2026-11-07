@@ -20,4 +20,21 @@ const resolveUserIntId = async (uuid) => {
   }
 };
 
-export { resolveUserIntId };
+const getCollegeId = async (user) => {
+  if (!user) return null;
+  if (user.collegeId) return Number(user.collegeId);
+  if (user.college_id) return Number(user.college_id);
+  if (user.role !== 'college') return null;
+
+  try {
+    const intId = await resolveUserIntId(user.userId || user.id || user.uid);
+    if (!intId) return null;
+    const res = await pool.query('SELECT id FROM colleges WHERE user_id = $1', [intId]);
+    return res.rows[0]?.id ?? null;
+  } catch (err) {
+    console.error("getCollegeId error:", err.message);
+    return null;
+  }
+};
+
+export { resolveUserIntId, getCollegeId };

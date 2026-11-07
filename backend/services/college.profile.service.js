@@ -1,5 +1,44 @@
 import { pool } from '../config/db.js';
 
+const ALLOWED_COLUMNS = new Set([
+  'name',
+  'email',
+  'phone',
+  'profile_code',
+  'established',
+  'category',
+  'contact_person',
+  'designation',
+  'contact_lead',
+  'address',
+  'website',
+  'learners_guided',
+  'about',
+  'location',
+  'departments',
+  'student_strength',
+  'status',
+  'rejection_reason',
+  'suspension_reason',
+  'verified_at',
+  'social_links',
+]);
+
+const parseRowSocialLinks = (row) => {
+  if (!row) return null;
+  let parsedSocialLinks = {};
+  if (row.social_links) {
+    parsedSocialLinks = typeof row.social_links === 'string'
+      ? JSON.parse(row.social_links)
+      : row.social_links;
+  }
+  return {
+    ...row,
+    social_links: parsedSocialLinks,
+    socialLinks: parsedSocialLinks,
+  };
+};
+
 export const getProfile = async (id) => { 
     const result = await pool.query(
         `SELECT
@@ -8,17 +47,30 @@ export const getProfile = async (id) => {
         WHERE user_id = $1
         `,[id]
     );
-    return result.rows[0];
+    return parseRowSocialLinks(result.rows[0]);
 };
 
 export const updateProfile = async (id, data) => {
-  // Sanitize empty strings to null for database inserts/updates
+  const preparedData = { ...data };
+  if (preparedData.socialLinks && !preparedData.social_links) {
+    preparedData.social_links = preparedData.socialLinks;
+  }
+  if (preparedData.social_links && typeof preparedData.social_links === 'object') {
+    preparedData.social_links = JSON.stringify(preparedData.social_links);
+  }
+
+  // Filter allowed columns and sanitize empty strings to null
   const sanitizedData = {};
-  for (const key in data) {
-    sanitizedData[key] = data[key] === "" ? null : data[key];
+  for (const key in preparedData) {
+    if (!ALLOWED_COLUMNS.has(key)) continue;
+    sanitizedData[key] = preparedData[key] === "" ? null : preparedData[key];
   }
 
   const fields = Object.keys(sanitizedData);
+  if (fields.length === 0) {
+    return await getProfile(id);
+  }
+
   const values = Object.values(sanitizedData);
 
   const setClause = fields
@@ -32,14 +84,23 @@ export const updateProfile = async (id, data) => {
     RETURNING *;
   `;
     const result = await pool.query(query, [...values, id]);
-    return result.rows[0];
+    return parseRowSocialLinks(result.rows[0]);
 };
 
 export const createProfile = async (data) => {
-  // Sanitize empty strings to null for database inserts/updates
+  const preparedData = { ...data };
+  if (preparedData.socialLinks && !preparedData.social_links) {
+    preparedData.social_links = preparedData.socialLinks;
+  }
+  if (preparedData.social_links && typeof preparedData.social_links === 'object') {
+    preparedData.social_links = JSON.stringify(preparedData.social_links);
+  }
+
+  // Filter allowed columns and sanitize empty strings to null
   const sanitizedData = {};
-  for (const key in data) {
-    sanitizedData[key] = data[key] === "" ? null : data[key];
+  for (const key in preparedData) {
+    if (!ALLOWED_COLUMNS.has(key)) continue;
+    sanitizedData[key] = preparedData[key] === "" ? null : preparedData[key];
   }
 
   const fields = Object.keys(sanitizedData);
@@ -53,5 +114,5 @@ export const createProfile = async (data) => {
     RETURNING *;
   `;
   const result = await pool.query(query, values);
-  return result.rows[0];
+  return parseRowSocialLinks(result.rows[0]);
 };

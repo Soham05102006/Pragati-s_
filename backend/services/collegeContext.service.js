@@ -1,5 +1,5 @@
 import { resolveUserIntId } from '../utils/userResolver.js';
-import { findCollegeIdByUserId, findCollegeIdByEmail, findSingleCollegeId } from '../models/collegeContext.model.js';
+import { findCollegeIdByUserId, findCollegeIdByEmail } from '../models/collegeContext.model.js';
 
 /** Resolves the authenticated JWT subject to its college profile id. */
 export const resolveCollegeId = async (user = {}) => {
@@ -32,8 +32,6 @@ export const resolveCollegeId = async (user = {}) => {
     if (collegeIdByEmail) return collegeIdByEmail;
   }
 
-  const singleCollegeId = await findSingleCollegeId();
-  if (singleCollegeId) return singleCollegeId;
-
+  // Strict tenant isolation: never fall back to global colleges when user is not linked
   return null;
 };
