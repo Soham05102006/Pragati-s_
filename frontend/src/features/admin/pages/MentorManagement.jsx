@@ -3,14 +3,17 @@ import { useOutletContext } from "react-router-dom";
 import Modal from "react-modal";
 import useMentorManagement from "../hooks/useMentorManagement";
 import MentorTable from "../components/MentorTable";
+import toast from "react-hot-toast";
+
 Modal.setAppElement("#root");
+
 export default function MentorManagement() {
   const { darkMode } = useOutletContext();
 
   const {
     loading,
-    filteredMentors,
     currentMentors,
+    totalCount,
 
     currentPage,
     setCurrentPage,
@@ -36,44 +39,62 @@ export default function MentorManagement() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    password: "",
+    phone: "",
+    bio: "",
     expertise: [],
-    rating: 0,
-    activeBatches: 0,
   });
 
   const handleAddMentorClick = () => {
     setFormData({
       name: "",
       email: "",
+      password: "",
+      phone: "",
+      bio: "",
       expertise: [],
-      rating: 0,
-      activeBatches: 0,
     });
     setIsAddModalOpen(true);
   };
 
   const handleAddMentorSubmit = async () => {
-    if (!formData.name || !formData.email || formData.expertise.length === 0) {
-      alert("Please fill all fields");
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
+      toast.error("Please fill all required fields (Name, Email, Password).");
       return;
     }
 
-    await addMentor({
-      name: formData.name,
-      email: formData.email,
-      expertise: formData.expertise,
-      rating: parseFloat(formData.rating),
-      activeBatches: parseInt(formData.activeBatches),
-    });
+    if (formData.password.length < 8) {
+      toast.error("Password must be at least 8 characters long.");
+      return;
+    }
 
-    setIsAddModalOpen(false);
-    setFormData({
-      name: "",
-      email: "",
-      expertise: [],
-      rating: 0,
-      activeBatches: 0,
-    });
+    if (formData.expertise.length === 0) {
+      toast.error("Please select at least one expertise area.");
+      return;
+    }
+
+    try {
+      await addMentor({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        phone: formData.phone.trim() || null,
+        bio: formData.bio.trim() || null,
+        expertise: formData.expertise,
+      });
+
+      setIsAddModalOpen(false);
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+        phone: "",
+        bio: "",
+        expertise: [],
+      });
+    } catch {
+      // Error is toasted by the hook
+    }
   };
 
   const handleExpertiseChange = (value) => {
@@ -92,22 +113,20 @@ export default function MentorManagement() {
 
   const handleMentorRemove = async (mentorId) => {
     await removeMentor(mentorId);
-    setCurrentPage(1);
   };
 
-  const handleMentorAssign = async (mentorId, batchId) => {
-    await assignMentor(mentorId, batchId);
+  const handleMentorAssign = async (mentorId, assignmentData) => {
+    await assignMentor(mentorId, assignmentData);
   };
 
-  const handleMentorReplace = async (mentorId, newMentorId) => {
-    await replaceMentor(mentorId, newMentorId);
+  const handleMentorReplace = async (mentorId, replaceData) => {
+    await replaceMentor(mentorId, replaceData);
   };
 
   return (
     <div
-      className={`min-h-screen w-full px-6 py-6 ${
-        darkMode ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-900"
-      }`}
+      className={`min-h-screen w-full px-6 py-6 ${darkMode ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-900"
+        }`}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -116,50 +135,54 @@ export default function MentorManagement() {
             <p
               className={`mt-1 text-sm ${darkMode ? "text-slate-400" : "text-slate-600"}`}
             >
-              Manage mentors and monitor performance.
+              Manage mentors, track performance, and coordinate batch assignments.
             </p>
           </div>
 
           <button
             onClick={handleAddMentorClick}
-            className="rounded-xl bg-green-600 px-4 py-2 text-white hover:bg-green-700 whitespace-nowrap"
+            className="rounded-xl bg-green-600 px-4 py-2 text-white hover:bg-green-700 whitespace-nowrap cursor-pointer transition font-medium"
           >
             + Add Mentor
           </button>
         </div>
 
         <div
-          className={`p-4 rounded-lg shadow ${
-            darkMode
+          className={`p-4 rounded-lg shadow ${darkMode
               ? "bg-slate-950 border border-slate-700"
               : "bg-white border border-slate-200"
-          } flex flex-col gap-4 md:flex-row md:items-center`}
+            } flex flex-col gap-4 md:flex-row md:items-center`}
         >
           <input
             type="text"
-            placeholder="Search mentor..."
+            placeholder="Search mentor by name, email, or skill..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={`w-full min-w-0 border rounded px-3 py-2 ${
-              darkMode
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            className={`w-full min-w-0 border rounded px-3 py-2 ${darkMode
                 ? "bg-slate-900 border-slate-700 text-white"
                 : "bg-slate-100 border-slate-300 text-slate-900"
-            }`}
+              }`}
           />
 
           <select
             value={expertise}
-            onChange={(e) => setExpertise(e.target.value)}
-            className={`w-full sm:w-auto border rounded px-3 py-2 ${
-              darkMode
+            onChange={(e) => {
+              setExpertise(e.target.value);
+              setCurrentPage(1);
+            }}
+            className={`w-full sm:w-auto border rounded px-3 py-2 ${darkMode
                 ? "bg-slate-900 border-slate-700 text-white"
                 : "bg-slate-100 border-slate-300 text-slate-900"
-            }`}
+              }`}
           >
             <option value="all">All Expertise</option>
             <option value="MERN">MERN</option>
             <option value="React">React</option>
             <option value="Node.js">Node.js</option>
+            <option value="PostgreSQL">PostgreSQL</option>
             <option value="AI/ML">AI/ML</option>
             <option value="Python">Python</option>
             <option value="Java">Java</option>
@@ -167,12 +190,14 @@ export default function MentorManagement() {
 
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={`w-full sm:w-auto border rounded px-3 py-2 ${
-              darkMode
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setCurrentPage(1);
+            }}
+            className={`w-full sm:w-auto border rounded px-3 py-2 ${darkMode
                 ? "bg-slate-900 border-slate-700 text-white"
                 : "bg-slate-100 border-slate-300 text-slate-900"
-            }`}
+              }`}
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -181,16 +206,16 @@ export default function MentorManagement() {
         </div>
 
         <div>
-          <h2 className="font-semibold">
-            Showing {filteredMentors.length} mentors
+          <h2 className="font-semibold text-sm">
+            Total Mentors: {totalCount}
           </h2>
         </div>
 
         {loading ? (
-          <div className="text-sm">Loading...</div>
+          <div className="text-sm py-8 text-center">Loading mentors...</div>
         ) : (
           <MentorTable
-            key={`${search}-${expertise}-${status}-${filteredMentors.length}`}
+            key={`${search}-${expertise}-${status}-${currentMentors.length}`}
             mentors={currentMentors}
             darkMode={darkMode}
             onMentorRemove={handleMentorRemove}
@@ -202,12 +227,11 @@ export default function MentorManagement() {
       </div>
 
       {/* Pagination */}
-
-      <div className="flex justify-center items-center gap-4">
+      <div className="flex justify-center items-center gap-4 mt-6">
         <button
-          disabled={currentPage === 1}
-          onClick={() => setCurrentPage((prev) => prev - 1)}
-          className="border px-4 py-2 rounded"
+          disabled={currentPage <= 1}
+          onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+          className="border px-4 py-2 rounded disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           Prev
         </button>
@@ -217,9 +241,9 @@ export default function MentorManagement() {
         </span>
 
         <button
-          disabled={currentPage === totalPages}
-          onClick={() => setCurrentPage((prev) => prev + 1)}
-          className="border px-4 py-2 rounded"
+          disabled={currentPage >= totalPages}
+          onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+          className="border px-4 py-2 rounded disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           Next
         </button>
@@ -231,39 +255,38 @@ export default function MentorManagement() {
         onRequestClose={() => setIsAddModalOpen(false)}
         ariaHideApp={false}
         className={`
-  w-full
-  max-w-2xl
-  rounded-xl
-  p-6
-  mx-auto
-  mt-10
-  outline-none
-  max-h-[90vh]
-  overflow-y-auto
-  ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"}
-`}
+          w-full
+          max-w-2xl
+          rounded-xl
+          p-6
+          mx-auto
+          mt-10
+          outline-none
+          max-h-[90vh]
+          overflow-y-auto
+          ${darkMode ? "bg-slate-950 border border-slate-700 text-white" : "bg-white text-slate-900"}
+        `}
         overlayClassName="
-  fixed
-  inset-0
-  z-50
-  bg-black/50
-  flex
-  justify-center
-  items-start
-  p-4
-  overflow-y-auto
-"
+          fixed
+          inset-0
+          z-50
+          bg-black/50
+          flex
+          justify-center
+          items-start
+          p-4
+          overflow-y-auto
+        "
       >
         <h2 className="text-xl font-bold mb-4">Add New Mentor</h2>
 
         <div className="space-y-4">
           <div>
             <label
-              className={`block text-sm font-medium mb-1 ${
-                darkMode ? "text-slate-300" : "text-slate-900"
-              }`}
+              className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
             >
-              Name
+              Full Name *
             </label>
             <input
               type="text"
@@ -271,22 +294,20 @@ export default function MentorManagement() {
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className={`w-full border rounded px-3 py-2 ${
-                darkMode
+              className={`w-full border rounded px-3 py-2 ${darkMode
                   ? "bg-slate-900 border-slate-700 text-white"
                   : "border-slate-300 text-slate-900"
-              }`}
-              placeholder="Mentor name"
+                }`}
+              placeholder="e.g. Dr. Ramesh Sharma"
             />
           </div>
 
           <div>
             <label
-              className={`block text-sm font-medium mb-1 ${
-                darkMode ? "text-slate-300" : "text-slate-900"
-              }`}
+              className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
             >
-              Email
+              Email Address *
             </label>
             <input
               type="email"
@@ -294,112 +315,122 @@ export default function MentorManagement() {
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
               }
-              className={`w-full border rounded px-3 py-2 ${
-                darkMode
+              className={`w-full border rounded px-3 py-2 ${darkMode
                   ? "bg-slate-900 border-slate-700 text-white"
                   : "border-slate-300 text-slate-900"
-              }`}
+                }`}
               placeholder="mentor@example.com"
             />
           </div>
 
           <div>
             <label
-              className={`block text-sm font-medium mb-2 ${
-                darkMode ? "text-slate-300" : "text-slate-900"
-              }`}
+              className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
             >
-              Expertise
+              Password * (min. 8 characters)
+            </label>
+            <input
+              type="password"
+              value={formData.password}
+              onChange={(e) =>
+                setFormData({ ...formData, password: e.target.value })
+              }
+              className={`w-full border rounded px-3 py-2 ${darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+                }`}
+              placeholder="Enter secure initial password"
+            />
+          </div>
+
+          <div>
+            <label
+              className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
+            >
+              Phone (Optional)
+            </label>
+            <input
+              type="text"
+              value={formData.phone}
+              onChange={(e) =>
+                setFormData({ ...formData, phone: e.target.value })
+              }
+              className={`w-full border rounded px-3 py-2 ${darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+                }`}
+              placeholder="+91 9876543210"
+            />
+          </div>
+
+          <div>
+            <label
+              className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
+            >
+              Bio (Optional)
+            </label>
+            <textarea
+              rows={3}
+              value={formData.bio}
+              onChange={(e) =>
+                setFormData({ ...formData, bio: e.target.value })
+              }
+              className={`w-full border rounded px-3 py-2 ${darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+                }`}
+              placeholder="Brief professional background..."
+            />
+          </div>
+
+          <div>
+            <label
+              className={`block text-sm font-medium mb-2 ${darkMode ? "text-slate-300" : "text-slate-900"
+                }`}
+            >
+              Expertise Tags *
             </label>
             <div className="flex flex-wrap gap-2">
-              {["MERN", "React", "Node.js", "AI/ML", "Python", "Java"].map(
+              {["MERN", "React", "Node.js", "PostgreSQL", "AI/ML", "Python", "Java", "Cloud"].map(
                 (exp) => (
                   <button
                     key={exp}
+                    type="button"
                     onClick={() => handleExpertiseChange(exp)}
-                    className={`px-3 py-1 rounded text-sm transition ${
-                      formData.expertise.includes(exp)
-                        ? "bg-blue-600 text-white"
+                    className={`px-3 py-1 rounded text-sm transition cursor-pointer ${formData.expertise.includes(exp)
+                        ? "bg-blue-600 text-white font-medium"
                         : darkMode
                           ? "bg-slate-800 border border-slate-700 text-slate-300"
                           : "bg-gray-200 text-slate-900"
-                    }`}
+                      }`}
                   >
-                    {exp}
+                    {exp} {formData.expertise.includes(exp) ? "✓" : "+"}
                   </button>
                 ),
               )}
             </div>
-          </div>
-
-          <div>
-            <label
-              className={`block text-sm font-medium mb-1 ${
-                darkMode ? "text-slate-300" : "text-slate-900"
-              }`}
-            >
-              Rating
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="5"
-              step="0.1"
-              value={formData.rating}
-              onChange={(e) =>
-                setFormData({ ...formData, rating: e.target.value })
-              }
-              className={`w-full border rounded px-3 py-2 ${
-                darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
-                  : "border-slate-300 text-slate-900"
-              }`}
-              placeholder="0"
-            />
-          </div>
-
-          <div>
-            <label
-              className={`block text-sm font-medium mb-1 ${
-                darkMode ? "text-slate-300" : "text-slate-900"
-              }`}
-            >
-              Active Batches
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={formData.activeBatches}
-              onChange={(e) =>
-                setFormData({ ...formData, activeBatches: e.target.value })
-              }
-              className={`w-full border rounded px-3 py-2 ${
-                darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
-                  : "border-slate-300 text-slate-900"
-              }`}
-              placeholder="0"
-            />
           </div>
         </div>
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
           <button
             onClick={() => setIsAddModalOpen(false)}
-            className={`w-full sm:w-auto px-4 py-2 border rounded ${
-              darkMode
+            className={`w-full sm:w-auto px-4 py-2 border rounded cursor-pointer ${darkMode
                 ? "border-slate-600 text-slate-300 hover:bg-slate-800"
                 : "border-slate-300 text-slate-900 hover:bg-gray-100"
-            }`}
+              }`}
           >
             Cancel
           </button>
 
           <button
             onClick={handleAddMentorSubmit}
-            className="w-full sm:w-auto px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+            className="w-full sm:w-auto px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 cursor-pointer font-medium"
           >
-            Save
+            Save Mentor
           </button>
         </div>
       </Modal>

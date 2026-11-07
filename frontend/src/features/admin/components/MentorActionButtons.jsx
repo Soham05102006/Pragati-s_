@@ -2,28 +2,49 @@ import { useState } from "react";
 import Modal from "react-modal";
 import toast from "react-hot-toast";
 
-export default function MentorActionButtons({ mentor, onRemove, onAssign, onReplace, darkMode = false }) {
+export default function MentorActionButtons({
+  mentor,
+  onRemove,
+  onAssign,
+  onReplace,
+  darkMode = false,
+}) {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
 
-  const [batchId, setBatchId] = useState("");
+  // Assign form state
+  const [courseId, setCourseId] = useState("");
+  const [assignBatchId, setAssignBatchId] = useState("");
+  const [assignTitle, setAssignTitle] = useState("");
+
+  // Replace form state
   const [newMentorId, setNewMentorId] = useState("");
+  const [replaceBatchId, setReplaceBatchId] = useState("");
+  const [replaceReason, setReplaceReason] = useState("");
 
   const handleAssignSubmit = async () => {
-    if (!batchId) {
+    if (!courseId) {
+      toast.error("Please enter Course ID");
+      return;
+    }
+    if (!assignBatchId.trim()) {
       toast.error("Please enter Batch ID");
       return;
     }
 
     try {
-      await onAssign(mentor.id, batchId);
-      toast.success(`${mentor.name} assigned successfully`);
-    } catch (error) {
-      toast.error("Unable to assign mentor");
-    } finally {
+      await onAssign(mentor.id, {
+        courseId: Number(courseId) || courseId,
+        batchId: assignBatchId.trim(),
+        title: assignTitle.trim() || undefined,
+      });
       setIsAssignModalOpen(false);
-      setBatchId("");
+      setCourseId("");
+      setAssignBatchId("");
+      setAssignTitle("");
+    } catch {
+      // Error handled by hook
     }
   };
 
@@ -32,15 +53,27 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
       toast.error("Please enter New Mentor ID");
       return;
     }
+    if (!replaceBatchId.trim()) {
+      toast.error("Please enter Batch ID to replace");
+      return;
+    }
+    if (!replaceReason.trim() || replaceReason.trim().length < 5) {
+      toast.error("Please provide a replacement reason (at least 5 characters)");
+      return;
+    }
 
     try {
-      await onReplace(mentor.id, newMentorId);
-      toast.success(`${mentor.name} replaced successfully`);
-    } catch (error) {
-      toast.error("Unable to replace mentor");
-    } finally {
+      await onReplace(mentor.id, {
+        newMentorId: Number(newMentorId) || newMentorId,
+        batchId: replaceBatchId.trim(),
+        reason: replaceReason.trim(),
+      });
       setIsReplaceModalOpen(false);
       setNewMentorId("");
+      setReplaceBatchId("");
+      setReplaceReason("");
+    } catch {
+      // Error handled by hook
     }
   };
 
@@ -49,11 +82,9 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
       if (onRemove) {
         await onRemove(mentor.id);
       }
-      toast.success(`${mentor.name} removed successfully`);
-    } catch (error) {
-      toast.error("Unable to remove mentor");
-    } finally {
       setIsRemoveModalOpen(false);
+    } catch {
+      // Error handled by hook
     }
   };
 
@@ -62,21 +93,21 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
       <div className="flex items-center gap-2 whitespace-nowrap">
         <button
           onClick={() => setIsAssignModalOpen(true)}
-          className="bg-blue-500 text-white px-3 py-2 rounded hover:bg-blue-600"
+          className="bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
         >
           Assign
         </button>
 
         <button
           onClick={() => setIsReplaceModalOpen(true)}
-          className="bg-yellow-500 text-white px-3 py-2 rounded hover:bg-yellow-600"
+          className="bg-amber-600 text-white px-3 py-1.5 rounded hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
         >
           Replace
         </button>
 
         <button
           onClick={() => setIsRemoveModalOpen(true)}
-          className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600"
+          className="bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 transition cursor-pointer text-xs font-medium"
         >
           Remove
         </button>
@@ -87,38 +118,68 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         isOpen={isAssignModalOpen}
         onRequestClose={() => setIsAssignModalOpen(false)}
         ariaHideApp={false}
-        className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+        className={`p-6 rounded-xl max-w-md w-full mx-auto mt-20 outline-none shadow-xl ${
+          darkMode ? "bg-slate-950 border border-slate-700 text-white" : "bg-white text-slate-900"
         }`}
-        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
+        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start z-50 p-4"
       >
-        <h2 className={`text-xl font-bold mb-4 ${
-          darkMode ? "text-white" : "text-slate-900"
-        }`}>Assign Batch</h2>
+        <h2 className="text-xl font-bold mb-2">Assign Batch</h2>
 
-        <p className={`mb-4 ${
-          darkMode ? "text-slate-400" : "text-gray-600"
-        }`}>
-          Assign mentor <span className="font-semibold">{mentor.name}</span> to
-          a batch
+        <p className={`text-sm mb-4 ${darkMode ? "text-slate-400" : "text-gray-600"}`}>
+          Assign mentor <span className="font-semibold">{mentor.name}</span> to a training course & batch.
         </p>
 
-        <input
-          type="text"
-          placeholder="Enter Batch ID"
-          value={batchId}
-          onChange={(e) => setBatchId(e.target.value)}
-          className={`w-full border rounded px-3 py-2 mb-6 ${
-            darkMode
-              ? "bg-slate-900 border-slate-700 text-white"
-              : "border-slate-300 text-slate-900"
-          }`}
-        />
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium mb-1">Course ID *</label>
+            <input
+              type="number"
+              placeholder="e.g. 1"
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">Batch ID *</label>
+            <input
+              type="text"
+              placeholder="e.g. BATCH-2026-A"
+              value={assignBatchId}
+              onChange={(e) => setAssignBatchId(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">Title (Optional)</label>
+            <input
+              type="text"
+              placeholder="e.g. Full Stack Cohort A"
+              value={assignTitle}
+              onChange={(e) => setAssignTitle(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+        </div>
 
         <div className="flex justify-end gap-3">
           <button
             onClick={() => setIsAssignModalOpen(false)}
-            className={`px-4 py-2 border rounded ${
+            className={`px-4 py-2 border rounded text-sm cursor-pointer ${
               darkMode
                 ? "border-slate-600 text-slate-300 hover:bg-slate-800"
                 : "border-slate-300 text-slate-900 hover:bg-gray-100"
@@ -129,9 +190,9 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
 
           <button
             onClick={handleAssignSubmit}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium cursor-pointer"
           >
-            Assign
+            Confirm Assignment
           </button>
         </div>
       </Modal>
@@ -141,38 +202,68 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         isOpen={isReplaceModalOpen}
         onRequestClose={() => setIsReplaceModalOpen(false)}
         ariaHideApp={false}
-        className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+        className={`p-6 rounded-xl max-w-md w-full mx-auto mt-20 outline-none shadow-xl ${
+          darkMode ? "bg-slate-950 border border-slate-700 text-white" : "bg-white text-slate-900"
         }`}
-        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
+        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start z-50 p-4"
       >
-        <h2 className={`text-xl font-bold mb-4 ${
-          darkMode ? "text-white" : "text-slate-900"
-        }`}>Replace Mentor</h2>
+        <h2 className="text-xl font-bold mb-2">Replace Mentor</h2>
 
-        <p className={`mb-4 ${
-          darkMode ? "text-slate-400" : "text-gray-600"
-        }`}>
-          Replace <span className="font-semibold">{mentor.name}</span> with a
-          new mentor
+        <p className={`text-sm mb-4 ${darkMode ? "text-slate-400" : "text-gray-600"}`}>
+          Replace <span className="font-semibold">{mentor.name}</span> with another active mentor for a batch.
         </p>
 
-        <input
-          type="text"
-          placeholder="Enter New Mentor ID"
-          value={newMentorId}
-          onChange={(e) => setNewMentorId(e.target.value)}
-          className={`w-full border rounded px-3 py-2 mb-6 ${
-            darkMode
-              ? "bg-slate-900 border-slate-700 text-white"
-              : "border-slate-300 text-slate-900"
-          }`}
-        />
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block text-xs font-medium mb-1">New Mentor ID *</label>
+            <input
+              type="number"
+              placeholder="e.g. 2"
+              value={newMentorId}
+              onChange={(e) => setNewMentorId(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">Batch ID *</label>
+            <input
+              type="text"
+              placeholder="e.g. PRAG26"
+              value={replaceBatchId}
+              onChange={(e) => setReplaceBatchId(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">Reason for Replacement * (min. 5 chars)</label>
+            <textarea
+              rows={3}
+              placeholder="e.g. Mentor requested leave for cohort schedule..."
+              value={replaceReason}
+              onChange={(e) => setReplaceReason(e.target.value)}
+              className={`w-full border rounded px-3 py-2 text-sm ${
+                darkMode
+                  ? "bg-slate-900 border-slate-700 text-white"
+                  : "border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+        </div>
 
         <div className="flex justify-end gap-3">
           <button
             onClick={() => setIsReplaceModalOpen(false)}
-            className={`px-4 py-2 border rounded ${
+            className={`px-4 py-2 border rounded text-sm cursor-pointer ${
               darkMode
                 ? "border-slate-600 text-slate-300 hover:bg-slate-800"
                 : "border-slate-300 text-slate-900 hover:bg-gray-100"
@@ -183,9 +274,9 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
 
           <button
             onClick={handleReplaceSubmit}
-            className="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700"
+            className="px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 text-sm font-medium cursor-pointer"
           >
-            Replace
+            Confirm Replacement
           </button>
         </div>
       </Modal>
@@ -195,26 +286,21 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         isOpen={isRemoveModalOpen}
         onRequestClose={() => setIsRemoveModalOpen(false)}
         ariaHideApp={false}
-        className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+        className={`p-6 rounded-xl max-w-md w-full mx-auto mt-20 outline-none shadow-xl ${
+          darkMode ? "bg-slate-950 border border-slate-700 text-white" : "bg-white text-slate-900"
         }`}
-        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
+        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start z-50 p-4"
       >
-        <h2 className={`text-xl font-bold mb-4 ${
-          darkMode ? "text-white" : "text-slate-900"
-        }`}>Remove Mentor</h2>
+        <h2 className="text-xl font-bold mb-2 text-red-600">Remove Mentor</h2>
 
-        <p className={`mb-6 ${
-          darkMode ? "text-slate-400" : "text-gray-600"
-        }`}>
-          Are you sure you want to remove{" "}
-          <span className="font-semibold">{mentor.name}</span>?
+        <p className={`mb-6 text-sm ${darkMode ? "text-slate-400" : "text-gray-600"}`}>
+          Are you sure you want to deactivate <span className="font-semibold">{mentor.name}</span>? Active batch assignments will be replaced and access will be revoked.
         </p>
 
         <div className="flex justify-end gap-3">
           <button
             onClick={() => setIsRemoveModalOpen(false)}
-            className={`px-4 py-2 border rounded ${
+            className={`px-4 py-2 border rounded text-sm cursor-pointer ${
               darkMode
                 ? "border-slate-600 text-slate-300 hover:bg-slate-800"
                 : "border-slate-300 text-slate-900 hover:bg-gray-100"
@@ -225,9 +311,9 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
 
           <button
             onClick={handleRemoveSubmit}
-            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium cursor-pointer"
           >
-            Delete
+            Deactivate Mentor
           </button>
         </div>
       </Modal>

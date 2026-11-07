@@ -89,16 +89,20 @@ export default function MentorDetail() {
             performance.recentFeedback.map((feedback) => (
 
               <div
-                key={feedback.studentId}
+                key={feedback.id || `${feedback.studentId}-${feedback.submittedAt}`}
                 className="border-b py-4"
               >
+                <div className="flex items-center justify-between">
+                  <p className="font-medium text-sm">
+                    {feedback.studentName || `Student #${feedback.studentId}`}
+                  </p>
+                  <p className="font-semibold text-amber-500">
+                    ⭐ {feedback.rating}/5
+                  </p>
+                </div>
 
-                <p className="font-medium">
-                  ⭐ {feedback.rating}/5
-                </p>
-
-                <p className="text-gray-600 mt-1">
-                  {feedback.comment}
+                <p className="text-gray-600 dark:text-gray-300 mt-1 text-sm">
+                  {feedback.comment || "No written review provided."}
                 </p>
 
               </div>

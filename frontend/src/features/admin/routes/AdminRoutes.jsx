@@ -6,7 +6,8 @@ import AdminCollege from "../adminColleges/AdminCollege";
 import StudentDetail from "../pages/StudentDetail";
 import CollegeDetail from "../pages/CollegeDetail";
 import AdminStudent from "../adminStudents/AdminStudent";
-import AdminMentors from "../adminMentors/AdminMentors";
+import MentorManagement from "../pages/MentorManagement";
+import MentorDetail from "../pages/MentorDetail";
 import AdminTraining from "../adminTraining/AdminTraining";
 import AdminDrives from "../adminDrives/AdminDrives";
 import DriveDetail from "../pages/DriveDetail";
@@ -33,8 +34,9 @@ const AdminRoute = (
         <Route path='colleges' element={<AdminCollege />} />
         <Route path='colleges/:id' element={<CollegeDetail />} />
         <Route path='students' element={<AdminStudent />} />
-        <Route path='students/:id' element={<StudentDetail />} />    
-        <Route path='mentors' element={<AdminMentors />} />
+        <Route path='students/:id' element={<StudentDetail />} />
+        <Route path='mentors' element={<MentorManagement />} />
+        <Route path='mentors/:id' element={<MentorDetail />} />
         <Route path='assesments' element={<AdminAssesment />} />
         <Route path='training' element={<AdminTraining />} />
         <Route path='drives' element={<AdminDrives />} />

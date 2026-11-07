@@ -2,7 +2,7 @@ import axios from "axios";
 import { mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5001",
 });
 
 API.interceptors.request.use(
@@ -853,118 +853,54 @@ const mockMentorPerformance = {
 
 // Mentor Management APIs
 
-export const getMentors = async () => {
-  if (USE_MOCK_DATA) {
-    return mockMentors;
-  }
-
-  try {
-    const response = await API.get("/api/v1/admin/mentors");
-    return response.data?.mentors ?? (Array.isArray(response.data) ? response.data : mockMentors);
-  } catch {
-    return mockMentors;
-  }
+export const getMentors = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/mentors", { params });
+  return response.data;
 };
 
 export const getMentorById = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    const mentor = mockMentors.find((m) => m.id === mentorId);
-    return mentor || mockMentors[0];
-  }
-
-  try {
-    const response = await API.get(`/api/v1/admin/mentors/${mentorId}`);
-    return response.data;
-  } catch (error) {
-    const mentor = mockMentors.find((m) => m.id === mentorId);
-    return mentor || mockMentors[0];
-  }
+  const response = await API.get(`/api/v1/admin/mentors/${mentorId}`);
+  return response.data;
 };
 
 export const getMentorPerformance = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    return {
-      ...mockMentorPerformance,
-      mentor: {
-        ...mockMentorPerformance.mentor,
-        id: mentorId,
-      },
-    };
-  }
-
-  try {
-    const response = await API.get(
-      `/api/v1/admin/mentors/${mentorId}/performance`,
-    );
-    return response.data;
-  } catch (error) {
-    return {
-      ...mockMentorPerformance,
-      mentor: {
-        ...mockMentorPerformance.mentor,
-        id: mentorId,
-      },
-    };
-  }
+  const response = await API.get(`/api/v1/admin/mentors/${mentorId}/performance`);
+  return response.data;
 };
 
 export const createMentor = async (mentorData) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, data: mentorData };
-  }
-
-  try {
-    const response = await API.post("/api/v1/admin/mentors", mentorData);
-    return response.data;
-  } catch (error) {
-    return { success: true, data: mentorData };
-  }
+  const response = await API.post("/api/v1/admin/mentors", mentorData);
+  return response.data;
 };
 
-export const assignMentor = async (mentorId, batchId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId, batchId };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/mentors/${mentorId}/assign`,
-      { batchId },
-    );
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId, batchId };
-  }
+export const assignMentorToBatch = async (mentorId, assignmentData) => {
+  const payload = typeof assignmentData === "object" ? assignmentData : { batchId: assignmentData };
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/assign`, payload);
+  return response.data;
 };
 
-export const replaceMentor = async (mentorId, newMentorId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId, newMentorId };
-  }
+export const assignMentor = assignMentorToBatch;
 
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/mentors/${mentorId}/replace`,
-      { newMentorId },
-    );
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId, newMentorId };
-  }
+export const replaceMentorAssignment = async (mentorId, replaceData) => {
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/replace`, replaceData);
+  return response.data;
 };
 
-export const deleteMentor = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId };
-  }
+export const replaceMentor = replaceMentorAssignment;
 
-  try {
-    const response = await API.delete(`/api/v1/admin/mentors/${mentorId}`);
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId };
-  }
+export const toggleMentorStatus = async (mentorId, isActive) => {
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/status`, {
+    isActive,
+  });
+  return response.data;
 };
+
+export const removeMentor = async (mentorId) => {
+  const response = await API.delete(`/api/v1/admin/mentors/${mentorId}`);
+  return response.data;
+};
+
+export const deleteMentor = removeMentor;
 /* ===========================================
    Disputes
 =========================================== */
