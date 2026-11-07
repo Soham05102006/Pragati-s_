@@ -167,6 +167,66 @@ const exportCandidates = async (req, res, next) => {
   }
 };
 
+const updateCandidate = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+
+    if (!companyId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Company profile not found'
+      });
+    }
+
+    const candidateId = parseInt(req.params.id, 10);
+    const { name, college, score } = req.body;
+
+    if (!Number.isInteger(candidateId) || candidateId <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Valid candidate ID is required'
+      });
+    }
+
+    if (
+      (name !== undefined && (typeof name !== 'string' || !name.trim())) ||
+      (college !== undefined && (typeof college !== 'string' || !college.trim())) ||
+      (score !== undefined && score !== null &&
+        (!Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > 100))
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid candidate details'
+      });
+    }
+
+    const updated = await service.updateCandidateProfile(
+      candidateId,
+      companyId,
+      {
+        name: name?.trim(),
+        college: college?.trim(),
+        score: score === '' ? null : score
+      }
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Candidate not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Candidate updated successfully',
+      candidate: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const bulkShortlistCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
@@ -233,5 +293,6 @@ export {
   exportCandidates,
   bulkShortlistCandidates,
   bulkRejectCandidates,
-  bulkMoveCandidatesStage
+  bulkMoveCandidatesStage,
+  updateCandidate
 };
