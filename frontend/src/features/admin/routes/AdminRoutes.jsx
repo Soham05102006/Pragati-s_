@@ -13,6 +13,7 @@ import DriveDetail from "../pages/DriveDetail";
 import AdminNotifications from "../adminNotifications/AdminNotifications";
 import AdminDisputes from "../adminDisputes/AdminDisputes";
 import AdminAssesment from "../adminAssesments/AdminAssesment";
+import AssessmentDetail from "../pages/AssessmentDetail";
 import AdminProfile from "../pages/AdminProfile";
 import PrivateRoute from "../../../routes/PrivateRoute";
 import RoleRoute from "../../../routes/RoleRoute";
@@ -36,6 +37,8 @@ const AdminRoute = (
         <Route path='students/:id' element={<StudentDetail />} />    
         <Route path='mentors' element={<AdminMentors />} />
         <Route path='assesments' element={<AdminAssesment />} />
+        <Route path='assessments/:id' element={<AssessmentDetail />} />
+        <Route path='assesments/:id' element={<AssessmentDetail />} />
         <Route path='training' element={<AdminTraining />} />
         <Route path='drives' element={<AdminDrives />} />
         <Route path='drives/:id' element={<DriveDetail />} />
