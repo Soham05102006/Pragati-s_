@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -114,7 +114,6 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
             <div className="form-group">
               <label htmlFor="candidate">Candidate</label>
               <div className="select-wrap">
-                <FiUser size={16} className="select-icon" />
                 <select
                   id="candidate"
                   name="candidate"
@@ -123,7 +122,7 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">Select a candidateâ€¦</option>
+                  <option value="">Select a candidate</option>
                   {candidatesList.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} - {c.college || 'College'} ({c.status || 'Active'})
