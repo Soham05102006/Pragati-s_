@@ -488,9 +488,9 @@ const CompanyMessages = () => {
         </div>
 
         {/* PREVIEW VARIABLES */}
-        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
+        <div className="bg-slate-50 dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
 
-          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
             Preview Variables
           </h4>
 
@@ -499,13 +499,13 @@ const CompanyMessages = () => {
             {Object.entries(previewData).map(([key, value]) => (
               <div
                 key={key}
-                className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm font-semibold text-slate-700 min-w-0"
+                className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm font-semibold text-slate-700 dark:text-slate-200 min-w-0"
               >
-                <code className="bg-slate-200/60 px-2 py-1 rounded text-slate-600 font-mono text-xs font-medium break-all">
+                <code className="bg-slate-200/60 dark:bg-slate-700 px-2 py-1 rounded text-slate-600 dark:text-slate-200 font-mono text-xs font-medium break-all">
                   {`{${key}}`}
                 </code>
 
-                <span className="text-slate-400 font-normal">
+                <span className="text-slate-400 dark:text-slate-500 font-normal">
                   →
                 </span>
 
@@ -519,9 +519,9 @@ const CompanyMessages = () => {
         </div>
 
         {/* DISPATCH SETTINGS */}
-        <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-4 min-w-0">
+        <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 dark:bg-[#111827] space-y-4 min-w-0">
 
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
             Dispatch Schedule
           </label>
 
@@ -530,12 +530,12 @@ const CompanyMessages = () => {
             <button
               type="button"
               onClick={() => setIsImmediate(true)}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {isImmediate ? (
-                <CheckSquare size={20} className="text-blue-500" fill="#eff6ff" />
+                <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
               ) : (
-                <Square size={20} className="text-slate-300" />
+                <Square size={20} className="text-slate-300 dark:text-slate-500" />
               )}
 
               Send Immediately
@@ -544,12 +544,12 @@ const CompanyMessages = () => {
             <button
               type="button"
               onClick={() => setIsImmediate(false)}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {!isImmediate ? (
-                <CheckSquare size={20} className="text-blue-500" fill="#eff6ff" />
+                <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
               ) : (
-                <Square size={20} className="text-slate-300" />
+                <Square size={20} className="text-slate-300 dark:text-slate-500" />
               )}
 
               Schedule for Later
@@ -562,7 +562,7 @@ const CompanyMessages = () => {
 
               <div className="w-full sm:w-auto min-w-0 relative">
 
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
                   <Calendar size={15} />
                 </span>
 
@@ -570,12 +570,12 @@ const CompanyMessages = () => {
                   type="datetime-local"
                   value={scheduleTime}
                   onChange={(e) => setScheduleTime(e.target.value)}
-                  className="block w-full sm:w-auto min-w-0 pl-10 pr-2 sm:pr-4 py-2 border border-slate-200 rounded-xl text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+                  className="block w-full sm:w-auto min-w-0 pl-10 pr-2 sm:pr-4 py-2 border border-slate-200 rounded-xl text-slate-700 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white dark:bg-[#1a233a]"
                 />
 
               </div>
 
-              <p className="text-xs font-medium text-slate-400 flex items-center gap-1">
+              <p className="text-xs font-medium text-slate-400 dark:text-slate-400 flex items-center gap-1">
                 <Clock size={12} className="shrink-0" />
                 Choose the exact date and time the system will auto-dispatch.
               </p>

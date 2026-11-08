@@ -237,21 +237,21 @@ export const TrainingManagement = () => {
 };
 
 /* ─── Shared modal shell ──────────────────────────────────────────────────── */
-const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'max-w-2xl' }) => (
-  <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center">
-    <div className={`responsive-modal-panel relative bg-white rounded-2xl shadow-xl w-full ${maxWidth} mx-4 max-h-[85vh] overflow-y-auto`}>
-      <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
+const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'max-w-2xl', darkTheme = false }) => (
+  <div className={`responsive-modal-overlay fixed inset-0 ${darkTheme ? 'bg-black/70' : 'bg-black/40'} backdrop-blur-sm z-50 flex items-center justify-center`}>
+    <div className={`responsive-modal-panel relative ${darkTheme ? 'bg-[#0f172a] text-slate-100 border border-[#263244] mx-3 sm:mx-4 max-h-[90vh] sm:max-h-[85vh]' : 'bg-white mx-4 max-h-[85vh]'} rounded-2xl shadow-xl w-full ${maxWidth} overflow-y-auto`}>
+      <div className={`${darkTheme ? 'px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-6 border-[#263244]' : 'px-8 pt-8 pb-6 border-gray-100'} border-b flex items-start justify-between`}>
         <div>
-          <h3 className="text-2xl font-bold text-gray-900">{title}</h3>
-          {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
+          <h3 className={`text-2xl font-bold ${darkTheme ? 'text-slate-100' : 'text-gray-900'}`}>{title}</h3>
+          {subtitle && <p className={`text-sm mt-1 ${darkTheme ? 'text-slate-400' : 'text-gray-500'}`}>{subtitle}</p>}
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition mt-1">
+        <button onClick={onClose} className={`transition mt-1 ${darkTheme ? 'text-slate-400 hover:text-white' : 'text-gray-400 hover:text-gray-600'}`}>
           <X size={20} />
         </button>
       </div>
-      <div className="p-8">{children}</div>
+      <div className={darkTheme ? 'p-5 sm:p-8' : 'p-8'}>{children}</div>
       {footer && (
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+        <div className={`responsive-modal-footer ${darkTheme ? 'px-5 py-5 sm:px-8 sm:py-6 bg-[#111827] border-[#263244]' : 'px-8 py-6 bg-gray-50 border-gray-100'} border-t flex justify-end gap-3`}>
           {footer}
         </div>
       )}
@@ -341,66 +341,67 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
       subtitle={`${detail?.title ?? program.program} · Training Analytics & Mentor Sync`}
       onClose={onClose}
       maxWidth="max-w-4xl"
+      darkTheme
       footer={
-        <button onClick={onClose} className="px-6 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition">
+        <button onClick={onClose} className="px-6 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-500 transition">
           Close
         </button>
       }
     >
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="w-10 h-10 animate-spin text-gray-400" />
+          <Loader2 className="w-10 h-10 animate-spin text-slate-400" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
           {/* Left Column: Basic Details & Mentor Assignment */}
           <div className="space-y-6">
-            <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100 space-y-4">
-              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-2 flex items-center gap-2">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-4">
+              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider mb-2 flex items-center gap-2">
                 <BookOpen size={16} className="text-blue-500" />
                 Program Information
               </h4>
               
               <div>
-                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Program Title</p>
-                <p className="text-gray-800 font-semibold text-[15px]">{detail?.title ?? program.program}</p>
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Program Title</p>
+                <p className="text-slate-100 font-semibold text-[15px]">{detail?.title ?? program.program}</p>
               </div>
 
               {detail?.description && (
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Description</p>
-                  <p className="text-gray-600 text-sm">{detail.description}</p>
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Description</p>
+                  <p className="text-slate-300 text-sm">{detail.description}</p>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Duration</p>
-                  <p className="text-gray-800 font-medium text-sm flex items-center gap-1.5">
-                    <Clock size={14} className="text-gray-400" />
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Duration</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
+                    <Clock size={14} className="text-slate-400" />
                     {detail?.duration ? `${detail.duration} weeks` : "—"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Status</p>
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Status</p>
                   <div className="mt-1">
-                    <TrainingStatusBadge status={detail?.status ?? program.status} />
+                    <TrainingStatusBadge status={detail?.status ?? program.status} dark />
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Start Date</p>
-                  <p className="text-gray-800 font-medium text-sm flex items-center gap-1.5">
-                    <Calendar size={14} className="text-gray-400" />
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Start Date</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
+                    <Calendar size={14} className="text-slate-400" />
                     {formatDate(detail?.startDate)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">End Date</p>
-                  <p className="text-gray-800 font-medium text-sm flex items-center gap-1.5">
-                    <Calendar size={14} className="text-gray-400" />
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">End Date</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
+                    <Calendar size={14} className="text-slate-400" />
                     {formatDate(detail?.endDate)}
                   </p>
                 </div>
@@ -408,16 +409,16 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
             </div>
 
             {/* Mentor Coordination Section */}
-            <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100 space-y-4">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-4">
               <div className="flex justify-between items-center">
-                <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                   <User size={16} className="text-blue-500" />
                   Mentor Alignment
                 </h4>
                 {!showMentorDropdown && (
                   <button
                     onClick={() => setShowMentorDropdown(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+                    className="text-xs text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     <Edit size={12} />
                     Change Mentor
@@ -426,13 +427,13 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               </div>
 
               {showMentorDropdown ? (
-                <div className="space-y-3 bg-white p-4 rounded-xl border border-gray-200">
+                <div className="space-y-3 bg-[#111827] p-4 rounded-xl border border-[#334155]">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Select Active Mentor</label>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Active Mentor</label>
                     <select
                       value={selectedMentorId}
                       onChange={(e) => setSelectedMentorId(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-3 py-2 border border-[#334155] rounded-xl text-sm bg-[#0f172a] text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
                       <option value="">-- Choose Mentor --</option>
                       {mentorsList.map((m) => (
@@ -445,7 +446,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       onClick={() => setShowMentorDropdown(false)}
-                      className="px-3.5 py-1.5 border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-gray-50 transition"
+                      className="px-3.5 py-1.5 border border-[#334155] text-slate-300 text-xs font-medium rounded-lg hover:bg-slate-700 transition"
                     >
                       Cancel
                     </button>
@@ -461,15 +462,15 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold text-sm">
                     {detail?.mentor?.name
                       ? detail.mentor.name.split(" ").slice(0, 2).map(w => w[0]?.toUpperCase()).join("")
                       : "—"}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-gray-800">{detail?.mentor?.name ?? "No mentor assigned yet"}</p>
+                    <p className="text-sm font-semibold text-slate-100">{detail?.mentor?.name ?? "No mentor assigned yet"}</p>
                     {detail?.mentor?.email && (
-                      <p className="text-xs text-gray-400">{detail.mentor.email}</p>
+                      <p className="text-xs text-slate-400">{detail.mentor.email}</p>
                     )}
                   </div>
                 </div>
@@ -479,8 +480,8 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
 
           {/* Right Column: Performance Analytics & Progress */}
           <div className="space-y-6">
-            <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100 space-y-5">
-              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-5">
+              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 <Users size={16} className="text-blue-500" />
                 Candidate Analytics
               </h4>
@@ -488,10 +489,10 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               {/* Completion Progress */}
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-gray-400 uppercase tracking-wider">Completion Rate</span>
-                  <span className="text-blue-600 font-bold">{analytics?.completionPercentage ?? 0}%</span>
+                  <span className="text-slate-400 uppercase tracking-wider">Completion Rate</span>
+                  <span className="text-blue-400 font-bold">{analytics?.completionPercentage ?? 0}%</span>
                 </div>
-                <div className="w-full bg-gray-100 rounded-full h-2">
+                <div className="w-full bg-slate-700 rounded-full h-2">
                   <div 
                     className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
                     style={{ width: `${analytics?.completionPercentage ?? 0}%` }}
@@ -502,10 +503,10 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               {/* Attendance Progress */}
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-gray-400 uppercase tracking-wider">Attendance Rate</span>
-                  <span className="text-indigo-600 font-bold">{analytics?.attendanceRate ?? 0}%</span>
+                  <span className="text-slate-400 uppercase tracking-wider">Attendance Rate</span>
+                  <span className="text-indigo-300 font-bold">{analytics?.attendanceRate ?? 0}%</span>
                 </div>
-                <div className="w-full bg-gray-100 rounded-full h-2">
+                <div className="w-full bg-slate-700 rounded-full h-2">
                   <div 
                     className="bg-indigo-500 h-2 rounded-full transition-all duration-500" 
                     style={{ width: `${analytics?.attendanceRate ?? 0}%` }}
@@ -516,12 +517,12 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               {/* Assignment Submissions */}
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-gray-400 uppercase tracking-wider">Assignment Submissions</span>
-                  <span className="text-purple-600 font-bold">
+                  <span className="text-slate-400 uppercase tracking-wider">Assignment Submissions</span>
+                  <span className="text-purple-300 font-bold">
                     {analytics?.assignmentSubmissions?.completed ?? 0} Completed
                   </span>
                 </div>
-                <div className="flex h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                <div className="flex h-2 w-full bg-slate-700 rounded-full overflow-hidden">
                   {((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0)) > 0 ? (
                     <>
                       <div 
@@ -534,10 +535,10 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                       ></div>
                     </>
                   ) : (
-                    <div className="bg-gray-200 w-full h-full"></div>
+                    <div className="bg-slate-600 w-full h-full"></div>
                   )}
                 </div>
-                <div className="flex gap-4 text-[10px] text-gray-400 font-medium">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400 font-medium">
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500 inline-block"></span>Completed ({analytics?.assignmentSubmissions?.completed ?? 0})</span>
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Pending ({analytics?.assignmentSubmissions?.pending ?? 0})</span>
                 </div>
@@ -545,10 +546,10 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
 
               {/* Engagement & Performance Ratings */}
               <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-white rounded-xl border border-gray-100 space-y-1">
-                  <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Engagement Rating</span>
+                <div className="p-4 bg-[#111827] rounded-xl border border-[#263244] space-y-1">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Engagement Rating</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xl font-bold text-gray-800">{analytics?.engagementScore ?? "0.0"}</span>
+                    <span className="text-xl font-bold text-slate-100">{analytics?.engagementScore ?? "0.0"}</span>
                     <div className="flex text-amber-400">
                       {Array.from({ length: 5 }, (_, i) => (
                         <Star 
@@ -562,11 +563,11 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                   </div>
                 </div>
 
-                <div className="p-4 bg-white rounded-xl border border-gray-100 space-y-1">
-                  <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Perf Rating (Avg)</span>
+                <div className="p-4 bg-[#111827] rounded-xl border border-[#263244] space-y-1">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Perf Rating (Avg)</span>
                   <div className="flex items-center gap-4">
-                    <span className="text-xl font-bold text-gray-800">{analytics?.performanceMetrics?.average ?? 0}</span>
-                    <div className="text-[9px] text-gray-400 flex gap-2 font-bold uppercase">
+                    <span className="text-xl font-bold text-slate-100">{analytics?.performanceMetrics?.average ?? 0}</span>
+                    <div className="text-[9px] text-slate-400 flex gap-2 font-bold uppercase">
                       <div>
                         <span className="text-green-600 block">{analytics?.performanceMetrics?.highest ?? 0}</span>
                         <span>High</span>
@@ -582,27 +583,27 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
 
               {/* Readiness Evaluation indicator */}
               {analytics?.completionPercentage >= 75 ? (
-                <div className="p-4 bg-emerald-50 text-emerald-800 rounded-xl flex items-center gap-3 border border-emerald-100">
-                  <Award className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div className="p-4 bg-emerald-500/10 text-emerald-200 rounded-xl flex items-center gap-3 border border-emerald-500/25">
+                  <Award className="w-5 h-5 text-emerald-400 shrink-0" />
                   <div>
                     <p className="text-sm font-semibold">High Hiring Readiness</p>
-                    <p className="text-xs text-emerald-600">Students have achieved a readiness evaluation score &gt; 75%.</p>
+                    <p className="text-xs text-emerald-300">Students have achieved a readiness evaluation score &gt; 75%.</p>
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-amber-50 text-amber-800 rounded-xl flex items-center gap-3 border border-amber-100">
-                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+                <div className="p-4 bg-amber-500/10 text-amber-200 rounded-xl flex items-center gap-3 border border-amber-500/25">
+                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
                   <div>
                     <p className="text-sm font-semibold">Training In Progress</p>
-                    <p className="text-xs text-amber-600">Completion score is {analytics?.completionPercentage ?? 0}%. Target is 75% before final interviews.</p>
+                    <p className="text-xs text-amber-300">Completion score is {analytics?.completionPercentage ?? 0}%. Target is 75% before final interviews.</p>
                   </div>
                 </div>
               )}
 
               {/* Mentor feedback */}
-              <div className="p-4 bg-white border border-dashed border-gray-200 rounded-xl space-y-1.5">
-                <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Latest Mentor Feedback</span>
-                <p className="text-sm text-gray-600 italic">
+              <div className="p-4 bg-[#111827] border border-dashed border-[#334155] rounded-xl space-y-1.5">
+                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Latest Mentor Feedback</span>
+                <p className="text-sm text-slate-300 italic">
                   {analytics?.mentorFeedback ? `"${analytics.mentorFeedback}"` : "No qualitative feedback submitted by mentor yet."}
                 </p>
               </div>
