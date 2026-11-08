@@ -23,7 +23,7 @@ export const updateCompanyRepo = async (companyId, data) => {
       industry = $3,
       size = $4,
       description = $5,
-      logo_url = $6,
+      logo_url = COALESCE($6, logo_url),
       location = $7,
       default_work_mode = $8,
       probation_period = $9,
@@ -111,4 +111,19 @@ export const deleteTeamMemberRepo = async (id) => {
     `,
     [id],
   );
+};
+
+export const updateCompanyLogoRepo = async (companyId, logoUrl) => {
+  const result = await pool.query(
+    `
+    UPDATE companies
+    SET logo_url = $1,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = $2
+    RETURNING *
+    `,
+    [logoUrl, companyId],
+  );
+
+  return result.rows[0];
 };

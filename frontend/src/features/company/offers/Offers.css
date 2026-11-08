@@ -109,7 +109,7 @@
   background: transparent;
 }
 
-.filter-btn {
+.offers-page .filter-btn {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -122,8 +122,8 @@
   transition: 0.2s ease;
 }
 
-.filter-btn:hover,
-.filter-btn.active {
+.offers-page .filter-btn:hover,
+.offers-page .filter-btn.active {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -391,7 +391,7 @@
     min-width: 260px;
   }
 
-  .filter-btn {
+  .offers-page .filter-btn {
     white-space: nowrap;
   }
 
@@ -456,7 +456,7 @@
 
   .offers-filters .search-box,
   .filter-dropdown-wrapper,
-  .filter-btn {
+  .offers-page .filter-btn {
     width: 100%;
   }
 
