@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {  Download } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { jsPDF } from 'jspdf';
 
 const getAvatarBgColor = (avatar) => {
   const av = (avatar || "").toUpperCase();
@@ -191,53 +192,113 @@ export const CandidateDrawer = ({
         <button
           onClick={() => {
             if (!candidate) return;
-            const rawResumeName = candidate.resume || `${candidate.name.replace(/\s+/g, '_')}_resume.pdf`;
-            const fileName = rawResumeName.endsWith('.pdf') 
-              ? rawResumeName.replace('.pdf', '_resume.txt') 
-              : `${rawResumeName}_resume.txt`;
-            const resumeText = `
-==================================================
-              PRAGATI CAREER PORTAL
-                CANDIDATE RESUME
-==================================================
 
-CANDIDATE PROFILE:
-------------------
-Name:            ${candidate.name}
-College:         ${candidate.college}
-Degree:          ${candidate.degree || 'B.Tech / B.E'}
-Graduation:      Class of ${candidate.graduationYear || '2026'}
-GPA:             ${candidate.gpa || 'N/A'} / 10.0
+            try {
+              const doc = new jsPDF();
+              const pageWidth = doc.internal.pageSize.getWidth();
+              const pageHeight = doc.internal.pageSize.getHeight();
+              const margin = 18;
+              const contentWidth = pageWidth - margin * 2;
+              let y = 20;
 
-CONTACT DETAILS:
-----------------
-Email:           ${candidate.email}
-Phone:           ${candidate.phone}
-Address:         ${candidate.location || 'N/A'}
+              const addHeader = () => {
+                doc.setFillColor(24, 38, 34);
+                doc.rect(0, 0, pageWidth, 38, "F");
+                doc.setTextColor(255, 255, 255);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(16);
+                doc.text("PRAGATI CAREER PORTAL", margin, 16);
+                doc.setFontSize(10);
+                doc.text("CANDIDATE PROFILE", margin, 25);
+                doc.setTextColor(35, 35, 35);
+                y = 50;
+              };
 
-TECHNICAL SKILLS:
------------------
-${candidate.skills && candidate.skills.length > 0 ? candidate.skills.join(', ') : 'React, Node.js, JavaScript'}
+              const addSection = (heading, value) => {
+                const lines = doc.splitTextToSize(String(value || "N/A"), contentWidth);
+                const requiredHeight = 12 + lines.length * 6;
 
-ASSESSMENT & TRAINING METRICS:
-------------------------------
-Assessment Score:   ${candidate.score || 0}%
-Training Progress:  ${candidate.trainingProgress || 0}%
+                if (y + requiredHeight > pageHeight - 20) {
+                  doc.addPage();
+                  addHeader();
+                }
 
-FEEDBACK & NOTES:
------------------
-${candidate.feedback || 'Highly recommended candidate.'}
-`;
-            const blob = new Blob([resumeText.trim()], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', fileName);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(url);
-            toast.success(`Resume (${fileName}) downloaded successfully!`);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+                doc.setTextColor(35, 90, 65);
+                doc.text(heading.toUpperCase(), margin, y);
+                y += 8;
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10);
+                doc.setTextColor(45, 45, 45);
+
+                lines.forEach((line) => {
+                  if (y > pageHeight - 20) {
+                    doc.addPage();
+                    addHeader();
+                  }
+                  doc.text(line, margin, y);
+                  y += 6;
+                });
+
+                y += 7;
+              };
+
+              addHeader();
+              addSection("Candidate Profile", [
+                `Name: ${candidate.name || "N/A"}`,
+                `College: ${candidate.college || "N/A"}`,
+                `Degree: ${candidate.degree || "B.Tech / B.E"}`,
+                `Graduation Year: ${candidate.graduationYear || "N/A"}`,
+                `GPA: ${candidate.gpa || "N/A"} / 10.0`
+              ].join("\n"));
+
+              addSection("Contact Details", [
+                `Email: ${candidate.email || "N/A"}`,
+                `Phone: ${candidate.phone || "N/A"}`,
+                `Location: ${candidate.location || "N/A"}`
+              ].join("\n"));
+
+              addSection(
+                "Technical Skills",
+                Array.isArray(candidate.skills) && candidate.skills.length
+                  ? candidate.skills.join(", ")
+                  : "Not provided"
+              );
+
+              addSection("Assessment & Training", [
+                `Assessment Score: ${candidate.score || 0}%`,
+                `Training Progress: ${candidate.trainingProgress || 0}%`
+              ].join("\n"));
+
+              addSection(
+                "Feedback & Notes",
+                candidate.feedback || "No feedback provided."
+              );
+
+              const totalPages = doc.internal.getNumberOfPages();
+              for (let page = 1; page <= totalPages; page++) {
+                doc.setPage(page);
+                doc.setFontSize(8);
+                doc.setTextColor(130, 130, 130);
+                doc.text(
+                  `Page ${page} of ${totalPages}`,
+                  pageWidth - margin,
+                  pageHeight - 10,
+                  { align: "right" }
+                );
+              }
+
+              const safeName = String(candidate.name || "candidate")
+                .replace(/[^a-z0-9_-]/gi, "_");
+              const fileName = `${safeName}_resume.pdf`;
+              doc.save(fileName);
+              toast.success("Candidate profile PDF downloaded successfully!");
+            } catch (error) {
+              console.error("Resume PDF generation failed:", error);
+              toast.error("Unable to generate the PDF. Please try again.");
+            }
           }}
           className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-700 font-semibold hover:border-gray-300 cursor-pointer"
         >
