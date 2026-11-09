@@ -13,6 +13,7 @@ router.get('/:id', controller.getDriveById);
 router.put('/:id', controller.updateDrive);
 router.patch('/:id/close', controller.closeDrive);
 router.patch('/:id/pause', controller.pauseDrive);
+router.patch('/:id/activate', controller.activateDrive);
 router.get('/:id/candidates', controller.listCandidates);
 
 export default router;

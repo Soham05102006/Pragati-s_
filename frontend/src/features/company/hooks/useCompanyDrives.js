@@ -86,6 +86,17 @@ export const useCompanyDrives = () => {
     }
   };
 
+  const activateDrive = async (driveId) => {
+    try {
+      const response = await drivesService.activateDrive(driveId);
+      await fetchDrives();
+      return response;
+    } catch (err) {
+      console.error('Failed to activate drive:', err);
+      throw err;
+    }
+  };
+
   const fetchCandidates = async (driveId) => {
     try {
       return await drivesService.listCandidates(driveId);
@@ -104,6 +115,7 @@ export const useCompanyDrives = () => {
     closeDrive,
     pauseDrive,
     fetchCandidates,
+    activateDrive,
     refetch: fetchDrives
   };
 };

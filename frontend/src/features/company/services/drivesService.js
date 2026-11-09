@@ -61,6 +61,16 @@ export const drivesService = {
     }
   },
 
+  activateDrive: async (driveId) => {
+    try {
+      const response = await api.patch(`/v1/company/drives/${driveId}/activate`);
+      return response.data;
+    } catch (error) {
+      console.error('Error activating drive:', error);
+      throw error;
+    }
+  },
+
   listCandidates: async (driveId) => {
     try {
       const response = await api.get(`/v1/company/drives/${driveId}/candidates`);

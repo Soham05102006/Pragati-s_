@@ -35,6 +35,7 @@ export const RecruitmentDrives = () => {
     updateDrive,
     closeDrive,
     pauseDrive,
+    activateDrive,
     fetchCandidates
   } = useCompanyDrives();
 
@@ -291,8 +292,8 @@ export const RecruitmentDrives = () => {
                 await closeDrive(selectedDrive.id);
               } else if (newStage === 'PAUSED') {
                 await pauseDrive(selectedDrive.id);
-              } else {
-                await updateDrive(selectedDrive.id, { status: 'active' });
+              } else if (newStage === 'ACTIVE') {
+                await activateDrive(selectedDrive.id);
               }
               toast.success('Stage updated successfully');
               setActiveModal(null);
