@@ -34,5 +34,5 @@ CREATE TABLE IF NOT EXISTS challenge_submissions (
 );
 
 -- INDEXES
-CREATE INDEX idx_coding_test_cases_challenge_id ON coding_test_cases(challenge_id);
-CREATE INDEX idx_challenge_submissions_student_challenge ON challenge_submissions(student_id, challenge_id);
+CREATE INDEX IF NOT EXISTS idx_coding_test_cases_challenge_id ON coding_test_cases(challenge_id);
+CREATE INDEX IF NOT EXISTS idx_challenge_submissions_student_challenge ON challenge_submissions(student_id, challenge_id);

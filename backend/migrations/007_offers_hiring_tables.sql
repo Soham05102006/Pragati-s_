@@ -186,16 +186,16 @@ CREATE TABLE IF NOT EXISTS interviews_v2 (
 );
 
 -- Indexes
-CREATE INDEX idx_candidates_email ON candidates (email);
-CREATE INDEX idx_candidates_college ON candidates (college_id);
-CREATE INDEX idx_interviews_v2_drive ON interviews_v2 (drive_id);
-CREATE INDEX idx_interviews_v2_candidate ON interviews_v2 (candidate_id);
-CREATE INDEX idx_interviews_v2_scheduled ON interviews_v2 (scheduled_at);
-CREATE INDEX idx_offers_v2_drive ON offers_v2 (drive_id);
-CREATE INDEX idx_offers_v2_candidate ON offers_v2 (candidate_id);
-CREATE INDEX idx_offers_v2_status ON offers_v2 (offer_status);
-CREATE INDEX idx_offers_joining_date ON offers_v2 (joining_date);
-CREATE INDEX idx_offer_amendments_offer ON offer_amendments (offer_id);
-CREATE INDEX idx_offer_amendments_created ON offer_amendments (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_candidates_email ON candidates (email);
+CREATE INDEX IF NOT EXISTS idx_candidates_college ON candidates (college_id);
+CREATE INDEX IF NOT EXISTS idx_interviews_v2_drive ON interviews_v2 (drive_id);
+CREATE INDEX IF NOT EXISTS idx_interviews_v2_candidate ON interviews_v2 (candidate_id);
+CREATE INDEX IF NOT EXISTS idx_interviews_v2_scheduled ON interviews_v2 (scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_offers_v2_drive ON offers_v2 (drive_id);
+CREATE INDEX IF NOT EXISTS idx_offers_v2_candidate ON offers_v2 (candidate_id);
+CREATE INDEX IF NOT EXISTS idx_offers_v2_status ON offers_v2 (offer_status);
+CREATE INDEX IF NOT EXISTS idx_offers_joining_date ON offers_v2 (joining_date);
+CREATE INDEX IF NOT EXISTS idx_offer_amendments_offer ON offer_amendments (offer_id);
+CREATE INDEX IF NOT EXISTS idx_offer_amendments_created ON offer_amendments (created_at DESC);
 
 
