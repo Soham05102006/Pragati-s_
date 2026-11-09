@@ -23,10 +23,10 @@ created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 
 
 -- INDEXES
-CREATE INDEX idx_students_status       ON students(status);
-CREATE INDEX idx_students_college      ON students(college_id);
-CREATE INDEX idx_students_name         ON students(name);
-CREATE INDEX idx_students_skills       ON students USING GIN(skills);
+CREATE INDEX IF NOT EXISTS idx_students_status       ON students(status);
+CREATE INDEX IF NOT EXISTS idx_students_college      ON students(college_id);
+CREATE INDEX IF NOT EXISTS idx_students_name         ON students(name);
+CREATE INDEX IF NOT EXISTS idx_students_skills       ON students USING GIN(skills);
 
 INSERT INTO students (
     name,
@@ -41,7 +41,7 @@ VALUES (
     8.5,
     ARRAY['MERN','Node.js'],
     2023
-);
+)ON CONFLICT (email) DO NOTHING;
 
 
 INSERT INTO students (
@@ -68,6 +68,6 @@ VALUES
     ARRAY['Java','Spring Boot'],
     2023,
     'blocked'
-);
+)ON CONFLICT (email) DO NOTHING;
 
 SELECT * FROM students;

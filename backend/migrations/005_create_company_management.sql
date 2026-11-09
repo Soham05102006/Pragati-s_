@@ -160,7 +160,7 @@ VALUES
     '100-500',
     'Bangalore',
     'approved'
-);
+)ON CONFLICT (email) DO NOTHING;
 
 
 INSERT INTO company_stats

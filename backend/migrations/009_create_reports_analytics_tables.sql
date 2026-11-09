@@ -47,10 +47,10 @@ CREATE TABLE IF NOT EXISTS analytics_cache (
     is_stale BOOLEAN DEFAULT FALSE
 );
 
-CREATE INDEX idx_hiring_metrics_company ON hiring_metrics (company_id);
+CREATE INDEX IF NOT EXISTS idx_hiring_metrics_company ON hiring_metrics (company_id);
 
-CREATE INDEX idx_hiring_metrics_drive ON hiring_metrics (drive_id);
+CREATE INDEX IF NOT EXISTS idx_hiring_metrics_drive ON hiring_metrics (drive_id);
 
-CREATE INDEX idx_college_metrics_company ON college_performance_metrics (company_id);
+CREATE INDEX IF NOT EXISTS idx_college_metrics_company ON college_performance_metrics (company_id);
 
-CREATE INDEX idx_skill_metrics_skill ON skill_demand_metrics (skill_name);
+CREATE INDEX IF NOT EXISTS idx_skill_metrics_skill ON skill_demand_metrics (skill_name);

@@ -18,7 +18,8 @@ INSERT INTO departments (name, code, hod) VALUES
 INSERT INTO college_courses (course_name, course_code, semester, credits, department_id)
 VALUES
   ('Data Structures', 'CS201', 3, 4, (SELECT id FROM departments WHERE code = 'CSE')),
-  ('Database Management Systems', 'CS301', 5, 4, (SELECT id FROM departments WHERE code = 'CSE'));
+  ('Database Management Systems', 'CS301', 5, 4, (SELECT id FROM departments WHERE code = 'CSE'))
+  ON CONFLICT (course_code) DO NOTHING;
 
 -- Department-course mapping (owning department relationship)
 INSERT INTO department_courses (department_id, course_id, is_elective)

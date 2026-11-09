@@ -13,9 +13,13 @@ WHERE a.id < b.id
   AND a.drive_id = b.drive_id;
 
 -- 2. Add unique constraint on drive_id for eligibility upsert
-ALTER TABLE drive_eligibility
-ADD CONSTRAINT uq_drive_eligibility_drive
-UNIQUE (drive_id);
+DO $$
+BEGIN
+  ALTER TABLE drive_eligibility
+    ADD CONSTRAINT uq_drive_eligibility_drive
+    UNIQUE (drive_id);
+EXCEPTION WHEN duplicate_table OR duplicate_object THEN NULL;
+END $$;
 
 -- 3. Remove any duplicate round_order entries before adding constraint
 DELETE FROM interview_rounds a
@@ -25,6 +29,10 @@ WHERE a.id < b.id
   AND a.round_order = b.round_order;
 
 -- 4. Add unique constraint for rounds upsert
-ALTER TABLE interview_rounds
-ADD CONSTRAINT uq_interview_rounds_drive_order
-UNIQUE (drive_id, round_order);
+DO $$
+BEGIN
+  ALTER TABLE interview_rounds
+    ADD CONSTRAINT uq_interview_rounds_drive_order
+    UNIQUE (drive_id, round_order);
+EXCEPTION WHEN duplicate_table OR duplicate_object THEN NULL;
+END $$;
