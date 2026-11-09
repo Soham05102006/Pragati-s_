@@ -14,7 +14,7 @@ export const DriveFilters = ({ filters, updateFilter, getUniqueValues }) => {
     return () => document.removeEventListener('click', handleOutsideClick);
   }, []);
 
-  const statuses = ['All Statuses', 'Active', 'Assessment', 'Interview', 'Screening'];
+  const statuses = ['All Statuses', 'ACTIVE', 'PAUSED', 'CLOSED'];
 
   // Get unique values from the drive data for department/role
   const rawDepts = getUniqueValues('department') || [];
@@ -24,7 +24,7 @@ export const DriveFilters = ({ filters, updateFilter, getUniqueValues }) => {
 
   const handleSelect = (type, value) => {
     let filterVal = value;
-    if (value === 'All Statuses' || value === 'All Departments' || value === 'All Years') {
+    if (value.startsWith('All ')) {
       filterVal = '';
     }
     updateFilter(type, filterVal);

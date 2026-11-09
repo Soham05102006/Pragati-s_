@@ -97,7 +97,7 @@ export const DriveRow = ({ drive, onView, onEdit, onViewCandidates, onChangeStag
                 onClick={() => handleAction(onDelete)}
                 className="w-full text-left px-4 py-2 hover:bg-red-50 text-[14px] text-red-600 font-medium transition"
               >
-                Delete Drive
+                Close / Archive Drive
               </button>
             </div>
           )}
