@@ -277,6 +277,16 @@ export const bulkCreateShortlists = async ({
     const results = [];
 
     if (nomination_ids.length > 0) {
+      // Validate all nomination_ids are valid positive safe integers
+      for (const nId of nomination_ids) {
+        const num = Number(nId);
+        if (!Number.isSafeInteger(num) || num <= 0) {
+          const error = new Error(`Invalid nomination ID: ${nId}`);
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
       // 1. Pre-validate ALL nomination_ids to guarantee atomicity and tenant isolation
       const nomCheckRes = await client.query(
         `SELECT n.id, n.student_id, n.company_id, n.company_name, n.college_id, s.college_id AS student_college_id
@@ -286,8 +296,8 @@ export const bulkCreateShortlists = async ({
         [nomination_ids]
       );
 
+      const nomMap = new Map();
       if (nomCheckRes?.rows) {
-        const nomMap = new Map();
         nomCheckRes.rows.forEach((r) => nomMap.set(Number(r.id), r));
 
         for (const nId of nomination_ids) {
@@ -299,7 +309,7 @@ export const bulkCreateShortlists = async ({
           }
           const record = nomMap.get(numId);
           const effectiveCollege = record.college_id !== null ? Number(record.college_id) : Number(record.student_college_id);
-          if (effectiveCollege !== validCollegeId) {
+          if (effectiveCollege !== validCollegeId || Number(record.student_college_id) !== validCollegeId) {
             const error = new Error(`Unauthorized: nomination ${nId} belongs to another college`);
             error.statusCode = 403;
             throw error;
@@ -309,7 +319,7 @@ export const bulkCreateShortlists = async ({
 
       // 2. Perform updates and inserts
       for (const nId of nomination_ids) {
-        const nom = nomMap.get(Number(nId));
+        const nom = nomMap.get(Number(nId)) || { id: Number(nId) };
         await client.query(
           `UPDATE student_nominations
            SET status = 'Shortlisted', updated_at = NOW()
@@ -332,14 +342,24 @@ export const bulkCreateShortlists = async ({
         results.push(insRes.rows[0]);
       }
     } else if (student_ids.length > 0) {
+      // Validate all student_ids are valid positive safe integers
+      for (const sId of student_ids) {
+        const num = Number(sId);
+        if (!Number.isSafeInteger(num) || num <= 0) {
+          const error = new Error(`Invalid student ID: ${sId}`);
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
       // 1. Pre-validate ALL student_ids
       const studentCheckRes = await client.query(
         `SELECT id, college_id FROM students WHERE id = ANY($1::int[])`,
         [student_ids]
       );
 
+      const sMap = new Map();
       if (studentCheckRes?.rows) {
-        const sMap = new Map();
         studentCheckRes.rows.forEach((r) => sMap.set(Number(r.id), Number(r.college_id)));
 
         for (const sId of student_ids) {
@@ -372,7 +392,7 @@ export const bulkCreateShortlists = async ({
            ORDER BY id DESC LIMIT 1`,
           [numId, validCollegeId]
         );
-        const nom = nomRes.rows[0] || {};
+        const nom = nomRes.rows?.[0] || {};
         if (nom.id) {
           await client.query(
             `UPDATE student_nominations

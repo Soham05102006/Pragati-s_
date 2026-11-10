@@ -2,15 +2,17 @@
 
 import { pool } from '../config/db.js';
 
-const buildTimeline = (dispute, notes) => {
+const buildTimeline = (dispute, notes, includeInternalNotes = true) => {
   const events = [];
   events.push({ event: 'created', status: 'open', actor: dispute.filed_by_id, timestamp: dispute.created_at });
   if (dispute.review_started_at) {
     events.push({ event: 'review_started', status: 'in_review', actor: dispute.reviewed_by, timestamp: dispute.review_started_at });
   }
-  notes.forEach((n) => {
-    events.push({ event: 'note_added', note: n.note, actor: n.added_by, timestamp: n.created_at });
-  });
+  if (includeInternalNotes && Array.isArray(notes)) {
+    notes.forEach((n) => {
+      events.push({ event: 'note_added', note: n.note, actor: n.added_by, timestamp: n.created_at });
+    });
+  }
   if (dispute.escalated_at) {
     events.push({ event: 'escalated', status: 'escalated', actor: dispute.escalated_by, timestamp: dispute.escalated_at });
   }
@@ -56,7 +58,7 @@ const listDisputes = async ({ type, status, priority, page = 1, limit = 20 }) =>
   return { disputes: result.rows, total, page, limit };
 };
 
-const getDisputeById = async (id) => {
+const getDisputeById = async (id, { includeNotes = true } = {}) => {
   const disputeResult = await pool.query(`SELECT * FROM disputes WHERE id = $1`, [id]);
   if (disputeResult.rows.length === 0) return null;
   const dispute = disputeResult.rows[0];
@@ -66,7 +68,12 @@ const getDisputeById = async (id) => {
     [id]
   );
 
-  return { ...dispute, adminNotes: notesResult.rows, timeline: buildTimeline(dispute, notesResult.rows) };
+  const notes = includeNotes ? notesResult.rows : [];
+  return {
+    ...dispute,
+    adminNotes: notes,
+    timeline: buildTimeline(dispute, notesResult.rows, includeNotes),
+  };
 };
 
 const markInReview = async (id, reviewerId) => {

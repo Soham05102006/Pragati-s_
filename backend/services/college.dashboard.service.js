@@ -35,6 +35,99 @@ export const getCollegeDepartmentsCount = async (college) => {
   return 0;
 };
 
+// Helper to query college-scoped active placement drives with strict tenant isolation
+export const getCollegeActiveDrivesCount = async (collegeId) => {
+  if (!collegeId) return 0;
+  const drivesResult = await pool.query(`
+    SELECT COUNT(DISTINCT pd.id)::int as count
+    FROM placement_drives pd
+    LEFT JOIN drive_nominations dn ON dn.drive_id = pd.id
+    LEFT JOIN students s ON s.id = dn.student_id AND s.college_id = $1
+    LEFT JOIN drive_eligibility de ON de.drive_id = pd.id
+    WHERE pd.status IN ('Active', 'Open', 'Upcoming')
+      AND (
+        s.college_id = $1
+        OR EXISTS (
+          SELECT 1 FROM students s2 
+          WHERE s2.college_id = $1 
+            AND s2.department IS NOT NULL
+            AND (
+              s2.department = ANY(de.allowed_branches) 
+              OR s2.department ILIKE ANY(SELECT '%' || b || '%' FROM unnest(de.allowed_branches) b)
+              OR (s2.department = 'Information Technology' AND 'IT' = ANY(de.allowed_branches))
+              OR (s2.department = 'Computer Science' AND 'CSE' = ANY(de.allowed_branches))
+            )
+        )
+        OR EXISTS (
+          SELECT 1 FROM departments dept
+          WHERE (dept.college_id = $1 OR dept.id IN (SELECT department_id FROM students WHERE college_id = $1 AND department_id IS NOT NULL))
+            AND (
+              dept.name = ANY(de.allowed_branches) 
+              OR dept.code = ANY(de.allowed_branches)
+              OR dept.name ILIKE ANY(SELECT '%' || b || '%' FROM unnest(de.allowed_branches) b)
+            )
+        )
+      )
+  `, [collegeId]);
+  return parseInt(drivesResult.rows[0]?.count || 0, 10);
+};
+
+// Helper to query college-scoped distinct recruiting companies with strict tenant isolation
+export const getCollegeCompaniesCount = async (collegeId) => {
+  if (!collegeId) return 0;
+  const compResult = await pool.query(`
+    SELECT COUNT(DISTINCT company_name)::int as count FROM (
+      -- Placed students
+      SELECT TRIM(placed_at) as company_name 
+      FROM students 
+      WHERE college_id = $1 AND placement_status = 'Placed' AND placed_at IS NOT NULL AND TRIM(placed_at) <> ''
+      UNION
+      -- Student nominations
+      SELECT TRIM(company_name) as company_name 
+      FROM student_nominations 
+      WHERE college_id = $1 AND company_name IS NOT NULL AND TRIM(company_name) <> ''
+      UNION
+      -- Shortlisted students
+      SELECT TRIM(company_name) as company_name 
+      FROM shortlisted_students 
+      WHERE college_id = $1 AND company_name IS NOT NULL AND TRIM(company_name) <> ''
+      UNION
+      -- Companies with active drives eligible or nominated for this college
+      SELECT TRIM(pd.company) as company_name
+      FROM placement_drives pd
+      LEFT JOIN drive_nominations dn ON dn.drive_id = pd.id
+      LEFT JOIN students s ON s.id = dn.student_id AND s.college_id = $1
+      LEFT JOIN drive_eligibility de ON de.drive_id = pd.id
+      WHERE pd.status IN ('Active', 'Open', 'Upcoming')
+        AND pd.company IS NOT NULL AND TRIM(pd.company) <> ''
+        AND (
+          s.college_id = $1
+          OR EXISTS (
+            SELECT 1 FROM students s2 
+            WHERE s2.college_id = $1 
+              AND s2.department IS NOT NULL
+              AND (
+                s2.department = ANY(de.allowed_branches) 
+                OR s2.department ILIKE ANY(SELECT '%' || b || '%' FROM unnest(de.allowed_branches) b)
+                OR (s2.department = 'Information Technology' AND 'IT' = ANY(de.allowed_branches))
+                OR (s2.department = 'Computer Science' AND 'CSE' = ANY(de.allowed_branches))
+              )
+          )
+          OR EXISTS (
+            SELECT 1 FROM departments dept
+            WHERE (dept.college_id = $1 OR dept.id IN (SELECT department_id FROM students WHERE college_id = $1 AND department_id IS NOT NULL))
+              AND (
+                dept.name = ANY(de.allowed_branches) 
+                OR dept.code = ANY(de.allowed_branches)
+                OR dept.name ILIKE ANY(SELECT '%' || b || '%' FROM unnest(de.allowed_branches) b)
+              )
+          )
+        )
+    ) sub
+  `, [collegeId]);
+  return parseInt(compResult.rows[0]?.count || 0, 10);
+};
+
 export const getDashboardOverview = async (userId) => {
   try {
     const college = await getCollegeByUser(userId);
@@ -46,9 +139,8 @@ export const getDashboardOverview = async (userId) => {
     // College-scoped department count
     const departmentsCount = await getCollegeDepartmentsCount(college);
     
-    // Query active drives from placement_drives table
-    const drivesResult = await pool.query("SELECT count(*) as count FROM placement_drives WHERE status IN ('Active', 'Open', 'Upcoming')");
-    const activeDrives = parseInt(drivesResult.rows[0].count, 10);
+    // College-scoped active drives count
+    const activeDrives = await getCollegeActiveDrivesCount(college.id);
 
     // Placement Rate: number of students placed / total students
     const placedResult = await pool.query("SELECT count(*) as count FROM students WHERE college_id = $1 AND placement_status = 'Placed'", [college.id]);
@@ -81,11 +173,11 @@ export const getDashboardStats = async (userId) => {
     // College-scoped department count
     const departmentsCount = await getCollegeDepartmentsCount(college);
 
-    const drivesResult = await pool.query("SELECT count(*) as count FROM placement_drives WHERE status IN ('Active', 'Open', 'Upcoming')");
-    const activeDrives = parseInt(drivesResult.rows[0].count, 10);
+    // College-scoped active drives count
+    const activeDrives = await getCollegeActiveDrivesCount(college.id);
 
-    const companiesResult = await pool.query('SELECT count(*) as count FROM companies');
-    const totalCompanies = parseInt(companiesResult.rows[0].count, 10);
+    // College-scoped recruiting companies count
+    const totalCompanies = await getCollegeCompaniesCount(college.id);
 
     const placedResult = await pool.query("SELECT count(*) as count FROM students WHERE college_id = $1 AND placement_status = 'Placed'", [college.id]);
     const placements = parseInt(placedResult.rows[0].count, 10);
@@ -116,7 +208,8 @@ export const getDashboardStats = async (userId) => {
        FROM departments d
        WHERE d.hod IS NOT NULL AND d.hod <> ''
          AND (
-           d.id IN (SELECT DISTINCT department_id FROM students WHERE college_id = $1 AND department_id IS NOT NULL)
+           d.college_id = $1
+           OR d.id IN (SELECT DISTINCT department_id FROM students WHERE college_id = $1 AND department_id IS NOT NULL)
            OR d.name IN (SELECT DISTINCT department FROM students WHERE college_id = $1 AND department IS NOT NULL)
          )`,
       [college.id]
@@ -233,20 +326,15 @@ export const getPlacementAnalytics = async (userId) => {
 
 export const getRevenueAnalytics = async (userId) => {
   try {
-    const monthlyRevenue = [
-      { month: "Jan", revenue: 45000 },
-      { month: "Feb", revenue: 52000 },
-      { month: "Mar", revenue: 48000 },
-      { month: "Apr", revenue: 61000 },
-      { month: "May", revenue: 59000 },
-      { month: "Jun", revenue: 75000 },
-    ];
-    const totalRevenue = monthlyRevenue.reduce((sum, item) => sum + item.revenue, 0);
-
+    const college = await getCollegeByUser(userId);
+    // Institutional billing/revenue tracking is not enabled for college tenants in the current platform schema.
+    // Return explicit empty/unavailable state rather than simulated or hardcoded financial metrics.
     const revenueData = {
-      totalRevenue,
-      monthlyRevenue,
-      revenueGrowth: 15,
+      totalRevenue: 0,
+      monthlyRevenue: [],
+      revenueGrowth: 0,
+      unavailable: true,
+      message: "Revenue metrics are not tracked for this institution.",
     };
     return {
       success: true,

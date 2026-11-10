@@ -2,6 +2,7 @@
  * Location: backend/models/collegeAnalytics.model.js
  */
 import { pool } from "../config/db.js";
+import { getCollegeActiveDrivesCount, getCollegeCompaniesCount } from "../services/college.dashboard.service.js";
 
 /**
  * Helper to parse package numeric values in SQL
@@ -80,14 +81,9 @@ export const getDashboardAnalytics = async (collegeId, filters = {}) => {
   );
   const topRecruiter = recRes.rows[0]?.top_recruiter || null;
 
-  // Active drives and total companies match dashboard single source of truth
-  const drivesRes = await pool.query(
-    "SELECT COUNT(*)::int as count FROM placement_drives WHERE status IN ('Active', 'Open', 'Upcoming')"
-  );
-  const activeDrives = parseInt(drivesRes.rows[0]?.count || 0, 10);
-
-  const compRes = await pool.query("SELECT COUNT(*)::int as count FROM companies");
-  const totalCompanies = parseInt(compRes.rows[0]?.count || 0, 10);
+  // Active drives and total companies match dashboard single source of truth with tenant scoping
+  const activeDrives = await getCollegeActiveDrivesCount(collegeId);
+  const totalCompanies = await getCollegeCompaniesCount(collegeId);
 
   return {
     college_id: collegeId,

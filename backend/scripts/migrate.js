@@ -139,6 +139,44 @@ export async function runMigrationsFresh(options = {}) {
   }
 }
 
+export async function verifyMigrationPostconditions(client, file, schema = 'public') {
+  const currentSchema = schema || 'public';
+  if (file === '063_link_student_departments.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'students' AND column_name = 'department_id'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+    }
+  } else if (file === '064_fix_student_department_tenant_scoping.sql') {
+    const colRes = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'students' AND column_name = 'department_id'
+    `);
+    if (colRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+    }
+    const mismatchRes = await client.query(`
+      SELECT COUNT(*)::int as count 
+      FROM students s 
+      JOIN departments d ON s.department_id = d.id 
+      WHERE s.college_id IS NOT NULL AND d.college_id IS NOT NULL AND s.college_id != d.college_id
+    `);
+    if (mismatchRes.rows[0].count > 0) {
+      throw new Error(`Postcondition failed for ${file}: ${mismatchRes.rows[0].count} cross-tenant department links detected`);
+    }
+  } else if (file === '062_add_college_social_links.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'colleges' AND column_name = 'social_links'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: colleges.social_links column missing`);
+    }
+  }
+}
+
 export function splitSqlStatements(sql) {
   const statements = [];
   let current = "";
@@ -231,37 +269,40 @@ export async function runMigrations(options = {}) {
       for (const statement of statements) {
         await client.query(statement);
       }
+      // Strictly verify schema postconditions before committing and recording
+      await verifyMigrationPostconditions(client, file, schema);
+
       await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);
       await client.query("COMMIT");
       console.log(`✔ Completed: ${file}`);
       completed += 1;
     } catch (error) {
       await client.query("ROLLBACK");
+
       // Check for legacy already-applied objects when tracking is introduced on an existing database
       const benignCodes = ["42P07", "42701", "42710", "23505"];
-      const isBenign = benignCodes.includes(error.code) || 
-                       (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
+      const isDuplicateError = benignCodes.includes(error.code) || 
+                               (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
 
-      if (isBenign) {
-        console.warn(`⚠️ Benign legacy schema conflict in ${file}: ${error.message}. Checking statements individually...`);
-        for (const statement of statements) {
-          try {
-            await client.query(statement);
-          } catch (stmtErr) {
-            const stmtBenign = benignCodes.includes(stmtErr.code) || 
-                               (stmtErr.message && (stmtErr.message.includes("already exists") || stmtErr.message.includes("duplicate key")));
-            if (!stmtBenign) {
-              console.error(`❌ Migration failed on statement in ${file}: ${statement.substring(0, 100)}... Error: ${stmtErr.message}`);
-              throw stmtErr;
-            }
+      if (isDuplicateError) {
+        // Distinguish existing verified objects from failed migrations:
+        // Do NOT silently retry statements individually! Strictly verify required schema postconditions.
+        try {
+          if (schema) {
+            await client.query(`SET search_path TO "${schema}", public;`);
           }
+          await verifyMigrationPostconditions(client, file, schema);
+          // Postconditions verified -> safely record that this migration is already satisfied in existing schema
+          await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
+          console.log(`✔ Recorded already-applied migration with verified postconditions: ${file}`);
+          completed += 1;
+        } catch (verifyErr) {
+          console.error(`❌ Migration ${file} failed postcondition verification after duplicate error: ${verifyErr.message}`);
+          throw verifyErr;
         }
-        await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
-        console.log(`✔ Recorded existing migration: ${file}`);
-        completed += 1;
       } else {
         console.error(`❌ Fatal migration error in ${file}:`, error);
-        throw error; // Stop deployment on non-benign migration failure!
+        throw error; // Stop deployment immediately!
       }
     } finally {
       if (shouldRelease) {

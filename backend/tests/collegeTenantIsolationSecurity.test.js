@@ -950,4 +950,137 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
     const delNomByA = await deleteNomination(legacyNom.id, collegeA.id, isolatedClient);
     assert.ok(delNomByA, 'College A should delete its legacy nomination');
   });
+
+  test('15. Regression Test: bulkCreateShortlists eliminates ReferenceError and enforces strict atomicity & tenant scoping', async () => {
+    // Create students and nominations for College A and College B
+    const sA1 = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, course, batch, status)
+       VALUES ('Bulk Stu A1', 'bulk_a1_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
+       RETURNING id, college_id;`,
+      [collegeA.id]
+    );
+    const sA2 = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, course, batch, status)
+       VALUES ('Bulk Stu A2', 'bulk_a2_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
+       RETURNING id, college_id;`,
+      [collegeA.id]
+    );
+    const sB1 = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, course, batch, status)
+       VALUES ('Bulk Stu B1', 'bulk_b1_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
+       RETURNING id, college_id;`,
+      [collegeB.id]
+    );
+
+    const nomA1 = await isolatedClient.query(
+      `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
+       VALUES ($1, $2, $3, $4, 'Dev', 'Nominated', 'A1') RETURNING id;`,
+      [sA1.rows[0].id, collegeA.id, testCompanyId, testCompanyName]
+    );
+    const nomA2 = await isolatedClient.query(
+      `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
+       VALUES ($1, $2, $3, $4, 'Dev', 'Nominated', 'A2') RETURNING id;`,
+      [sA2.rows[0].id, collegeA.id, testCompanyId, testCompanyName]
+    );
+    const nomB1 = await isolatedClient.query(
+      `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
+       VALUES ($1, $2, $3, $4, 'Dev', 'Nominated', 'B1') RETURNING id;`,
+      [sB1.rows[0].id, collegeB.id, testCompanyId, testCompanyName]
+    );
+
+    const idA1 = nomA1.rows[0].id;
+    const idA2 = nomA2.rows[0].id;
+    const idB1 = nomB1.rows[0].id;
+
+    // Subtest 1: Missing nomination ID -> throws 404
+    await assert.rejects(
+      async () => {
+        await bulkCreateShortlists({
+          nomination_ids: [999999],
+          college_id: collegeA.id,
+          round: 'Round 1',
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 404);
+        assert.ok(err.message.includes('not found'));
+        return true;
+      }
+    );
+
+    // Subtest 2: Foreign-tenant nomination ID -> throws 403
+    await assert.rejects(
+      async () => {
+        await bulkCreateShortlists({
+          nomination_ids: [idB1],
+          college_id: collegeA.id,
+          round: 'Round 1',
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 403);
+        assert.ok(err.message.includes('belongs to another college'));
+        return true;
+      }
+    );
+
+    // Subtest 3: Mixed valid and foreign IDs -> throws 403 and rolls back (atomicity)
+    const shortCountBeforeMixed = await isolatedClient.query(
+      'SELECT COUNT(*)::int as count FROM shortlisted_students;'
+    );
+    await assert.rejects(
+      async () => {
+        await bulkCreateShortlists({
+          nomination_ids: [idA1, idB1],
+          college_id: collegeA.id,
+          round: 'Round 1',
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 403);
+        return true;
+      }
+    );
+    const shortCountAfterMixed = await isolatedClient.query(
+      'SELECT COUNT(*)::int as count FROM shortlisted_students;'
+    );
+    assert.strictEqual(shortCountAfterMixed.rows[0].count, shortCountBeforeMixed.rows[0].count, 'No partial inserts on foreign ID');
+
+    // Subtest 4: Mixed valid and invalid IDs (e.g. invalid positive integer format)
+    await assert.rejects(
+      async () => {
+        await bulkCreateShortlists({
+          nomination_ids: [idA1, 'invalid_id'],
+          college_id: collegeA.id,
+          round: 'Round 1',
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 400);
+        return true;
+      }
+    );
+
+    // Subtest 5: Multiple valid nomination IDs -> succeeds without ReferenceError and updates status
+    const createdShorts = await bulkCreateShortlists({
+      nomination_ids: [idA1, idA2],
+      college_id: collegeA.id,
+      company_id: testCompanyId,
+      company_name: testCompanyName,
+      round: 'Technical Round',
+      remarks: 'Bulk Qualified',
+    }, isolatedClient);
+
+    assert.ok(Array.isArray(createdShorts), 'Must return array of created shortlists');
+    assert.strictEqual(createdShorts.length, 2, 'Must create 2 shortlists');
+    assert.strictEqual(createdShorts[0].nomination_id, idA1);
+    assert.strictEqual(createdShorts[1].nomination_id, idA2);
+    assert.strictEqual(createdShorts[0].round, 'Technical Round');
+
+    // Verify nominations are now updated to Shortlisted
+    const checkNomA1 = await isolatedClient.query('SELECT status FROM student_nominations WHERE id = $1', [idA1]);
+    const checkNomA2 = await isolatedClient.query('SELECT status FROM student_nominations WHERE id = $1', [idA2]);
+    assert.strictEqual(checkNomA1.rows[0].status, 'Shortlisted');
+    assert.strictEqual(checkNomA2.rows[0].status, 'Shortlisted');
+  });
 });
