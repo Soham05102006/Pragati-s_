@@ -1,6 +1,7 @@
 import {
   getAllNominations,
   getNominationById,
+  getNominationByIdScoped,
   createNomination,
   bulkCreateNominations,
   updateNomination,
@@ -13,7 +14,7 @@ import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
 import { normalizeAndValidateIds } from '../utils/idValidator.js'
 
-export const getStudentsService = async (query, collegeId) => {
+export const getStudentsService = async (query, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
@@ -28,14 +29,23 @@ export const getStudentsService = async (query, collegeId) => {
     college_id: collegeId,
     limit,
     offset,
-  });
+  }, executor);
   return {
     nominations: rows,
     pagination: getPaginationMeta(total, page, limit),
   };
 };
 
-export const nominateStudentService = async (data) => {
+export const getNominationByIdService = async (id, collegeId, executor = pool) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getNominationByIdScoped(id, collegeId, executor);
+};
+
+export const nominateStudentService = async (data, executor = pool) => {
   const {
     student_id,
     college_id,
@@ -55,7 +65,7 @@ export const nominateStudentService = async (data) => {
   }
 
   // Verify student exists and belongs to this college
-  const studentRes = await pool.query('SELECT id, college_id FROM students WHERE id = $1', [student_id]);
+  const studentRes = await executor.query('SELECT id, college_id FROM students WHERE id = $1', [student_id]);
   if (studentRes.rows.length === 0) {
     const err = new Error('Student not found');
     err.statusCode = 404;
@@ -67,7 +77,7 @@ export const nominateStudentService = async (data) => {
     throw err;
   }
 
-  const eligible = await checkEligibility(student_id, targetCollegeId);
+  const eligible = await checkEligibility(student_id, targetCollegeId, executor);
   if (!eligible) {
     const err = new Error('Student is not eligible for nomination');
     err.statusCode = 400;
@@ -83,20 +93,20 @@ export const nominateStudentService = async (data) => {
     nominated_by,
     remarks,
     college_id: targetCollegeId,
-  });
+  }, executor);
   return nomination;
 };
 
-export const updateNominationService = async (id, data, collegeId) => {
+export const updateNominationService = async (id, data, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
 
-  const updated = await updateNominationWithShortlist(id, data, collegeId);
+  const updated = await updateNominationWithShortlist(id, data, collegeId, executor);
   if (!updated) {
-    const existing = await getNominationById(id);
+    const existing = await getNominationById(id, executor);
     if (existing) {
       const err = new Error('Unauthorized: nomination belongs to another college');
       err.statusCode = 403;
@@ -110,16 +120,16 @@ export const updateNominationService = async (id, data, collegeId) => {
   return updated;
 };
 
-export const removeNominationService = async (id, collegeId) => {
+export const removeNominationService = async (id, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
 
-  const deleted = await deleteNomination(id, collegeId);
+  const deleted = await deleteNomination(id, collegeId, executor);
   if (!deleted) {
-    const existing = await getNominationById(id);
+    const existing = await getNominationById(id, executor);
     if (existing) {
       const err = new Error('Unauthorized: nomination belongs to another college');
       err.statusCode = 403;
@@ -133,16 +143,16 @@ export const removeNominationService = async (id, collegeId) => {
   return deleted;
 };
 
-export const getNominatedStudentsService = async (company_id, collegeId) => {
+export const getNominatedStudentsService = async (company_id, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
-  return await getNominatedStudents(company_id, collegeId);
+  return await getNominatedStudents(company_id, collegeId, executor);
 };
 
-export const bulkNominateStudentsService = async (data) => {
+export const bulkNominateStudentsService = async (data, executor = pool) => {
   const {
     student_ids: rawStudentIds = [],
     college_id,
@@ -161,11 +171,16 @@ export const bulkNominateStudentsService = async (data) => {
     throw error;
   }
 
-  // Normalize and strictly validate IDs (rejects null, non-numeric, floats, negative, duplicates)
   const student_ids = normalizeAndValidateIds(rawStudentIds, 'student_ids');
 
-  // Strict tenant verification: reject if any student belongs to another college
-  const studentsRes = await pool.query(
+  if (student_ids.length === 0) {
+    const error = new Error('student_ids array is required and must not be empty');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Pre-validate all students belong to the target college
+  const studentsRes = await executor.query(
     'SELECT id, college_id FROM students WHERE id = ANY($1::int[])',
     [student_ids]
   );
@@ -184,23 +199,8 @@ export const bulkNominateStudentsService = async (data) => {
     }
   }
 
-  // Filter eligible students
-  const eligibleIds = [];
-  for (const sid of student_ids) {
-    const isEligible = await checkEligibility(sid, targetCollegeId);
-    if (isEligible) {
-      eligibleIds.push(sid);
-    }
-  }
-
-  if (eligibleIds.length === 0) {
-    const err = new Error('None of the selected students are eligible for nomination');
-    err.statusCode = 400;
-    throw err;
-  }
-
   const results = await bulkCreateNominations({
-    student_ids: eligibleIds,
+    student_ids,
     company_id,
     company_name,
     role,
@@ -208,10 +208,9 @@ export const bulkNominateStudentsService = async (data) => {
     nominated_by,
     remarks,
     college_id: targetCollegeId,
-  });
+  }, executor);
 
   return {
-    totalRequested: student_ids.length,
     totalNominated: results.length,
     nominations: results,
   };

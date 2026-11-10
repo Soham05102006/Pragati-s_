@@ -6,8 +6,10 @@ import {
 } from '../models/collegeEligibilities.model.js';
 import { getPagination, getPaginationMeta } from '../utils/pagination.js';
 
+import { pool } from '../config/db.js';
+
 // collegeId is forwarded from the JWT so each college only sees its own students
-export const getEligibleStudentsService = async (query, collegeId) => {
+export const getEligibleStudentsService = async (query, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
@@ -30,13 +32,13 @@ export const getEligibleStudentsService = async (query, collegeId) => {
   };
 };
 
-export const checkEligibilityService = async (studentId, collegeId) => {
+export const checkEligibilityService = async (studentId, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
-  return await checkEligibility(studentId, collegeId);
+  return await checkEligibility(studentId, collegeId, executor);
 };
 
 export const getEligibleDepartmentsService = async (collegeId) => {

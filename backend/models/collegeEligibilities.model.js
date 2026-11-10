@@ -109,14 +109,14 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
 
 // ─── Check if a single student is eligible ───────────────────────────────────
 
-export const checkEligibility = async (studentId, collegeId) => {
+export const checkEligibility = async (studentId, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required to check eligibility');
     error.statusCode = 403;
     throw error;
   }
 
-  const result = await pool.query(
+  const result = await executor.query(
     `SELECT *
      FROM eligible_students
      WHERE id = $1

@@ -1,6 +1,7 @@
 import {
   getShortlistedStudents,
   getShortlistById,
+  getShortlistByIdScoped,
   updateShortlist,
   removeShortlistedStudent,
   bulkCreateShortlists,
@@ -9,7 +10,7 @@ import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
 import { normalizeAndValidateIds } from '../utils/idValidator.js'
 
-export const getShortlistedStudentsService = async (query, collegeId) => {
+export const getShortlistedStudentsService = async (query, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
@@ -23,14 +24,23 @@ export const getShortlistedStudentsService = async (query, collegeId) => {
     status,
     limit,
     offset,
-  })
+  }, executor)
   return {
     shortlists: rows,
     pagination: getPaginationMeta(total, page, limit),
   }
 }
 
-export const getCompanyShortlistService = async (companyId, query, collegeId) => {
+export const getShortlistByIdService = async (id, collegeId, executor = pool) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getShortlistByIdScoped(id, collegeId, executor);
+}
+
+export const getCompanyShortlistService = async (companyId, query, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
@@ -42,23 +52,23 @@ export const getCompanyShortlistService = async (companyId, query, collegeId) =>
     college_id: collegeId,
     limit,
     offset,
-  })
+  }, executor)
   return {
     shortlists: rows,
     pagination: getPaginationMeta(total, page, limit),
   }
 }
 
-export const updateShortlistService = async (id, data, collegeId) => {
+export const updateShortlistService = async (id, data, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
 
-  const updated = await updateShortlist(id, data, collegeId);
+  const updated = await updateShortlist(id, data, collegeId, executor);
   if (!updated) {
-    const existing = await getShortlistById(id);
+    const existing = await getShortlistById(id, executor);
     if (existing) {
       const err = new Error('Unauthorized: shortlist entry belongs to another college');
       err.statusCode = 403;
@@ -72,16 +82,16 @@ export const updateShortlistService = async (id, data, collegeId) => {
   return updated;
 }
 
-export const removeShortlistedStudentService = async (id, collegeId) => {
+export const removeShortlistedStudentService = async (id, collegeId, executor = pool) => {
   if (!collegeId) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
 
-  const removed = await removeShortlistedStudent(id, collegeId);
+  const removed = await removeShortlistedStudent(id, collegeId, executor);
   if (!removed) {
-    const existing = await getShortlistById(id);
+    const existing = await getShortlistById(id, executor);
     if (existing) {
       const err = new Error('Unauthorized: shortlist entry belongs to another college');
       err.statusCode = 403;
@@ -95,7 +105,7 @@ export const removeShortlistedStudentService = async (id, collegeId) => {
   return removed;
 }
 
-export const bulkShortlistStudentsService = async (data) => {
+export const bulkShortlistStudentsService = async (data, executor = pool) => {
   const {
     student_ids: rawStudentIds = [],
     nomination_ids: rawNominationIds = [],
@@ -129,7 +139,7 @@ export const bulkShortlistStudentsService = async (data) => {
 
   // Strict tenant verification: verify each nomination belongs to target college
   if (nomination_ids.length > 0) {
-    const nomRes = await pool.query(
+    const nomRes = await executor.query(
       `SELECT sn.id, COALESCE(sn.college_id, s.college_id) AS college_id
        FROM student_nominations sn
        LEFT JOIN students s ON s.id = sn.student_id
@@ -154,7 +164,7 @@ export const bulkShortlistStudentsService = async (data) => {
 
   // Strict tenant verification: verify each student belongs to target college
   if (student_ids.length > 0) {
-    const studentsRes = await pool.query(
+    const studentsRes = await executor.query(
       'SELECT id, college_id FROM students WHERE id = ANY($1::int[])',
       [student_ids]
     );
@@ -182,7 +192,7 @@ export const bulkShortlistStudentsService = async (data) => {
     round,
     remarks,
     college_id: targetCollegeId,
-  });
+  }, executor);
 
   return {
     totalShortlisted: results.length,

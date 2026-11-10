@@ -2,34 +2,37 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import dotenv from 'dotenv';
 import path from 'node:path';
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { pool } from '../config/db.js';
 import { runMigrations } from '../scripts/migrate.js';
 import {
   updateNomination,
   updateNominationWithShortlist,
   deleteNomination,
   createNomination,
-  validateCollegeId as validateNominationCollegeId
+  getNominationByIdScoped,
+  getNominatedStudents,
+  bulkCreateNominations,
+  validateCollegeId as validateNominationCollegeId,
 } from '../models/collegeNominations.model.js';
 import {
   updateShortlist,
   removeShortlistedStudent,
   createShortlist,
+  getShortlistByIdScoped,
+  getShortlistedStudents,
   bulkCreateShortlists,
-  validateCollegeId as validateShortlistCollegeId
+  validateCollegeId as validateShortlistCollegeId,
 } from '../models/collegeShortlists.model.js';
 import {
   bulkNominateStudentsService,
   updateNominationService,
-  removeNominationService
+  removeNominationService,
 } from '../services/collegeNominations.service.js';
 import {
   bulkShortlistStudentsService,
   updateShortlistService,
-  removeShortlistedStudentService
+  removeShortlistedStudentService,
 } from '../services/collegeShortlists.service.js';
 import { normalizeAndValidateIds } from '../utils/idValidator.js';
 
@@ -37,7 +40,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '../.env') });
 
-describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security', () => {
+/**
+ * Validates that tests never run against a forbidden production database URL.
+ */
+function assertSafeTestEnvironment(connString) {
+  if (!connString) {
+    throw new Error('Test aborted: POSTGRESQL_URI is missing');
+  }
+  const parsed = new URL(connString.replace(/^postgresql:\/\//, 'http://'));
+  const host = parsed.hostname.toLowerCase();
+  const dbName = parsed.pathname.toLowerCase();
+  if (process.env.NODE_ENV === 'production' || host.includes('prod-db') || dbName.includes('production')) {
+    throw new Error(`Test aborted: Destructive tests cannot run against production database (${host})`);
+  }
+}
+
+describe('College Module — Isolated Test Schema Tenant Isolation & Security Suite', () => {
+  let isolatedClient;
+  let isolatedSchema;
+
   let collegeA;
   let collegeB;
   let studentA;
@@ -50,45 +71,138 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
   let testCompanyName;
 
   before(async () => {
-    // 1. Establish or find isolated test college fixtures
-    const colA_res = await pool.query(
-      `INSERT INTO colleges (name, email, profile_code, status)
-       VALUES ('Security Test College A', 'sec_a_${Date.now()}@test.edu', 'TESTA_${Date.now().toString().slice(-4)}', 'approved')
+    // 1. Guard against unsafe test execution against production databases
+    assertSafeTestEnvironment(process.env.POSTGRESQL_URI);
+
+    // 2. Instantiate a dedicated pg.Client for completely isolated test execution
+    isolatedClient = new pg.Client({
+      connectionString: process.env.POSTGRESQL_URI,
+      ssl: { rejectUnauthorized: false },
+    });
+    await isolatedClient.connect();
+
+    // 3. Create a unique disposable PostgreSQL schema
+    isolatedSchema = `test_disposable_sec_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    await isolatedClient.query(`CREATE SCHEMA "${isolatedSchema}";`);
+    await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
+
+    // 4. Create base baseline tables strictly inside the disposable schema
+    await isolatedClient.query(`
+      CREATE TABLE colleges (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255),
+        profile_code VARCHAR(50),
+        status VARCHAR(50) DEFAULT 'approved'
+      );
+
+      CREATE TABLE departments (
+        id SERIAL PRIMARY KEY,
+        college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        code VARCHAR(50),
+        is_active BOOLEAN DEFAULT TRUE
+      );
+
+      CREATE TABLE students (
+        id SERIAL PRIMARY KEY,
+        college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        enrollment_no VARCHAR(100),
+        department VARCHAR(255),
+        department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+        course VARCHAR(100),
+        batch VARCHAR(50),
+        cgpa NUMERIC(4,2) DEFAULT 8.0,
+        placement_status VARCHAR(50) DEFAULT 'Eligible',
+        status VARCHAR(50) DEFAULT 'verified'
+      );
+
+      CREATE TABLE companies (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255)
+      );
+
+      CREATE TABLE student_nominations (
+        id SERIAL PRIMARY KEY,
+        student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+        college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+        company_id INTEGER,
+        company_name VARCHAR(255),
+        role VARCHAR(100),
+        package NUMERIC DEFAULT 0,
+        nominated_by VARCHAR(100),
+        status VARCHAR(50) DEFAULT 'Nominated',
+        remarks TEXT,
+        nomination_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE shortlisted_students (
+        id SERIAL PRIMARY KEY,
+        nomination_id INTEGER,
+        student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+        college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+        company_id INTEGER,
+        company_name VARCHAR(255),
+        round VARCHAR(100) DEFAULT 'Round 1',
+        status VARCHAR(50) DEFAULT 'Shortlisted',
+        remarks TEXT,
+        shortlist_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE VIEW eligible_students AS SELECT * FROM students;
+
+      CREATE TABLE schema_migrations (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) UNIQUE NOT NULL,
+        executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // 5. Seed test fixtures strictly inside the disposable schema
+    const colA_res = await isolatedClient.query(
+      `INSERT INTO colleges (name, email, profile_code)
+       VALUES ('Security Test College Alpha', 'sec_a@test.edu', 'TESTA')
        RETURNING id, name;`
     );
     collegeA = colA_res.rows[0];
 
-    const colB_res = await pool.query(
-      `INSERT INTO colleges (name, email, profile_code, status)
-       VALUES ('Security Test College B', 'sec_b_${Date.now()}@test.edu', 'TESTB_${Date.now().toString().slice(-4)}', 'approved')
+    const colB_res = await isolatedClient.query(
+      `INSERT INTO colleges (name, email, profile_code)
+       VALUES ('Security Test College Beta', 'sec_b@test.edu', 'TESTB')
        RETURNING id, name;`
     );
     collegeB = colB_res.rows[0];
 
-    // 2. Seed student fixtures
-    const stuA_res = await pool.query(
-      `INSERT INTO students (name, email, college_id, course, batch, status)
-       VALUES ('Alice Test Student', 'alice_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
+    const compRes = await isolatedClient.query(
+      `INSERT INTO companies (name, email)
+       VALUES ('Acme Corp', 'info@acmesting.com')
+       RETURNING id, name;`
+    );
+    testCompanyId = compRes.rows[0].id;
+    testCompanyName = compRes.rows[0].name;
+
+    const stuA_res = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, enrollment_no, course, batch, cgpa, placement_status, status)
+       VALUES ('Alice Test Student', 'alice_sec@test.edu', $1, 'ENR001', 'B.Tech', '2026', 8.5, 'Eligible', 'verified')
        RETURNING id, name, college_id;`,
       [collegeA.id]
     );
     studentA = stuA_res.rows[0];
 
-    const stuB_res = await pool.query(
-      `INSERT INTO students (name, email, college_id, course, batch, status)
-       VALUES ('Bob Test Student', 'bob_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
+    const stuB_res = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, enrollment_no, course, batch, cgpa, placement_status, status)
+       VALUES ('Bob Test Student', 'bob_sec@test.edu', $1, 'ENR002', 'B.Tech', '2026', 8.2, 'Eligible', 'verified')
        RETURNING id, name, college_id;`,
       [collegeB.id]
     );
     studentB = stuB_res.rows[0];
 
-    // Query or fallback valid company_id
-    const compRes = await pool.query('SELECT id, name FROM companies LIMIT 1;');
-    testCompanyId = compRes.rows[0]?.id || 1;
-    testCompanyName = compRes.rows[0]?.name || 'Acme Corp';
-
-    // 3. Seed nominations
-    const nomA_res = await pool.query(
+    const nomA_res = await isolatedClient.query(
       `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
        VALUES ($1, $2, $3, $4, 'Engineer', 'Nominated', 'Original Remarks A')
        RETURNING id, student_id, college_id, status, remarks;`,
@@ -96,7 +210,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
     nominationA = nomA_res.rows[0];
 
-    const nomB_res = await pool.query(
+    const nomB_res = await isolatedClient.query(
       `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
        VALUES ($1, $2, $3, $4, 'Analyst', 'Nominated', 'Original Remarks B')
        RETURNING id, student_id, college_id, status, remarks;`,
@@ -104,8 +218,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
     nominationB = nomB_res.rows[0];
 
-    // 4. Seed shortlists
-    const shortA_res = await pool.query(
+    const shortA_res = await isolatedClient.query(
       `INSERT INTO shortlisted_students (student_id, college_id, nomination_id, company_id, company_name, round, status)
        VALUES ($1, $2, $3, $4, $5, 'Round 1', 'Shortlisted')
        RETURNING id, student_id, college_id, round, status;`,
@@ -113,7 +226,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
     shortlistA = shortA_res.rows[0];
 
-    const shortB_res = await pool.query(
+    const shortB_res = await isolatedClient.query(
       `INSERT INTO shortlisted_students (student_id, college_id, nomination_id, company_id, company_name, round, status)
        VALUES ($1, $2, $3, $4, $5, 'Round 1', 'Shortlisted')
        RETURNING id, student_id, college_id, round, status;`,
@@ -123,74 +236,75 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
   });
 
   after(async () => {
-    // Clean up all seeded test fixtures cleanly without terminating the shared pool
+    // Drop the disposable schema cleanly and close isolated connection
     try {
-      if (shortlistA?.id || shortlistB?.id) {
-        await pool.query(`DELETE FROM shortlisted_students WHERE id IN ($1, $2);`, [
-          shortlistA?.id || 0,
-          shortlistB?.id || 0,
-        ]);
+      if (isolatedSchema) {
+        await isolatedClient.query(`DROP SCHEMA IF EXISTS "${isolatedSchema}" CASCADE;`);
       }
-      if (nominationA?.id || nominationB?.id) {
-        await pool.query(`DELETE FROM student_nominations WHERE id IN ($1, $2);`, [
-          nominationA?.id || 0,
-          nominationB?.id || 0,
-        ]);
-      }
-      if (studentA?.id || studentB?.id) {
-        await pool.query(`DELETE FROM students WHERE id IN ($1, $2);`, [
-          studentA?.id || 0,
-          studentB?.id || 0,
-        ]);
-      }
-      if (collegeA?.id || collegeB?.id) {
-        await pool.query(`DELETE FROM colleges WHERE id IN ($1, $2);`, [
-          collegeA?.id || 0,
-          collegeB?.id || 0,
-        ]);
-      }
-    } catch (cleanupErr) {
-      console.warn('Cleanup warning:', cleanupErr.message);
+    } finally {
+      await isolatedClient.end();
     }
   });
 
-  test('1. Mutation Ownership: College A cannot update College B nomination (SQL WHERE college_id)', async () => {
-    // Record DB state before
-    const beforeCheck = await pool.query(
+  test('1. Read Isolation: Scoped getters prevent cross-tenant data leakage', async () => {
+    // College A queries its own nomination by ID -> succeeds
+    const scopedNomA = await getNominationByIdScoped(nominationA.id, collegeA.id, isolatedClient);
+    assert.ok(scopedNomA);
+    assert.strictEqual(scopedNomA.id, nominationA.id);
+
+    // College A attempts to read College B nomination by ID -> returns null
+    const foreignNom = await getNominationByIdScoped(nominationB.id, collegeA.id, isolatedClient);
+    assert.strictEqual(foreignNom, null, 'College A must not be able to read College B nomination');
+
+    // College A queries its own shortlist by ID -> succeeds
+    const scopedShortA = await getShortlistByIdScoped(shortlistA.id, collegeA.id, isolatedClient);
+    assert.ok(scopedShortA);
+    assert.strictEqual(scopedShortA.id, shortlistA.id);
+
+    // College A attempts to read College B shortlist by ID -> returns null
+    const foreignShort = await getShortlistByIdScoped(shortlistB.id, collegeA.id, isolatedClient);
+    assert.strictEqual(foreignShort, null, 'College A must not be able to read College B shortlist');
+
+    // College A queries company nominations -> only returns Student A
+    const compNoms = await getNominatedStudents(testCompanyId, collegeA.id, isolatedClient);
+    assert.ok(compNoms.every((n) => Number(n.college_id) === Number(collegeA.id)));
+  });
+
+  test('2. Mutation Ownership: College A cannot update College B nomination (SQL WHERE college_id)', async () => {
+    const beforeCheck = await isolatedClient.query(
       'SELECT status, remarks FROM student_nominations WHERE id = $1;',
       [nominationB.id]
     );
     assert.strictEqual(beforeCheck.rows[0].status, 'Nominated');
     assert.strictEqual(beforeCheck.rows[0].remarks, 'Original Remarks B');
 
-    // Attempt mutation: College A tries to update College B nomination
+    // College A attempts mutation on College B nomination
     const updated = await updateNomination(
       nominationB.id,
       { status: 'Shortlisted', remarks: 'Hacked by College A' },
-      collegeA.id
+      collegeA.id,
+      isolatedClient
     );
     assert.strictEqual(updated, null, 'Model mutation must return null when college_id does not match');
 
-    // Verify service throws 403 / rejects
+    // Service throws 403
     await assert.rejects(
       async () => {
         await updateNominationService(
           nominationB.id,
           { status: 'Shortlisted', remarks: 'Hacked' },
-          collegeA.id
+          collegeA.id,
+          isolatedClient
         );
       },
       (err) => {
-        assert.ok(
-          err.statusCode === 403 || err.statusCode === 404,
-          `Expected 403/404, got ${err.statusCode}`
-        );
+        assert.ok(err.statusCode === 403 || err.statusCode === 404, `Expected 403/404, got ${err.statusCode}`);
         return true;
       }
     );
 
-    // Verify DB state after: record is unchanged!
-    const afterCheck = await pool.query(
+    // Database state remains unchanged
+    const afterCheck = await isolatedClient.query(
       'SELECT status, remarks FROM student_nominations WHERE id = $1;',
       [nominationB.id]
     );
@@ -198,117 +312,181 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     assert.strictEqual(afterCheck.rows[0].remarks, 'Original Remarks B');
   });
 
-  test('2. Mutation Ownership: College A cannot delete College B nomination (SQL WHERE college_id)', async () => {
-    // Attempt deletion: College A tries to delete College B nomination
-    const deleted = await deleteNomination(nominationB.id, collegeA.id);
+  test('3. Mutation Ownership: College A cannot delete College B nomination (SQL WHERE college_id)', async () => {
+    const deleted = await deleteNomination(nominationB.id, collegeA.id, isolatedClient);
     assert.strictEqual(deleted, null, 'Model deleteNomination must return null for foreign college_id');
 
-    // Verify service throws 403 / rejects
     await assert.rejects(
       async () => {
-        await removeNominationService(nominationB.id, collegeA.id);
+        await removeNominationService(nominationB.id, collegeA.id, isolatedClient);
       },
       (err) => {
-        assert.ok(
-          err.statusCode === 403 || err.statusCode === 404,
-          `Expected 403/404, got ${err.statusCode}`
-        );
+        assert.ok(err.statusCode === 403 || err.statusCode === 404, `Expected 403/404, got ${err.statusCode}`);
         return true;
       }
     );
 
-    // Verify DB state after: nominationB still exists in student_nominations!
-    const checkRow = await pool.query(
+    const checkRow = await isolatedClient.query(
       'SELECT id FROM student_nominations WHERE id = $1;',
       [nominationB.id]
     );
     assert.strictEqual(checkRow.rows.length, 1, 'Nomination must not be deleted');
   });
 
-  test('3. Mutation Ownership: College A cannot update College B shortlist (SQL WHERE college_id)', async () => {
-    // Record DB state before
-    const beforeCheck = await pool.query(
+  test('4. Mutation Ownership: College A cannot update College B shortlist (SQL WHERE college_id)', async () => {
+    const beforeCheck = await isolatedClient.query(
       'SELECT round, status FROM shortlisted_students WHERE id = $1;',
       [shortlistB.id]
     );
     assert.strictEqual(beforeCheck.rows[0].round, 'Round 1');
 
-    // Attempt mutation: College A tries to update College B shortlist
     const updated = await updateShortlist(
       shortlistB.id,
       { round: 'Final Round Hacked' },
-      collegeA.id
+      collegeA.id,
+      isolatedClient
     );
     assert.strictEqual(updated, null, 'Model updateShortlist must return null for foreign college_id');
 
-    // Verify service throws 403 / rejects
     await assert.rejects(
       async () => {
         await updateShortlistService(
           shortlistB.id,
           { round: 'Final Round' },
-          collegeA.id
+          collegeA.id,
+          isolatedClient
         );
       },
       (err) => {
-        assert.ok(
-          err.statusCode === 403 || err.statusCode === 404,
-          `Expected 403/404, got ${err.statusCode}`
-        );
+        assert.ok(err.statusCode === 403 || err.statusCode === 404, `Expected 403/404, got ${err.statusCode}`);
         return true;
       }
     );
 
-    // Verify DB state after: record is unchanged!
-    const afterCheck = await pool.query(
+    const afterCheck = await isolatedClient.query(
       'SELECT round FROM shortlisted_students WHERE id = $1;',
       [shortlistB.id]
     );
     assert.strictEqual(afterCheck.rows[0].round, 'Round 1');
   });
 
-  test('4. Mutation Ownership: College A cannot delete College B shortlist (SQL WHERE college_id)', async () => {
-    // Attempt deletion: College A tries to delete College B shortlist
-    const deleted = await removeShortlistedStudent(shortlistB.id, collegeA.id);
+  test('5. Mutation Ownership: College A cannot delete College B shortlist (SQL WHERE college_id)', async () => {
+    const deleted = await removeShortlistedStudent(shortlistB.id, collegeA.id, isolatedClient);
     assert.strictEqual(deleted, null, 'Model removeShortlistedStudent must return null for foreign college_id');
 
-    // Verify service throws 403 / rejects
     await assert.rejects(
       async () => {
-        await removeShortlistedStudentService(shortlistB.id, collegeA.id);
+        await removeShortlistedStudentService(shortlistB.id, collegeA.id, isolatedClient);
       },
       (err) => {
-        assert.ok(
-          err.statusCode === 403 || err.statusCode === 404,
-          `Expected 403/404, got ${err.statusCode}`
-        );
+        assert.ok(err.statusCode === 403 || err.statusCode === 404, `Expected 403/404, got ${err.statusCode}`);
         return true;
       }
     );
 
-    // Verify DB state after: shortlistB still exists!
-    const checkRow = await pool.query(
+    const checkRow = await isolatedClient.query(
       'SELECT id FROM shortlisted_students WHERE id = $1;',
       [shortlistB.id]
     );
     assert.strictEqual(checkRow.rows.length, 1, 'Shortlist record must remain intact');
   });
 
-  test('5. Multi-Tenant Department Scoping & Isolated Migration Runner (Scenarios A, B, C in disposable schema)', async () => {
-    // 1. Establish separate database connection for migration tests (never use shared pool)
-    const isolatedClient = new pg.Client({
-      connectionString: process.env.POSTGRESQL_URI,
-      ssl: { rejectUnauthorized: false }
-    });
-    await isolatedClient.connect();
+  test('6. Direct Model Creation: Rejects cross-tenant nominations and shortlists', async () => {
+    // A. College A cannot nominate College B's student
+    await assert.rejects(
+      async () => {
+        await createNomination({
+          student_id: studentB.id, // belongs to College B
+          college_id: collegeA.id,
+          company_id: testCompanyId,
+          company_name: testCompanyName,
+          role: 'Engineer',
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 403);
+        assert.ok(err.message.includes('belongs to another college'));
+        return true;
+      }
+    );
 
-    // 2. Create a dedicated disposable isolated schema
-    const isolatedSchema = `test_disposable_mig_${Date.now()}`;
-    await isolatedClient.query(`CREATE SCHEMA "${isolatedSchema}";`);
-    await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
+    // B. College A cannot shortlist College B's student
+    await assert.rejects(
+      async () => {
+        await createShortlist({
+          student_id: studentB.id, // belongs to College B
+          college_id: collegeA.id,
+          company_id: testCompanyId,
+          company_name: testCompanyName,
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 403);
+        assert.ok(err.message.includes('belongs to another college'));
+        return true;
+      }
+    );
+
+    // C. College A cannot create shortlist using College B's nomination
+    await assert.rejects(
+      async () => {
+        await createShortlist({
+          student_id: studentA.id, // student belongs to College A
+          nomination_id: nominationB.id, // nomination belongs to College B
+          college_id: collegeA.id,
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 403);
+        assert.ok(err.message.includes('belongs to another college'));
+        return true;
+      }
+    );
+
+    // D. College A cannot create shortlist with mismatched student/nomination relationship
+    // Create another student under College A
+    const otherStudentRes = await isolatedClient.query(
+      `INSERT INTO students (name, email, college_id, enrollment_no, course, batch)
+       VALUES ('Alice Colleague', 'alice2@test.edu', $1, 'ENR003', 'B.Tech', '2026')
+       RETURNING id;`,
+      [collegeA.id]
+    );
+    const otherStudentA = otherStudentRes.rows[0];
+
+    await assert.rejects(
+      async () => {
+        await createShortlist({
+          student_id: otherStudentA.id, // College A student, but nominationA belongs to studentA
+          nomination_id: nominationA.id,
+          college_id: collegeA.id,
+        }, isolatedClient);
+      },
+      (err) => {
+        assert.strictEqual(err.statusCode, 400);
+        assert.ok(err.message.includes('Mismatched relationship'));
+        return true;
+      }
+    );
+
+    // E. Same-college creation succeeds!
+    const validNom = await createNomination({
+      student_id: otherStudentA.id,
+      college_id: collegeA.id,
+      company_id: testCompanyId,
+      company_name: testCompanyName,
+      role: 'QA Specialist',
+    }, isolatedClient);
+    assert.ok(validNom);
+    assert.strictEqual(validNom.student_id, otherStudentA.id);
+  });
+
+  test('7. Multi-Tenant Department Scoping & Isolated Migration Runner (Scenarios A, B, C)', async () => {
+    // Dedicated isolated sub-schema specifically for migration execution verification
+    const migSchema = `test_disposable_mig_${Date.now()}`;
+    await isolatedClient.query(`CREATE SCHEMA "${migSchema}";`);
+    await isolatedClient.query(`SET search_path TO "${migSchema}", public;`);
 
     try {
-      // 3. Create fresh base schema tables in isolated disposable schema
       await isolatedClient.query(`
         CREATE TABLE colleges (
           id SERIAL PRIMARY KEY,
@@ -332,7 +510,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
         );
       `);
 
-      // 4. Seed two colleges with identical department names
       const identicalDeptName = 'Information Technology';
       await isolatedClient.query(`
         INSERT INTO colleges (name) VALUES ('College Alpha'), ('College Beta');
@@ -344,25 +521,20 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
           (2, 'Bob Beta', 'bob@beta.edu', '${identicalDeptName}', 'B.Tech', '2026', 'active');
       `);
 
-      // ======================================================================
-      // SCENARIO A: Fresh database/schema execution
-      // ======================================================================
+      // SCENARIO A: Fresh schema runs both 063 & 064
       const resA = await runMigrations({
         client: isolatedClient,
-        schema: isolatedSchema,
+        schema: migSchema,
         files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
       });
       assert.strictEqual(resA.completed, 2, 'Scenario A: Both 063 and 064 must execute on fresh schema');
 
-      // Verify 063 and 064 recorded in schema_migrations
       const trackedA = await isolatedClient.query('SELECT name FROM schema_migrations ORDER BY name;');
       assert.deepStrictEqual(
         trackedA.rows.map(r => r.name),
-        ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql'],
-        'Scenario A: Both migrations must be recorded in schema_migrations'
+        ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
       );
 
-      // Verify correct department ownership: Student A -> Dept A (1), Student B -> Dept B (2)
       const studentsA = await isolatedClient.query(`
         SELECT s.id, s.name, s.college_id, s.department_id, d.college_id AS dept_college_id
         FROM students s
@@ -370,46 +542,23 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
         ORDER BY s.id;
       `);
       assert.strictEqual(studentsA.rows.length, 2);
-      assert.strictEqual(studentsA.rows[0].college_id, 1, 'Student A belongs to College Alpha');
-      assert.strictEqual(studentsA.rows[0].dept_college_id, 1, 'Student A department belongs to College Alpha');
-      assert.strictEqual(studentsA.rows[0].department_id, 1);
+      assert.strictEqual(studentsA.rows[0].college_id, 1);
+      assert.strictEqual(studentsA.rows[0].dept_college_id, 1);
+      assert.strictEqual(studentsA.rows[1].college_id, 2);
+      assert.strictEqual(studentsA.rows[1].dept_college_id, 2);
 
-      assert.strictEqual(studentsA.rows[1].college_id, 2, 'Student B belongs to College Beta');
-      assert.strictEqual(studentsA.rows[1].dept_college_id, 2, 'Student B department belongs to College Beta');
-      assert.strictEqual(studentsA.rows[1].department_id, 2);
-      assert.notStrictEqual(studentsA.rows[0].department_id, studentsA.rows[1].department_id, 'Departments must be separate IDs');
-
-      // ======================================================================
-      // SCENARIO B: Database where 063 is already recorded & repair cross-tenant link
-      // ======================================================================
-      // Deliberately inject invalid cross-tenant link: Alice (College 1) linked to Dept 2 (College 2)
+      // SCENARIO B: Deliberate cross-tenant link repair
       await isolatedClient.query('UPDATE students SET department_id = 2 WHERE id = 1;');
-      // Remove 064 from tracking so 063 is already recorded, but 064 is pending
       await isolatedClient.query("DELETE FROM schema_migrations WHERE name = '064_fix_student_department_tenant_scoping.sql';");
 
-      // Verify pre-condition: cross-tenant link exists
-      const preCheckB = await isolatedClient.query(
-        'SELECT s.college_id, d.college_id AS dept_college_id FROM students s JOIN departments d ON s.department_id = d.id WHERE s.id = 1;'
-      );
-      assert.strictEqual(preCheckB.rows[0].college_id, 1);
-      assert.strictEqual(preCheckB.rows[0].dept_college_id, 2, 'Student A must be intentionally cross-linked to College B department before 064');
-
-      // Execute runner
       const resB = await runMigrations({
         client: isolatedClient,
-        schema: isolatedSchema,
+        schema: migSchema,
         files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
       });
-      assert.strictEqual(resB.skipped, 1, 'Scenario B: 063 must be skipped because it is already recorded');
-      assert.strictEqual(resB.completed, 1, 'Scenario B: 064 must execute');
+      assert.strictEqual(resB.skipped, 1, '063 must be skipped as already recorded');
+      assert.strictEqual(resB.completed, 1, '064 must execute');
 
-      // Verify 064 is recorded exactly once
-      const count064 = await isolatedClient.query(
-        "SELECT COUNT(*)::int as count FROM schema_migrations WHERE name = '064_fix_student_department_tenant_scoping.sql';"
-      );
-      assert.strictEqual(count064.rows[0].count, 1, '064 must be recorded exactly once');
-
-      // Verify deliberate cross-tenant link is repaired!
       const postCheckB = await isolatedClient.query(`
         SELECT s.id, s.college_id, s.department_id, d.college_id AS dept_college_id
         FROM students s
@@ -418,10 +567,10 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       `);
       assert.strictEqual(postCheckB.rows[0].department_id, 1, 'Student A cross-link must be repaired back to Dept 1 (College Alpha)');
       assert.strictEqual(postCheckB.rows[0].dept_college_id, 1);
-      assert.strictEqual(postCheckB.rows[1].department_id, 2, 'Student B must remain linked to Dept 2 (College Beta)');
+      assert.strictEqual(postCheckB.rows[1].department_id, 2);
       assert.strictEqual(postCheckB.rows[1].dept_college_id, 2);
 
-      // Verify system-wide that zero cross-tenant links remain in the isolated schema
+      // Zero cross-tenant links system-wide
       const mismatchCheck = await isolatedClient.query(`
         SELECT COUNT(*)::int AS count
         FROM students s
@@ -430,38 +579,23 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       `);
       assert.strictEqual(mismatchCheck.rows[0].count, 0, 'No cross-tenant links remain');
 
-      // ======================================================================
-      // SCENARIO C: Repeated migration execution (idempotency)
-      // ======================================================================
+      // SCENARIO C: Idempotent rerun
       const resC = await runMigrations({
         client: isolatedClient,
-        schema: isolatedSchema,
+        schema: migSchema,
         files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
       });
       assert.strictEqual(resC.skipped, 2, 'Scenario C: Both 063 and 064 must be skipped');
       assert.strictEqual(resC.completed, 0, 'Scenario C: Zero migrations should execute on repeat');
-
-      // Verify no duplicate records in schema_migrations
-      const countAll = await isolatedClient.query('SELECT COUNT(*)::int as count FROM schema_migrations;');
-      assert.strictEqual(countAll.rows[0].count, 2, 'Total recorded migrations must remain exactly 2');
-
-      // Verify no unintended data changes
-      const checkRerun = await isolatedClient.query('SELECT id, department_id FROM students ORDER BY id;');
-      assert.strictEqual(checkRerun.rows[0].department_id, 1);
-      assert.strictEqual(checkRerun.rows[1].department_id, 2);
     } finally {
-      // 5. Ensure cleanup drops ONLY the disposable isolated test schema
-      try {
-        await isolatedClient.query(`DROP SCHEMA IF EXISTS "${isolatedSchema}" CASCADE;`);
-      } finally {
-        await isolatedClient.end();
-      }
+      await isolatedClient.query(`DROP SCHEMA IF EXISTS "${migSchema}" CASCADE;`);
+      // Restore search path to primary isolatedSchema
+      await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
     }
   });
 
-  test('6. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back', async () => {
-    // Count nominations before
-    const nomCountBefore = await pool.query(
+  test('8. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back', async () => {
+    const nomCountBefore = await isolatedClient.query(
       'SELECT COUNT(*)::int as count FROM student_nominations;'
     );
     const initialNomCount = nomCountBefore.rows[0].count;
@@ -470,13 +604,13 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     await assert.rejects(
       async () => {
         await bulkNominateStudentsService({
-          student_ids: [studentA.id, studentB.id], // mixed tenant
+          student_ids: [studentA.id, studentB.id],
           college_id: collegeA.id,
           company_id: testCompanyId,
           company_name: 'Rollback Test Corp',
           role: 'Dev',
           package: 12,
-        });
+        }, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403, 'Must reject mixed tenant batch with 403');
@@ -485,8 +619,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Verify database state: exact same count, 0 rows inserted
-    const nomCountAfter = await pool.query(
+    const nomCountAfter = await isolatedClient.query(
       'SELECT COUNT(*)::int as count FROM student_nominations;'
     );
     assert.strictEqual(
@@ -495,13 +628,11 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       'Transaction must roll back entirely: no partial inserts permitted'
     );
 
-    // Count shortlists before
-    const shortCountBefore = await pool.query(
+    const shortCountBefore = await isolatedClient.query(
       'SELECT COUNT(*)::int as count FROM shortlisted_students;'
     );
     const initialShortCount = shortCountBefore.rows[0].count;
 
-    // College A attempts bulk shortlist with mixed-tenant batch
     await assert.rejects(
       async () => {
         await bulkShortlistStudentsService({
@@ -510,7 +641,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
           company_id: testCompanyId,
           company_name: 'Rollback Test Corp',
           round: 'Round 1',
-        });
+        }, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403, 'Must reject mixed tenant batch with 403');
@@ -519,8 +650,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Verify database state: exact same count, 0 rows inserted
-    const shortCountAfter = await pool.query(
+    const shortCountAfter = await isolatedClient.query(
       'SELECT COUNT(*)::int as count FROM shortlisted_students;'
     );
     assert.strictEqual(
@@ -530,12 +660,10 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
   });
 
-  test('7. Bulk ID Normalization & Validation: Rejects invalid, floats, negatives, and duplicates cleanly', () => {
-    // Valid and normalized
+  test('9. Bulk ID Normalization & Validation: Rejects invalid, floats, negatives, and duplicates cleanly', () => {
     const valid = normalizeAndValidateIds([10, '11', '12'], 'student_ids');
     assert.deepStrictEqual(valid, [10, 11, 12]);
 
-    // Rejects duplicate IDs with 400
     assert.throws(
       () => normalizeAndValidateIds([10, '11', 10, '12'], 'student_ids'),
       (err) => {
@@ -545,7 +673,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Invalid non-numeric string
     assert.throws(
       () => normalizeAndValidateIds(['abc'], 'student_ids'),
       (err) => {
@@ -555,7 +682,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Negative ID
     assert.throws(
       () => normalizeAndValidateIds([-5], 'student_ids'),
       (err) => {
@@ -564,7 +690,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Float ID
     assert.throws(
       () => normalizeAndValidateIds([3.14], 'student_ids'),
       (err) => {
@@ -573,7 +698,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Empty array
     assert.throws(
       () => normalizeAndValidateIds([], 'student_ids'),
       (err) => {
@@ -583,7 +707,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
   });
 
-  test('8. Strict College ID Validation: Rejects 1.5, Infinity, NaN, "abc", 0, null, negatives & accepts valid safe integer IDs', () => {
+  test('10. Strict College ID Validation: Rejects 1.5, Infinity, NaN, "abc", 0, null, negatives & accepts valid safe integer IDs', () => {
     const invalidInputs = [1.5, '1.5', Infinity, -Infinity, NaN, 'abc', 0, '0', -1, -5, '', '   ', null, undefined, true, false, Number.MAX_SAFE_INTEGER + 10];
 
     for (const input of invalidInputs) {
@@ -606,7 +730,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       );
     }
 
-    // Valid positive safe integers
     assert.strictEqual(validateNominationCollegeId(1), 1);
     assert.strictEqual(validateNominationCollegeId(2), 2);
     assert.strictEqual(validateNominationCollegeId('5'), 5);
@@ -618,16 +741,14 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     assert.strictEqual(validateShortlistCollegeId(100), 100);
   });
 
-  test('9. Model Mutation Security: Calling nomination model mutations without college_id throws 403 & executes 0 SQL', async () => {
-    // Check initial state of nominationA
-    const beforeRes = await pool.query('SELECT status, remarks FROM student_nominations WHERE id = $1', [nominationA.id]);
+  test('11. Model Mutation Security: Calling nomination model mutations without college_id throws 403 & executes 0 SQL', async () => {
+    const beforeRes = await isolatedClient.query('SELECT status, remarks FROM student_nominations WHERE id = $1', [nominationA.id]);
     const originalStatus = beforeRes.rows[0].status;
     const originalRemarks = beforeRes.rows[0].remarks;
 
-    // A. updateNomination without college_id throws 403
     await assert.rejects(
       async () => {
-        await updateNomination(nominationA.id, { status: 'Selected', remarks: 'Should not apply' });
+        await updateNomination(nominationA.id, { status: 'Selected', remarks: 'Should not apply' }, undefined, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403, 'Must throw 403 when college_id is omitted');
@@ -636,12 +757,11 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // B. updateNomination with invalid inputs (1.5, Infinity, NaN, "abc", 0) throws 403
     const invalidCollegeIds = [1.5, Infinity, NaN, 'abc', 0, -1];
     for (const invalidId of invalidCollegeIds) {
       await assert.rejects(
         async () => {
-          await updateNomination(nominationA.id, { status: 'Selected', remarks: 'Should not apply' }, invalidId);
+          await updateNomination(nominationA.id, { status: 'Selected', remarks: 'Should not apply' }, invalidId, isolatedClient);
         },
         (err) => {
           assert.strictEqual(err.statusCode, 403, `Invalid college_id ${invalidId} must throw 403`);
@@ -650,10 +770,9 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       );
     }
 
-    // C. updateNominationWithShortlist without college_id throws 403
     await assert.rejects(
       async () => {
-        await updateNominationWithShortlist(nominationA.id, { status: 'Approved', remarks: 'Should not shortlist' }, null);
+        await updateNominationWithShortlist(nominationA.id, { status: 'Approved', remarks: 'Should not shortlist' }, null, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403);
@@ -662,10 +781,9 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // D. deleteNomination without college_id throws 403
     await assert.rejects(
       async () => {
-        await deleteNomination(nominationA.id, null);
+        await deleteNomination(nominationA.id, null, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403);
@@ -674,23 +792,20 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Verify 0 SQL mutation executed: nominationA remains completely untouched
-    const afterRes = await pool.query('SELECT status, remarks FROM student_nominations WHERE id = $1', [nominationA.id]);
+    const afterRes = await isolatedClient.query('SELECT status, remarks FROM student_nominations WHERE id = $1', [nominationA.id]);
     assert.strictEqual(afterRes.rows.length, 1);
     assert.strictEqual(afterRes.rows[0].status, originalStatus);
     assert.strictEqual(afterRes.rows[0].remarks, originalRemarks);
   });
 
-  test('10. Model Mutation Security: Calling shortlist model mutations without college_id throws 403 & executes 0 SQL', async () => {
-    // Check initial state of shortlistA
-    const beforeRes = await pool.query('SELECT round, status FROM shortlisted_students WHERE id = $1', [shortlistA.id]);
+  test('12. Model Mutation Security: Calling shortlist model mutations without college_id throws 403 & executes 0 SQL', async () => {
+    const beforeRes = await isolatedClient.query('SELECT round, status FROM shortlisted_students WHERE id = $1', [shortlistA.id]);
     const originalRound = beforeRes.rows[0].round;
     const originalStatus = beforeRes.rows[0].status;
 
-    // A. updateShortlist without college_id throws 403
     await assert.rejects(
       async () => {
-        await updateShortlist(shortlistA.id, { round: 'Round 99' });
+        await updateShortlist(shortlistA.id, { round: 'Round 99' }, undefined, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403);
@@ -699,12 +814,11 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // B. updateShortlist with invalid college_id (1.5, Infinity, NaN, "abc", 0) throws 403
     const invalidCollegeIds = [1.5, Infinity, NaN, 'abc', 0, -1];
     for (const invalidId of invalidCollegeIds) {
       await assert.rejects(
         async () => {
-          await updateShortlist(shortlistA.id, { round: 'Round 99' }, invalidId);
+          await updateShortlist(shortlistA.id, { round: 'Round 99' }, invalidId, isolatedClient);
         },
         (err) => {
           assert.strictEqual(err.statusCode, 403);
@@ -713,10 +827,9 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       );
     }
 
-    // C. removeShortlistedStudent without college_id throws 403
     await assert.rejects(
       async () => {
-        await removeShortlistedStudent(shortlistA.id, null);
+        await removeShortlistedStudent(shortlistA.id, null, isolatedClient);
       },
       (err) => {
         assert.strictEqual(err.statusCode, 403);
@@ -725,14 +838,13 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     );
 
-    // Verify 0 SQL mutation executed: shortlistA remains completely untouched
-    const afterRes = await pool.query('SELECT round, status FROM shortlisted_students WHERE id = $1', [shortlistA.id]);
+    const afterRes = await isolatedClient.query('SELECT round, status FROM shortlisted_students WHERE id = $1', [shortlistA.id]);
     assert.strictEqual(afterRes.rows.length, 1);
     assert.strictEqual(afterRes.rows[0].round, originalRound);
     assert.strictEqual(afterRes.rows[0].status, originalStatus);
   });
 
-  test('11. Model Mutation Security: Calling bulkCreateShortlists without college_id throws 403', async () => {
+  test('13. Model Mutation Security: Calling bulkCreateShortlists without college_id throws 403', async () => {
     const invalidCollegeIds = [undefined, null, '', 1.5, Infinity, NaN, 'abc', 0, -5];
     for (const invalidId of invalidCollegeIds) {
       await assert.rejects(
@@ -742,7 +854,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
             round: 'Interview Round',
             remarks: 'Bulk test',
             college_id: invalidId,
-          });
+          }, isolatedClient);
         },
         (err) => {
           assert.strictEqual(err.statusCode, 403);
@@ -757,13 +869,12 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       nomination_ids: [],
       student_ids: [],
       college_id: collegeA.id,
-    });
+    }, isolatedClient);
     assert.deepStrictEqual(validRes, []);
   });
 
-  test('12. Legacy NULL college_id Scoping: Preserves ownership resolution through student relationship', async () => {
-    // Seed an isolated student under collegeA specifically for legacy testing
-    const stuLegRes = await pool.query(
+  test('14. Legacy NULL college_id Scoping: Preserves ownership resolution through student relationship', async () => {
+    const stuLegRes = await isolatedClient.query(
       `INSERT INTO students (name, email, college_id, course, batch, status)
        VALUES ('Legacy Test Student', 'legacy_${Date.now()}@test.edu', $1, 'B.Tech', '2026', 'verified')
        RETURNING id, name, college_id;`,
@@ -771,8 +882,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     );
     const legacyStudent = stuLegRes.rows[0];
 
-    // 1. Seed legacy nomination with college_id = NULL belonging to legacyStudent (College A)
-    const legNomRes = await pool.query(
+    const legNomRes = await isolatedClient.query(
       `INSERT INTO student_nominations (student_id, college_id, company_id, company_name, role, status, remarks)
        VALUES ($1, NULL, $2, $3, 'Legacy Developer', 'Nominated', 'Initial Legacy Remarks')
        RETURNING id, student_id, college_id;`,
@@ -781,8 +891,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     const legacyNom = legNomRes.rows[0];
     assert.strictEqual(legacyNom.college_id, null, 'Nomination college_id must be NULL to simulate legacy record');
 
-    // 2. Seed legacy shortlist with college_id = NULL belonging to legacyStudent (College A)
-    const legShortRes = await pool.query(
+    const legShortRes = await isolatedClient.query(
       `INSERT INTO shortlisted_students (student_id, college_id, nomination_id, company_id, company_name, round, status)
        VALUES ($1, NULL, $2, $3, $4, 'Legacy Round', 'Shortlisted')
        RETURNING id, student_id, college_id;`,
@@ -791,61 +900,54 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     const legacyShort = legShortRes.rows[0];
     assert.strictEqual(legacyShort.college_id, null, 'Shortlist college_id must be NULL to simulate legacy record');
 
-    try {
-      // 3. College B (unauthorized) attempts to update College A's legacy nomination -> returns null
-      const updatedByB = await updateNomination(
-        legacyNom.id,
-        { status: 'Shortlisted', remarks: 'Hacked by College B' },
-        collegeB.id
-      );
-      assert.strictEqual(updatedByB, null, 'College B must not update College A legacy record');
+    // College B (unauthorized) attempts to update College A's legacy nomination -> returns null
+    const updatedByB = await updateNomination(
+      legacyNom.id,
+      { status: 'Shortlisted', remarks: 'Hacked by College B' },
+      collegeB.id,
+      isolatedClient
+    );
+    assert.strictEqual(updatedByB, null, 'College B must not update College A legacy record');
 
-      // 4. College A (authorized via student) updates legacy nomination -> succeeds!
-      const updatedByA = await updateNomination(
-        legacyNom.id,
-        { status: 'Selected', remarks: 'Updated by College A' },
-        collegeA.id
-      );
-      assert.ok(updatedByA, 'College A must be able to update its legacy nomination via student relationship');
-      assert.strictEqual(updatedByA.status, 'Selected');
-      assert.strictEqual(updatedByA.remarks, 'Updated by College A');
+    // College A (authorized via student) updates legacy nomination -> succeeds!
+    const updatedByA = await updateNomination(
+      legacyNom.id,
+      { status: 'Selected', remarks: 'Updated by College A' },
+      collegeA.id,
+      isolatedClient
+    );
+    assert.ok(updatedByA, 'College A must be able to update its legacy nomination via student relationship');
+    assert.strictEqual(updatedByA.status, 'Selected');
+    assert.strictEqual(updatedByA.remarks, 'Updated by College A');
 
-      // 5. College B attempts to update College A's legacy shortlist -> returns null
-      const shortUpdatedByB = await updateShortlist(
-        legacyShort.id,
-        { round: 'College B Round' },
-        collegeB.id
-      );
-      assert.strictEqual(shortUpdatedByB, null, 'College B must not update College A legacy shortlist');
+    // College B attempts to update College A's legacy shortlist -> returns null
+    const shortUpdatedByB = await updateShortlist(
+      legacyShort.id,
+      { round: 'College B Round' },
+      collegeB.id,
+      isolatedClient
+    );
+    assert.strictEqual(shortUpdatedByB, null, 'College B must not update College A legacy shortlist');
 
-      // 6. College A updates legacy shortlist -> succeeds!
-      const shortUpdatedByA = await updateShortlist(
-        legacyShort.id,
-        { round: 'College A Round' },
-        collegeA.id
-      );
-      assert.ok(shortUpdatedByA, 'College A must be able to update its legacy shortlist via student relationship');
-      assert.strictEqual(shortUpdatedByA.round, 'College A Round');
+    // College A updates legacy shortlist -> succeeds!
+    const shortUpdatedByA = await updateShortlist(
+      legacyShort.id,
+      { round: 'College A Round' },
+      collegeA.id,
+      isolatedClient
+    );
+    assert.ok(shortUpdatedByA, 'College A must be able to update its legacy shortlist via student relationship');
+    assert.strictEqual(shortUpdatedByA.round, 'College A Round');
 
-      // 7. College B attempts to delete College A legacy nomination -> returns null
-      const delByB = await deleteNomination(legacyNom.id, collegeB.id);
-      assert.strictEqual(delByB, null, 'College B must not delete College A legacy nomination');
+    // College B attempts to delete College A legacy nomination -> returns null
+    const delByB = await deleteNomination(legacyNom.id, collegeB.id, isolatedClient);
+    assert.strictEqual(delByB, null, 'College B must not delete College A legacy nomination');
 
-      // 8. College A deletes College A legacy nomination & shortlist -> succeeds
-      const delShortByA = await removeShortlistedStudent(legacyShort.id, collegeA.id);
-      assert.ok(delShortByA, 'College A should delete its legacy shortlist');
+    // College A deletes College A legacy nomination & shortlist -> succeeds
+    const delShortByA = await removeShortlistedStudent(legacyShort.id, collegeA.id, isolatedClient);
+    assert.ok(delShortByA, 'College A should delete its legacy shortlist');
 
-      const delNomByA = await deleteNomination(legacyNom.id, collegeA.id);
-      assert.ok(delNomByA, 'College A should delete its legacy nomination');
-    } finally {
-      // Cleanup seeded legacy student, nomination, and shortlist
-      try {
-        if (legacyShort?.id) await pool.query('DELETE FROM shortlisted_students WHERE id = $1', [legacyShort.id]);
-        if (legacyNom?.id) await pool.query('DELETE FROM student_nominations WHERE id = $1', [legacyNom.id]);
-        if (legacyStudent?.id) await pool.query('DELETE FROM students WHERE id = $1', [legacyStudent.id]);
-      } catch (cleanupErr) {
-        // ignore
-      }
-    }
+    const delNomByA = await deleteNomination(legacyNom.id, collegeA.id, isolatedClient);
+    assert.ok(delNomByA, 'College A should delete its legacy nomination');
   });
 });

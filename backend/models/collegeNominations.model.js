@@ -1,9 +1,18 @@
 import { pool } from '../config/db.js';
 
+// ─── Helper for Pool vs Client Executor ────────────────────────────────────────
+const resolveClient = async (db = pool) => {
+  if (db && typeof db.totalCount === 'number') {
+    const client = await db.connect();
+    return { client, release: () => client.release() };
+  }
+  return { client: db, release: () => {} };
+};
+
 // ─── Get all nominations (paginated, filterable) ──────────────────────────────
 // eligible_students is a VIEW over students, so the JOIN works automatically.
 // collegeId scopes results to a specific college's students.
-export const getAllNominations = async ({ status, company_id, college_id, limit, offset }) => {
+export const getAllNominations = async ({ status, company_id, college_id, limit, offset }, executor = pool) => {
   if (!college_id) {
     const error = new Error('College tenant context is required to query nominations');
     error.statusCode = 403;
@@ -28,7 +37,7 @@ export const getAllNominations = async ({ status, company_id, college_id, limit,
 
   const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
-  const countResult = await pool.query(
+  const countResult = await executor.query(
     `SELECT COUNT(*)
      FROM student_nominations n
      JOIN eligible_students e ON e.id = n.student_id
@@ -39,7 +48,7 @@ export const getAllNominations = async ({ status, company_id, college_id, limit,
 
   const dataParams = [...params, limit, offset];
 
-  const result = await pool.query(
+  const result = await executor.query(
     `SELECT
        n.*,
        e.name           AS student_name,
@@ -61,9 +70,13 @@ export const getAllNominations = async ({ status, company_id, college_id, limit,
   return { rows: result.rows, total };
 };
 
-// ─── Get single nomination by id ──────────────────────────────────────────────
-export const getNominationById = async (id) => {
-  const result = await pool.query(
+/**
+ * Internal-only unscoped nomination lookup.
+ * WARNING: Do not expose this function directly to API routes or external consumers.
+ * For college-scoped access, use getNominationByIdScoped(id, college_id).
+ */
+export const getNominationById = async (id, executor = pool) => {
+  const result = await executor.query(
     `SELECT
        n.*,
        e.name           AS student_name,
@@ -77,6 +90,34 @@ export const getNominationById = async (id) => {
      JOIN eligible_students e ON e.id = n.student_id
      WHERE n.id = $1`,
     [id]
+  );
+  return result.rows[0] || null;
+};
+
+/**
+ * Scoped nomination lookup by ID and authenticated college ID.
+ * Guarantees that ordinary lookups cannot expose another tenant's records.
+ */
+export const getNominationByIdScoped = async (id, college_id, executor = pool) => {
+  const validCollegeId = validateCollegeId(college_id, 'getNominationByIdScoped');
+  const result = await executor.query(
+    `SELECT
+       n.*,
+       e.name           AS student_name,
+       e.enrollment_no,
+       e.department,
+       e.course,
+       e.cgpa,
+       e.email,
+       e.college_id
+     FROM student_nominations n
+     JOIN eligible_students e ON e.id = n.student_id
+     WHERE n.id = $1
+       AND (
+         n.college_id = $2
+         OR (n.college_id IS NULL AND e.college_id = $2)
+       )`,
+    [id, validCollegeId]
   );
   return result.rows[0] || null;
 };
@@ -105,7 +146,7 @@ export const validateCollegeId = (college_id, operationName = 'mutation') => {
   return numericId;
 };
 
-// ─── Create a nomination ──────────────────────────────────────────────────────
+// ─── Create a nomination (with database-level ownership check) ────────────────
 export const createNomination = async ({
   student_id,
   company_id,
@@ -115,24 +156,50 @@ export const createNomination = async ({
   nominated_by,
   remarks,
   college_id,
-}) => {
+}, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'createNomination');
 
-  const result = await pool.query(
+  // Verify student exists and belongs to the authenticated college
+  const studentCheck = await executor.query(
+    `SELECT id, college_id FROM students WHERE id = $1`,
+    [student_id]
+  );
+  if (studentCheck.rows.length === 0) {
+    const error = new Error('Student not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  if (Number(studentCheck.rows[0].college_id) !== validCollegeId) {
+    const error = new Error('Unauthorized: student belongs to another college');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // Database-level scoped insertion: confirms student ownership in the query itself
+  const result = await executor.query(
     `INSERT INTO student_nominations
        (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     SELECT s.id, $2, $3, $4, $5, $6, $7, $8
+     FROM students s
+     WHERE s.id = $1 AND s.college_id = $8
      RETURNING *`,
     [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId]
   );
+
+  if (result.rows.length === 0) {
+    const error = new Error('Unauthorized: student does not belong to the authenticated college');
+    error.statusCode = 403;
+    throw error;
+  }
+
   return result.rows[0];
 };
 
 // ─── Update nomination status / remarks (atomic tenant ownership) ──────────────
-export const updateNomination = async (id, { status, remarks } = {}, college_id) => {
+export const updateNomination = async (id, { status, remarks } = {}, college_id, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'updateNomination');
 
-  const result = await pool.query(
+  const result = await executor.query(
     `UPDATE student_nominations
      SET status = COALESCE($1, status),
          remarks = COALESCE($2, remarks),
@@ -151,10 +218,10 @@ export const updateNomination = async (id, { status, remarks } = {}, college_id)
 };
 
 // ─── Update nomination and create shortlist within a single transaction ──────
-export const updateNominationWithShortlist = async (id, { status, remarks } = {}, college_id) => {
+export const updateNominationWithShortlist = async (id, { status, remarks } = {}, college_id, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'updateNominationWithShortlist');
 
-  const client = await pool.connect();
+  const { client, release } = await resolveClient(executor);
   try {
     await client.query('BEGIN');
 
@@ -176,7 +243,6 @@ export const updateNominationWithShortlist = async (id, { status, remarks } = {}
     const updated = result.rows[0];
 
     if (!updated) {
-      // Zero rows affected: rollback and return null
       await client.query('ROLLBACK');
       return null;
     }
@@ -195,15 +261,15 @@ export const updateNominationWithShortlist = async (id, { status, remarks } = {}
     await client.query('ROLLBACK');
     throw err;
   } finally {
-    client.release();
+    release();
   }
 };
 
 // ─── Delete a nomination and related shortlist in a transaction ───────────────
-export const deleteNomination = async (id, college_id) => {
+export const deleteNomination = async (id, college_id, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'deleteNomination');
 
-  const client = await pool.connect();
+  const { client, release } = await resolveClient(executor);
   try {
     await client.query('BEGIN');
 
@@ -244,18 +310,18 @@ export const deleteNomination = async (id, college_id) => {
     await client.query('ROLLBACK');
     throw err;
   } finally {
-    client.release();
+    release();
   }
 };
 
 // ─── Get all nominations for a company (college-scoped) ──────────────────────
-export const getNominatedStudents = async (company_id, college_id) => {
+export const getNominatedStudents = async (company_id, college_id, executor = pool) => {
   if (!college_id) {
     const error = new Error('College tenant context is required');
     error.statusCode = 403;
     throw error;
   }
-  const result = await pool.query(
+  const result = await executor.query(
     `SELECT
        n.*,
        e.name           AS student_name,
@@ -272,7 +338,7 @@ export const getNominatedStudents = async (company_id, college_id) => {
   return result.rows;
 };
 
-// ─── Bulk Create Nominations ──────────────────────────────────────────────────
+// ─── Bulk Create Nominations (atomic & strict tenant pre-validation) ──────────
 export const bulkCreateNominations = async ({
   student_ids = [],
   company_id,
@@ -282,12 +348,43 @@ export const bulkCreateNominations = async ({
   nominated_by,
   remarks,
   college_id,
-}) => {
+}, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'bulkCreateNominations');
 
-  const client = await pool.connect();
+  if (!Array.isArray(student_ids) || student_ids.length === 0) {
+    return [];
+  }
+
+  const { client, release } = await resolveClient(executor);
   try {
     await client.query('BEGIN');
+
+    // 1. Pre-validate ALL student IDs to ensure they exist and belong to authenticated college
+    const studentsRes = await client.query(
+      `SELECT id, college_id FROM students WHERE id = ANY($1::int[])`,
+      [student_ids]
+    );
+
+    if (studentsRes?.rows) {
+      const studentMap = new Map();
+      studentsRes.rows.forEach((r) => studentMap.set(Number(r.id), Number(r.college_id)));
+
+      for (const sId of student_ids) {
+        const numericStudentId = Number(sId);
+        if (!studentMap.has(numericStudentId)) {
+          const error = new Error(`Student ${sId} not found`);
+          error.statusCode = 404;
+          throw error;
+        }
+        if (studentMap.get(numericStudentId) !== validCollegeId) {
+          const error = new Error(`Unauthorized: student ${sId} belongs to another college`);
+          error.statusCode = 403;
+          throw error;
+        }
+      }
+    }
+
+    // 2. Perform insertions
     const results = [];
     for (const student_id of student_ids) {
       const existing = await client.query(
@@ -298,11 +395,15 @@ export const bulkCreateNominations = async ({
         const res = await client.query(
           `INSERT INTO student_nominations
              (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           SELECT s.id, $2, $3, $4, $5, $6, $7, $8
+           FROM students s
+           WHERE s.id = $1 AND s.college_id = $8
            RETURNING *`,
           [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId]
         );
-        results.push(res.rows[0]);
+        if (res.rows[0]) {
+          results.push(res.rows[0]);
+        }
       }
     }
     await client.query('COMMIT');
@@ -311,6 +412,6 @@ export const bulkCreateNominations = async ({
     await client.query('ROLLBACK');
     throw err;
   } finally {
-    client.release();
+    release();
   }
 };
