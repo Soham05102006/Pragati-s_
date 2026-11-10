@@ -7,11 +7,18 @@ import { MIN_CGPA_FOR_ELIGIBILITY } from '../constants/collegeStudentNominations
 // visible here as soon as they meet the CGPA threshold.
 
 export const getEligibleStudents = async ({ department, batch, collegeId, driveId, limit, offset }) => {
-  const params = [MIN_CGPA_FOR_ELIGIBILITY];
-  let idx = 1;
+  if (!collegeId) {
+    const error = new Error('College tenant context is required to query eligible students');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const params = [MIN_CGPA_FOR_ELIGIBILITY, collegeId];
+  let idx = 2;
 
   let conditions = [
     `placement_status != 'Placed'`,
+    `college_id = $2`,
   ];
 
   if (driveId) {
@@ -47,12 +54,6 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
       FROM student_nominations
       WHERE status NOT IN ('Rejected', 'Withdrawn')
     )`);
-  }
-
-  if (collegeId) {
-    idx++;
-    conditions.push(`college_id = $${idx}`);
-    params.push(collegeId);
   }
 
   if (department && department !== 'All') {
@@ -108,15 +109,23 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
 
 // ─── Check if a single student is eligible ───────────────────────────────────
 
-export const checkEligibility = async (studentId) => {
+export const checkEligibility = async (studentId, collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required to check eligibility');
+    error.statusCode = 403;
+    throw error;
+  }
+
   const result = await pool.query(
     `SELECT *
      FROM eligible_students
      WHERE id = $1
-     AND cgpa >= $2
+     AND college_id = $2
+     AND cgpa >= $3
      AND placement_status != 'Placed'`,
     [
       studentId,
+      collegeId,
       MIN_CGPA_FOR_ELIGIBILITY
     ]
   );
@@ -127,21 +136,19 @@ export const checkEligibility = async (studentId) => {
 
 // ─── Distinct departments from eligible pool ────────────────────────────────
 
-export const getEligibleDepartments = async (collegeId = null) => {
-  const params = [];
-  let where = '';
-
-  if (collegeId) {
-    params.push(collegeId);
-    where = 'WHERE college_id = $1';
+export const getEligibleDepartments = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
   }
 
   const result = await pool.query(
     `SELECT DISTINCT department
      FROM eligible_students
-     ${where}
+     WHERE college_id = $1
      ORDER BY department`,
-    params
+    [collegeId]
   );
 
   return result.rows.map((r) => r.department);
@@ -150,21 +157,19 @@ export const getEligibleDepartments = async (collegeId = null) => {
 
 // ─── Distinct batches from eligible pool ────────────────────────────────────
 
-export const getEligibleBatches = async (collegeId = null) => {
-  const params = [];
-  let where = '';
-
-  if (collegeId) {
-    params.push(collegeId);
-    where = 'WHERE college_id = $1';
+export const getEligibleBatches = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
   }
 
   const result = await pool.query(
     `SELECT DISTINCT batch
      FROM eligible_students
-     ${where}
+     WHERE college_id = $1
      ORDER BY batch DESC`,
-    params
+    [collegeId]
   );
 
   return result.rows.map((r) => r.batch);

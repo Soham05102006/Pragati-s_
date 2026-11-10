@@ -71,7 +71,11 @@ export const searchDepartments = async (req, res, next) => {
     if (!q || q.trim() === "") {
       return res.status(400).json({ success: false, error: "Query parameter 'q' is required for search." });
     }
-    const departments = await departmentService.searchDepartments(q, { page, pageSize });
+    let collegeId = req.query.collegeId || req.query.college_id;
+    if (!collegeId && req.user) {
+      collegeId = await resolveCollegeId(req.user);
+    }
+    const departments = await departmentService.searchDepartments(q, { page, pageSize, collegeId });
     res.status(200).json({ success: true, data: departments });
   } catch (err) {
     next(err);

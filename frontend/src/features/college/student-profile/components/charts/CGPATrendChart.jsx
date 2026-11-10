@@ -31,7 +31,8 @@ const CustomTooltip = ({ active, payload, label, darkMode }) => {
 export const CGPATrendChart = ({ data = [], darkMode }) => {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   // Compute cumulative credit-weighted CGPA trend using unified helper

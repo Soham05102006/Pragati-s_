@@ -19,7 +19,8 @@ const STATUS_COLORS = {
 export const PlacementChart = ({ placements = [], darkMode }) => {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   // Aggregate application statuses

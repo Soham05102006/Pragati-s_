@@ -172,15 +172,15 @@ export const getDepartmentAnalytics = async (collegeId, filters = {}) => {
 export const getCompanyAnalytics = async (collegeId, filters = {}) => {
   const { whereClause, params } = buildStudentFilterWhere(collegeId, filters);
 
-  // Compute dynamically from students placed
+  // Compute dynamically from students placed (all placed students counted so total_hired matches total_placed)
   const companyRes = await pool.query(
     `SELECT 
-      placed_at as company_name,
+      COALESCE(NULLIF(TRIM(placed_at), ''), 'Direct / Unspecified') as company_name,
       COUNT(*)::int as total_hired,
       ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package
      FROM students 
-     WHERE ${whereClause} AND placement_status = 'Placed' AND placed_at IS NOT NULL AND placed_at <> ''
-     GROUP BY placed_at
+     WHERE ${whereClause} AND placement_status = 'Placed'
+     GROUP BY COALESCE(NULLIF(TRIM(placed_at), ''), 'Direct / Unspecified')
      ORDER BY total_hired DESC`,
     params
   );

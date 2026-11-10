@@ -37,4 +37,14 @@ const getCollegeId = async (user) => {
   }
 };
 
-export { resolveUserIntId, getCollegeId };
+const requireCollegeId = async (user) => {
+  const collegeId = await getCollegeId(user);
+  if (!collegeId) {
+    const error = new Error('College tenant context is required or unresolvable');
+    error.statusCode = 403;
+    throw error;
+  }
+  return collegeId;
+};
+
+export { resolveUserIntId, getCollegeId, requireCollegeId };

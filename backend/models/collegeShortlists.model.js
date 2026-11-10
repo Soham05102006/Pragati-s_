@@ -3,9 +3,15 @@ import { pool } from '../config/db.js';
 // eligible_students is a VIEW over students — all JOINs work as before.
 
 export const getShortlistedStudents = async ({ company_id, college_id, status, limit, offset }) => {
-  const params = [];
-  let idx = 0;
-  const conditions = ['1=1'];
+  if (!college_id) {
+    const error = new Error('College tenant context is required to query shortlists');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const params = [college_id];
+  let idx = 1;
+  const conditions = ['e.college_id = $1'];
 
   if (company_id) {
     idx++;
@@ -17,12 +23,6 @@ export const getShortlistedStudents = async ({ company_id, college_id, status, l
     idx++;
     conditions.push(`s.status = $${idx}`);
     params.push(status);
-  }
-
-  if (college_id) {
-    idx++;
-    conditions.push(`e.college_id = $${idx}`);
-    params.push(college_id);
   }
 
   const whereClause = `WHERE ${conditions.join(' AND ')}`;
@@ -58,6 +58,26 @@ export const getShortlistedStudents = async ({ company_id, college_id, status, l
   );
 
   return { rows: result.rows, total };
+};
+
+export const getShortlistById = async (id) => {
+  const result = await pool.query(
+    `SELECT
+       s.*,
+       e.name           AS student_name,
+       e.enrollment_no,
+       e.department,
+       e.course,
+       e.cgpa,
+       e.batch,
+       e.email,
+       e.college_id
+     FROM shortlisted_students s
+     JOIN eligible_students e ON e.id = s.student_id
+     WHERE s.id = $1`,
+    [id]
+  );
+  return result.rows[0] || null;
 };
 
 export const updateShortlist = async (id, { status, round, remarks }) => {

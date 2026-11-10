@@ -24,7 +24,8 @@ const CustomTooltip = ({ active, payload, label, darkMode }) => {
 export const PerformanceChart = ({ data = [], darkMode }) => {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   const chartData = data.map((item) => ({

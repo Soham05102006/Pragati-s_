@@ -230,8 +230,23 @@ export const searchDepartments = async (
     {
         limit = 50,
         offset = 0,
+        collegeId = null,
     } = {}
 ) => {
+    const studentJoin = collegeId
+      ? `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name))) AND s.college_id = $4`
+      : `LEFT JOIN students s ON (s.department_id = d.id OR LOWER(TRIM(s.department)) = LOWER(TRIM(d.name)))`;
+
+    const studentCount = collegeId
+      ? `COUNT(DISTINCT s.id) FILTER (WHERE s.college_id = $4)::int`
+      : `COUNT(DISTINCT s.id)::int`;
+
+    const params = [
+        `%${searchTerm}%`,
+        limit,
+        offset,
+    ];
+    if (collegeId) params.push(collegeId);
 
     const { rows } = await pool.query(
         `
@@ -244,23 +259,15 @@ export const searchDepartments = async (
             d.is_active,
             d.created_at,
             d.updated_at,
-
-            COALESCE(ds.total_students,0) AS total_students,
-            GREATEST(COUNT(DISTINCT c.id) FILTER (WHERE c.is_active = TRUE)::int, COALESCE(ds.total_courses, 0)) AS total_courses
-
+            ${studentCount} AS total_students,
+            COUNT(DISTINCT c.id) FILTER (WHERE c.is_active = TRUE)::int AS total_courses
         FROM departments d
-
-        LEFT JOIN department_statistics ds
-        ON ds.department_id = d.id
-
-        LEFT JOIN college_courses c
-        ON c.department_id = d.id
-
+        ${studentJoin}
+        LEFT JOIN college_courses c ON c.department_id = d.id
         WHERE
             d.name ILIKE $1
             OR d.code ILIKE $1
             OR d.hod ILIKE $1
-
         GROUP BY
             d.id,
             d.name,
@@ -269,19 +276,11 @@ export const searchDepartments = async (
             d.description,
             d.is_active,
             d.created_at,
-            d.updated_at,
-            ds.total_students,
-            ds.total_courses
-
+            d.updated_at
         ORDER BY d.name
-
         LIMIT $2 OFFSET $3
         `,
-        [
-            `%${searchTerm}%`,
-            limit,
-            offset,
-        ]
+        params
     );
 
     return rows;

@@ -8,12 +8,11 @@ import {
 } from '../services/collegeNominations.service.js'
 import { validateNomination, validateNominationUpdate } from '../validators/collegeNominations.validator.js'
 import { successResponse, errorResponse, paginatedResponse } from '../utils/responseHandler.js'
-import { pool } from "../config/db.js";
-import { getCollegeId } from '../utils/userResolver.js';
+import { requireCollegeId } from '../utils/userResolver.js';
 
 export const getNominations = async (req, res, next) => {
   try {
-    const collegeId = await getCollegeId(req.user);
+    const collegeId = await requireCollegeId(req.user);
     const { nominations, pagination } = await getStudentsService(req.query, collegeId);
     return paginatedResponse(res, nominations, pagination, 'Nominations fetched successfully')
   } catch (err) {
@@ -23,11 +22,13 @@ export const getNominations = async (req, res, next) => {
 
 export const nominateStudent = async (req, res, next) => {
   try {
+    const collegeId = await requireCollegeId(req.user);
     const { isValid, errors } = validateNomination(req.body)
     if (!isValid) return errorResponse(res, 'Validation failed', 400, errors)
 
     const nomination = await nominateStudentService({
       ...req.body,
+      college_id: collegeId,
       nominated_by: req.user?.authUserId || req.user?.id || 1,
     })
     return successResponse(res, nomination, 'Student nominated successfully', 201)
@@ -37,10 +38,11 @@ export const nominateStudent = async (req, res, next) => {
 }
 export const updateNomination = async (req, res, next) => {
   try {
+    const collegeId = await requireCollegeId(req.user);
     const { isValid, errors } = validateNominationUpdate(req.body)
     if (!isValid) return errorResponse(res, 'Validation failed', 400, errors)
 
-    const updated = await updateNominationService(req.params.id, req.body)
+    const updated = await updateNominationService(req.params.id, req.body, collegeId)
     return successResponse(res, updated, 'Nomination updated successfully')
   } catch (err) {
     next(err)
@@ -49,7 +51,8 @@ export const updateNomination = async (req, res, next) => {
 
 export const removeNomination = async (req, res, next) => {
   try {
-    await removeNominationService(req.params.id)
+    const collegeId = await requireCollegeId(req.user);
+    await removeNominationService(req.params.id, collegeId)
     return successResponse(res, null, 'Nomination removed successfully')
   } catch (err) {
     next(err)
@@ -58,7 +61,8 @@ export const removeNomination = async (req, res, next) => {
 
 export const getNominatedStudents = async (req, res, next) => {
   try {
-    const students = await getNominatedStudentsService(req.params.companyId)
+    const collegeId = await requireCollegeId(req.user);
+    const students = await getNominatedStudentsService(req.params.companyId, collegeId)
     return successResponse(res, students, 'Nominated students fetched successfully')
   } catch (err) {
     next(err)
@@ -67,15 +71,18 @@ export const getNominatedStudents = async (req, res, next) => {
 
 export const bulkNominateStudents = async (req, res, next) => {
   try {
-    const { studentIds, student_ids, companyId, company_id, companyName, company_name, role, package: pkg, remarks } = req.body;
+    const { studentIds, student_ids, companyId, company_id, companyName, company_name, role, package: pkg, remarks } = req.body || {};
     const finalStudentIds = studentIds || student_ids || [];
 
     if (!Array.isArray(finalStudentIds) || finalStudentIds.length === 0) {
       return errorResponse(res, 'studentIds array is required and must not be empty', 400);
     }
 
+    const collegeId = await requireCollegeId(req.user);
+
     const result = await bulkNominateStudentsService({
       student_ids: finalStudentIds,
+      college_id: collegeId,
       company_id: companyId || company_id,
       company_name: companyName || company_name,
       role,
@@ -86,6 +93,7 @@ export const bulkNominateStudents = async (req, res, next) => {
 
     return successResponse(res, result, 'Students nominated successfully in bulk', 201);
   } catch (err) {
-    next(err);
+    if (typeof next === 'function') next(err);
+    else return errorResponse(res, err.message, err.statusCode || 500);
   }
 };

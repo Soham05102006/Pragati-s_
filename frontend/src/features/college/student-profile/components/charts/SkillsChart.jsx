@@ -37,7 +37,8 @@ const CustomTooltip = ({ active, payload, darkMode }) => {
 export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   const safeList = Array.isArray(technicalSkills) ? technicalSkills : [];

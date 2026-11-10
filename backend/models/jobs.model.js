@@ -400,7 +400,9 @@ const getOpenJobs = async () => {
     const result = await pool.query(`
         SELECT *
         FROM job_postings
-        WHERE status='Open'
+        WHERE status = 'Open'
+          AND (application_deadline IS NULL OR application_deadline >= CURRENT_DATE)
+        ORDER BY id DESC
     `);
 
     return result.rows;
@@ -411,7 +413,9 @@ const getClosedJobs = async () => {
     const result = await pool.query(`
         SELECT *
         FROM job_postings
-        WHERE status='Closed'
+        WHERE status = 'Closed'
+           OR (status = 'Open' AND application_deadline < CURRENT_DATE)
+        ORDER BY id DESC
     `);
 
     return result.rows;

@@ -4,9 +4,15 @@ import { pool } from '../config/db.js';
 // eligible_students is a VIEW over students, so the JOIN works automatically.
 // collegeId scopes results to a specific college's students.
 export const getAllNominations = async ({ status, company_id, college_id, limit, offset }) => {
-  const params = [];
-  let idx = 0;
-  const conditions = ['1=1'];
+  if (!college_id) {
+    const error = new Error('College tenant context is required to query nominations');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const params = [college_id];
+  let idx = 1;
+  const conditions = ['e.college_id = $1'];
 
   if (status) {
     idx++;
@@ -18,12 +24,6 @@ export const getAllNominations = async ({ status, company_id, college_id, limit,
     idx++;
     conditions.push(`n.company_id = $${idx}`);
     params.push(company_id);
-  }
-
-  if (college_id) {
-    idx++;
-    conditions.push(`e.college_id = $${idx}`);
-    params.push(college_id);
   }
 
   const whereClause = `WHERE ${conditions.join(' AND ')}`;
@@ -113,17 +113,64 @@ export const updateNomination = async (id, { status, remarks }) => {
   return result.rows[0] || null;
 };
 
-// ─── Delete a nomination ──────────────────────────────────────────────────────
-export const deleteNomination = async (id) => {
-  const result = await pool.query(
-    'DELETE FROM student_nominations WHERE id = $1 RETURNING *',
-    [id]
-  );
-  return result.rows[0] || null;
+// ─── Update nomination and create shortlist within a single transaction ──────
+export const updateNominationWithShortlist = async (id, { status, remarks }) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE student_nominations
+       SET status = $1, remarks = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3
+       RETURNING *`,
+      [status, remarks, id]
+    );
+    const updated = result.rows[0];
+    if (updated && status === 'Approved') {
+      await client.query(
+        `INSERT INTO shortlisted_students
+           (nomination_id, student_id, company_id, company_name, round, remarks)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [id, updated.student_id, updated.company_id, updated.company_name, 'Initial', remarks]
+      );
+    }
+    await client.query('COMMIT');
+    return updated || null;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 };
 
-// ─── Get all nominations for a company ───────────────────────────────────────
-export const getNominatedStudents = async (company_id) => {
+// ─── Delete a nomination and related shortlist in a transaction ───────────────
+export const deleteNomination = async (id) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM shortlisted_students WHERE nomination_id = $1', [id]);
+    const result = await client.query(
+      'DELETE FROM student_nominations WHERE id = $1 RETURNING *',
+      [id]
+    );
+    await client.query('COMMIT');
+    return result.rows[0] || null;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
+// ─── Get all nominations for a company (college-scoped) ──────────────────────
+export const getNominatedStudents = async (company_id, college_id) => {
+  if (!college_id) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
   const result = await pool.query(
     `SELECT
        n.*,
@@ -134,9 +181,9 @@ export const getNominatedStudents = async (company_id) => {
        e.college_id
      FROM student_nominations n
      JOIN eligible_students e ON e.id = n.student_id
-     WHERE n.company_id = $1
+     WHERE n.company_id = $1 AND e.college_id = $2
      ORDER BY e.cgpa DESC`,
-    [company_id]
+    [company_id, college_id]
   );
   return result.rows;
 };

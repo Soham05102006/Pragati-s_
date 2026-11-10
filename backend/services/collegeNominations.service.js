@@ -4,14 +4,21 @@ import {
   createNomination,
   bulkCreateNominations,
   updateNomination,
+  updateNominationWithShortlist,
   deleteNomination,
   getNominatedStudents,
 } from '../models/collegeNominations.model.js'
 import { checkEligibility } from '../models/collegeEligibilities.model.js'
-import { createShortlist } from '../models/collegeShortlists.model.js'
+import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
 
-export const getStudentsService = async (query, collegeId = null) => {
+export const getStudentsService = async (query, collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+
   const { page, limit, offset } = getPagination(query);
   const { status, company_id } = query;
   const { rows, total } = await getAllNominations({
@@ -30,16 +37,41 @@ export const getStudentsService = async (query, collegeId = null) => {
 export const nominateStudentService = async (data) => {
   const {
     student_id,
+    college_id,
     company_id,
     company_name,
     role,
     package: pkg,
     nominated_by,
     remarks
-} = data;
+  } = data;
 
-  const eligible = await checkEligibility(student_id)
-  if (!eligible) throw new Error('Student is not eligible for nomination')
+  const targetCollegeId = college_id || data.collegeId;
+  if (!targetCollegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // Verify student exists and belongs to this college
+  const studentRes = await pool.query('SELECT id, college_id FROM students WHERE id = $1', [student_id]);
+  if (studentRes.rows.length === 0) {
+    const err = new Error('Student not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (Number(studentRes.rows[0].college_id) !== Number(targetCollegeId)) {
+    const err = new Error('Unauthorized: student belongs to another college');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const eligible = await checkEligibility(student_id, targetCollegeId);
+  if (!eligible) {
+    const err = new Error('Student is not eligible for nomination');
+    err.statusCode = 400;
+    throw err;
+  }
 
   const nomination = await createNomination({
     student_id,
@@ -49,43 +81,69 @@ export const nominateStudentService = async (data) => {
     package: pkg,
     nominated_by,
     remarks
-});
-  return nomination
-}
+  });
+  return nomination;
+};
 
-export const updateNominationService = async (id, data) => {
-  const nomination = await getNominationById(id)
-  if (!nomination) throw new Error('Nomination not found')
-
-  const updated = await updateNomination(id, data)
-
-  if (data.status === 'Approved') {
-    await createShortlist({
-      nomination_id: id,
-      student_id: nomination.student_id,
-      company_id: nomination.company_id,
-      company_name: nomination.company_name,
-      round: 'Initial',
-      remarks: data.remarks,
-    })
+export const updateNominationService = async (id, data, collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
   }
 
-  return updated
-}
+  const nomination = await getNominationById(id);
+  if (!nomination) {
+    const err = new Error('Nomination not found');
+    err.statusCode = 404;
+    throw err;
+  }
 
-export const removeNominationService = async (id) => {
-  const nomination = await getNominationById(id)
-  if (!nomination) throw new Error('Nomination not found')
-  return await deleteNomination(id)
-}
+  if (Number(nomination.college_id) !== Number(collegeId)) {
+    const err = new Error('Unauthorized: nomination belongs to another college');
+    err.statusCode = 403;
+    throw err;
+  }
 
-export const getNominatedStudentsService = async (company_id) => {
-  return await getNominatedStudents(company_id)
-}
+  return await updateNominationWithShortlist(id, data);
+};
+
+export const removeNominationService = async (id, collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const nomination = await getNominationById(id);
+  if (!nomination) {
+    const err = new Error('Nomination not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (Number(nomination.college_id) !== Number(collegeId)) {
+    const err = new Error('Unauthorized: nomination belongs to another college');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  return await deleteNomination(id);
+};
+
+export const getNominatedStudentsService = async (company_id, collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getNominatedStudents(company_id, collegeId);
+};
 
 export const bulkNominateStudentsService = async (data) => {
   const {
     student_ids = [],
+    college_id,
     company_id,
     company_name,
     role,
@@ -94,21 +152,50 @@ export const bulkNominateStudentsService = async (data) => {
     remarks,
   } = data;
 
+  const targetCollegeId = college_id || data.collegeId;
+  if (!targetCollegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+
   if (!Array.isArray(student_ids) || student_ids.length === 0) {
     throw new Error('No student IDs provided for bulk nomination');
+  }
+
+  // Strict tenant verification: reject if any student belongs to another college
+  const studentsRes = await pool.query(
+    'SELECT id, college_id FROM students WHERE id = ANY($1::int[])',
+    [student_ids]
+  );
+  const foundMap = new Map(studentsRes.rows.map(r => [r.id, r.college_id]));
+
+  for (const sid of student_ids) {
+    if (!foundMap.has(sid)) {
+      const err = new Error(`Student ID ${sid} not found`);
+      err.statusCode = 404;
+      throw err;
+    }
+    if (Number(foundMap.get(sid)) !== Number(targetCollegeId)) {
+      const err = new Error(`Unauthorized: Student ID ${sid} belongs to another college`);
+      err.statusCode = 403;
+      throw err;
+    }
   }
 
   // Filter eligible students
   const eligibleIds = [];
   for (const sid of student_ids) {
-    const isEligible = await checkEligibility(sid);
+    const isEligible = await checkEligibility(sid, targetCollegeId);
     if (isEligible) {
       eligibleIds.push(sid);
     }
   }
 
   if (eligibleIds.length === 0) {
-    throw new Error('None of the selected students are eligible for nomination');
+    const err = new Error('None of the selected students are eligible for nomination');
+    err.statusCode = 400;
+    throw err;
   }
 
   const results = await bulkCreateNominations({

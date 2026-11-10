@@ -1,19 +1,17 @@
 import { pool } from '../config/db.js';
 import { MIN_CGPA_FOR_ELIGIBILITY } from '../constants/collegeStudentNominations.constants.js';
 
-export const getNominationStatistics = async (collegeId = null) => {
-  const params = [MIN_CGPA_FOR_ELIGIBILITY];
-  let collegeFilterStudents = '';
-  let collegeFilterNominations = '';
-  let collegeFilterShortlists = '';
-
-  if (collegeId) {
-    params.push(collegeId);
-    const cIdx = params.length;
-    collegeFilterStudents = `AND s.college_id = $${cIdx}`;
-    collegeFilterNominations = `AND s.college_id = $${cIdx}`;
-    collegeFilterShortlists = `AND s.college_id = $${cIdx}`;
+export const getNominationStatistics = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College ID is required to fetch nomination statistics');
+    error.statusCode = 403;
+    throw error;
   }
+
+  const params = [MIN_CGPA_FOR_ELIGIBILITY, collegeId];
+  const collegeFilterStudents = 'AND s.college_id = $2';
+  const collegeFilterNominations = 'AND s.college_id = $2';
+  const collegeFilterShortlists = 'AND s.college_id = $2';
 
   const result = await pool.query(`
     SELECT
@@ -118,13 +116,15 @@ export const getNominationStatistics = async (collegeId = null) => {
   return result.rows[0];
 };
 
-export const getCompanyWiseStatistics = async (collegeId = null) => {
-  const params = [];
-  let filter = '';
-  if (collegeId) {
-    params.push(collegeId);
-    filter = 'JOIN students s ON s.id = sn.student_id WHERE s.college_id = $1';
+export const getCompanyWiseStatistics = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College ID is required to fetch company statistics');
+    error.statusCode = 403;
+    throw error;
   }
+
+  const params = [collegeId];
+  const filter = 'JOIN students s ON s.id = sn.student_id WHERE s.college_id = $1';
 
   const result = await pool.query(`
     SELECT
@@ -143,13 +143,15 @@ export const getCompanyWiseStatistics = async (collegeId = null) => {
   return result.rows;
 };
 
-export const getDepartmentWiseStatistics = async (collegeId = null) => {
-  const params = [MIN_CGPA_FOR_ELIGIBILITY];
-  let filter = '';
-  if (collegeId) {
-    params.push(collegeId);
-    filter = 'AND e.college_id = $2';
+export const getDepartmentWiseStatistics = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College ID is required to fetch department statistics');
+    error.statusCode = 403;
+    throw error;
   }
+
+  const params = [MIN_CGPA_FOR_ELIGIBILITY, collegeId];
+  const filter = 'AND e.college_id = $2';
 
   const result = await pool.query(`
     SELECT

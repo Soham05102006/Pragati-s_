@@ -217,6 +217,7 @@ export const searchDepartments = async (
   {
     page = 1,
     pageSize = 20,
+    collegeId = null,
   } = {}
 ) => {
   const limit = Math.min(Math.max(Number(pageSize) || 20, 1), 100);
@@ -229,6 +230,7 @@ export const searchDepartments = async (
     {
       limit,
       offset,
+      collegeId,
     }
   );
 
