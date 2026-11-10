@@ -80,43 +80,52 @@ export const getShortlistById = async (id) => {
   return result.rows[0] || null;
 };
 
-export const updateShortlist = async (id, { status, round, remarks }, college_id) => {
-  const conditions = ['id = $4'];
-  const params = [status, round, remarks, id];
-
-  if (college_id) {
-    conditions.push(
-      '(college_id = $5 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $5)))'
-    );
-    params.push(college_id);
+const validateCollegeId = (college_id, operationName = 'mutation') => {
+  const numericId = Number(college_id);
+  if (!college_id || isNaN(numericId) || numericId <= 0) {
+    const error = new Error(`College tenant context (positive integer college_id) is strictly required for ${operationName}`);
+    error.statusCode = 403;
+    throw error;
   }
+  return numericId;
+};
+
+export const updateShortlist = async (id, { status, round, remarks } = {}, college_id) => {
+  const validCollegeId = validateCollegeId(college_id, 'updateShortlist');
 
   const result = await pool.query(
     `UPDATE shortlisted_students
-     SET status = $1, round = $2, remarks = $3, updated_at = CURRENT_TIMESTAMP
-     WHERE ${conditions.join(' AND ')}
+     SET status = COALESCE($1, status),
+         round = COALESCE($2, round),
+         remarks = COALESCE($3, remarks),
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $4
+       AND (
+         college_id = $5
+         OR (college_id IS NULL AND EXISTS (
+           SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $5
+         ))
+       )
      RETURNING *`,
-    params
+    [status ?? null, round ?? null, remarks ?? null, id, validCollegeId]
   );
   return result.rows[0] || null;
 };
 
 export const removeShortlistedStudent = async (id, college_id) => {
-  const conditions = ['id = $1'];
-  const params = [id];
-
-  if (college_id) {
-    conditions.push(
-      '(college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $2)))'
-    );
-    params.push(college_id);
-  }
+  const validCollegeId = validateCollegeId(college_id, 'removeShortlistedStudent');
 
   const result = await pool.query(
     `DELETE FROM shortlisted_students
-     WHERE ${conditions.join(' AND ')}
+     WHERE id = $1
+       AND (
+         college_id = $2
+         OR (college_id IS NULL AND EXISTS (
+           SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $2
+         ))
+       )
      RETURNING *`,
-    params
+    [id, validCollegeId]
   );
   return result.rows[0] || null;
 };
@@ -130,12 +139,14 @@ export const createShortlist = async ({
   remarks,
   college_id,
 }) => {
+  const validCollegeId = validateCollegeId(college_id, 'createShortlist');
+
   const result = await pool.query(
     `INSERT INTO shortlisted_students
        (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
      VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, (SELECT college_id FROM students WHERE id = $2)))
      RETURNING *`,
-    [nomination_id, student_id, company_id, company_name, round, remarks, college_id || null]
+    [nomination_id, student_id, company_id, company_name, round, remarks, validCollegeId]
   );
   return result.rows[0];
 };
@@ -149,6 +160,8 @@ export const bulkCreateShortlists = async ({
   remarks = 'Bulk Shortlisted',
   college_id,
 }) => {
+  const validCollegeId = validateCollegeId(college_id, 'bulkCreateShortlists');
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -156,26 +169,37 @@ export const bulkCreateShortlists = async ({
 
     if (nomination_ids.length > 0) {
       for (const nomId of nomination_ids) {
-        const nomQuery = college_id
-          ? `SELECT * FROM student_nominations WHERE id = $1 AND (college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2)))`
-          : `SELECT * FROM student_nominations WHERE id = $1`;
-        const nomParams = college_id ? [nomId, college_id] : [nomId];
-        const nomRes = await client.query(nomQuery, nomParams);
+        const nomQuery = `
+          SELECT * FROM student_nominations 
+          WHERE id = $1 
+            AND (
+              college_id = $2 
+              OR (college_id IS NULL AND EXISTS (
+                SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2
+              ))
+            )`;
+        const nomRes = await client.query(nomQuery, [nomId, validCollegeId]);
 
         if (nomRes.rows.length > 0) {
           const nom = nomRes.rows[0];
-          const updateNomQuery = college_id
-            ? `UPDATE student_nominations SET status = 'Shortlisted', updated_at = NOW() WHERE id = $1 AND (college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2)))`
-            : `UPDATE student_nominations SET status = 'Shortlisted', updated_at = NOW() WHERE id = $1`;
-          await client.query(updateNomQuery, nomParams);
+          const updateNomQuery = `
+            UPDATE student_nominations 
+            SET status = 'Shortlisted', updated_at = NOW() 
+            WHERE id = $1 
+              AND (
+                college_id = $2 
+                OR (college_id IS NULL AND EXISTS (
+                  SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2
+                ))
+              )`;
+          await client.query(updateNomQuery, [nom.id, validCollegeId]);
 
-          const resolvedCollegeId = nom.college_id || college_id || null;
           const insRes = await client.query(
             `INSERT INTO shortlisted_students
                (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
-             VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, (SELECT college_id FROM students WHERE id = $2)))
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              RETURNING *`,
-            [nom.id, nom.student_id, nom.company_id || company_id, nom.company_name || company_name, round, remarks, resolvedCollegeId]
+            [nom.id, nom.student_id, nom.company_id || company_id, nom.company_name || company_name, round, remarks, validCollegeId]
           );
           results.push(insRes.rows[0]);
         }
@@ -183,23 +207,37 @@ export const bulkCreateShortlists = async ({
     } else if (student_ids.length > 0) {
       for (const sId of student_ids) {
         const nomRes = await client.query(
-          `SELECT * FROM student_nominations WHERE student_id = $1 ORDER BY id DESC LIMIT 1`,
-          [sId]
+          `SELECT * FROM student_nominations 
+           WHERE student_id = $1 
+             AND (
+               college_id = $2 
+               OR (college_id IS NULL AND EXISTS (
+                 SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2
+               ))
+             )
+           ORDER BY id DESC LIMIT 1`,
+          [sId, validCollegeId]
         );
         const nom = nomRes.rows[0] || {};
         if (nom.id) {
-          const updateNomQuery = college_id
-            ? `UPDATE student_nominations SET status = 'Shortlisted', updated_at = NOW() WHERE id = $1 AND (college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2)))`
-            : `UPDATE student_nominations SET status = 'Shortlisted', updated_at = NOW() WHERE id = $1`;
-          const updateNomParams = college_id ? [nom.id, college_id] : [nom.id];
-          await client.query(updateNomQuery, updateNomParams);
+          const updateNomQuery = `
+            UPDATE student_nominations 
+            SET status = 'Shortlisted', updated_at = NOW() 
+            WHERE id = $1 
+              AND (
+                college_id = $2 
+                OR (college_id IS NULL AND EXISTS (
+                  SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2
+                ))
+              )`;
+          await client.query(updateNomQuery, [nom.id, validCollegeId]);
         }
         const insRes = await client.query(
           `INSERT INTO shortlisted_students
              (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
-           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, (SELECT college_id FROM students WHERE id = $2)))
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
            RETURNING *`,
-          [nom.id || null, sId, nom.company_id || company_id, nom.company_name || company_name, round, remarks, college_id || null]
+          [nom.id || null, sId, nom.company_id || company_id, nom.company_name || company_name, round, remarks, validCollegeId]
         );
         results.push(insRes.rows[0]);
       }

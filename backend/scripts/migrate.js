@@ -95,7 +95,8 @@ const migrationFiles = [
   "060_backfill_course_assignment_mentor_owners.sql",
   "061_add_mentor_settings_json.sql",
   "062_add_college_social_links.sql",
-  "063_link_student_departments.sql"
+  "063_link_student_departments.sql",
+  "064_fix_student_department_tenant_scoping.sql"
 ];
 
 
@@ -171,10 +172,29 @@ async function runMigrations() {
   console.log("Running SQL migrations in strict order...");
   console.log("==============================\n");
 
+  // Ensure schema_migrations table exists for migration tracking
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      name VARCHAR(255) PRIMARY KEY,
+      executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { rows: executedRows } = await pool.query(
+    "SELECT name FROM schema_migrations ORDER BY executed_at ASC"
+  );
+  const executedSet = new Set(executedRows.map((r) => r.name));
+
   let completed = 0;
   let skipped = 0;
 
   for (const file of migrationFiles) {
+    if (executedSet.has(file)) {
+      console.log(`⏩ Skipped (already executed): ${file}`);
+      skipped += 1;
+      continue;
+    }
+
     const filePath = path.join(migrationsDir, file);
     if (!fs.existsSync(filePath)) {
       console.warn(`⚠️ File not found: ${filePath}`);
@@ -191,28 +211,45 @@ async function runMigrations() {
       for (const statement of statements) {
         await client.query(statement);
       }
+      await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);
       await client.query("COMMIT");
       console.log(`✔ Completed: ${file}`);
       completed += 1;
     } catch (error) {
       await client.query("ROLLBACK");
-      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
-      // Retry statement-by-statement outside failed transaction to apply whatever is valid
-      for (const statement of statements) {
-        try {
-          await client.query(statement);
-        } catch (stmtErr) {
-          // ignore already exists errors
+      // Check for legacy already-applied objects when tracking is introduced on an existing database
+      const benignCodes = ["42P07", "42701", "42710", "23505"];
+      const isBenign = benignCodes.includes(error.code) || 
+                       (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
+
+      if (isBenign) {
+        console.warn(`⚠️ Benign legacy schema conflict in ${file}: ${error.message}. Checking statements individually...`);
+        for (const statement of statements) {
+          try {
+            await client.query(statement);
+          } catch (stmtErr) {
+            const stmtBenign = benignCodes.includes(stmtErr.code) || 
+                               (stmtErr.message && (stmtErr.message.includes("already exists") || stmtErr.message.includes("duplicate key")));
+            if (!stmtBenign) {
+              console.error(`❌ Migration failed on statement in ${file}: ${statement.substring(0, 100)}... Error: ${stmtErr.message}`);
+              throw stmtErr;
+            }
+          }
         }
+        await pool.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
+        console.log(`✔ Recorded existing migration: ${file}`);
+        completed += 1;
+      } else {
+        console.error(`❌ Fatal migration error in ${file}:`, error);
+        throw error; // Stop deployment on non-benign migration failure!
       }
-      skipped += 1;
     } finally {
       client.release();
     }
   }
 
   console.log("\n==============================");
-  console.log(`✅ Migrations finished. Completed: ${completed}, Handled with warnings: ${skipped}`);
+  console.log(`✅ Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
   console.log("==============================\n");
 }
 

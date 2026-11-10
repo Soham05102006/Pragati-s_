@@ -472,7 +472,8 @@ test('Production Logic: BUG-022 Bulk Nomination & Transaction Rollback', async (
           student_ids: [1, 2],
           company_id: 10,
           company_name: 'TechCorp',
-          role: 'SWE'
+          role: 'SWE',
+          college_id: 2
         });
       },
       /Database transaction abort test/
