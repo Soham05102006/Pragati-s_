@@ -1,3 +1,4 @@
+
 /* =========================================================
    OFFERS PAGE — THEME VARIABLES
 ========================================================= */
@@ -27,7 +28,10 @@
   box-sizing: border-box;
 }
 
-/* Dark theme support */
+/* =========================================================
+   DARK THEME
+========================================================= */
+
 html.dark .offers-page,
 [data-theme="dark"] .offers-page {
   --offers-card: #1e293b;
@@ -278,9 +282,6 @@ html.dark .offers-page,
   font-size: 13px;
 }
 
-<<<<<<< HEAD
-.offers-page .filter-btn {
-=======
 .offers-search input::placeholder {
   color: var(--offers-muted);
 }
@@ -296,8 +297,8 @@ html.dark .offers-page,
   cursor: pointer;
 }
 
-.offers-filter-control {
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
+.offers-filter-control,
+.offers-page .filter-btn {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -326,6 +327,12 @@ html.dark .offers-page,
   color: var(--offers-text);
 }
 
+.offers-page .filter-btn:hover,
+.offers-page .filter-btn.active {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
 .offers-reset-btn {
   display: inline-flex;
   align-items: center;
@@ -343,16 +350,9 @@ html.dark .offers-page,
   transition: 0.2s ease;
 }
 
-<<<<<<< HEAD
-.offers-page .filter-btn:hover,
-.offers-page .filter-btn.active {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-=======
 .offers-reset-btn:hover:not(:disabled) {
   background: var(--offers-hover);
   color: var(--offers-text);
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
 }
 
 .offers-reset-btn:disabled {
@@ -364,7 +364,8 @@ html.dark .offers-page,
    TABLE
 ========================================================= */
 
-.offers-table-wrapper {
+.offers-table-wrapper,
+.table-wrapper {
   width: 100%;
   overflow-x: auto;
   border-top: 1px solid var(--offers-border);
@@ -988,92 +989,6 @@ html.dark .offers-page,
   color: var(--offers-text);
 }
 
-<<<<<<< HEAD
-/* Dark theme surfaces scoped to the Company Offers page */
-html.dark .company-shell .offers-page .offers-header h1 {
-  color: #f1f5f9;
-}
-
-html.dark .company-shell .offers-page .offers-header p,
-html.dark .company-shell .offers-page .stat-card p,
-html.dark .company-shell .offers-page .empty-state {
-  color: #94a3b8;
-}
-
-html.dark .company-shell .offers-page .stat-card,
-html.dark .company-shell .offers-page .offers-table-card {
-  background: #111827;
-  border-color: #263244;
-}
-
-html.dark .company-shell .offers-page .stat-card:first-child h2 {
-  color: #f1f5f9 !important;
-}
-
-html.dark .company-shell .offers-page .offers-table-card .search-box,
-html.dark .company-shell .offers-page .filter-btn,
-html.dark .company-shell .offers-page .filter-dropdown-menu {
-  background: #1e293b;
-  border-color: #334155;
-  color: #e2e8f0;
-}
-
-html.dark .company-shell .offers-page .filter-dropdown-menu .dropdown-item {
-  background: #1e293b;
-  color: #cbd5e1;
-}
-
-html.dark .company-shell .offers-page .filter-dropdown-menu .dropdown-item:hover {
-  background: #334155;
-  color: #f1f5f9;
-}
-
-html.dark .company-shell .offers-page .filter-dropdown-menu .dropdown-item.active {
-  background: #1e3a5f;
-  color: #93c5fd;
-}
-
-html.dark .company-shell .offers-page .offers-table thead {
-  background: #1e293b;
-}
-
-html.dark .company-shell .offers-page .offers-table th {
-  color: #cbd5e1;
-}
-
-html.dark .company-shell .offers-page .offers-table td {
-  color: #e2e8f0;
-  border-color: #263244;
-}
-
-html.dark .company-shell .offers-page .offers-table .joining-date {
-  color: #94a3b8;
-}
-
-/* ─── Responsive ───────────────────────────────────────────────────────────── */
-
-@media (max-width: 1023px) {
-  .offers-filters {
-    flex-wrap: wrap;
-  }
-
-  .offers-filters .search-box {
-    min-width: 260px;
-  }
-
-  .offers-page .filter-btn {
-    white-space: nowrap;
-  }
-
-  .table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .offers-table {
-    min-width: 920px;
-  }
-=======
 /* =========================================================
    DARK MODE STATUS AND MODAL ADJUSTMENTS
 ========================================================= */
@@ -1082,7 +997,6 @@ html.dark .status-badge.accepted,
 [data-theme="dark"] .status-badge.accepted {
   background: rgba(22, 163, 74, 0.16);
   color: #4ade80;
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
 }
 
 html.dark .status-badge.pending,
@@ -1124,6 +1038,10 @@ html.dark .offers-delete-icon,
 
   .offers-search {
     flex-basis: 100%;
+  }
+
+  .offers-table {
+    min-width: 920px;
   }
 }
 
@@ -1191,15 +1109,14 @@ html.dark .offers-delete-icon,
     padding: 12px;
   }
 
-<<<<<<< HEAD
-  .generate-btn {
-    width: 100%;
-    justify-content: center;
+  .offers-modal {
+    max-height: calc(100dvh - 24px);
+    margin: auto 0;
   }
 
+  .offers-page .filter-btn,
   .offers-filters .search-box,
-  .filter-dropdown-wrapper,
-  .offers-page .filter-btn {
+  .filter-dropdown-wrapper {
     width: 100%;
   }
 
@@ -1214,11 +1131,6 @@ html.dark .offers-delete-icon,
 
   .dropdown-item {
     white-space: normal;
-=======
-  .offers-modal {
-    max-height: calc(100dvh - 24px);
-    margin: auto 0;
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
   }
 }
 
@@ -1315,7 +1227,10 @@ html.dark .offers-delete-icon,
   }
 }
 
-/* Reduced motion accessibility */
+/* =========================================================
+   REDUCED MOTION ACCESSIBILITY
+========================================================= */
+
 @media (prefers-reduced-motion: reduce) {
   .offers-page *,
   .offers-page *::before,

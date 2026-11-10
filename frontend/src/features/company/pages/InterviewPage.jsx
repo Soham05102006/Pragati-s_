@@ -49,7 +49,8 @@ const isPastDateTime = (date, time) => {
   if (!date || !time) return false;
 
   const selectedDateTime = new Date(`${date}T${time}`);
-  return selectedDateTime <= new Date();
+  return Number.isNaN(selectedDateTime.getTime()) ||
+    selectedDateTime <= new Date();
 };
 
 const getErrorMessage = (error, fallback) =>
@@ -192,11 +193,8 @@ const ScheduleModal = ({
               <label htmlFor="candidate">Candidate *</label>
 
               <div className="select-wrap">
-<<<<<<< HEAD
-=======
                 <FiUser size={16} className="select-icon" />
 
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                 <select
                   id="candidate"
                   name="candidate"
@@ -206,26 +204,16 @@ const ScheduleModal = ({
                   required
                   disabled={loadingCandidates || isSubmitting}
                 >
-<<<<<<< HEAD
-                  <option value="">Select a candidate</option>
-                  {candidatesList.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} - {c.college || 'College'} ({c.status || 'Active'})
-=======
                   <option value="">
                     {loadingCandidates
                       ? "Loading candidates..."
-                      : " Select a candidate"}
+                      : "Select a candidate"}
                   </option>
 
                   {candidatesList.map((candidate) => (
-                    <option
-                      key={candidate.id}
-                      value={candidate.id}
-                    >
+                    <option key={candidate.id} value={candidate.id}>
                       {candidate.name} - {candidate.college || "College"} (
                       {candidate.status || "Active"})
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                     </option>
                   ))}
                 </select>
@@ -403,7 +391,11 @@ const ScheduleModal = ({
             <button
               type="submit"
               className="btn-submit"
-              disabled={isSubmitting || loadingCandidates || candidatesList.length === 0}
+              disabled={
+                isSubmitting ||
+                loadingCandidates ||
+                candidatesList.length === 0
+              }
             >
               {isSubmitting ? "Scheduling..." : "Schedule Interview"}
             </button>
@@ -1349,7 +1341,7 @@ const InterviewPage = () => {
   };
 
   const hasActiveFilters =
-    search.trim() || statusFilter || roundFilter;
+    Boolean(search.trim() || statusFilter || roundFilter);
 
   if (loadingInterviews) {
     return (
@@ -1423,9 +1415,7 @@ const InterviewPage = () => {
               aria-expanded={openFilter === "status"}
             >
               <FiFilter size={14} />
-              <span>
-                {statusFilter || "Status"}
-              </span>
+              <span>{statusFilter || "Status"}</span>
               <FiChevronDown size={14} />
             </button>
 
@@ -1477,9 +1467,7 @@ const InterviewPage = () => {
               aria-expanded={openFilter === "round"}
             >
               <FiFilter size={14} />
-              <span>
-                {roundFilter || "Round Type"}
-              </span>
+              <span>{roundFilter || "Round Type"}</span>
               <FiChevronDown size={14} />
             </button>
 

@@ -48,6 +48,14 @@ const previewData = {
   company_name: "Your Company",
 };
 
+// Returns a local datetime string suitable for datetime-local inputs.
+const getLocalDateTime = (date) => {
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 16);
+};
+
 const CompanyMessages = () => {
   const [recipientGroup, setRecipientGroup] = useState("");
 
@@ -69,6 +77,10 @@ const CompanyMessages = () => {
   const [loadingHistory, setLoadingHistory] = useState(true);
 
   const textareaRef = useRef(null);
+
+  const minimumScheduleTime = getLocalDateTime(
+    new Date(Date.now() + 60000)
+  );
 
   // FETCH NOTIFICATION HISTORY
   const fetchHistory = async () => {
@@ -97,8 +109,10 @@ const CompanyMessages = () => {
 
   // FORMAT NOTIFICATION DATE
   const formatNotificationDate = (log) => {
+    const status = String(log.status || "").toLowerCase();
+
     const dateValue =
-      log.status === "sent"
+      status === "sent"
         ? log.sentAt ||
           log.sent_at ||
           log.createdAt ||
@@ -198,6 +212,22 @@ const CompanyMessages = () => {
     }));
   };
 
+  // RESET FORM
+  const resetForm = () => {
+    setSubject("");
+    setMessage("");
+    setRecipientGroup("");
+    setTemplateKey("custom");
+    setScheduleTime("");
+    setIsImmediate(true);
+
+    setChannels({
+      email: true,
+      sms: false,
+      inApp: true,
+    });
+  };
+
   // SEND NOTIFICATION
   const handleSend = async () => {
     if (!recipientGroup.trim()) {
@@ -262,15 +292,8 @@ const CompanyMessages = () => {
         toast.success("Notification scheduled successfully!");
       }
 
-      // RESET FORM
-      setSubject("");
-      setMessage("");
-      setRecipientGroup("");
-      setTemplateKey("custom");
-      setScheduleTime("");
-      setIsImmediate(true);
+      resetForm();
 
-      // REFRESH HISTORY
       await fetchHistory();
     } catch (err) {
       console.error("Notification error:", err);
@@ -291,18 +314,18 @@ const CompanyMessages = () => {
       type="button"
       onClick={() => toggleChannel(channel)}
       aria-pressed={channels[channel]}
-      className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer whitespace-nowrap"
+      className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap"
     >
       {channels[channel] ? (
         <CheckSquare
           size={20}
-          className="text-blue-500 shrink-0"
+          className="text-blue-500 dark:text-blue-400 shrink-0"
           fill="#eff6ff"
         />
       ) : (
         <Square
           size={20}
-          className="text-slate-300 shrink-0"
+          className="text-slate-300 dark:text-slate-500 shrink-0"
         />
       )}
 
@@ -311,38 +334,56 @@ const CompanyMessages = () => {
   );
 
   // STATUS BADGE
-  const StatusBadge = ({ status }) => (
-    <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
-        status === "sent"
-          ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-          : "bg-amber-50 text-amber-700 border border-amber-100"
-      }`}
-    >
-      {status === "sent" ? "Sent" : "Scheduled"}
-    </span>
-  );
+  const StatusBadge = ({ status }) => {
+    const normalizedStatus = String(status || "").toLowerCase();
+
+    const isSent = normalizedStatus === "sent";
+    const isFailed = normalizedStatus === "failed";
+    const isScheduled = normalizedStatus === "scheduled";
+
+    const label = isSent
+      ? "Sent"
+      : isFailed
+        ? "Failed"
+        : isScheduled
+          ? "Scheduled"
+          : status || "Pending";
+
+    const badgeClass = isSent
+      ? "bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900"
+      : isFailed
+        ? "bg-red-50 text-red-700 border-red-100 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900"
+        : "bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900";
+
+    return (
+      <span
+        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap border ${badgeClass}`}
+      >
+        {label}
+      </span>
+    );
+  };
 
   return (
     <div className="company-messages-page w-full min-w-0 max-w-full mx-auto space-y-5 md:space-y-6">
 
       {/* HEADER */}
       <div className="min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight break-words">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-800 dark:text-slate-100 tracking-tight break-words">
           Communication Center
         </h1>
 
-        <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1">
+        <p className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-400 mt-1">
           Send notifications and messages to candidates
         </p>
       </div>
 
       {/* MAIN CARD */}
-      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
+      <div className="w-full min-w-0 bg-white dark:bg-[#1e293b] rounded-2xl md:rounded-[24px] border border-slate-100 dark:border-slate-700 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
 
         {/* RECIPIENTS */}
         <div className="space-y-2 min-w-0">
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
             Recipients
           </label>
 
@@ -354,7 +395,7 @@ const CompanyMessages = () => {
             <select
               value={recipientGroup}
               onChange={(e) => setRecipientGroup(e.target.value)}
-              className="block w-full min-w-0 pl-12 pr-10 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm appearance-none cursor-pointer"
+              className="block w-full min-w-0 pl-12 pr-10 py-3 bg-white dark:bg-[#172235] border border-slate-200 dark:border-slate-600 rounded-xl text-slate-700 dark:text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm appearance-none cursor-pointer"
             >
               <option value="">Select a recipient...</option>
               <option value="all">All Applied Candidates</option>
@@ -387,7 +428,7 @@ const CompanyMessages = () => {
 
           {/* SEND VIA */}
           <div className="space-y-3 min-w-0">
-            <label className="block text-sm font-bold text-slate-700">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
               Send Via
             </label>
 
@@ -400,7 +441,7 @@ const CompanyMessages = () => {
 
           {/* TEMPLATE */}
           <div className="space-y-2 min-w-0">
-            <label className="block text-sm font-bold text-slate-700">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
               Template
             </label>
 
@@ -408,7 +449,7 @@ const CompanyMessages = () => {
               <select
                 value={templateKey}
                 onChange={handleTemplateChange}
-                className="block w-full min-w-0 px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm appearance-none cursor-pointer"
+                className="block w-full min-w-0 px-4 py-3 bg-white dark:bg-[#172235] border border-slate-200 dark:border-slate-600 rounded-xl text-slate-700 dark:text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm appearance-none cursor-pointer"
               >
                 <option value="custom">Custom Message</option>
                 <option value="interview">Interview Invitation</option>
@@ -438,7 +479,7 @@ const CompanyMessages = () => {
 
         {/* SUBJECT */}
         <div className="space-y-2 min-w-0">
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
             Subject
           </label>
 
@@ -452,25 +493,25 @@ const CompanyMessages = () => {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Enter email subject..."
-              className="block w-full min-w-0 pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm"
+              className="block w-full min-w-0 pl-12 pr-4 py-3 bg-white dark:bg-[#172235] border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm"
             />
           </div>
         </div>
 
         {/* MESSAGE EDITOR */}
         <div className="space-y-2 min-w-0">
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
             Message
           </label>
 
-          <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm min-w-0 w-full">
+          <div className="border border-slate-200 dark:border-slate-600 rounded-xl overflow-hidden shadow-sm min-w-0 w-full">
 
             {/* TOOLBAR */}
-            <div className="bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-4 flex-wrap">
+            <div className="bg-slate-50 dark:bg-[#172235] border-b border-slate-200 dark:border-slate-600 px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-4 flex-wrap">
               <button
                 type="button"
                 onClick={() => handleToolbarClick("bold")}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
+                className="text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
                 title="Bold"
               >
                 B
@@ -479,7 +520,7 @@ const CompanyMessages = () => {
               <button
                 type="button"
                 onClick={() => handleToolbarClick("italic")}
-                className="text-xs font-bold italic text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
+                className="text-xs font-bold italic text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
                 title="Italic"
               >
                 I
@@ -488,18 +529,18 @@ const CompanyMessages = () => {
               <button
                 type="button"
                 onClick={() => handleToolbarClick("underline")}
-                className="text-xs font-bold underline text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
+                className="text-xs font-bold underline text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
                 title="Underline"
               >
                 U
               </button>
 
-              <div className="h-4 w-px bg-slate-300" />
+              <div className="h-4 w-px bg-slate-300 dark:bg-slate-600" />
 
               <button
                 type="button"
                 onClick={() => handleToolbarClick("link")}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
+                className="text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
                 title="Link"
               >
                 Link
@@ -508,7 +549,7 @@ const CompanyMessages = () => {
               <button
                 type="button"
                 onClick={() => handleToolbarClick("list")}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
+                className="text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
                 title="List"
               >
                 List
@@ -522,20 +563,14 @@ const CompanyMessages = () => {
               onChange={(e) => setMessage(e.target.value)}
               placeholder={`Compose your message here...\n\nYou can use the following placeholders:\n{candidate_name}, {position}, {interview_date}, {company_name}`}
               rows={8}
-              className="block w-full min-w-0 max-w-full p-3 sm:p-4 bg-white border-0 text-slate-700 placeholder-slate-400 font-medium focus:outline-none focus:ring-0 text-sm leading-relaxed resize-y"
+              className="block w-full min-w-0 max-w-full p-3 sm:p-4 bg-white dark:bg-[#172235] border-0 text-slate-700 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-0 text-sm leading-relaxed resize-y"
             />
           </div>
         </div>
 
         {/* PREVIEW VARIABLES */}
-<<<<<<< HEAD
-        <div className="bg-slate-50 dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
-
+        <div className="bg-slate-50 dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-100 dark:border-slate-700 space-y-3 min-w-0">
           <h4 className="text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-=======
-        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
-          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
             Preview Variables
           </h4>
 
@@ -562,14 +597,8 @@ const CompanyMessages = () => {
         </div>
 
         {/* DISPATCH SETTINGS */}
-<<<<<<< HEAD
-        <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 dark:bg-[#111827] space-y-4 min-w-0">
-
+        <div className="p-4 sm:p-5 border border-slate-200 dark:border-slate-700 rounded-2xl bg-slate-50/50 dark:bg-[#111827] space-y-4 min-w-0">
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-=======
-        <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-4 min-w-0">
-          <label className="block text-sm font-bold text-slate-700">
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
             Dispatch Schedule
           </label>
 
@@ -577,24 +606,20 @@ const CompanyMessages = () => {
             <button
               type="button"
               onClick={() => setIsImmediate(true)}
-<<<<<<< HEAD
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
-            >
-              {isImmediate ? (
-                <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
-=======
               aria-pressed={isImmediate}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {isImmediate ? (
                 <CheckSquare
                   size={20}
-                  className="text-blue-500"
+                  className="text-blue-500 dark:text-blue-400"
                   fill="#eff6ff"
                 />
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
               ) : (
-                <Square size={20} className="text-slate-300 dark:text-slate-500" />
+                <Square
+                  size={20}
+                  className="text-slate-300 dark:text-slate-500"
+                />
               )}
               Send Immediately
             </button>
@@ -602,24 +627,20 @@ const CompanyMessages = () => {
             <button
               type="button"
               onClick={() => setIsImmediate(false)}
-<<<<<<< HEAD
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
-            >
-              {!isImmediate ? (
-                <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
-=======
               aria-pressed={!isImmediate}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {!isImmediate ? (
                 <CheckSquare
                   size={20}
-                  className="text-blue-500"
+                  className="text-blue-500 dark:text-blue-400"
                   fill="#eff6ff"
                 />
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
               ) : (
-                <Square size={20} className="text-slate-300 dark:text-slate-500" />
+                <Square
+                  size={20}
+                  className="text-slate-300 dark:text-slate-500"
+                />
               )}
               Schedule for Later
             </button>
@@ -628,23 +649,16 @@ const CompanyMessages = () => {
           {!isImmediate && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 pt-2 min-w-0">
               <div className="w-full sm:w-auto min-w-0 relative">
-<<<<<<< HEAD
-
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-=======
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
->>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                   <Calendar size={15} />
                 </span>
 
                 <input
                   type="datetime-local"
                   value={scheduleTime}
-                  min={new Date(Date.now() + 60000)
-                    .toISOString()
-                    .slice(0, 16)}
+                  min={minimumScheduleTime}
                   onChange={(e) => setScheduleTime(e.target.value)}
-                  className="block w-full sm:w-auto min-w-0 pl-10 pr-2 sm:pr-4 py-2 border border-slate-200 rounded-xl text-slate-700 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white dark:bg-[#1a233a]"
+                  className="block w-full sm:w-auto min-w-0 pl-10 pr-2 sm:pr-4 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-700 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white dark:bg-[#1a233a]"
                 />
               </div>
 
@@ -657,8 +671,8 @@ const CompanyMessages = () => {
         </div>
 
         {/* ACTION BAR */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
-          <p className="text-sm font-semibold text-slate-500 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+          <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 text-center sm:text-left">
             {recipientGroup
               ? "Dispatching to selected candidate segments"
               : "Please select a recipient to dispatch"}
@@ -688,13 +702,13 @@ const CompanyMessages = () => {
       </div>
 
       {/* NOTIFICATION HISTORY */}
-      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
+      <div className="w-full min-w-0 bg-white dark:bg-[#1e293b] rounded-2xl md:rounded-[24px] border border-slate-100 dark:border-slate-700 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
 
         {/* HISTORY HEADER */}
-        <div className="flex items-center gap-2 pb-4 border-b border-slate-100 min-w-0">
+        <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-slate-700 min-w-0">
           <History className="text-blue-500 w-5 h-5 shrink-0" />
 
-          <h2 className="text-base sm:text-lg font-bold text-slate-800 break-words">
+          <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 break-words">
             Notification Dispatch History
           </h2>
         </div>
@@ -705,7 +719,7 @@ const CompanyMessages = () => {
             <span className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
           </div>
         ) : history.length === 0 ? (
-          <p className="text-slate-400 text-sm text-center py-6">
+          <p className="text-slate-400 dark:text-slate-500 text-sm text-center py-6">
             No dispatch logs found.
           </p>
         ) : (
@@ -715,15 +729,15 @@ const CompanyMessages = () => {
               {history.map((log, index) => (
                 <div
                   key={log.notificationId || log.id || index}
-                  className="w-full min-w-0 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3 bg-white"
+                  className="w-full min-w-0 border border-slate-200 dark:border-slate-700 rounded-xl p-3 sm:p-4 space-y-3 bg-white dark:bg-[#172235]"
                 >
                   <div className="flex items-start justify-between gap-3 min-w-0">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-slate-800 break-words">
+                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 break-words">
                         {log.title || log.subject || "Untitled notification"}
                       </h3>
 
-                      <p className="text-xs text-slate-500 mt-1.5 whitespace-pre-wrap break-words line-clamp-4">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 whitespace-pre-wrap break-words line-clamp-4">
                         {log.message || "No message available"}
                       </p>
                     </div>
@@ -731,7 +745,7 @@ const CompanyMessages = () => {
                     <StatusBadge status={log.status} />
                   </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500 min-w-0">
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 min-w-0">
                     <Clock size={13} className="shrink-0" />
 
                     <span className="break-words">
@@ -746,7 +760,7 @@ const CompanyMessages = () => {
             <div className="hidden md:block w-full max-w-full overflow-x-auto company-history-scroll">
               <table className="w-full min-w-[500px] text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 dark:border-slate-700 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     <th className="pb-3 pl-2 pr-4">
                       Subject / Message
                     </th>
@@ -761,18 +775,18 @@ const CompanyMessages = () => {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                   {history.map((log, index) => (
                     <tr
                       key={log.notificationId || log.id || index}
-                      className="text-sm hover:bg-slate-50/50 transition"
+                      className="text-sm hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition"
                     >
                       <td className="py-4 pl-2 pr-4 max-w-xs">
-                        <p className="font-semibold text-slate-800 truncate">
+                        <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">
                           {log.title || log.subject || "Untitled notification"}
                         </p>
 
-                        <p className="text-xs text-slate-400 truncate mt-1">
+                        <p className="text-xs text-slate-400 dark:text-slate-500 truncate mt-1">
                           {log.message || "No message available"}
                         </p>
                       </td>
@@ -781,7 +795,7 @@ const CompanyMessages = () => {
                         <StatusBadge status={log.status} />
                       </td>
 
-                      <td className="py-4 px-3 text-xs font-medium text-slate-500 whitespace-nowrap">
+                      <td className="py-4 px-3 text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {formatNotificationDate(log)}
                       </td>
                     </tr>
