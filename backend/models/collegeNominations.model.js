@@ -81,13 +81,27 @@ export const getNominationById = async (id) => {
   return result.rows[0] || null;
 };
 
-const validateCollegeId = (college_id, operationName = 'mutation') => {
-  const numericId = Number(college_id);
-  if (!college_id || isNaN(numericId) || numericId <= 0) {
+export const validateCollegeId = (college_id, operationName = 'mutation') => {
+  if (college_id === null || college_id === undefined || typeof college_id === 'boolean') {
     const error = new Error(`College tenant context (positive integer college_id) is strictly required for ${operationName}`);
     error.statusCode = 403;
     throw error;
   }
+
+  if (typeof college_id === 'string' && college_id.trim() === '') {
+    const error = new Error(`College tenant context (positive integer college_id) is strictly required for ${operationName}`);
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const numericId = Number(college_id);
+
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+    const error = new Error(`College tenant context (positive integer college_id) is strictly required for ${operationName}`);
+    error.statusCode = 403;
+    throw error;
+  }
+
   return numericId;
 };
 
