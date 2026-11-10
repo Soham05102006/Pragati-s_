@@ -249,14 +249,15 @@ export async function runMigrations(options = {}) {
       continue;
     }
 
+    const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
     const filePath = path.join(migrationsDir, file);
-    if (!fs.existsSync(filePath)) {
+    if (!hasVirtual && !fs.existsSync(filePath)) {
       console.warn(`⚠️ File not found: ${filePath}`);
       continue;
     }
 
     console.log(`▶ Running: ${file}`);
-    const sql = fs.readFileSync(filePath, "utf8");
+    const sql = hasVirtual ? options.virtualMigrations[file] : fs.readFileSync(filePath, "utf8");
     const statements = splitSqlStatements(sql);
 
     const client = targetClient || (await targetPool.connect());

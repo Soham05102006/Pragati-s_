@@ -587,6 +587,66 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
       });
       assert.strictEqual(resC.skipped, 2, 'Scenario C: Both 063 and 064 must be skipped');
       assert.strictEqual(resC.completed, 0, 'Scenario C: Zero migrations should execute on repeat');
+
+      // SCENARIO D: Partial failure, abort, and complete transaction rollback
+      await assert.rejects(
+        async () => {
+          await runMigrations({
+            client: isolatedClient,
+            schema: migSchema,
+            files: ['999_fail_test.sql'],
+            virtualMigrations: {
+              '999_fail_test.sql': 'CREATE TABLE fail_rollback_probe (id int); SELECT * FROM non_existent_table_probe_err;'
+            }
+          });
+        },
+        (err) => {
+          assert.ok(err, 'Migration runner must throw on statement failure');
+          return true;
+        }
+      );
+
+      // Verify fail_rollback_probe table was rolled back (0 rows in information_schema)
+      const probeRes = await isolatedClient.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'fail_rollback_probe';",
+        [migSchema]
+      );
+      assert.strictEqual(probeRes.rows.length, 0, 'Failed migration must roll back completely');
+
+      // Verify failed migration is NOT recorded in schema_migrations
+      const trackFailCheck = await isolatedClient.query(
+        "SELECT 1 FROM schema_migrations WHERE name = '999_fail_test.sql';"
+      );
+      assert.strictEqual(trackFailCheck.rows.length, 0, 'Failed migration must not be tracked in schema_migrations');
+
+      // SCENARIO E: Corrected migration succeeds
+      const resE = await runMigrations({
+        client: isolatedClient,
+        schema: migSchema,
+        files: ['999_fail_test.sql'],
+        virtualMigrations: {
+          '999_fail_test.sql': 'CREATE TABLE fail_rollback_probe (id int);'
+        }
+      });
+      assert.strictEqual(resE.completed, 1, 'Fixed migration must execute and complete');
+
+      const probeSuccessRes = await isolatedClient.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'fail_rollback_probe';",
+        [migSchema]
+      );
+      assert.strictEqual(probeSuccessRes.rows.length, 1, 'Table must exist after fixed migration');
+
+      // SCENARIO F: Rerun skips already-applied migration
+      const resF = await runMigrations({
+        client: isolatedClient,
+        schema: migSchema,
+        files: ['999_fail_test.sql'],
+        virtualMigrations: {
+          '999_fail_test.sql': 'CREATE TABLE fail_rollback_probe (id int);'
+        }
+      });
+      assert.strictEqual(resF.skipped, 1, 'Rerun must skip already applied migration');
+      assert.strictEqual(resF.completed, 0, 'Rerun must execute 0 migrations');
     } finally {
       await isolatedClient.query(`DROP SCHEMA IF EXISTS "${migSchema}" CASCADE;`);
       // Restore search path to primary isolatedSchema
