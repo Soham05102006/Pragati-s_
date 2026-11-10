@@ -75,12 +75,12 @@ export const OfferHistory = ({
                   </div>
                 </div>
 
-                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-t border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100/60'}`}>
-                  <div className="min-w-0 flex-1">
+                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-3 border-t border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100/60'}`}>
+                  <div className="min-w-0">
                     <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
                       Compensation
                     </span>
-                    <span className={`text-base sm:text-lg font-extrabold truncate block ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                    <span className={`text-base sm:text-lg font-black truncate block ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                       {offer.ctc}
                     </span>
                   </div>
@@ -88,17 +88,14 @@ export const OfferHistory = ({
                     type="button"
                     onClick={() => handleDownloadPDF(offer)}
                     disabled={isDownloading}
-                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3.5 py-2.5 sm:py-2 rounded-xl shrink-0 cursor-pointer shadow-xs transition-all active:scale-[0.98] w-full sm:w-auto ${darkMode
-                      ? 'bg-[#1A1A1A] border border-[#3D3D3D] text-gray-200 hover:bg-[#3D3D3D] hover:text-white disabled:opacity-60'
-                      : 'text-indigo-600 hover:text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/60 border border-indigo-200/50 disabled:opacity-60'
-                      }`}
+                    className="inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl shrink-0 cursor-pointer shadow-sm transition-all active:scale-[0.98] w-full sm:w-auto bg-[#ff6d34] hover:bg-[#ff7d47] text-white disabled:opacity-60"
                   >
                     {isDownloading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                     ) : (
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-4 h-4 shrink-0" />
                     )}
-                    <span className="whitespace-nowrap font-medium">{isDownloading ? "Downloading..." : "PDF Letter"}</span>
+                    <span className="whitespace-nowrap">{isDownloading ? "Generating PDF..." : "Download Offer Letter"}</span>
                   </button>
                 </div>
 

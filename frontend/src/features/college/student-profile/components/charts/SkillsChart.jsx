@@ -5,7 +5,6 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  ResponsiveContainer,
   Cell
 } from "recharts";
 import useChartContainer from "./useChartContainer";
@@ -62,32 +61,32 @@ export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
             No technical skills available
           </div>
         ) : isReady ? (
-          <ResponsiveContainer width={width} height={height}>
-            <BarChart
-              data={chartData}
-              margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
-            >
-              <XAxis
-                dataKey="name"
-                tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tick={false}
-                axisLine={false}
-                tickLine={false}
-                width={20}
-              />
-              <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "#3D3D3D" : "#F3F4F6", opacity: 0.4 }} />
-              <Bar dataKey="score" radius={[4, 4, 0, 0]} barSize={24}>
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <BarChart
+            width={width}
+            height={height}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+          >
+            <XAxis
+              dataKey="name"
+              tick={{ fill: "#9CA3AF", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, 100]}
+              tick={false}
+              axisLine={false}
+              tickLine={false}
+              width={20}
+            />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "#3D3D3D" : "#F3F4F6", opacity: 0.4 }} />
+            <Bar dataKey="score" radius={[4, 4, 0, 0]} barSize={24}>
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Bar>
+          </BarChart>
         ) : (
           <div className="h-64 w-full" />
         )}

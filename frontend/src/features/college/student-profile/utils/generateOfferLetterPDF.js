@@ -292,14 +292,14 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
     const safeCompany = String(company).replace(/[^a-zA-Z0-9]/g, "_");
     const filename = `Offer_Letter_${safeStudentName}_${safeCompany}.pdf`;
 
-    try {
-      doc.save(filename);
-    } catch (saveError) {
-      console.warn("doc.save() failed, attempting anchor fallback:", saveError);
-      if (typeof window !== "undefined" && typeof document !== "undefined") {
+    let downloaded = false;
+    // Primary: Blob URL download via hidden anchor (bulletproof in modern Chrome/Firefox/Safari/Edge)
+    if (typeof window !== "undefined" && typeof document !== "undefined" && typeof URL?.createObjectURL === "function") {
+      try {
         const blob = doc.output("blob");
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
+        a.style.display = "none";
         a.href = blobUrl;
         a.download = filename;
         document.body.appendChild(a);
@@ -307,8 +307,15 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
         setTimeout(() => {
           document.body.removeChild(a);
           URL.revokeObjectURL(blobUrl);
-        }, 150);
+        }, 500);
+        downloaded = true;
+      } catch (blobErr) {
+        console.warn("Blob download failed, falling back to doc.save():", blobErr);
       }
+    }
+
+    if (!downloaded) {
+      doc.save(filename);
     }
 
     return true;

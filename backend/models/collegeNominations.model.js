@@ -90,52 +90,81 @@ export const createNomination = async ({
   package: pkg,
   nominated_by,
   remarks,
+  college_id,
 }) => {
   const result = await pool.query(
     `INSERT INTO student_nominations
-       (student_id, company_id, company_name, role, package, nominated_by, remarks)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+       (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, (SELECT college_id FROM students WHERE id = $1)))
      RETURNING *`,
-    [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks]
+    [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, college_id || null]
   );
   return result.rows[0];
 };
 
-// ─── Update nomination status / remarks ──────────────────────────────────────
-export const updateNomination = async (id, { status, remarks }) => {
+// ─── Update nomination status / remarks (atomic tenant ownership) ──────────────
+export const updateNomination = async (id, { status, remarks }, college_id) => {
+  const conditions = ['id = $3'];
+  const params = [status, remarks, id];
+
+  if (college_id) {
+    conditions.push(
+      '(college_id = $4 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $4)))'
+    );
+    params.push(college_id);
+  }
+
   const result = await pool.query(
     `UPDATE student_nominations
      SET status = $1, remarks = $2, updated_at = CURRENT_TIMESTAMP
-     WHERE id = $3
+     WHERE ${conditions.join(' AND ')}
      RETURNING *`,
-    [status, remarks, id]
+    params
   );
   return result.rows[0] || null;
 };
 
 // ─── Update nomination and create shortlist within a single transaction ──────
-export const updateNominationWithShortlist = async (id, { status, remarks }) => {
+export const updateNominationWithShortlist = async (id, { status, remarks }, college_id) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+
+    const conditions = ['id = $3'];
+    const params = [status, remarks, id];
+    if (college_id) {
+      conditions.push(
+        '(college_id = $4 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $4)))'
+      );
+      params.push(college_id);
+    }
+
     const result = await client.query(
       `UPDATE student_nominations
        SET status = $1, remarks = $2, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3
+       WHERE ${conditions.join(' AND ')}
        RETURNING *`,
-      [status, remarks, id]
+      params
     );
     const updated = result.rows[0];
-    if (updated && status === 'Approved') {
+
+    if (!updated) {
+      // Zero rows affected: rollback and return null
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    if (status === 'Approved') {
+      const resolvedCollegeId = updated.college_id || college_id || null;
       await client.query(
         `INSERT INTO shortlisted_students
-           (nomination_id, student_id, company_id, company_name, round, remarks)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [id, updated.student_id, updated.company_id, updated.company_name, 'Initial', remarks]
+           (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, (SELECT college_id FROM students WHERE id = $2)))`,
+        [id, updated.student_id, updated.company_id, updated.company_name, 'Initial', remarks, resolvedCollegeId]
       );
     }
     await client.query('COMMIT');
-    return updated || null;
+    return updated;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -145,17 +174,46 @@ export const updateNominationWithShortlist = async (id, { status, remarks }) => 
 };
 
 // ─── Delete a nomination and related shortlist in a transaction ───────────────
-export const deleteNomination = async (id) => {
+export const deleteNomination = async (id, college_id) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('DELETE FROM shortlisted_students WHERE nomination_id = $1', [id]);
-    const result = await client.query(
-      'DELETE FROM student_nominations WHERE id = $1 RETURNING *',
-      [id]
-    );
-    await client.query('COMMIT');
-    return result.rows[0] || null;
+
+    if (college_id) {
+      await client.query(
+        `DELETE FROM shortlisted_students
+         WHERE nomination_id = $1
+           AND (college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $2)))`,
+        [id, college_id]
+      );
+      const result = await client.query(
+        `DELETE FROM student_nominations
+         WHERE id = $1
+           AND (college_id = $2 OR (college_id IS NULL AND EXISTS (SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2)))
+         RETURNING *`,
+        [id, college_id]
+      );
+      const deleted = result.rows[0] || null;
+      if (!deleted) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      await client.query('COMMIT');
+      return deleted;
+    } else {
+      await client.query('DELETE FROM shortlisted_students WHERE nomination_id = $1', [id]);
+      const result = await client.query(
+        'DELETE FROM student_nominations WHERE id = $1 RETURNING *',
+        [id]
+      );
+      const deleted = result.rows[0] || null;
+      if (!deleted) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      await client.query('COMMIT');
+      return deleted;
+    }
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -197,6 +255,7 @@ export const bulkCreateNominations = async ({
   package: pkg,
   nominated_by,
   remarks,
+  college_id,
 }) => {
   const client = await pool.connect();
   try {
@@ -210,10 +269,10 @@ export const bulkCreateNominations = async ({
       if (existing.rows.length === 0) {
         const res = await client.query(
           `INSERT INTO student_nominations
-             (student_id, company_id, company_name, role, package, nominated_by, remarks)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+             (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, (SELECT college_id FROM students WHERE id = $1)))
            RETURNING *`,
-          [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks]
+          [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, college_id || null]
         );
         results.push(res.rows[0]);
       }

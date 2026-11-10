@@ -5,8 +5,7 @@ import {
   CartesianGrid,
   XAxis,
   YAxis,
-  Tooltip,
-  ResponsiveContainer
+  Tooltip
 } from "recharts";
 import useChartContainer from "./useChartContainer";
 
@@ -42,37 +41,37 @@ export const PerformanceChart = ({ data = [], darkMode }) => {
             No semester data available
           </div>
         ) : isReady ? (
-          <ResponsiveContainer width={width} height={height}>
-            <LineChart
-              data={chartData}
-              margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-              <XAxis
-                dataKey="semester"
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                dy={6}
-              />
-              <YAxis
-                domain={[0, 10]}
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={40}
-              />
-              <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
-              <Line
-                type="monotone"
-                dataKey="sgpa"
-                stroke="#ff6d34"
-                strokeWidth={3}
-                dot={{ r: 4, fill: "#ff6d34", strokeWidth: 2, stroke: darkMode ? "#2D2D2D" : "#fff" }}
-                activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <LineChart
+            width={width}
+            height={height}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis
+              dataKey="semester"
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              dy={6}
+            />
+            <YAxis
+              domain={[0, 10]}
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+            />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
+            <Line
+              type="monotone"
+              dataKey="sgpa"
+              stroke="#ff6d34"
+              strokeWidth={3}
+              dot={{ r: 4, fill: "#ff6d34", strokeWidth: 2, stroke: darkMode ? "#2D2D2D" : "#fff" }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }}
+            />
+          </LineChart>
         ) : (
           <div className="h-64 w-full" />
         )}

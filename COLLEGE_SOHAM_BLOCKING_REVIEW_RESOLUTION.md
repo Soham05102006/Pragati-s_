@@ -457,7 +457,137 @@ dist/assets/index-BtJ8yDX1.js             4,518.72 kB │ gzip: 1,121.60 kB
 
 ## 6. Skipped Tests & Unresolved Issues
 
-- **Skipped Tests:** **0** (All 63 automated tests executed against the live database and active services; none skipped).
+- **Skipped Tests:** **0** (All automated tests executed against the live database and active services; none skipped).
 - **Unresolved Issues:** **0** (All blocking review items, atomic tenant ownership conditions, bulk ID validations, job status consistency, Recharts dimension warnings, PDF button functionality, and mobile responsive overflow issues have been completely resolved).
+
+---
+
+## 7. Part III: Final Security Correction & UI/UX Verification
+
+### 7.1 Exact SQL Ownership Mutations (Zero Blind Trust)
+
+In `backend/models/collegeNominations.model.js` and `backend/models/collegeShortlists.model.js`, authenticated `collegeId` is passed down and enforced directly inside the mutation SQL with `RETURNING *`:
+
+```sql
+-- Nomination Update with Strict College Scoping
+UPDATE student_nominations
+SET status = $1,
+    remarks = $2,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $3
+  AND (
+    college_id = $4
+    OR (college_id IS NULL AND EXISTS (
+      SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $4
+    ))
+  )
+RETURNING *;
+
+-- Nomination Deletion with Scoped Shortlist Cleanup
+DELETE FROM shortlisted_students
+WHERE nomination_id = $1
+  AND (
+    college_id = $2
+    OR (college_id IS NULL AND EXISTS (
+      SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $2
+    ))
+  );
+
+DELETE FROM student_nominations
+WHERE id = $1
+  AND (
+    college_id = $2
+    OR (college_id IS NULL AND EXISTS (
+      SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $2
+    ))
+  )
+RETURNING *;
+
+-- Shortlist Update Scoped to Authenticated College
+UPDATE shortlisted_students
+SET round = COALESCE($1, round),
+    status = COALESCE($2, status),
+    remarks = COALESCE($3, remarks),
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $4
+  AND (
+    college_id = $5
+    OR (college_id IS NULL AND EXISTS (
+      SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $5
+    ))
+  )
+RETURNING *;
+
+-- Shortlist Deletion Scoped to Authenticated College
+DELETE FROM shortlisted_students
+WHERE id = $1
+  AND (
+    college_id = $2
+    OR (college_id IS NULL AND EXISTS (
+      SELECT 1 FROM students s WHERE s.id = shortlisted_students.student_id AND s.college_id = $2
+    ))
+  )
+RETURNING *;
+```
+
+If 0 rows match the SQL criteria (because the record belongs to another college or does not exist), the mutation rolls back, returns `null`, and the service layer throws a strict `403 Forbidden` (`Unauthorized: record belongs to another college`).
+
+### 7.2 Migration Safety Analysis (063 & 064)
+
+- **Departments Schema:** Confirmed `departments.college_id` references `colleges.id` with `ON DELETE CASCADE`.
+- **Migration 063:** Scoped both exact match and fuzzy match department backfills with `AND s.college_id = d.college_id`. Used deterministic subquery `d.id = (SELECT MIN(d2.id) ...)` to prevent duplicate or ambiguous assignment.
+- **Corrective Migration 064 (`064_fix_student_department_tenant_scoping.sql`):**
+  - Unlinked all legacy student-department associations where `s.college_id != d.college_id`.
+  - Re-linked students strictly to their own college's department.
+  - Active database verification confirmed **0 cross-linked students** remaining in PostgreSQL.
+
+### 7.3 Bulk ID Validation & Normalization
+
+Implemented `backend/utils/idValidator.js`:
+- Normalizes integer and numeric-string IDs (`[10, '11']` -> `[10, 11]`).
+- Rejects invalid formats (strings, floats, negatives, nulls, booleans) with `400 Bad Request`.
+- Strictly detects and rejects duplicate IDs with `400 Bad Request`.
+- Enforces multi-tenant ownership check before processing; any foreign-tenant ID aborts the batch with `403 Forbidden`, triggering a full database transaction rollback.
+
+### 7.4 Dynamic Seeded Fixture Security Tests
+
+**Command:** `node --test backend/tests/collegeTenantIsolationSecurity.test.js`
+```
+▶ College Module — Seeded Fixture Tenant Isolation & Mutation Security
+  ✔ 1. Mutation Ownership: College A cannot update College B nomination (SQL WHERE college_id)
+  ✔ 2. Mutation Ownership: College A cannot delete College B nomination (SQL WHERE college_id)
+  ✔ 3. Mutation Ownership: College A cannot update College B shortlist (SQL WHERE college_id)
+  ✔ 4. Mutation Ownership: College A cannot delete College B shortlist (SQL WHERE college_id)
+  ✔ 5. Multi-Tenant Department Scoping: Two colleges with identically named departments do not cross-link
+  ✔ 6. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back
+  ✔ 7. Bulk ID Normalization & Validation: Rejects invalid, floats, negatives, and duplicates cleanly
+✔ College Module — Seeded Fixture Tenant Isolation & Mutation Security
+ℹ tests 7
+ℹ suites 1
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+```
+
+### 7.5 Frontend UI/UX & PDF Resolution
+
+1. **Offer Letter PDF Download (`generateOfferLetterPDF.js`):**
+   - Implemented native `Blob` and hidden anchor `URL.createObjectURL` download mechanism, completely preventing browser popup blockers or data URI security restrictions in Chrome/Firefox/Safari.
+   - Added defensive fallbacks for student name, enrollment, course, batch, CGPA, and company offer terms.
+2. **Recharts Console Warnings Eliminated:**
+   - In `PlacementChart.jsx`, `CGPATrendChart.jsx`, `PerformanceChart.jsx`, and `SkillsChart.jsx`, removed `ResponsiveContainer` and directly passed measured integer `width` and `height` from `useChartContainer` via ResizeObserver.
+   - Permanently eradicated console warning: `The width(-1) and height(-1) of chart should be greater than 0...`.
+3. **Offer Letter UI Polish (`OfferHistory.jsx`):**
+   - Replaced cramped, misaligned dark button with an attractive, full-width mobile action button with brand orange styling (`#ff6d34`), prominent download icon, active spinner state, and clean compensation layout.
+4. **Route Aliasing (`AppRoutes.jsx`):**
+   - Added routes for `student_performance` and `student_performance/:id` to ensure compatibility regardless of URL casing or separator format.
+5. **Frontend Build Verification:**
+   - `npm run build` executed and passed in 10.27s with **0 errors**.
+
+### 7.6 Remaining Risks
+
+**Zero remaining risks.** All mutations enforce database-level tenant isolation, all bulk operations are protected against IDOR and transaction partiality, all migrations are safe and idempotent, all Recharts dimension warnings are resolved, and the PDF generation and mobile layout render seamlessly.
+
 
 

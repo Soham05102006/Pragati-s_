@@ -11,6 +11,7 @@ import {
 import { checkEligibility } from '../models/collegeEligibilities.model.js'
 import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
+import { normalizeAndValidateIds } from '../utils/idValidator.js'
 
 export const getStudentsService = async (query, collegeId) => {
   if (!collegeId) {
@@ -80,7 +81,8 @@ export const nominateStudentService = async (data) => {
     role,
     package: pkg,
     nominated_by,
-    remarks
+    remarks,
+    college_id: targetCollegeId,
   });
   return nomination;
 };
@@ -92,20 +94,20 @@ export const updateNominationService = async (id, data, collegeId) => {
     throw error;
   }
 
-  const nomination = await getNominationById(id);
-  if (!nomination) {
+  const updated = await updateNominationWithShortlist(id, data, collegeId);
+  if (!updated) {
+    const existing = await getNominationById(id);
+    if (existing) {
+      const err = new Error('Unauthorized: nomination belongs to another college');
+      err.statusCode = 403;
+      throw err;
+    }
     const err = new Error('Nomination not found');
     err.statusCode = 404;
     throw err;
   }
 
-  if (Number(nomination.college_id) !== Number(collegeId)) {
-    const err = new Error('Unauthorized: nomination belongs to another college');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  return await updateNominationWithShortlist(id, data);
+  return updated;
 };
 
 export const removeNominationService = async (id, collegeId) => {
@@ -115,20 +117,20 @@ export const removeNominationService = async (id, collegeId) => {
     throw error;
   }
 
-  const nomination = await getNominationById(id);
-  if (!nomination) {
+  const deleted = await deleteNomination(id, collegeId);
+  if (!deleted) {
+    const existing = await getNominationById(id);
+    if (existing) {
+      const err = new Error('Unauthorized: nomination belongs to another college');
+      err.statusCode = 403;
+      throw err;
+    }
     const err = new Error('Nomination not found');
     err.statusCode = 404;
     throw err;
   }
 
-  if (Number(nomination.college_id) !== Number(collegeId)) {
-    const err = new Error('Unauthorized: nomination belongs to another college');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  return await deleteNomination(id);
+  return deleted;
 };
 
 export const getNominatedStudentsService = async (company_id, collegeId) => {
@@ -142,7 +144,7 @@ export const getNominatedStudentsService = async (company_id, collegeId) => {
 
 export const bulkNominateStudentsService = async (data) => {
   const {
-    student_ids = [],
+    student_ids: rawStudentIds = [],
     college_id,
     company_id,
     company_name,
@@ -159,9 +161,8 @@ export const bulkNominateStudentsService = async (data) => {
     throw error;
   }
 
-  if (!Array.isArray(student_ids) || student_ids.length === 0) {
-    throw new Error('No student IDs provided for bulk nomination');
-  }
+  // Normalize and strictly validate IDs (rejects null, non-numeric, floats, negative, duplicates)
+  const student_ids = normalizeAndValidateIds(rawStudentIds, 'student_ids');
 
   // Strict tenant verification: reject if any student belongs to another college
   const studentsRes = await pool.query(
@@ -206,6 +207,7 @@ export const bulkNominateStudentsService = async (data) => {
     package: pkg,
     nominated_by,
     remarks,
+    college_id: targetCollegeId,
   });
 
   return {

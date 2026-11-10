@@ -6,8 +6,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
-  ResponsiveContainer
+  Legend
 } from "recharts";
 import { calculateCumulativeCGPATrend } from "../../utils/studentProfileHelpers";
 import useChartContainer from "./useChartContainer";
@@ -47,62 +46,62 @@ export const CGPATrendChart = ({ data = [], darkMode }) => {
             No academic data available
           </div>
         ) : isReady ? (
-          <ResponsiveContainer width={width} height={height}>
-            <AreaChart
-              data={chartData}
-              margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-            >
-              <defs>
-                <linearGradient id="sgpaColor" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ff6d34" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#ff6d34" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="cgpaColor" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#00bea3" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#00bea3" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-              <XAxis
-                dataKey="semester"
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                dy={6}
-              />
-              <YAxis
-                domain={[0, 10]}
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={40}
-              />
-              <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
-              <Legend
-                verticalAlign="top"
-                height={36}
-                iconType="circle"
-                iconSize={8}
-                wrapperStyle={{ fontSize: "11px", fontWeight: 600, color: darkMode ? "#9CA3AF" : "#4B5563" }}
-              />
-              <Area
-                type="monotone"
-                dataKey="SGPA"
-                stroke="#ff6d34"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#sgpaColor)"
-              />
-              <Area
-                type="monotone"
-                dataKey="CGPA"
-                stroke="#00bea3"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#cgpaColor)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          <AreaChart
+            width={width}
+            height={height}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient id="sgpaColor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#ff6d34" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#ff6d34" stopOpacity={0.0} />
+              </linearGradient>
+              <linearGradient id="cgpaColor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#00bea3" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#00bea3" stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis
+              dataKey="semester"
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              dy={6}
+            />
+            <YAxis
+              domain={[0, 10]}
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+            />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
+            <Legend
+              verticalAlign="top"
+              height={36}
+              iconType="circle"
+              iconSize={8}
+              wrapperStyle={{ fontSize: "11px", fontWeight: 600, color: darkMode ? "#9CA3AF" : "#4B5563" }}
+            />
+            <Area
+              type="monotone"
+              dataKey="SGPA"
+              stroke="#ff6d34"
+              strokeWidth={2.5}
+              fillOpacity={1}
+              fill="url(#sgpaColor)"
+            />
+            <Area
+              type="monotone"
+              dataKey="CGPA"
+              stroke="#00bea3"
+              strokeWidth={2.5}
+              fillOpacity={1}
+              fill="url(#cgpaColor)"
+            />
+          </AreaChart>
         ) : (
           <div className="h-64 w-full" />
         )}

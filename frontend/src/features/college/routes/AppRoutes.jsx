@@ -43,6 +43,10 @@ const collegeRoute = (
         <Route path="student-profile/:id" element={<StudentProfilePage />} />
         <Route path="student-performance" element={<StudentPerformanceListPage />} />
         <Route path="student-performance/:id" element={<StudentProfilePage />} />
+        <Route path="student_performance" element={<StudentPerformanceListPage />} />
+        <Route path="student_performance/:id" element={<StudentProfilePage />} />
+        <Route path="student performance" element={<StudentPerformanceListPage />} />
+        <Route path="student performance/:id" element={<StudentProfilePage />} />
 
         {/* Student Nomination */}
         <Route

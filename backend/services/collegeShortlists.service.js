@@ -7,6 +7,7 @@ import {
 } from '../models/collegeShortlists.model.js'
 import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
+import { normalizeAndValidateIds } from '../utils/idValidator.js'
 
 export const getShortlistedStudentsService = async (query, collegeId) => {
   if (!collegeId) {
@@ -55,21 +56,20 @@ export const updateShortlistService = async (id, data, collegeId) => {
     throw error;
   }
 
-  const existing = await getShortlistById(id);
-  if (!existing) {
+  const updated = await updateShortlist(id, data, collegeId);
+  if (!updated) {
+    const existing = await getShortlistById(id);
+    if (existing) {
+      const err = new Error('Unauthorized: shortlist entry belongs to another college');
+      err.statusCode = 403;
+      throw err;
+    }
     const err = new Error('Shortlist entry not found');
     err.statusCode = 404;
     throw err;
   }
 
-  if (Number(existing.college_id) !== Number(collegeId)) {
-    const err = new Error('Unauthorized: shortlist entry belongs to another college');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  const updated = await updateShortlist(id, data)
-  return updated
+  return updated;
 }
 
 export const removeShortlistedStudentService = async (id, collegeId) => {
@@ -79,27 +79,26 @@ export const removeShortlistedStudentService = async (id, collegeId) => {
     throw error;
   }
 
-  const existing = await getShortlistById(id);
-  if (!existing) {
+  const removed = await removeShortlistedStudent(id, collegeId);
+  if (!removed) {
+    const existing = await getShortlistById(id);
+    if (existing) {
+      const err = new Error('Unauthorized: shortlist entry belongs to another college');
+      err.statusCode = 403;
+      throw err;
+    }
     const err = new Error('Shortlist entry not found');
     err.statusCode = 404;
     throw err;
   }
 
-  if (Number(existing.college_id) !== Number(collegeId)) {
-    const err = new Error('Unauthorized: shortlist entry belongs to another college');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  const removed = await removeShortlistedStudent(id)
-  return removed
+  return removed;
 }
 
 export const bulkShortlistStudentsService = async (data) => {
   const {
-    student_ids = [],
-    nomination_ids = [],
+    student_ids: rawStudentIds = [],
+    nomination_ids: rawNominationIds = [],
     college_id,
     company_id,
     company_name,
@@ -114,12 +113,26 @@ export const bulkShortlistStudentsService = async (data) => {
     throw error;
   }
 
-  // Strict tenant verification
+  const nomination_ids = rawNominationIds && rawNominationIds.length > 0
+    ? normalizeAndValidateIds(rawNominationIds, 'nomination_ids')
+    : [];
+
+  const student_ids = rawStudentIds && rawStudentIds.length > 0
+    ? normalizeAndValidateIds(rawStudentIds, 'student_ids')
+    : [];
+
+  if (nomination_ids.length === 0 && student_ids.length === 0) {
+    const error = new Error('Either student_ids or nomination_ids must be provided');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Strict tenant verification: verify each nomination belongs to target college
   if (nomination_ids.length > 0) {
     const nomRes = await pool.query(
-      `SELECT sn.id, s.college_id
+      `SELECT sn.id, COALESCE(sn.college_id, s.college_id) AS college_id
        FROM student_nominations sn
-       JOIN students s ON s.id = sn.student_id
+       LEFT JOIN students s ON s.id = sn.student_id
        WHERE sn.id = ANY($1::int[])`,
       [nomination_ids]
     );
@@ -139,6 +152,7 @@ export const bulkShortlistStudentsService = async (data) => {
     }
   }
 
+  // Strict tenant verification: verify each student belongs to target college
   if (student_ids.length > 0) {
     const studentsRes = await pool.query(
       'SELECT id, college_id FROM students WHERE id = ANY($1::int[])',
@@ -167,6 +181,7 @@ export const bulkShortlistStudentsService = async (data) => {
     company_name,
     round,
     remarks,
+    college_id: targetCollegeId,
   });
 
   return {
