@@ -796,19 +796,58 @@ Added comprehensive security tests in `backend/tests/collegeTenantIsolationSecur
 **Command:** `node --test backend/tests/collegeTenantIsolationSecurity.test.js`
 ```
 ▶ College Module — Seeded Fixture Tenant Isolation & Mutation Security
-  ✔ 1. Mutation Ownership: College A cannot update College B nomination (SQL WHERE college_id) (3694.4338ms)
-  ✔ 2. Mutation Ownership: College A cannot delete College B nomination (SQL WHERE college_id) (5215.4778ms)
-  ✔ 3. Mutation Ownership: College A cannot update College B shortlist (SQL WHERE college_id) (2555.3191ms)
-  ✔ 4. Mutation Ownership: College A cannot delete College B shortlist (SQL WHERE college_id) (2050.1181ms)
-  ✔ 5. Multi-Tenant Department Scoping: Two colleges with identically named departments do not cross-link (6455.3483ms)
-  ✔ 6. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back (3065.9004ms)
-  ✔ 7. Bulk ID Normalization & Validation: Rejects invalid, floats, negatives, and duplicates cleanly (6.0245ms)
-  ✔ 8. Strict College ID Validation: Rejects 1.5, Infinity, NaN, "abc", 0, null, negatives & accepts valid safe integer IDs (1.8334ms)
-  ✔ 9. Model Mutation Security: Calling nomination model mutations without college_id throws 403 & executes 0 SQL (1015.7668ms)
-  ✔ 10. Model Mutation Security: Calling shortlist model mutations without college_id throws 403 & executes 0 SQL (1022.8739ms)
-  ✔ 11. Model Mutation Security: Calling bulkCreateShortlists without college_id throws 403 (1024.329ms)
-  ✔ 12. Legacy NULL college_id Scoping: Preserves ownership resolution through student relationship (10794.4872ms)
-✔ College Module — Seeded Fixture Tenant Isolation & Mutation Security (57604.1293ms)
+  ✔ 1. Mutation Ownership: College A cannot update College B nomination (SQL WHERE college_id) (3584.906ms)
+  ✔ 2. Mutation Ownership: College A cannot delete College B nomination (SQL WHERE college_id) (5319.5204ms)
+  ✔ 3. Mutation Ownership: College A cannot update College B shortlist (SQL WHERE college_id) (2766.7995ms)
+  ✔ 4. Mutation Ownership: College A cannot delete College B shortlist (SQL WHERE college_id) (2047.171ms)
+
+==============================
+Running SQL migrations in strict order...
+==============================
+
+▶ Running: 063_link_student_departments.sql
+✔ Completed: 063_link_student_departments.sql
+▶ Running: 064_fix_student_department_tenant_scoping.sql
+✔ Completed: 064_fix_student_department_tenant_scoping.sql
+
+==============================
+✅ Migrations finished. Completed: 2, Skipped (already recorded): 0
+==============================
+
+
+==============================
+Running SQL migrations in strict order...
+==============================
+
+⏩ Skipped (already executed): 063_link_student_departments.sql
+▶ Running: 064_fix_student_department_tenant_scoping.sql
+✔ Completed: 064_fix_student_department_tenant_scoping.sql
+
+==============================
+✅ Migrations finished. Completed: 1, Skipped (already recorded): 1
+==============================
+
+
+==============================
+Running SQL migrations in strict order...
+==============================
+
+⏩ Skipped (already executed): 063_link_student_departments.sql
+⏩ Skipped (already executed): 064_fix_student_department_tenant_scoping.sql
+
+==============================
+✅ Migrations finished. Completed: 0, Skipped (already recorded): 2
+==============================
+
+  ✔ 5. Multi-Tenant Department Scoping & Isolated Migration Runner (Scenarios A, B, C in disposable schema) (33075.0071ms)
+  ✔ 6. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back (8193.1283ms)
+  ✔ 7. Bulk ID Normalization & Validation: Rejects invalid, floats, negatives, and duplicates cleanly (6.1001ms)
+  ✔ 8. Strict College ID Validation: Rejects 1.5, Infinity, NaN, "abc", 0, null, negatives & accepts valid safe integer IDs (3.3715ms)
+  ✔ 9. Model Mutation Security: Calling nomination model mutations without college_id throws 403 & executes 0 SQL (1013.0892ms)
+  ✔ 10. Model Mutation Security: Calling shortlist model mutations without college_id throws 403 & executes 0 SQL (1340.1756ms)
+  ✔ 11. Model Mutation Security: Calling bulkCreateShortlists without college_id throws 403 (1231.525ms)
+  ✔ 12. Legacy NULL college_id Scoping: Preserves ownership resolution through student relationship (10534.6852ms)
+✔ College Module — Seeded Fixture Tenant Isolation & Mutation Security (80395.5208ms)
 ℹ tests 12, suites 1, pass 12, fail 0, skipped 0
 ```
 
@@ -816,16 +855,16 @@ Added comprehensive security tests in `backend/tests/collegeTenantIsolationSecur
 **Command:** `node --test backend/tests/studentPerformanceScoping.test.js`
 ```
 ▶ Student Performance - Multi-Tenant Security & Consistency
-  ✔ 1. Scoped student list: College 2 caller receives ONLY its own students (7131.7047ms)
-  ✔ 2. Search query: filter by student name returns specific match (3101.6706ms)
-  ✔ 3. Batch filter: correctly differentiates cohorts (6141.7552ms)
-  ✔ 4. Placement status filter: Placed vs Eligible candidates (6141.8278ms)
-  ✔ 5. Detail endpoint GET /api/students/:id returns valid profile for authorized college (2560.8442ms)
-  ✔ 6. Security Tenant Isolation: College 2 caller requesting College 3 student gets 403 Forbidden (2561.8032ms)
-  ✔ 7. Security Sub-endpoints Isolation: Skills and Academic sub-routes enforce 403 on foreign student (5421.3861ms)
-  ✔ 8. Non-existent student request returns 404 Not Found (1025.4154ms)
-  ✔ 9. Single Source of Truth: List and Detail return identical data for student 15 (5629.8868ms)
-✔ Student Performance - Multi-Tenant Security & Consistency (39791.3332ms)
+  ✔ 1. Scoped student list: College 2 caller receives ONLY its own students (11946.4092ms)
+  ✔ 2. Search query: filter by student name returns specific match (4448.9852ms)
+  ✔ 3. Batch filter: correctly differentiates cohorts (7449.5659ms)
+  ✔ 4. Placement status filter: Placed vs Eligible candidates (10865.0206ms)
+  ✔ 5. Detail endpoint GET /api/students/:id returns valid profile for authorized college (2549.3229ms)
+  ✔ 6. Security Tenant Isolation: College 2 caller requesting College 3 student gets 403 Forbidden (4402.5724ms)
+  ✔ 7. Security Sub-endpoints Isolation: Skills and Academic sub-routes enforce 403 on foreign student (10756.7797ms)
+  ✔ 8. Non-existent student request returns 404 Not Found (1020.783ms)
+  ✔ 9. Single Source of Truth: List and Detail return identical data for student 15 (6863.1803ms)
+✔ Student Performance - Multi-Tenant Security & Consistency (60321.7334ms)
 ℹ tests 9, suites 1, pass 9, fail 0, skipped 0
 ```
 
@@ -833,31 +872,31 @@ Added comprehensive security tests in `backend/tests/collegeTenantIsolationSecur
 **Command:** `node --test backend/tests/collegeModuleCrossScreenConsistency.test.js`
 ```
 ▶ College Module Cross-Screen Consistency Verification
-  ✔ 1. Database Golden Record: College 2 has exactly 2 students, 1 placed, 50% rate (4225.1521ms)
-  ✔ 2. Dashboard Overview: matches database records exactly (2552.7653ms)
-  ✔ 3. Dashboard Stats: no hardcoded fake numbers for faculty or internships (5392.6289ms)
-  ✔ 4. Departments Page: sum of students across departments matches 2, courses matches 2 (1162.2321ms)
-  ✔ 5. Analytics Page: dynamically computes 2 students, 1 placed, 50% rate, matching Dashboard (2046.6392ms)
-  ✔ 6. Student Nomination Statistics: scoped to college, 1 eligible candidate (513.7848ms)
-  ✔ 7. Tenant Isolation: College 1 and College 2 data do not bleed into each other (4096.0667ms)
-✔ College Module Cross-Screen Consistency Verification (19996.3496ms)
+  ✔ 1. Database Golden Record: College 2 has exactly 2 students, 1 placed, 50% rate (6090.9677ms)
+  ✔ 2. Dashboard Overview: matches database records exactly (2557.7328ms)
+  ✔ 3. Dashboard Stats: no hardcoded fake numbers for faculty or internships (4943.4997ms)
+  ✔ 4. Departments Page: sum of students across departments matches 2, courses matches 2 (485.3872ms)
+  ✔ 5. Analytics Page: dynamically computes 2 students, 1 placed, 50% rate, matching Dashboard (2052.0418ms)
+  ✔ 6. Student Nomination Statistics: scoped to college, 1 eligible candidate (511.0268ms)
+  ✔ 7. Tenant Isolation: College 1 and College 2 data do not bleed into each other (4706.2853ms)
+✔ College Module Cross-Screen Consistency Verification (21350.1032ms)
 ℹ tests 7, suites 1, pass 7, fail 0, skipped 0
 ```
 
 ### 6.4 College Module Regression Test
 **Command:** `node --test backend/tests/collegeModuleRegression.test.js`
 ```
-✔ Priority 1 — BUG-007: Department Tenant Isolation & Error Handling (3.257ms)
-✔ Priority 2 — BUG-008: SQL Distinct Course Count Accuracy Across Course Lifecycle (3.3485ms)
-✔ Priority 3 — BUG-009: Credit-Weighted CGPA Calculation Consistency (1.5003ms)
-✔ Priority 4 — BUG-027: Company Filter Business Logic & Deterministic Fixtures (25.3437ms)
-✔ Production Logic: BUG-014 Company Email Strict Requirement & Validation (No Fabricated Fallback) (1.0193ms)
-✔ Production Logic: BUG-016 & BUG-018 Job Posting Validator (0.6086ms)
-✔ Production Logic: BUG-013 & BUG-019 Status Lifecycle Production SQL Expressions (2.6358ms)
-✔ Production Logic: BUG-022 Bulk Nomination & Transaction Rollback (1.9525ms)
-✔ Production Logic: BUG-026B PDF Generator Document Binary & Content Integrity (142.839ms)
-✔ Production Logic: BUG-005 & BUG-006 Profile Validation Rules (0.8072ms)
-✔ Production Logic: BUG-012 Production Placement Tracking & Scheduled Interviews (0.6292ms)
+✔ Priority 1 — BUG-007: Department Tenant Isolation & Error Handling (9.5386ms)
+✔ Priority 2 — BUG-008: SQL Distinct Course Count Accuracy Across Course Lifecycle (2.2496ms)
+✔ Priority 3 — BUG-009: Credit-Weighted CGPA Calculation Consistency (1.1096ms)
+✔ Priority 4 — BUG-027: Company Filter Business Logic & Deterministic Fixtures (3.8675ms)
+✔ Production Logic: BUG-014 Company Email Strict Requirement & Validation (No Fabricated Fallback) (2.5562ms)
+✔ Production Logic: BUG-016 & BUG-018 Job Posting Validator (1.2449ms)
+✔ Production Logic: BUG-013 & BUG-019 Status Lifecycle Production SQL Expressions (3.1373ms)
+✔ Production Logic: BUG-022 Bulk Nomination & Transaction Rollback (1.3578ms)
+✔ Production Logic: BUG-026B PDF Generator Document Binary & Content Integrity (131.8476ms)
+✔ Production Logic: BUG-005 & BUG-006 Profile Validation Rules (0.6546ms)
+✔ Production Logic: BUG-012 Production Placement Tracking & Scheduled Interviews (0.4545ms)
 ℹ tests 11, suites 0, pass 11, fail 0, skipped 0
 ```
 
@@ -865,35 +904,35 @@ Added comprehensive security tests in `backend/tests/collegeTenantIsolationSecur
 **Command:** `node --test backend/tests/collegeFullModuleE2E.test.js`
 ```
 ▶ College Module Full Comprehensive E2E & Security Testing
-  ✔ SEC-01: Unauthorized access without token is rejected with 401 (26.6056ms)
-  ✔ SEC-02: Tampered/invalid JWT signature is rejected with 401/403 (11.7925ms)
-  ✔ SEC-03: Student role accessing College Dashboard is rejected with 403 Forbidden (1373.6345ms)
-  ✔ SEC-04: IDOR Protection: College 2 attempting to view College 3 student detail returns 403 Forbidden (2673.7066ms)
-  ✔ SEC-05: IDOR Protection: College 2 attempting to view College 3 student academic records returns 403 (2649.5522ms)
-  ✔ SEC-06: IDOR Protection: College 2 attempting to view College 3 student skills returns 403 (2764.4695ms)
-  ✔ SEC-07: IDOR Protection: College 2 attempting to update College 3 student returns 403 (2665.6571ms)
-  ✔ SEC-08: Non-existent student ID returns 404 Not Found (1019.7464ms)
-  ✔ API-01: GET /api/college/profile returns authorized college profile with social links (1029.3782ms)
-  ✔ API-02: GET /api/college/dashboard returns overview matching College 2 golden records (7164.4967ms)
-  ✔ API-03: GET /api/college/dashboard stats returns computed metrics without dummy numbers (5431.6533ms)
-  ✔ API-04: GET /api/departments returns departments with accurate dynamically counted students (1018.5257ms)
-  ✔ API-05: GET /api/courses returns course catalog (513.7177ms)
-  ✔ API-06: GET /api/students returns only College 2 students (2 total) (3070.971ms)
-  ✔ API-07: GET /api/students?search=Prajwal filters correctly (3171.945ms)
-  ✔ API-08: GET /api/students/74 returns Prajwal Tulaskar full profile with real placement offer (2560.0411ms)
-  ✔ API-09: GET /api/students/74/skills returns skills array (4404.5637ms)
-  ✔ API-10: GET /api/students/74/academic returns academic records with honest empty state (4915.7262ms)
-  ✔ API-11: GET /api/placement-drives returns active placement drives (1229.8799ms)
-  ✔ API-12: GET /api/college/companies returns company listings (1840.1577ms)
-  ✔ API-13: POST /api/college/companies validates company email strictly (1229.001ms)
-  ✔ API-14: GET /api/college/nominations/statistics returns accurate scoped numbers (1638.0499ms)
-  ✔ API-15: GET /api/college/nominations/eligible returns exactly 1 candidate (Soham) (2052.85ms)
-  ✔ API-16: GET /api/college/nominations returns 0 nominations for College 2 (2041.9382ms)
-  ✔ API-17: GET /api/college/shortlists returns shortlists array (2048.7437ms)
-  ✔ API-18: GET /api/analytics/overview returns real dynamically computed statistics (3071.9121ms)
-  ✔ API-19: GET /api/reports returns reports generation list (4710.7982ms)
-  ✔ API-20: GET /api/college/communication/announcements returns announcements list (2046.3072ms)
-✔ College Module Full Comprehensive E2E & Security Testing (78999.5793ms)
+  ✔ SEC-01: Unauthorized access without token is rejected with 401 (23.0688ms)
+  ✔ SEC-02: Tampered/invalid JWT signature is rejected with 401/403 (45.3645ms)
+  ✔ SEC-03: Student role accessing College Dashboard is rejected with 403 Forbidden (569.8329ms)
+  ✔ SEC-04: IDOR Protection: College 2 attempting to view College 3 student detail returns 403 Forbidden (2617.5743ms)
+  ✔ SEC-05: IDOR Protection: College 2 attempting to view College 3 student academic records returns 403 (2560.0321ms)
+  ✔ SEC-06: IDOR Protection: College 2 attempting to view College 3 student skills returns 403 (2661.4698ms)
+  ✔ SEC-07: IDOR Protection: College 2 attempting to update College 3 student returns 403 (2967.7423ms)
+  ✔ SEC-08: Non-existent student ID returns 404 Not Found (1230.9996ms)
+  ✔ API-01: GET /api/college/profile returns authorized college profile with social links (1136.4673ms)
+  ✔ API-02: GET /api/college/dashboard returns overview matching College 2 golden records (6951.9488ms)
+  ✔ API-03: GET /api/college/dashboard stats returns computed metrics without dummy numbers (5354.7347ms)
+  ✔ API-04: GET /api/departments returns departments with accurate dynamically counted students (1099.1065ms)
+  ✔ API-05: GET /api/courses returns course catalog (715.2207ms)
+  ✔ API-06: GET /api/students returns only College 2 students (2 total) (4920.1561ms)
+  ✔ API-07: GET /api/students?search=Prajwal filters correctly (3584.237ms)
+  ✔ API-08: GET /api/students/74 returns Prajwal Tulaskar full profile with real placement offer (2560.2276ms)
+  ✔ API-09: GET /api/students/74/skills returns skills array (4606.0847ms)
+  ✔ API-10: GET /api/students/74/academic returns academic records with honest empty state (4396.6152ms)
+  ✔ API-11: GET /api/placement-drives returns active placement drives (1069.874ms)
+  ✔ API-12: GET /api/college/companies returns company listings (1496.1075ms)
+  ✔ API-13: POST /api/college/companies validates company email strictly (1017.7758ms)
+  ✔ API-14: GET /api/college/nominations/statistics returns accurate scoped numbers (1548.0248ms)
+  ✔ API-15: GET /api/college/nominations/eligible returns exactly 1 candidate (Soham) (2146.3158ms)
+  ✔ API-16: GET /api/college/nominations returns 0 nominations for College 2 (2765.7135ms)
+  ✔ API-17: GET /api/college/shortlists returns shortlists array (2761.8197ms)
+  ✔ API-18: GET /api/analytics/overview returns real dynamically computed statistics (3065.0795ms)
+  ✔ API-19: GET /api/reports returns reports generation list (4832.0729ms)
+  ✔ API-20: GET /api/college/communication/announcements returns announcements list (2034.9347ms)
+✔ College Module Full Comprehensive E2E & Security Testing (82568.5905ms)
 ℹ tests 28, suites 1, pass 28, fail 0, skipped 0
 ```
 
@@ -924,15 +963,31 @@ dist/assets/index-B_Faf7dR.css              450.44 kB │ gzip:    56.25 kB
 dist/assets/purify.es-Bu4Grnl0.js            26.10 kB │ gzip:    10.27 kB
 dist/assets/index.es-3kvzfxhA.js            151.38 kB │ gzip:    48.88 kB
 dist/assets/index-CU25UFSc.js             4,518.79 kB │ gzip: 1,121.72 kB
-✓ built in 9.88s
+✓ built in 19.63s
 ```
 
 ---
 
-## 7. Skipped Tests & Unresolved Issues
+## 7. Final Test Safety Architecture
+
+### 7.1 Isolated Disposable PostgreSQL Schema Architecture
+- Migration tests in `backend/tests/collegeTenantIsolationSecurity.test.js` execute inside a disposable schema (`test_disposable_mig_<timestamp>`) using a separate client connection (`new pg.Client(...)`).
+- The shared application `pool` is never closed (`pool.end()` is not called).
+- Production and shared development database records are never modified or subjected to corrective migration SQL.
+- Test cleanup drops only the disposable schema (`DROP SCHEMA ... CASCADE`).
+
+### 7.2 Migration Runner Verification (Scenarios A, B, C)
+The actual runner (`backend/scripts/migrate.js`) is executed across all required operational scenarios:
+- **Scenario A (Fresh Schema):** 063 and 064 execute and are recorded in `schema_migrations`. Two colleges with identical department names link students strictly to their respective college's department.
+- **Scenario B (Existing Schema where 063 was recorded):** 063 is skipped, 064 executes and is recorded once. Deliberate cross-tenant links are repaired with zero cross-tenant bleeding.
+- **Scenario C (Repeated Execution):** Both 063 and 064 are skipped. Tracking records and student associations remain 100% stable without duplicate entries.
+
+---
+
+## 8. Skipped Tests & Unresolved Issues
 
 - **Skipped Tests:** **0** (All 67 tests executed against live Supabase PostgreSQL and running backend server).
-- **Unresolved Issues:** **0** (Zero remaining blocking issues. All model mutations require positive integer `college_id` upfront, `validateCollegeId` rejects `1.5`, `Infinity`, `NaN`, `"abc"`, `0`, booleans, and negatives, migration 064 is tested by executing the actual file from disk, multi-tenant department scoping is verified, and all regression suites pass cleanly).
+- **Unresolved Issues:** **0** (Zero remaining blocking issues. Migration tests are fully isolated to disposable schemas, actual migration runner passes Scenarios A, B, and C, and all test suites and production build pass with 100% success).
 
 
 

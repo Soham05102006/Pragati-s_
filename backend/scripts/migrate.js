@@ -13,7 +13,7 @@ const migrationsDir = path.join(__dirname, "../migrations");
 
 // Hardcoded execution order based on the repository's current dependency graph.
 // New migrations must be appended only after their prerequisites exist.
-const migrationFiles = [
+export const migrationFiles = [
   "001_create_users_mentors.sql",
   "002_create_content_tables.sql",
   "005_create_company_management.sql",
@@ -100,30 +100,35 @@ const migrationFiles = [
 ];
 
 
-async function runMigrationsFresh() {
-  try {
-    console.log("Dropping existing tables and types to start fresh...");
+export async function runMigrationsFresh(options = {}) {
+  const targetClient = options.client || null;
+  const targetPool = options.pool || pool;
+  const schema = options.schema || 'public';
+  const queryRunner = targetClient || targetPool;
 
-    const { rows: tables } = await pool.query(`
-      SELECT tablename FROM pg_tables WHERE schemaname = 'public';
-    `);
+  try {
+    console.log(`Dropping existing tables and types in schema '${schema}' to start fresh...`);
+
+    const { rows: tables } = await queryRunner.query(`
+      SELECT tablename FROM pg_tables WHERE schemaname = $1;
+    `, [schema]);
 
     if (tables.length > 0) {
-      const tableNames = tables.map((t) => `\"${t.tablename}\"`).join(", ");
-      await pool.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
+      const tableNames = tables.map((t) => `\"${schema}\".\"${t.tablename}\"`).join(", ");
+      await queryRunner.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
       console.log(`✔ Dropped ${tables.length} existing tables.`);
     }
 
-    const { rows: types } = await pool.query(`
+    const { rows: types } = await queryRunner.query(`
       SELECT t.typname
       FROM pg_type t
       JOIN pg_namespace n ON t.typnamespace = n.oid
-      WHERE n.nspname = 'public' AND t.typtype = 'e';
-    `);
+      WHERE n.nspname = $1 AND t.typtype = 'e';
+    `, [schema]);
 
     if (types.length > 0) {
-      const typeNames = types.map((t) => `\"${t.typname}\"`).join(", ");
-      await pool.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
+      const typeNames = types.map((t) => `\"${schema}\".\"${t.typname}\"`).join(", ");
+      await queryRunner.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
       console.log(`✔ Dropped ${types.length} existing custom types.`);
     }
 
@@ -134,7 +139,7 @@ async function runMigrationsFresh() {
   }
 }
 
-function splitSqlStatements(sql) {
+export function splitSqlStatements(sql) {
   const statements = [];
   let current = "";
   let singleQuote = false;
@@ -167,20 +172,31 @@ function splitSqlStatements(sql) {
 import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
 
-async function runMigrations() {
+export async function runMigrations(options = {}) {
+  const targetClient = options.client || null;
+  const targetPool = options.pool || pool;
+  const targetFiles = options.files || migrationFiles;
+  const schema = options.schema || null;
+
   console.log("\n==============================");
   console.log("Running SQL migrations in strict order...");
   console.log("==============================\n");
 
+  const queryRunner = targetClient || targetPool;
+
+  if (schema && targetClient) {
+    await targetClient.query(`SET search_path TO "${schema}", public;`);
+  }
+
   // Ensure schema_migrations table exists for migration tracking
-  await pool.query(`
+  await queryRunner.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name VARCHAR(255) PRIMARY KEY,
       executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
 
-  const { rows: executedRows } = await pool.query(
+  const { rows: executedRows } = await queryRunner.query(
     "SELECT name FROM schema_migrations ORDER BY executed_at ASC"
   );
   const executedSet = new Set(executedRows.map((r) => r.name));
@@ -188,7 +204,7 @@ async function runMigrations() {
   let completed = 0;
   let skipped = 0;
 
-  for (const file of migrationFiles) {
+  for (const file of targetFiles) {
     if (executedSet.has(file)) {
       console.log(`⏩ Skipped (already executed): ${file}`);
       skipped += 1;
@@ -205,8 +221,12 @@ async function runMigrations() {
     const sql = fs.readFileSync(filePath, "utf8");
     const statements = splitSqlStatements(sql);
 
-    const client = await pool.connect();
+    const client = targetClient || (await targetPool.connect());
+    const shouldRelease = !targetClient;
     try {
+      if (schema) {
+        await client.query(`SET search_path TO "${schema}", public;`);
+      }
       await client.query("BEGIN");
       for (const statement of statements) {
         await client.query(statement);
@@ -236,7 +256,7 @@ async function runMigrations() {
             }
           }
         }
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
+        await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
         console.log(`✔ Recorded existing migration: ${file}`);
         completed += 1;
       } else {
@@ -244,24 +264,35 @@ async function runMigrations() {
         throw error; // Stop deployment on non-benign migration failure!
       }
     } finally {
-      client.release();
+      if (shouldRelease) {
+        client.release();
+      }
     }
   }
 
   console.log("\n==============================");
   console.log(`✅ Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
   console.log("==============================\n");
+
+  return { completed, skipped };
 }
 
-(async () => {
-  try {
-    if (process.argv.includes("--fresh")) {
-      await runMigrationsFresh();
+const isMainModule = Boolean(
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+);
+
+if (isMainModule) {
+  (async () => {
+    try {
+      if (process.argv.includes("--fresh")) {
+        await runMigrationsFresh();
+      }
+      await runMigrations();
+      process.exit(0);
+    } catch (error) {
+      console.error("\n💥 Fatal error during migration process:", error);
+      process.exit(1);
     }
-    await runMigrations();
-    process.exit(0);
-  } catch (error) {
-    console.error("\n💥 Fatal error during migration process:", error);
-    process.exit(1);
-  }
-})();
+  })();
+}

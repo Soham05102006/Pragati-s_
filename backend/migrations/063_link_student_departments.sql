@@ -5,7 +5,7 @@ DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns 
-    WHERE table_name = 'students' AND column_name = 'department_id'
+    WHERE table_schema = CURRENT_SCHEMA AND table_name = 'students' AND column_name = 'department_id'
   ) THEN
     ALTER TABLE students ADD COLUMN department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL;
   END IF;

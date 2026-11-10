@@ -4,7 +4,9 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 import { pool } from '../config/db.js';
+import { runMigrations } from '../scripts/migrate.js';
 import {
   updateNomination,
   updateNominationWithShortlist,
@@ -44,10 +46,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
   let nominationB;
   let shortlistA;
   let shortlistB;
-  let deptA;
-  let deptB;
-  let studentA2;
-  let studentB2;
   let testCompanyId;
   let testCompanyName;
 
@@ -125,7 +123,7 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
   });
 
   after(async () => {
-    // Clean up all seeded test fixtures cleanly
+    // Clean up all seeded test fixtures cleanly without terminating the shared pool
     try {
       if (shortlistA?.id || shortlistB?.id) {
         await pool.query(`DELETE FROM shortlisted_students WHERE id IN ($1, $2);`, [
@@ -139,22 +137,10 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
           nominationB?.id || 0,
         ]);
       }
-      if (studentA2?.id || studentB2?.id) {
-        await pool.query(`DELETE FROM students WHERE id IN ($1, $2);`, [
-          studentA2?.id || 0,
-          studentB2?.id || 0,
-        ]);
-      }
       if (studentA?.id || studentB?.id) {
         await pool.query(`DELETE FROM students WHERE id IN ($1, $2);`, [
           studentA?.id || 0,
           studentB?.id || 0,
-        ]);
-      }
-      if (deptA?.id || deptB?.id) {
-        await pool.query(`DELETE FROM departments WHERE id IN ($1, $2);`, [
-          deptA?.id || 0,
-          deptB?.id || 0,
         ]);
       }
       if (collegeA?.id || collegeB?.id) {
@@ -165,8 +151,6 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
       }
     } catch (cleanupErr) {
       console.warn('Cleanup warning:', cleanupErr.message);
-    } finally {
-      await pool.end();
     }
   });
 
@@ -310,114 +294,169 @@ describe('College Module — Seeded Fixture Tenant Isolation & Mutation Security
     assert.strictEqual(checkRow.rows.length, 1, 'Shortlist record must remain intact');
   });
 
-  test('5. Multi-Tenant Department Scoping: Two colleges with identically named departments do not cross-link', async () => {
-    const identicalName = `Robotics & AI ${Date.now()}`;
+  test('5. Multi-Tenant Department Scoping & Isolated Migration Runner (Scenarios A, B, C in disposable schema)', async () => {
+    // 1. Establish separate database connection for migration tests (never use shared pool)
+    const isolatedClient = new pg.Client({
+      connectionString: process.env.POSTGRESQL_URI,
+      ssl: { rejectUnauthorized: false }
+    });
+    await isolatedClient.connect();
 
-    // Seed identically named departments in College A and College B
-    const d1 = await pool.query(
-      `INSERT INTO departments (name, code, college_id, is_active)
-       VALUES ($1, 'RAIA', $2, true)
-       RETURNING id, name, college_id;`,
-      [identicalName, collegeA.id]
-    );
-    deptA = d1.rows[0];
+    // 2. Create a dedicated disposable isolated schema
+    const isolatedSchema = `test_disposable_mig_${Date.now()}`;
+    await isolatedClient.query(`CREATE SCHEMA "${isolatedSchema}";`);
+    await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
 
-    const d2 = await pool.query(
-      `INSERT INTO departments (name, code, college_id, is_active)
-       VALUES ($1, 'RAIB', $2, true)
-       RETURNING id, name, college_id;`,
-      [identicalName, collegeB.id]
-    );
-    deptB = d2.rows[0];
+    try {
+      // 3. Create fresh base schema tables in isolated disposable schema
+      await isolatedClient.query(`
+        CREATE TABLE colleges (
+          id SERIAL PRIMARY KEY,
+          name VARCHAR(255) NOT NULL
+        );
+        CREATE TABLE departments (
+          id SERIAL PRIMARY KEY,
+          college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+          name VARCHAR(255) NOT NULL,
+          code VARCHAR(50)
+        );
+        CREATE TABLE students (
+          id SERIAL PRIMARY KEY,
+          college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+          name VARCHAR(255) NOT NULL,
+          email VARCHAR(255) UNIQUE NOT NULL,
+          department VARCHAR(255),
+          course VARCHAR(100),
+          batch VARCHAR(50),
+          status VARCHAR(50)
+        );
+      `);
 
-    // Seed students in each college referencing this department name
-    const s1 = await pool.query(
-      `INSERT INTO students (name, email, college_id, department, course, batch, status)
-       VALUES ('Student A RAI', 'rai_a_${Date.now()}@test.edu', $1, $2, 'B.Tech', '2026', 'verified')
-       RETURNING id, name, college_id;`,
-      [collegeA.id, identicalName]
-    );
-    studentA2 = s1.rows[0];
+      // 4. Seed two colleges with identical department names
+      const identicalDeptName = 'Information Technology';
+      await isolatedClient.query(`
+        INSERT INTO colleges (name) VALUES ('College Alpha'), ('College Beta');
+        INSERT INTO departments (college_id, name, code) VALUES 
+          (1, '${identicalDeptName}', 'IT'),
+          (2, '${identicalDeptName}', 'IT');
+        INSERT INTO students (college_id, name, email, department, course, batch, status) VALUES 
+          (1, 'Alice Alpha', 'alice@alpha.edu', '${identicalDeptName}', 'B.Tech', '2026', 'active'),
+          (2, 'Bob Beta', 'bob@beta.edu', '${identicalDeptName}', 'B.Tech', '2026', 'active');
+      `);
 
-    const s2 = await pool.query(
-      `INSERT INTO students (name, email, college_id, department, course, batch, status)
-       VALUES ('Student B RAI', 'rai_b_${Date.now()}@test.edu', $1, $2, 'B.Tech', '2026', 'verified')
-       RETURNING id, name, college_id;`,
-      [collegeB.id, identicalName]
-    );
-    studentB2 = s2.rows[0];
+      // ======================================================================
+      // SCENARIO A: Fresh database/schema execution
+      // ======================================================================
+      const resA = await runMigrations({
+        client: isolatedClient,
+        schema: isolatedSchema,
+        files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
+      });
+      assert.strictEqual(resA.completed, 2, 'Scenario A: Both 063 and 064 must execute on fresh schema');
 
-    // 1. Intentionally inject an invalid cross-tenant department assignment:
-    // Link Student A2 (College A) to College B's department (deptB)
-    await pool.query('UPDATE students SET department_id = $1 WHERE id = $2', [deptB.id, studentA2.id]);
-
-    const crossLinkCheck = await pool.query(
-      'SELECT s.college_id, d.college_id AS dept_college_id FROM students s JOIN departments d ON s.department_id = d.id WHERE s.id = $1',
-      [studentA2.id]
-    );
-    assert.strictEqual(crossLinkCheck.rows[0].college_id, collegeA.id);
-    assert.strictEqual(crossLinkCheck.rows[0].dept_college_id, collegeB.id, 'Student A must be intentionally cross-linked to College B department before fix');
-
-    // 2. Execute actual Migration 064 file from disk (no duplicated SQL)
-    const migration064Path = path.join(__dirname, '../migrations/064_fix_student_department_tenant_scoping.sql');
-    assert.ok(fs.existsSync(migration064Path), 'Migration 064 file must exist at ' + migration064Path);
-    const migration064Sql = fs.readFileSync(migration064Path, 'utf8');
-
-    // Execute the actual migration against the live database
-    await pool.query(migration064Sql);
-
-    // 3. Inspect linked departments: Verify cross-tenant link was corrected!
-    const checkLinks = await pool.query(
-      `SELECT s.id, s.college_id, s.department_id, d.college_id AS dept_college_id
-       FROM students s
-       JOIN departments d ON s.department_id = d.id
-       WHERE s.id IN ($1, $2);`,
-      [studentA2.id, studentB2.id]
-    );
-
-    assert.strictEqual(checkLinks.rows.length, 2, 'Both students should be linked to their departments');
-    for (const row of checkLinks.rows) {
-      assert.strictEqual(
-        row.college_id,
-        row.dept_college_id,
-        `Student college (${row.college_id}) must strictly match department college (${row.dept_college_id})`
+      // Verify 063 and 064 recorded in schema_migrations
+      const trackedA = await isolatedClient.query('SELECT name FROM schema_migrations ORDER BY name;');
+      assert.deepStrictEqual(
+        trackedA.rows.map(r => r.name),
+        ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql'],
+        'Scenario A: Both migrations must be recorded in schema_migrations'
       );
+
+      // Verify correct department ownership: Student A -> Dept A (1), Student B -> Dept B (2)
+      const studentsA = await isolatedClient.query(`
+        SELECT s.id, s.name, s.college_id, s.department_id, d.college_id AS dept_college_id
+        FROM students s
+        JOIN departments d ON s.department_id = d.id
+        ORDER BY s.id;
+      `);
+      assert.strictEqual(studentsA.rows.length, 2);
+      assert.strictEqual(studentsA.rows[0].college_id, 1, 'Student A belongs to College Alpha');
+      assert.strictEqual(studentsA.rows[0].dept_college_id, 1, 'Student A department belongs to College Alpha');
+      assert.strictEqual(studentsA.rows[0].department_id, 1);
+
+      assert.strictEqual(studentsA.rows[1].college_id, 2, 'Student B belongs to College Beta');
+      assert.strictEqual(studentsA.rows[1].dept_college_id, 2, 'Student B department belongs to College Beta');
+      assert.strictEqual(studentsA.rows[1].department_id, 2);
+      assert.notStrictEqual(studentsA.rows[0].department_id, studentsA.rows[1].department_id, 'Departments must be separate IDs');
+
+      // ======================================================================
+      // SCENARIO B: Database where 063 is already recorded & repair cross-tenant link
+      // ======================================================================
+      // Deliberately inject invalid cross-tenant link: Alice (College 1) linked to Dept 2 (College 2)
+      await isolatedClient.query('UPDATE students SET department_id = 2 WHERE id = 1;');
+      // Remove 064 from tracking so 063 is already recorded, but 064 is pending
+      await isolatedClient.query("DELETE FROM schema_migrations WHERE name = '064_fix_student_department_tenant_scoping.sql';");
+
+      // Verify pre-condition: cross-tenant link exists
+      const preCheckB = await isolatedClient.query(
+        'SELECT s.college_id, d.college_id AS dept_college_id FROM students s JOIN departments d ON s.department_id = d.id WHERE s.id = 1;'
+      );
+      assert.strictEqual(preCheckB.rows[0].college_id, 1);
+      assert.strictEqual(preCheckB.rows[0].dept_college_id, 2, 'Student A must be intentionally cross-linked to College B department before 064');
+
+      // Execute runner
+      const resB = await runMigrations({
+        client: isolatedClient,
+        schema: isolatedSchema,
+        files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
+      });
+      assert.strictEqual(resB.skipped, 1, 'Scenario B: 063 must be skipped because it is already recorded');
+      assert.strictEqual(resB.completed, 1, 'Scenario B: 064 must execute');
+
+      // Verify 064 is recorded exactly once
+      const count064 = await isolatedClient.query(
+        "SELECT COUNT(*)::int as count FROM schema_migrations WHERE name = '064_fix_student_department_tenant_scoping.sql';"
+      );
+      assert.strictEqual(count064.rows[0].count, 1, '064 must be recorded exactly once');
+
+      // Verify deliberate cross-tenant link is repaired!
+      const postCheckB = await isolatedClient.query(`
+        SELECT s.id, s.college_id, s.department_id, d.college_id AS dept_college_id
+        FROM students s
+        JOIN departments d ON s.department_id = d.id
+        ORDER BY s.id;
+      `);
+      assert.strictEqual(postCheckB.rows[0].department_id, 1, 'Student A cross-link must be repaired back to Dept 1 (College Alpha)');
+      assert.strictEqual(postCheckB.rows[0].dept_college_id, 1);
+      assert.strictEqual(postCheckB.rows[1].department_id, 2, 'Student B must remain linked to Dept 2 (College Beta)');
+      assert.strictEqual(postCheckB.rows[1].dept_college_id, 2);
+
+      // Verify system-wide that zero cross-tenant links remain in the isolated schema
+      const mismatchCheck = await isolatedClient.query(`
+        SELECT COUNT(*)::int AS count
+        FROM students s
+        JOIN departments d ON s.department_id = d.id
+        WHERE s.college_id != d.college_id;
+      `);
+      assert.strictEqual(mismatchCheck.rows[0].count, 0, 'No cross-tenant links remain');
+
+      // ======================================================================
+      // SCENARIO C: Repeated migration execution (idempotency)
+      // ======================================================================
+      const resC = await runMigrations({
+        client: isolatedClient,
+        schema: isolatedSchema,
+        files: ['063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql']
+      });
+      assert.strictEqual(resC.skipped, 2, 'Scenario C: Both 063 and 064 must be skipped');
+      assert.strictEqual(resC.completed, 0, 'Scenario C: Zero migrations should execute on repeat');
+
+      // Verify no duplicate records in schema_migrations
+      const countAll = await isolatedClient.query('SELECT COUNT(*)::int as count FROM schema_migrations;');
+      assert.strictEqual(countAll.rows[0].count, 2, 'Total recorded migrations must remain exactly 2');
+
+      // Verify no unintended data changes
+      const checkRerun = await isolatedClient.query('SELECT id, department_id FROM students ORDER BY id;');
+      assert.strictEqual(checkRerun.rows[0].department_id, 1);
+      assert.strictEqual(checkRerun.rows[1].department_id, 2);
+    } finally {
+      // 5. Ensure cleanup drops ONLY the disposable isolated test schema
+      try {
+        await isolatedClient.query(`DROP SCHEMA IF EXISTS "${isolatedSchema}" CASCADE;`);
+      } finally {
+        await isolatedClient.end();
+      }
     }
-
-    const rowA = checkLinks.rows.find((r) => r.id === studentA2.id);
-    const rowB = checkLinks.rows.find((r) => r.id === studentB2.id);
-    assert.strictEqual(rowA.department_id, deptA.id, 'College A student must link only to College A department');
-    assert.strictEqual(rowB.department_id, deptB.id, 'College B student must link only to College B department');
-    assert.notStrictEqual(rowA.department_id, rowB.department_id, 'Departments must be completely separate IDs');
-
-    // 4. Verify system-wide that zero cross-tenant links remain anywhere in database
-    const globalMismatch = await pool.query(`
-      SELECT COUNT(*)::int AS count
-      FROM students s
-      JOIN departments d ON s.department_id = d.id
-      WHERE s.college_id IS NOT NULL
-        AND d.college_id IS NOT NULL
-        AND s.college_id != d.college_id;
-    `);
-    assert.strictEqual(globalMismatch.rows[0].count, 0, 'No cross-tenant department links must remain');
-
-    // 5. Safe repeated execution of the actual migration 064 file (idempotency)
-    await pool.query(migration064Sql);
-
-    const checkRerun = await pool.query(
-      `SELECT s.id, s.department_id FROM students s WHERE s.id IN ($1, $2);`,
-      [studentA2.id, studentB2.id]
-    );
-    assert.strictEqual(checkRerun.rows.find(r => r.id === studentA2.id).department_id, deptA.id);
-    assert.strictEqual(checkRerun.rows.find(r => r.id === studentB2.id).department_id, deptB.id);
-
-    // 6. Verify schema_migrations tracking table tracks both 063 and 064
-    const trackingCheck = await pool.query(
-      `SELECT name FROM schema_migrations WHERE name IN ('063_link_student_departments.sql', '064_fix_student_department_tenant_scoping.sql');`
-    );
-    const trackedFiles = new Set(trackingCheck.rows.map(r => r.name));
-    assert.ok(trackedFiles.has('063_link_student_departments.sql'), 'Schema where 063 has already been recorded');
-    assert.ok(trackedFiles.has('064_fix_student_department_tenant_scoping.sql'), 'Schema where 064 has been recorded');
   });
 
   test('6. Bulk Transaction Rollback: Mixed-tenant batch is rejected and all changes roll back', async () => {
