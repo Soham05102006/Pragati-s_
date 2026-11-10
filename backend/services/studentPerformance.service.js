@@ -62,13 +62,14 @@ export const getPerformance = async (user, driveId = null) => {
     ),
     pool.query(
       `SELECT tc.id AS "courseId", tc.title,
-              COALESCE(scp.progress,0)::int AS progress,
-              COALESCE(scp.completed_lessons,0)::int AS completed_lessons,
-              COALESCE(scp.total_lessons,0)::int AS total_lessons
+              COUNT(DISTINCT l.id)::int AS total_lessons,
+              COUNT(DISTINCT l.id) FILTER (WHERE lp.completed = TRUE)::int AS completed_lessons
        FROM training_courses tc
-       LEFT JOIN student_course_progress scp
-         ON scp.course_id = tc.id AND scp.student_id = $1
+       LEFT JOIN course_modules cm ON cm.course_id = tc.id
+       LEFT JOIN lessons l ON l.module_id = cm.id AND l.status = 'published'
+       LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.student_id = $1
        WHERE tc.status = 'published'
+       GROUP BY tc.id
        ORDER BY tc.id`,
       [studentId],
     ),
@@ -148,7 +149,7 @@ export const getPerformance = async (user, driveId = null) => {
 
   const totalAttendance = Number(attendance.rows[0]?.total || 0);
   const attended = Number(attendance.rows[0]?.attended || 0);
-  const attendancePercent = totalAttendance ? normalizeNumber((attended / totalAttendance) * 100) : 0;
+  const attendancePercent = totalAttendance ? normalizeNumber((attended / totalAttendance) * 100) : null;
   const ranking = rank.rows[0];
   const totalStudents = Number(ranking?.total_students || 0);
   const rankValue = ranking ? Number(ranking.rank) : null;
@@ -181,7 +182,9 @@ export const getPerformance = async (user, driveId = null) => {
     moduleProgress: progress.rows.map((item) => ({
       courseId: Number(item.courseId),
       title: item.title,
-      progress: Number(item.progress || 0),
+      progress: Number(item.total_lessons) > 0
+        ? normalizeNumber((Number(item.completed_lessons || 0) / Number(item.total_lessons)) * 100)
+        : null,
       completedLessons: Number(item.completed_lessons || 0),
       totalLessons: Number(item.total_lessons || 0),
     })),

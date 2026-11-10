@@ -61,7 +61,7 @@ const ChallengeCard = memo(({ challenge }) => {
       <div className="flex items-center justify-between text-xs text-slate-500">
         <div className="flex items-center gap-1">
           <CheckCircle2 size={12} className="text-emerald-600" aria-hidden="true" />
-          <span>{formatAcceptanceRate(challenge.acceptanceRate)} acceptance</span>
+          <span>{challenge.acceptanceRate == null ? 'No submissions' : `${formatAcceptanceRate(challenge.acceptanceRate)} acceptance`}</span>
         </div>
         <div className="flex items-center gap-1">
           <Clock size={12} aria-hidden="true" />

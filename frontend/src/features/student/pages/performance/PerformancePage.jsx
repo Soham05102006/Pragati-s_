@@ -53,8 +53,8 @@ export default function PerformancePage() {
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
   const moduleAverage = useMemo(() => {
-    const modules = performance?.moduleProgress || [];
-    return modules.length ? Math.round(modules.reduce((sum, module) => sum + Number(module.progress || 0), 0) / modules.length) : 0;
+    const modules = (performance?.moduleProgress || []).filter((module) => Number(module.totalLessons) > 0);
+    return modules.length ? Math.round(modules.reduce((sum, module) => sum + Number(module.progress || 0), 0) / modules.length) : null;
   }, [performance]);
 
   const trend = performance?.improvementTrend || [];
@@ -71,7 +71,10 @@ export default function PerformancePage() {
   }
 
   const activity = performance?.activityScores || {};
-  const attendance = Number(performance?.attendancePercent || 0);
+  const attendance = performance?.attendancePercent == null ? null : Number(performance.attendancePercent);
+  const totalSessions = Number(performance?.totalSessions || 0);
+  const moduleProgress = performance?.moduleProgress || [];
+  const hasCourseProgress = moduleProgress.some((module) => Number(module.totalLessons) > 0);
   const rank = performance?.batchRank;
   const totalStudents = Number(performance?.totalStudents || 0);
 
@@ -91,8 +94,8 @@ export default function PerformancePage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={<Award size={18} />} label="Overall score" value={`${Number(performance?.overallScore || 0).toFixed(1)}%`} hint="Across available graded activities" />
-        <MetricCard icon={<BarChart3 size={18} />} label="Course progress" value={`${moduleAverage}%`} hint={`${(performance?.moduleProgress || []).length} published courses`} />
-        <MetricCard icon={<CalendarDays size={18} />} label="Attendance" value={`${attendance.toFixed(1)}%`} hint={`${performance?.sessionsAttended || 0} of ${performance?.totalSessions || 0} attended`} />
+        <MetricCard icon={<BarChart3 size={18} />} label="Course progress" value={hasCourseProgress ? `${moduleAverage}%` : '—'} hint={`${moduleProgress.length} published courses`} />
+        <MetricCard icon={<CalendarDays size={18} />} label="Attendance" value={attendance == null ? '—' : `${attendance.toFixed(1)}%`} hint={totalSessions ? `${performance?.sessionsAttended || 0} of ${totalSessions} attended` : 'No attendance records available'} />
         <MetricCard icon={<Zap size={18} />} label="XP" value={performance?.xpTotal || 0} hint="Earned from tracked learning activity" />
       </div>
 
@@ -128,7 +131,7 @@ export default function PerformancePage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-4"><div><h2 className="text-base font-semibold text-slate-900">Course progress</h2><p className="mt-1 text-xs text-slate-500">Progress across the current published learning catalogue.</p></div><Clock3 size={18} className="text-violet-600" /></div>
-          <div className="mt-5 space-y-4">{(performance?.moduleProgress || []).length === 0 ? <p className="py-8 text-center text-sm text-slate-400">No course progress is available yet.</p> : (performance.moduleProgress || []).slice(0, 6).map((module) => <div key={module.courseId}><div className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate font-medium text-slate-800">{module.title}</span><span className="text-xs font-bold text-slate-500">{module.progress}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.max(0, module.progress))}%` }} /></div><p className="mt-1 text-[11px] text-slate-400">{module.completedLessons} of {module.totalLessons} lessons</p></div>)}</div>
+          <div className="mt-5 space-y-4">{moduleProgress.length === 0 ? <p className="py-8 text-center text-sm text-slate-400">No course progress is available yet.</p> : moduleProgress.slice(0, 6).map((module) => <div key={module.courseId}><div className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate font-medium text-slate-800">{module.title}</span><span className="text-xs font-bold text-slate-500">{module.totalLessons > 0 ? `${module.progress}%` : '—'}</span></div>{module.totalLessons > 0 ? <><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.max(0, module.progress))}%` }} /></div><p className="mt-1 text-[11px] text-slate-400">{module.completedLessons} of {module.totalLessons} lessons</p></> : <p className="mt-1 text-[11px] text-slate-400">No lessons available</p>}</div>)}</div>
         </section>
       </div>
 
