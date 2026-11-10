@@ -4,7 +4,7 @@ import { formatDate } from "../../utils/studentProfileHelpers";
 
 export const AppliedCompanies = ({ placements = [], darkMode }) => {
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Job Applications</h3>
         <p className="text-xs text-gray-400">Companies applied to and active status updates</p>
@@ -15,11 +15,11 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
       ) : (
         <>
           {/* Mobile Card List (< sm screens) */}
-          <div className="sm:hidden space-y-3">
+          <div className="sm:hidden space-y-3 w-full min-w-0">
             {placements.map((item, index) => (
               <div
                 key={item.id || `${item.company}-${index}`}
-                className={`p-3.5 rounded-xl border flex flex-col gap-2.5 ${
+                className={`p-3.5 rounded-xl border flex flex-col gap-2.5 w-full min-w-0 ${
                   darkMode
                     ? 'bg-[#1A1A1A] border-[#3D3D3D]'
                     : 'bg-slate-50/50 border-slate-100'
@@ -46,7 +46,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between items-center text-gray-400">
                     <span>Role</span>
-                    <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>{item.role}</span>
+                    <span className={`font-medium truncate max-w-[160px] text-right ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>{item.role}</span>
                   </div>
                   <div className="flex justify-between items-center text-gray-400">
                     <span>Package</span>
@@ -62,7 +62,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
           </div>
 
           {/* Desktop Table (>= sm screens) */}
-          <div className="hidden sm:block overflow-x-auto">
+          <div className="hidden sm:block w-full max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[500px]">
               <thead>
                 <tr className={`border-b text-[10px] font-bold text-gray-400 uppercase tracking-wider ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>

@@ -8,6 +8,7 @@ import {
   ResponsiveContainer,
   Cell
 } from "recharts";
+import useChartContainer from "./useChartContainer";
 
 const LEVEL_SCORES = {
   Expert: 95,
@@ -35,11 +36,7 @@ const CustomTooltip = ({ active, payload, darkMode }) => {
 };
 
 export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 50);
-    return () => clearTimeout(timer);
-  }, []);
+  const [containerRef, { width, height, isReady }] = useChartContainer();
 
   const safeList = Array.isArray(technicalSkills) ? technicalSkills : [];
   const chartData = safeList.map((skill) => {
@@ -59,13 +56,13 @@ export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Skill Proficiency</h3>
         <p className="text-xs text-gray-400">Technical skills rating comparison</p>
       </div>
-      <div className="h-64 w-full min-w-0">
+      <div ref={containerRef} className="h-64 w-full min-w-0">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-400">
             No technical skills available
           </div>
-        ) : mounted ? (
-          <ResponsiveContainer width="100%" height={250} debounce={50} minWidth={100} minHeight={250}>
+        ) : isReady ? (
+          <ResponsiveContainer width={width} height={height}>
             <BarChart
               data={chartData}
               margin={{ top: 10, right: 10, left: -25, bottom: 0 }}

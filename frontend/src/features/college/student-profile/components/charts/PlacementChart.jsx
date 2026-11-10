@@ -4,9 +4,9 @@ import {
   Pie,
   Cell,
   Tooltip,
-  Legend,
   ResponsiveContainer
 } from "recharts";
+import useChartContainer from "./useChartContainer";
 
 const STATUS_COLORS = {
   Placed: "#3B82F6",             // Blue
@@ -17,11 +17,7 @@ const STATUS_COLORS = {
 };
 
 export const PlacementChart = ({ placements = [], darkMode }) => {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 50);
-    return () => clearTimeout(timer);
-  }, []);
+  const [containerRef, { width, height, isReady }] = useChartContainer();
 
   // Aggregate application statuses
   const statusCounts = placements.reduce((acc, curr) => {
@@ -45,17 +41,17 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
         <p className="text-xs text-gray-400">Status breakdown of applied companies</p>
       </div>
 
-      <div className="h-56 w-full min-w-0 relative my-2">
+      <div ref={containerRef} className="h-56 w-full min-w-0 relative my-2">
         {totalApplications === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-400">No applications tracked</div>
-        ) : mounted ? (
+        ) : isReady ? (
           <>
             {/* Center Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className={`block text-2xl font-black ${darkMode ? 'text-white' : 'text-gray-800'}`}>{totalApplications}</span>
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Applied</span>
             </div>
-            <ResponsiveContainer width="100%" height={220} debounce={50} minWidth={100} minHeight={220}>
+            <ResponsiveContainer width={width} height={height}>
               <PieChart>
                 <Pie
                   data={chartData}
@@ -85,7 +81,7 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
             </ResponsiveContainer>
           </>
         ) : (
-          <div className="h-56 w-full" />
+          <div className="h-full w-full" />
         )}
       </div>
 

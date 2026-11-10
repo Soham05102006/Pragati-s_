@@ -2,6 +2,86 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
 /**
+ * Creates a jsPDF document instance compatible with both CJS and ESM bundling.
+ */
+const createDocumentInstance = (options) => {
+  if (typeof jsPDF === "function") {
+    return new jsPDF(options);
+  }
+  if (jsPDF && typeof jsPDF.default === "function") {
+    return new jsPDF.default(options);
+  }
+  if (jsPDF && typeof jsPDF.jsPDF === "function") {
+    return new jsPDF.jsPDF(options);
+  }
+  throw new Error("jsPDF constructor is not available");
+};
+
+/**
+ * Applies table generation to the document, with fallback to native jsPDF drawing
+ * if jspdf-autotable plugin fails to bind in the browser/Vite bundle.
+ */
+const applyTable = (doc, options) => {
+  try {
+    if (typeof autoTable === "function") {
+      autoTable(doc, options);
+      return;
+    }
+    if (autoTable && typeof autoTable.default === "function") {
+      autoTable.default(doc, options);
+      return;
+    }
+    if (autoTable && typeof autoTable.autoTable === "function") {
+      autoTable.autoTable(doc, options);
+      return;
+    }
+    if (typeof doc.autoTable === "function") {
+      doc.autoTable(options);
+      return;
+    }
+  } catch (err) {
+    console.warn("jspdf-autotable call failed, falling back to primitive renderer:", err);
+  }
+
+  // Robust manual fallback table
+  let currentY = options.startY || 115;
+  const leftMargin = 15;
+  const tableWidth = 180;
+  const rowHeight = 7.5;
+
+  // Header
+  doc.setFillColor(15, 23, 42);
+  doc.rect(leftMargin, currentY, tableWidth, 8, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.text("Employment Parameter", leftMargin + 4, currentY + 5.5);
+  doc.text("Offer Details", leftMargin + 65, currentY + 5.5);
+  currentY += 8;
+
+  // Body
+  if (options.body && Array.isArray(options.body)) {
+    options.body.forEach(([param, val], idx) => {
+      if (idx % 2 === 0) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(leftMargin, currentY, tableWidth, rowHeight, "F");
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(String(param || ""), leftMargin + 4, currentY + 5);
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(51, 65, 85);
+      doc.text(String(val || ""), leftMargin + 65, currentY + 5);
+      currentY += rowHeight;
+    });
+  }
+
+  doc.lastAutoTable = { finalY: currentY };
+};
+
+/**
  * Generates an official, branded employment offer letter PDF
  * for a placed student and triggers browser download.
  *
@@ -11,7 +91,7 @@ import autoTable from "jspdf-autotable";
  */
 export const generateOfferLetterPDF = (student = {}, offer = {}) => {
   try {
-    const doc = new jsPDF({
+    const doc = createDocumentInstance({
       orientation: "portrait",
       unit: "mm",
       format: "a4",
@@ -106,7 +186,7 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
     y += splitIntro.length * 4.5 + 4;
 
     // ── Terms of Employment Table ────────────────────────────────────────────
-    autoTable(doc, {
+    applyTable(doc, {
       startY: y,
       margin: { left: 15, right: 15 },
       theme: "striped",
@@ -138,7 +218,8 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
       ],
     });
 
-    y = doc.lastAutoTable.finalY + 8;
+    const tableFinalY = doc.lastAutoTable?.finalY ?? (y + 55);
+    y = tableFinalY + 8;
 
     // ── Institutional Endorsement & Terms ────────────────────────────────────
     doc.setFont("helvetica", "normal");
@@ -188,7 +269,10 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
     doc.text("Authorized Signatory", 135, y + 12);
 
     // ── Official Footer ──────────────────────────────────────────────────────
-    const pageCount = doc.internal.getNumberOfPages();
+    const pageCount = typeof doc.getNumberOfPages === "function"
+      ? doc.getNumberOfPages()
+      : (doc.internal?.getNumberOfPages ? doc.internal.getNumberOfPages() : 1);
+
     for (let i = 1; i <= pageCount; i++) {
       doc.setPage(i);
       doc.setFontSize(7.5);
@@ -204,11 +288,29 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
     }
 
     // ── Download File ────────────────────────────────────────────────────────
-    const safeStudentName = studentName.replace(/[^a-zA-Z0-9]/g, "_");
-    const safeCompany = company.replace(/[^a-zA-Z0-9]/g, "_");
+    const safeStudentName = String(studentName).replace(/[^a-zA-Z0-9]/g, "_");
+    const safeCompany = String(company).replace(/[^a-zA-Z0-9]/g, "_");
     const filename = `Offer_Letter_${safeStudentName}_${safeCompany}.pdf`;
 
-    doc.save(filename);
+    try {
+      doc.save(filename);
+    } catch (saveError) {
+      console.warn("doc.save() failed, attempting anchor fallback:", saveError);
+      if (typeof window !== "undefined" && typeof document !== "undefined") {
+        const blob = doc.output("blob");
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(blobUrl);
+        }, 150);
+      }
+    }
+
     return true;
   } catch (err) {
     console.error("Failed to generate Offer Letter PDF:", err);
@@ -216,3 +318,4 @@ export const generateOfferLetterPDF = (student = {}, offer = {}) => {
   }
 };
 
+export default generateOfferLetterPDF;

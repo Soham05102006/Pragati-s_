@@ -143,7 +143,7 @@ export const StudentProfilePage = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 w-full min-w-0">
+    <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-full min-w-0">
       {/* Back Button & Header */}
       <div className="flex items-center gap-3">
         <button
@@ -165,7 +165,7 @@ export const StudentProfilePage = () => {
       </div>
 
       {/* Tab pill-capsule switcher (horizontally scrollable on mobile) */}
-      <div className="w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="w-full max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className={`flex rounded-xl p-1 gap-1 w-max border min-w-full sm:min-w-0 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-gray-100 border-gray-200/40'}`}>
           {PROFILE_TABS.map((tab) => (
             <button
@@ -188,7 +188,7 @@ export const StudentProfilePage = () => {
       </div>
 
       {/* Dynamic Tab Contents */}
-      <div className="space-y-6">
+      <div className="space-y-6 min-w-0 w-full">
         {activeTab === "overview" && (
           <div className="space-y-6">
             {/* Header profile details */}
@@ -199,12 +199,12 @@ export const StudentProfilePage = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Profile details */}
-              <div className="lg:col-span-2 space-y-6">
+              <div className="lg:col-span-2 min-w-0 space-y-6">
                 <StudentOverview student={effectiveProfile} academics={academics} placements={placements} darkMode={darkMode} />
               </div>
 
               {/* Personal Info & Contacts */}
-              <div className="lg:col-span-1 flex flex-col gap-6">
+              <div className="lg:col-span-1 min-w-0 flex flex-col gap-6">
                 <StudentBasicInfo student={effectiveProfile} darkMode={darkMode} />
                 <StudentContactInfo student={effectiveProfile} darkMode={darkMode} />
               </div>
@@ -221,13 +221,13 @@ export const StudentProfilePage = () => {
             <PlacementProgress studentStatus={profile.placementStatus} darkMode={darkMode} />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left Column: Placement Status & Funnel Chart */}
-              <div className="lg:col-span-1 flex flex-col gap-6">
+              <div className="lg:col-span-1 min-w-0 flex flex-col gap-6">
                 <PlacementStatus student={profile} placements={placements} darkMode={darkMode} />
                 <PlacementChart placements={placements} darkMode={darkMode} />
               </div>
 
               {/* Right Column: Offers, Applications & Interview Records */}
-              <div className="lg:col-span-2 flex flex-col gap-6">
+              <div className="lg:col-span-2 min-w-0 flex flex-col gap-6">
                 <OfferHistory
                   placements={placements}
                   student={effectiveProfile}
@@ -245,16 +245,16 @@ export const StudentProfilePage = () => {
         {activeTab === "skills" && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <SkillsCard skills={profile?.skills} darkMode={darkMode} />
-              <SkillsChart technicalSkills={profile?.skills?.technical} darkMode={darkMode} />
-              <Certifications certifications={profile?.certifications} darkMode={darkMode} />
+              <div className="min-w-0"><SkillsCard skills={profile?.skills} darkMode={darkMode} /></div>
+              <div className="min-w-0"><SkillsChart technicalSkills={profile?.skills?.technical} darkMode={darkMode} /></div>
+              <div className="min-w-0"><Certifications certifications={profile?.certifications} darkMode={darkMode} /></div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-2 min-w-0">
                 <ProjectsCard projects={profile?.projects || []} darkMode={darkMode} />
               </div>
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-1 min-w-0">
                 <Achievements achievements={profile?.achievements || []} darkMode={darkMode} />
               </div>
             </div>

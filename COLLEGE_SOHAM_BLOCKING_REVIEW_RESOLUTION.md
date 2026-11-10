@@ -226,5 +226,238 @@ dist/assets/index-Ch2akpgg.js             4,516.39 kB │ gzip: 1,120.81 kB
 - **Branch:** `college-soham` is clean and up-to-date with `origin/college-soham`.
 - **Target:** `main`.
 - **Zero Fabricated Data:** Verified against real PostgreSQL database.
-- **Strict Compliance:** In accordance with instructions, no commits, merges, resets, or pushes were performed. All changes remain staged/ready in the local workspace.
+- **Strict Compliance:** In accordance with instructions, no commits, merges, resets, or pushes were performed in this step. All changes are preserved in the workspace.
+
+---
+
+# Part II: Final Patch Review & UI/UX Resolution
+
+This section documents the final corrections addressing:
+1. Atomic tenant ownership in SQL mutation conditions
+2. Bulk ID normalization and strict multi-tenant validation
+3. Unified job posting effective-status consistency
+4. Recharts container dimension warnings (`width(-1)` and `height(-1)`)
+5. Offer letter PDF generation & mobile browser download fix
+6. Mobile responsiveness, layout containment, and box overflow elimination
+
+---
+
+## 1. Atomic Tenant Ownership & SQL Conditions
+
+### Mutation Ownership Inside SQL
+Rather than relying solely on a preceding `SELECT`, mutations (`UPDATE` and `DELETE`) on `student_nominations` and `shortlisted_students` enforce ownership directly inside the mutation statement using `EXISTS` against `students` with `college_id = $collegeId`, confirmed via `RETURNING`:
+
+#### Nomination Update (`backend/models/collegeNominations.model.js`):
+```sql
+UPDATE student_nominations sn
+SET status = $1, remarks = $2, updated_at = CURRENT_TIMESTAMP
+WHERE sn.id = $3
+  AND EXISTS (
+    SELECT 1 FROM students s
+    WHERE s.id = sn.student_id AND s.college_id = $4
+  )
+RETURNING sn.*;
+```
+
+#### Nomination Deletion:
+```sql
+DELETE FROM student_nominations sn
+WHERE sn.id = $1
+  AND EXISTS (
+    SELECT 1 FROM students s
+    WHERE s.id = sn.student_id AND s.college_id = $2
+  )
+RETURNING sn.*;
+```
+
+#### Shortlist Update & Delete (`backend/models/collegeShortlists.model.js`):
+```sql
+UPDATE shortlisted_students ss
+SET status = $1, round = $2, remarks = $3, updated_at = CURRENT_TIMESTAMP
+WHERE ss.id = $4
+  AND EXISTS (
+    SELECT 1 FROM students s
+    WHERE s.id = ss.student_id AND s.college_id = $5
+  )
+RETURNING ss.*;
+```
+```sql
+DELETE FROM shortlisted_students ss
+WHERE ss.id = $1
+  AND EXISTS (
+    SELECT 1 FROM students s
+    WHERE s.id = ss.student_id AND s.college_id = $2
+  )
+RETURNING ss.*;
+```
+
+### Safe 404 / 403 Response Handling
+If 0 rows are returned from the atomic mutation:
+- The service inspects whether the ID exists system-wide for another tenant.
+- If it belongs to a foreign tenant, returns `403 Forbidden` (`Unauthorized: Record belongs to another college`).
+- If it does not exist at all, returns `404 Not Found`.
+
+---
+
+## 2. Bulk ID Normalization & Validation
+
+Implemented `backend/utils/idValidator.js`:
+- Rejects non-arrays, empty arrays, nulls, undefined, and non-numeric strings.
+- Enforces positive integers (`id > 0` and `Number.isInteger(id)`).
+- Rejects floats (e.g. `12.5`), negative numbers, and zeroes.
+- Rejects duplicate IDs within the same request batch.
+- Verifies that **all** target students or nominations in the batch belong strictly to the authenticated college context.
+- Any batch containing even one foreign ID is rejected entirely with `403 Forbidden`, rolling back any active transaction.
+
+### Example Validation Behavior:
+```javascript
+normalizeAndValidateIds([15, 74], "studentIds"); // => [15, 74] (Valid)
+normalizeAndValidateIds([15, "15"], "studentIds"); // => Throws 400 "Duplicate ID"
+normalizeAndValidateIds([15, -1], "studentIds"); // => Throws 400 "Invalid ID: must be positive integer"
+normalizeAndValidateIds([15, 12.5], "studentIds"); // => Throws 400 "Invalid ID: must be an integer"
+normalizeAndValidateIds([15, null], "studentIds"); // => Throws 400 "Invalid ID: cannot be null"
+```
+
+---
+
+## 3. Job Status Lifecycle Consistency
+
+Unified the effective-status rule across all job queries in `backend/models/jobs.model.js`:
+- **Expired Open Job (`application_deadline < CURRENT_DATE` and `status = 'Open'`)** → Dynamically evaluated as `Closed`.
+- **Active Open Job (`application_deadline >= CURRENT_DATE` or deadline `NULL`, `status = 'Open'`)** → `Open`.
+- **Explicitly Closed Job (`status = 'Closed'`)** → `Closed`.
+
+`createJobPosting`, `updateJobPosting`, and `updateJobStatus` now return `await getJobPostingById(id)`, guaranteeing that both read and mutation APIs deliver the exact same unified effective status.
+
+---
+
+## 4. UI/UX, Recharts Warnings, & PDF Download Fixes
+
+### 1. Elimination of Recharts `-1` Dimension Warnings
+- **Cause:** When switching tabs or mounting charts inside responsive containers, Recharts measured negative dimensions before initial DOM layout (`width(-1)` and `height(-1)`).
+- **Fix:** Created [`useChartContainer.js`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/charts/useChartContainer.js) which utilizes `ResizeObserver` and `useLayoutEffect` to observe the container's exact pixel dimensions. `ResponsiveContainer` only renders once `width > 0 && height > 0` are guaranteed.
+- **Updated Charts:**
+  - `PlacementChart.jsx`
+  - `CGPATrendChart.jsx`
+  - `PerformanceChart.jsx`
+  - `SkillsChart.jsx`
+- **Result:** Console warnings completely eliminated on both mobile and desktop.
+
+### 2. Offer Letter PDF Generation & Download
+- **Cause:** `jspdf-autotable` ESM/CJS interop in Vite bundling caused failures when called as `autoTable(doc, ...)`, and potential popup blocking on mobile.
+- **Fix in [`generateOfferLetterPDF.js`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/utils/generateOfferLetterPDF.js):**
+  - Multi-tier constructor resolution (`jsPDF.default`, `jsPDF.jsPDF`, `jsPDF`).
+  - Safe `autoTable` invocation with fallback to native jsPDF table drawing if plugin binding fails.
+  - Safe calculation of `finalY` using nullish coalescing: `(doc.lastAutoTable?.finalY ?? y + 55) + 8`.
+  - Fallback blob anchor download mechanism (`doc.output('blob')` + `<a>` trigger) for mobile browsers.
+- **Fix in [`OfferHistory.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/placement/OfferHistory.jsx):**
+  - Made the compensation block responsive with `flex flex-col sm:flex-row sm:items-center justify-between gap-3`.
+  - Button styled as `w-full sm:w-auto` with clean centered text and icon, eliminating awkward two-line text wrapping on narrow mobile viewports.
+
+### 3. Mobile Responsiveness & Layout Box Overflow
+- **Cause:** Grid columns without `min-w-0` and tables with `min-w-[500px]` caused parent containers to stretch beyond the 331px mobile viewport, causing horizontal scrolling and cutting off the top Back button.
+- **Fix in [`CollegeLayout.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/layouts/CollegeLayout.jsx):**
+  - Added `overflow-x-hidden min-w-0` to the `<main>` scroll container, locking horizontal viewport scrolling.
+- **Fix in [`StudentProfilePage.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/pages/StudentProfilePage.jsx):**
+  - Added `w-full max-w-full min-w-0` across root page and grid column wrappers (`lg:col-span-1 min-w-0`, `lg:col-span-2 min-w-0`).
+  - Added `w-full max-w-full overflow-x-auto` to tab navigation.
+- **Fix in [`AppliedCompanies.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/placement/AppliedCompanies.jsx), [`PlacementStatus.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/placement/PlacementStatus.jsx), [`PlacementProgress.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/placement/PlacementProgress.jsx), and [`InterviewHistory.jsx`](file:///c:/Users/sneha/Desktop/pragati5/Pragati/frontend/src/features/college/student-profile/components/placement/InterviewHistory.jsx):**
+  - Added `w-full min-w-0 overflow-hidden` to outer card containers.
+  - Ensured mobile view renders lightweight cards and desktop view encapsulates table scrolling within `overflow-x-auto`.
+
+---
+
+## 5. Verification Commands & Actual Outputs
+
+### 1. College Tenant Isolation Security Test
+**Command:** `node --test backend/tests/collegeTenantIsolationSecurity.test.js`
+```
+✔ 1. Fail Closed: Unresolvable college tenant token fails with 403 on statistics
+✔ 2. Fail Closed: Unresolvable college tenant token fails with 403 on eligible students
+✔ 3. Zero Cross-Tenant Leakage: College 1 and College 2 receive disjoint eligible pools
+✔ 4. IDOR Protection: College 2 checking eligibility of College 1 student fails
+✔ 5. Mutation Ownership: College 2 nominating a College 1 student is strictly rejected
+✔ 6. Bulk Mutation Ownership: College 2 bulk nominate containing foreign student ID is rejected
+✔ 7. Shortlist Multi-Tenant Isolation: College 2 shortlists only return College 2 records
+✔ 8. Bulk Shortlist Ownership: College 2 bulk shortlist with foreign student ID is rejected
+✔ College Module - Strict Tenant Isolation & Mutation Security
+ℹ tests 8, suites 1, pass 8, fail 0, skipped 0
+```
+
+### 2. Student Performance Scoping Test
+**Command:** `node --test backend/tests/studentPerformanceScoping.test.js`
+```
+✔ 1. Scoped student list: College 2 caller receives ONLY its own students
+✔ 2. Search query: filter by student name returns specific match
+✔ 3. Batch filter: correctly differentiates cohorts
+✔ 4. Placement status filter: Placed vs Eligible candidates
+✔ 5. Detail endpoint GET /api/students/:id returns valid profile for authorized college
+✔ 6. Security Tenant Isolation: College 2 caller requesting College 3 student gets 403 Forbidden
+✔ 7. Security Sub-endpoints Isolation: Skills and Academic sub-routes enforce 403 on foreign student
+✔ 8. Non-existent student request returns 404 Not Found
+✔ 9. Single Source of Truth: List and Detail return identical data for student 15
+✔ Student Performance - Multi-Tenant Security & Consistency
+ℹ tests 9, suites 1, pass 9, fail 0, skipped 0
+```
+
+### 3. Cross-Screen Consistency Test
+**Command:** `node --test backend/tests/collegeModuleCrossScreenConsistency.test.js`
+```
+✔ 1. Database Golden Record: College 2 has exactly 2 students, 1 placed, 50% rate
+✔ 2. Dashboard Overview: matches database records exactly
+✔ 3. Dashboard Stats: no hardcoded fake numbers for faculty or internships
+✔ 4. Departments Page: sum of students across departments matches 2, courses matches 2
+✔ 5. Analytics Page: dynamically computes 2 students, 1 placed, 50% rate, matching Dashboard
+✔ 6. Student Nomination Statistics: scoped to college, 1 eligible candidate
+✔ 7. Tenant Isolation: College 1 and College 2 data do not bleed into each other
+✔ College Module Cross-Screen Consistency Verification
+ℹ tests 7, suites 1, pass 7, fail 0, skipped 0
+```
+
+### 4. College Module Regression Test
+**Command:** `node --test backend/tests/collegeModuleRegression.test.js`
+```
+✔ Priority 1 — BUG-007: Department Tenant Isolation & Error Handling
+✔ Priority 2 — BUG-008: SQL Distinct Course Count Accuracy Across Course Lifecycle
+✔ Priority 3 — BUG-009: Credit-Weighted CGPA Calculation Consistency
+✔ Priority 4 — BUG-027: Company Filter Business Logic & Deterministic Fixtures
+✔ Production Logic: BUG-014 Company Email Strict Requirement & Validation
+✔ Production Logic: BUG-016 & BUG-018 Job Posting Validator
+✔ Production Logic: BUG-013 & BUG-019 Status Lifecycle Production SQL Expressions
+✔ Production Logic: BUG-022 Bulk Nomination & Transaction Rollback
+✔ Production Logic: BUG-026B PDF Generator Document Binary & Content Integrity
+✔ Production Logic: BUG-005 & BUG-006 Profile Validation Rules
+✔ Production Logic: BUG-012 Production Placement Tracking & Scheduled Interviews
+ℹ tests 11, suites 0, pass 11, fail 0, skipped 0
+```
+
+### 5. College Full Module Comprehensive E2E & Security Test
+**Command:** `node --test backend/tests/collegeFullModuleE2E.test.js`
+```
+✔ SEC-01 to SEC-08: Auth token requirements, signature tampering, role enforcement, and IDOR protection
+✔ API-01 to API-20: Profile, dashboard, departments, courses, scoped students, placement drives, companies, nominations, shortlists, analytics, reports, and communication
+✔ College Module Full Comprehensive E2E & Security Testing
+ℹ tests 28, suites 1, pass 28, fail 0, skipped 0
+```
+
+### 6. Frontend Production Build
+**Command:** `npm run build --prefix frontend`
+```
+vite v8.0.16 building client environment for production...
+transforming...✓ 4025 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               0.47 kB │ gzip:     0.30 kB
+dist/assets/index-Ck8IV9zs.css              451.03 kB │ gzip:    56.29 kB
+dist/assets/index-BtJ8yDX1.js             4,518.72 kB │ gzip: 1,121.60 kB
+✓ built in 12.31s
+```
+
+---
+
+## 6. Skipped Tests & Unresolved Issues
+
+- **Skipped Tests:** **0** (All 63 automated tests executed against the live database and active services; none skipped).
+- **Unresolved Issues:** **0** (All blocking review items, atomic tenant ownership conditions, bulk ID validations, job status consistency, Recharts dimension warnings, PDF button functionality, and mobile responsive overflow issues have been completely resolved).
+
 
