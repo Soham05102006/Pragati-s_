@@ -99,81 +99,130 @@ function KeyInsight({ funnelStages }) {
 }
 
 // PIE CHART DRAWING COMPONENT
-function PieChart({ data }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  const cx = 110, cy = 110, r = 85;
-  let startAngle = -90;
-  const toRad = (deg) => (deg * Math.PI) / 180;
 
-  const slices = data.map((d) => {
-    const angle = total > 0 ? (d.value / total) * 360 : 0;
-    const start = startAngle;
-    const end = startAngle + angle;
-    startAngle += angle;
-    const x1 = cx + r * Math.cos(toRad(start));
-    const y1 = cy + r * Math.sin(toRad(start));
-    const x2 = cx + r * Math.cos(toRad(end));
-    const y2 = cy + r * Math.sin(toRad(end));
-    const large = angle > 180 ? 1 : 0;
-    const midAngle = start + angle / 2;
-    const lx = cx + (r + 22) * Math.cos(toRad(midAngle));
-    const ly = cy + (r + 22) * Math.sin(toRad(midAngle));
-    return { ...d, path: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`, lx, ly };
-  });
-
+function DistributionBars({ data }) {
   return (
-    <svg viewBox="0 0 220 220" className="w-full h-auto max-w-[220px]">
-      {slices.map((s, i) => (
-        <path key={i} d={s.path} fill={s.color} stroke="white" strokeWidth="2" />
+    <div className="w-full flex flex-col justify-center gap-6 px-2 sm:px-5 py-5">
+      {data.map((item) => (
+        <div key={item.label} className="w-full">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs sm:text-sm font-semibold text-gray-600">
+              {item.label}
+            </span>
+            <span className="text-sm font-bold text-gray-800">
+              {item.value}%
+            </span>
+          </div>
+
+          <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${item.value}%`,
+                backgroundColor: item.color
+              }}
+            />
+          </div>
+        </div>
       ))}
-      {slices.map((s, i) => (
-        <text key={i} x={s.lx} y={s.ly} textAnchor="middle" dominantBaseline="middle"
-          fontSize="9" fontWeight="600"
-          fill={s.color === "#94A3B8" ? "#64748B" : s.color}>
-          {s.label} {s.value}%
-        </text>
-      ))}
-    </svg>
+    </div>
   );
 }
 
-// LINE CHART COMPONENT
-function LineChart({ data }) {
+
+// BAR CHART COMPONENT
+function BarChart({ data }) {
   const W = 420, H = 220;
   const padL = 36, padR = 12, padT = 16, padB = 30;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
+
   const allVals = data.series.flatMap((s) => s.values);
-  const maxVal = Math.max(...allVals, 100);
-  const yTicks = [0, Math.round(maxVal / 4), Math.round(maxVal / 2), Math.round((3 * maxVal) / 4), maxVal];
-  const xPos = (i) => padL + (i / (data.months.length - 1)) * chartW;
+  const maxVal = Math.max(10, Math.ceil(Math.max(...allVals) / 10) * 10);
+  const yTicks = [
+    0,
+    Math.round(maxVal / 4),
+    Math.round(maxVal / 2),
+    Math.round((3 * maxVal) / 4),
+    maxVal
+  ];
+
+  const groupWidth = chartW / data.months.length;
+  const barGap = 3;
+  const barWidth = Math.min(
+    18,
+    (groupWidth * 0.75 - barGap * (data.series.length - 1)) / data.series.length
+  );
+  const totalBarsWidth =
+    data.series.length * barWidth + (data.series.length - 1) * barGap;
+
   const yPos = (v) => padT + chartH - (v / maxVal) * chartH;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
       {yTicks.map((t) => (
         <g key={t}>
-          <line x1={padL} y1={yPos(t)} x2={W - padR} y2={yPos(t)} stroke="#E2E8F0" strokeWidth="1" strokeDasharray="4 3" />
-          <text x={padL - 6} y={yPos(t) + 3} textAnchor="end" fontSize="9" fill="#94A3B8">{t}</text>
+          <line
+            x1={padL}
+            y1={yPos(t)}
+            x2={W - padR}
+            y2={yPos(t)}
+            stroke="#E2E8F0"
+            strokeWidth="1"
+            strokeDasharray="4 3"
+          />
+          <text
+            x={padL - 6}
+            y={yPos(t) + 3}
+            textAnchor="end"
+            fontSize="9"
+            fill="#94A3B8"
+          >
+            {t}
+          </text>
         </g>
       ))}
-      {data.series.map((s) => {
-        const pts = s.values.map((v, i) => `${xPos(i)},${yPos(v)}`).join(" ");
+
+      {data.months.map((month, monthIndex) => {
+        const centerX = padL + groupWidth * (monthIndex + 0.5);
+        const startX = centerX - totalBarsWidth / 2;
+
         return (
-          <g key={s.label}>
-            <polyline points={pts} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" />
-            {s.values.map((v, i) => (
-              <circle key={i} cx={xPos(i)} cy={yPos(v)} r="3.5" fill="white" stroke={s.color} strokeWidth="2" />
-            ))}
+          <g key={month}>
+            {data.series.map((series, seriesIndex) => {
+              const value = series.values[monthIndex] || 0;
+              const barHeight = (value / maxVal) * chartH;
+              const x = startX + seriesIndex * (barWidth + barGap);
+
+              return (
+                <rect
+                  key={series.label}
+                  x={x}
+                  y={yPos(value)}
+                  width={barWidth}
+                  height={barHeight}
+                  rx="3"
+                  fill={series.color}
+                />
+              );
+            })}
+
+            <text
+              x={centerX}
+              y={H - 6}
+              textAnchor="middle"
+              fontSize="9"
+              fill="#94A3B8"
+            >
+              {month}
+            </text>
           </g>
         );
       })}
-      {data.months.map((m, i) => (
-        <text key={m} x={xPos(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="#94A3B8">{m}</text>
-      ))}
     </svg>
   );
 }
+
 
 // MAIN PAGE
 export default function ReportsAnalyticsFull() {
@@ -316,33 +365,24 @@ export default function ReportsAnalyticsFull() {
               <h2 className="text-xs sm:text-base font-bold text-gray-800 truncate mb-0.5">Hiring Success Rate</h2>
               <p className="text-[11px] sm:text-sm text-gray-400 truncate mb-3">Overall pipeline distribution</p>
             </div>
-            <div className="flex items-center justify-center py-2 min-h-[140px] sm:min-h-[220px]">
-              <PieChart data={pieData} />
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2">
-              {pieData.map((d) => (
-                <div key={d.label} className="flex items-center gap-1 min-w-0">
-                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color }} />
-                  <span className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">{d.label}</span>
-                  <span className="text-[10px] sm:text-xs font-bold text-gray-700 whitespace-nowrap">{d.value}%</span>
-                </div>
-              ))}
+            <div className="flex items-center justify-center flex-1 min-h-[180px] sm:min-h-[220px]">
+              <DistributionBars data={pieData} />
             </div>
           </div>
 
-          {/* Monthly Hiring Trends (Line) */}
+          {/* Monthly Hiring Trends (Bar) */}
           <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-5 flex flex-col justify-between shadow-sm min-w-0">
             <div>
               <h2 className="text-xs sm:text-base font-bold text-gray-800 truncate mb-0.5">Monthly Hiring Trends</h2>
               <p className="text-[11px] sm:text-sm text-gray-400 truncate mb-3">Jan – May 2026</p>
             </div>
             <div className="w-full py-2 flex items-center">
-              {trendsData && <LineChart data={trendsData} />}
+              {trendsData && <BarChart data={trendsData} />}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 justify-start sm:pl-10">
               {trendsData && trendsData.series.map((s) => (
                 <div key={s.label} className="flex items-center gap-1 min-w-0">
-                  <span className="w-3 sm:w-5 h-0.5 rounded-full inline-block flex-shrink-0" style={{ background: s.color }} />
+                  <span className="w-2.5 h-2.5 rounded-sm inline-block flex-shrink-0" style={{ background: s.color }} />
                   <span className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">{s.label}</span>
                 </div>
               ))}
