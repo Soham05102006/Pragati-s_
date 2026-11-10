@@ -1,385 +1,994 @@
-/* ─── Page Layout ──────────────────────────────────────────────────────────── */
+/* =========================================================
+   OFFERS PAGE — THEME VARIABLES
+========================================================= */
 
 .offers-page {
+  --offers-bg: transparent;
+  --offers-card: #ffffff;
+  --offers-text: #101828;
+  --offers-muted: #667085;
+  --offers-border: #e4e7ec;
+  --offers-soft: #f9fafb;
+  --offers-input: #ffffff;
+  --offers-hover: #f2f4f7;
+  --offers-shadow: 0 4px 16px rgba(16, 24, 40, 0.04);
+
+  width: 100%;
+  min-width: 0;
   padding: 0;
-  background: transparent;
-  min-height: auto;
+  color: var(--offers-text);
+  background: var(--offers-bg);
+  box-sizing: border-box;
 }
+
+.offers-page *,
+.offers-page *::before,
+.offers-page *::after {
+  box-sizing: border-box;
+}
+
+/* Dark theme support */
+html.dark .offers-page,
+[data-theme="dark"] .offers-page {
+  --offers-card: #1e293b;
+  --offers-text: #f1f5f9;
+  --offers-muted: #94a3b8;
+  --offers-border: #334155;
+  --offers-soft: #172235;
+  --offers-input: #172235;
+  --offers-hover: #263449;
+  --offers-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
 
 .offers-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.offers-heading {
+  min-width: 0;
+}
+
+.offers-eyebrow {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
 }
 
 .offers-header h1 {
-  font-size: 34px;
-  font-weight: 700;
-  color: #101828;
-  margin-bottom: 6px;
+  margin: 0;
+  color: var(--offers-text);
+  font-size: clamp(25px, 3vw, 32px);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.7px;
 }
 
 .offers-header p {
-  font-size: 15px;
-  color: #667085;
+  margin: 7px 0 0;
+  color: var(--offers-muted);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.generate-btn {
-  display: flex;
+.offers-generate-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  background: #2dc26b;
-  color: white;
-  border: none;
-  padding: 14px 22px;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 600;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid #16a34a;
+  border-radius: 10px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
-.generate-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(45, 194, 107, 0.25);
+.offers-generate-btn:hover {
+  background: #15803d;
+  border-color: #15803d;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.2);
 }
 
-/* ─── Stats ────────────────────────────────────────────────────────────────── */
+/* =========================================================
+   STAT CARDS
+========================================================= */
 
 .offers-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
-  margin-bottom: 28px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
-.stat-card {
-  background: white;
-  border-radius: 18px;
-  padding: 24px;
-  border: 1px solid #e5e7eb;
+.offers-stat-card {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--offers-border);
+  border-radius: 14px;
+  background: var(--offers-card);
+  box-shadow: var(--offers-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.stat-card h2 {
-  font-size: 22px;
+.offers-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(16, 24, 40, 0.07);
+}
+
+.offers-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--offers-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.offers-stat-card > strong {
+  display: block;
+  margin-top: 13px;
+  color: var(--offers-text);
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.offers-stat-card > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--offers-muted);
+  font-size: 12px;
+}
+
+.offers-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  font-size: 19px;
   font-weight: 700;
-  margin-bottom: 8px;
-  line-height: 1;
 }
 
-.stat-card p {
-  color: #667085;
-  font-size: 15px;
+.total-icon {
+  color: #2563eb;
+  background: #eff6ff;
 }
 
-/* ─── Table Card ───────────────────────────────────────────────────────────── */
+.accepted-icon {
+  color: #16a34a;
+  background: #ecfdf3;
+}
+
+.pending-icon {
+  color: #d97706;
+  background: #fffbeb;
+}
+
+.declined-icon {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+/* =========================================================
+   TABLE CARD
+========================================================= */
 
 .offers-table-card {
-  background: white;
-  border-radius: 18px;
-  border: 1px solid #e5e7eb;
-  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--offers-border);
+  border-radius: 15px;
+  background: var(--offers-card);
+  box-shadow: var(--offers-shadow);
 }
 
-/* ─── Filters ──────────────────────────────────────────────────────────────── */
+.offers-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 21px 22px 17px;
+}
+
+.offers-section-heading h2 {
+  margin: 0;
+  color: var(--offers-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.offers-section-heading p {
+  margin: 5px 0 0;
+  color: var(--offers-muted);
+  font-size: 13px;
+}
+
+.offers-result-count {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--offers-soft);
+  color: var(--offers-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* =========================================================
+   FILTERS
+========================================================= */
 
 .offers-filters {
   display: flex;
-  gap: 14px;
-  padding: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  padding: 0 22px 18px;
 }
 
-.search-box {
-  flex: 1;
+.offers-search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  border: 1px solid #d0d5dd;
-  border-radius: 12px;
-  padding: 0 14px;
+  flex: 1 1 250px;
+  min-width: 180px;
+  min-height: 42px;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid var(--offers-border);
+  border-radius: 9px;
+  background: var(--offers-input);
+  color: var(--offers-muted);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.search-box input {
-  flex: 1;
+.offers-search:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.offers-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
   border: none;
   outline: none;
-  padding: 14px 0;
-  font-size: 15px;
   background: transparent;
+  color: var(--offers-text);
+  font-size: 13px;
 }
 
+<<<<<<< HEAD
 .offers-page .filter-btn {
+=======
+.offers-search input::placeholder {
+  color: var(--offers-muted);
+}
+
+.offers-search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--offers-muted);
+  cursor: pointer;
+}
+
+.offers-filter-control {
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid #d0d5dd;
-  background: white;
-  border-radius: 12px;
-  padding: 14px 20px;
-  font-size: 15px;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--offers-border);
+  border-radius: 9px;
+  background: var(--offers-input);
+  color: var(--offers-muted);
+}
+
+.offers-filter-control select {
+  max-width: 180px;
+  min-width: 95px;
+  padding: 9px 3px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--offers-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.offers-filter-control option {
+  background: var(--offers-card);
+  color: var(--offers-text);
+}
+
+.offers-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--offers-border);
+  border-radius: 9px;
+  background: var(--offers-card);
+  color: var(--offers-muted);
+  font-size: 13px;
+  font-weight: 550;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
+<<<<<<< HEAD
 .offers-page .filter-btn:hover,
 .offers-page .filter-btn.active {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+=======
+.offers-reset-btn:hover:not(:disabled) {
+  background: var(--offers-hover);
+  color: var(--offers-text);
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
 }
 
-/* ─── Filter Dropdowns ─────────────────────────────────────────────────────── */
-
-.filter-dropdown-wrapper {
-  position: relative;
-  flex-shrink: 0;
+.offers-reset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
-.filter-dropdown-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  margin-top: 8px;
-  min-width: 160px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  z-index: 50;
-  overflow: hidden;
-}
+/* =========================================================
+   TABLE
+========================================================= */
 
-.role-dropdown-menu {
-  width: max-content;
-  min-width: 260px;
-  max-width: calc(100vw - 48px);
-  padding: 4px;
-  overflow: visible;
-}
-
-.dropdown-item {
-  display: block;
+.offers-table-wrapper {
   width: 100%;
-  text-align: left;
-  padding: 12px 16px;
-  border-radius: 6px;
-  border: none;
-  background: white;
-  cursor: pointer;
-  font-size: 14px;
-  color: #667085;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.dropdown-item:hover {
-  background: #f1f5f9;
-  color: #101828;
-}
-
-.dropdown-item.active {
-  background: #dbeafe;
-  color: #2563eb;
-  font-weight: 600;
-}
-
-/* ─── Table ────────────────────────────────────────────────────────────────── */
-
-.table-wrapper {
   overflow-x: auto;
+  border-top: 1px solid var(--offers-border);
+  -webkit-overflow-scrolling: touch;
 }
 
 .offers-table {
   width: 100%;
+  min-width: 850px;
   border-collapse: collapse;
+  text-align: left;
 }
 
 .offers-table thead {
-  background: #f9fafb;
+  background: var(--offers-soft);
 }
 
 .offers-table th {
-  text-align: left;
-  padding: 18px 28px;
-  font-size: 13px;
-  color: #667085;
-  font-weight: 600;
+  padding: 14px 18px;
+  color: var(--offers-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .offers-table td {
-  padding: 14px 28px;
-  border-top: 1px solid #f0f2f5;
-  font-size: 14px;
-  color: #101828;
+  padding: 14px 18px;
+  border-top: 1px solid var(--offers-border);
+  color: var(--offers-text);
+  font-size: 13px;
   vertical-align: middle;
 }
 
-/* ─── Table Cell Styles ────────────────────────────────────────────────────── */
-
-.candidate-cell {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-weight: 600;
+.offers-table tbody tr {
+  transition: background 0.15s ease;
 }
 
-.avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #22c55e, #38bdf8);
-  color: white;
+.offers-table tbody tr:hover {
+  background: var(--offers-soft);
+}
+
+.offers-candidate-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 175px;
+}
+
+.offer-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 16px;
+  width: 39px;
+  height: 39px;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #38bdf8);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.package {
-  font-weight: 600;
+.offers-candidate-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.offers-candidate-info strong {
+  overflow: hidden;
+  color: var(--offers-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offers-candidate-info small {
+  overflow: hidden;
+  color: var(--offers-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offers-package {
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .status-badge {
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .status-badge.accepted {
   background: #ecfdf3;
-  color: #16a34a;
+  color: #15803d;
 }
 
 .status-badge.pending {
-  background: #fff7ed;
-  color: #d97706;
+  background: #fffbeb;
+  color: #b45309;
 }
 
 .status-badge.sent {
   background: #eff6ff;
-  color: #2563eb;
+  color: #1d4ed8;
 }
 
 .status-badge.declined {
   background: #fef2f2;
-  color: #dc2626;
+  color: #b91c1c;
 }
 
-.joining-date {
-  display: flex;
+.offers-joining-date {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: #64748b;
+  gap: 7px;
+  color: var(--offers-muted);
+  white-space: nowrap;
 }
 
-/* ─── Row Action Menu ──────────────────────────────────────────────────────── */
+.offers-actions-heading,
+.offers-actions-cell {
+  text-align: center !important;
+}
+
+.offers-actions-cell {
+  width: 80px;
+}
+
+/* =========================================================
+   ACTION MENU
+========================================================= */
 
 .offer-actions-wrapper {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
 }
 
 .offer-menu-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  background: transparent;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  color: #64748b;
+  background: transparent;
+  color: var(--offers-muted);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: 0.2s ease;
 }
 
-.offer-menu-btn:hover {
-  background: #f1f5f9;
-  color: #101828;
+.offer-menu-btn:hover,
+.offer-menu-btn[aria-expanded="true"] {
+  border-color: var(--offers-border);
+  background: var(--offers-hover);
+  color: var(--offers-text);
 }
 
 .offer-dropdown-menu {
   position: absolute;
+  top: calc(100% + 5px);
   right: 0;
-  top: calc(100% + 4px);
-  width: 176px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 60;
+  width: 180px;
   padding: 6px;
-  z-index: 200;
-  animation: offerMenuIn 0.12s ease;
+  border: 1px solid var(--offers-border);
+  border-radius: 11px;
+  background: var(--offers-card);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.13);
+  animation: offersMenuIn 0.15s ease;
 }
 
-@keyframes offerMenuIn {
+@keyframes offersMenuIn {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-5px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+.offer-dropdown-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--offers-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.offer-dropdown-menu button:hover {
+  background: var(--offers-hover);
+}
+
+.offer-dropdown-menu button.danger-action {
+  color: #dc2626;
+}
+
+.offer-dropdown-menu button.danger-action:hover {
+  background: #fef2f2;
+}
+
+.offer-dropdown-divider {
+  height: 1px;
+  margin: 5px 0;
+  background: var(--offers-border);
+}
+
+/* =========================================================
+   LOADING / EMPTY / ERROR STATES
+========================================================= */
+
+.offers-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  gap: 12px;
+  padding: 30px 20px;
+  color: var(--offers-muted);
+  text-align: center;
+}
+
+.offers-state p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.offers-state h3 {
+  margin: 0;
+  color: var(--offers-text);
+  font-size: 16px;
+}
+
+.offers-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--offers-soft);
+  color: var(--offers-muted);
+}
+
+.offers-spinner {
+  width: 29px;
+  height: 29px;
+  border: 3px solid var(--offers-border);
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: offersSpin 0.7s linear infinite;
+}
+
+@keyframes offersSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   MODALS
+========================================================= */
+
+.offers-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.offers-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border: 1px solid var(--offers-border);
+  border-radius: 17px;
+  background: var(--offers-card);
+  color: var(--offers-text);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.2);
+  animation: offersModalIn 0.2s ease;
+}
+
+@keyframes offersModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
-.offer-dropdown-item {
+.offers-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 21px 23px;
+  border-bottom: 1px solid var(--offers-border);
+  background: var(--offers-card);
+}
+
+.offers-modal-header h2 {
+  margin: 0;
+  color: var(--offers-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.offers-modal-header p {
+  margin: 5px 0 0;
+  color: var(--offers-muted);
+  font-size: 12px;
+}
+
+.offers-icon-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 9px 12px;
-  border: none;
-  background: transparent;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--offers-border);
   border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
+  background: var(--offers-card);
+  color: var(--offers-muted);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.offer-dropdown-item:hover {
-  background: #f8fafc;
-  color: #101828;
+.offers-icon-btn:hover {
+  background: var(--offers-hover);
+  color: var(--offers-text);
 }
 
-.offer-dropdown-item--danger {
+.offers-modal-body {
+  padding: 23px;
+}
+
+.offer-candidate-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid var(--offers-border);
+}
+
+.offer-avatar-large {
+  width: 51px;
+  height: 51px;
+  font-size: 15px;
+}
+
+.offer-candidate-profile h3 {
+  margin: 5px 0 0;
+  color: var(--offers-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.offers-field-label {
+  display: block;
+  color: var(--offers-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+}
+
+.offer-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 18px;
+  padding-top: 22px;
+}
+
+.offer-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.offer-detail strong {
+  overflow-wrap: anywhere;
+  color: var(--offers-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.offers-modal-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 17px 23px;
+  border-top: 1px solid var(--offers-border);
+  background: var(--offers-soft);
+}
+
+.offers-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.offers-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.offers-btn-primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.offers-btn-primary:hover:not(:disabled) {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
+.offers-btn-secondary {
+  border-color: var(--offers-border);
+  background: var(--offers-card);
+  color: var(--offers-text);
+}
+
+.offers-btn-secondary:hover:not(:disabled) {
+  background: var(--offers-hover);
+}
+
+.offers-btn-danger {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.offers-btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+/* =========================================================
+   FORM MODALS
+========================================================= */
+
+.offers-form-modal {
+  max-width: 560px;
+}
+
+.offers-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.offers-form-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+}
+
+.offers-form-field label {
+  color: var(--offers-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.required-mark {
   color: #dc2626;
 }
 
-.offer-dropdown-item--danger:hover {
+.offers-form-field input,
+.offers-form-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--offers-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--offers-input);
+  color: var(--offers-text);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.offers-form-field input:focus,
+.offers-form-field select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.offers-form-field input::placeholder {
+  color: var(--offers-muted);
+}
+
+.offers-form-field select option {
+  background: var(--offers-card);
+  color: var(--offers-text);
+}
+
+.offers-field-error {
+  color: #dc2626;
+  font-size: 11px;
+}
+
+.offers-input-message {
+  padding: 12px;
+  border: 1px solid var(--offers-border);
+  border-radius: 8px;
+  color: var(--offers-muted);
+  font-size: 12px;
+}
+
+.offers-error-text {
+  color: #dc2626;
+}
+
+.offers-text-btn {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* =========================================================
+   DELETE MODAL
+========================================================= */
+
+.offers-delete-modal {
+  max-width: 430px;
+}
+
+.offers-delete-modal .offers-modal-body {
+  padding: 27px;
+}
+
+.offers-delete-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 17px;
+  border-radius: 12px;
   background: #fef2f2;
-  color: #b91c1c;
+  color: #dc2626;
 }
 
-.offer-dropdown-icon {
-  flex-shrink: 0;
-  opacity: 0.75;
+.offers-delete-modal h2 {
+  margin: 0 0 9px;
+  color: var(--offers-text);
+  font-size: 19px;
 }
 
-.offer-dropdown-divider {
-  height: 1px;
-  background: #f0f2f5;
-  margin: 4px 0;
+.offers-delete-modal p {
+  margin: 0;
+  color: var(--offers-muted);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
-/* ─── Empty State ──────────────────────────────────────────────────────────── */
-
-.empty-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: #667085;
-  font-size: 16px;
+.offers-delete-modal p strong {
+  color: var(--offers-text);
 }
 
+<<<<<<< HEAD
 /* Dark theme surfaces scoped to the Company Offers page */
 html.dark .company-shell .offers-page .offers-header h1 {
   color: #f1f5f9;
@@ -464,52 +1073,125 @@ html.dark .company-shell .offers-page .offers-table .joining-date {
   .offers-table {
     min-width: 920px;
   }
+=======
+/* =========================================================
+   DARK MODE STATUS AND MODAL ADJUSTMENTS
+========================================================= */
+
+html.dark .status-badge.accepted,
+[data-theme="dark"] .status-badge.accepted {
+  background: rgba(22, 163, 74, 0.16);
+  color: #4ade80;
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
 }
+
+html.dark .status-badge.pending,
+[data-theme="dark"] .status-badge.pending {
+  background: rgba(217, 119, 6, 0.16);
+  color: #fbbf24;
+}
+
+html.dark .status-badge.sent,
+[data-theme="dark"] .status-badge.sent {
+  background: rgba(37, 99, 235, 0.18);
+  color: #60a5fa;
+}
+
+html.dark .status-badge.declined,
+[data-theme="dark"] .status-badge.declined {
+  background: rgba(220, 38, 38, 0.16);
+  color: #f87171;
+}
+
+html.dark .offers-delete-icon,
+[data-theme="dark"] .offers-delete-icon {
+  background: rgba(220, 38, 38, 0.15);
+  color: #f87171;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
 
 @media (max-width: 1024px) {
   .offers-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 768px) {
-
-  .offers-stats {
-  grid-template-columns: 1fr;
-}
-  .offers-page {
-    padding: 16px;
+  .offers-filters {
+    gap: 9px;
   }
 
+  .offers-search {
+    flex-basis: 100%;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 768px) {
   .offers-header {
+    align-items: stretch;
     flex-direction: column;
-    gap: 16px;
+    gap: 15px;
+  }
+
+  .offers-generate-btn {
+    width: 100%;
+  }
+
+  .offers-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .offers-stat-card {
+    padding: 15px;
+  }
+
+  .offers-stat-card > strong {
+    font-size: 24px;
+  }
+
+  .offers-section-heading {
+    padding: 17px 15px;
   }
 
   .offers-filters {
-    flex-direction: column;
+    align-items: stretch;
+    padding: 0 15px 15px;
   }
 
-  .offers-header h1 {
-    font-size: 28px;
+  .offers-search {
+    flex-basis: 100%;
   }
 
-  .offers-page > .fixed {
+  .offers-filter-control {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+  }
+
+  .offers-filter-control select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .offers-reset-btn {
+    flex: 1 1 100%;
+  }
+
+  .offers-table {
+    min-width: 800px;
+  }
+
+  .offers-modal-overlay {
     align-items: flex-start;
-    overflow-y: auto;
-  }
-
-  .offers-page > .fixed > .bg-white {
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-  }
-}
-
-@media (max-width: 480px) {
-  .offers-page {
     padding: 12px;
   }
 
+<<<<<<< HEAD
   .generate-btn {
     width: 100%;
     justify-content: center;
@@ -532,5 +1214,113 @@ html.dark .company-shell .offers-page .offers-table .joining-date {
 
   .dropdown-item {
     white-space: normal;
+=======
+  .offers-modal {
+    max-height: calc(100dvh - 24px);
+    margin: auto 0;
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+  .offers-header h1 {
+    font-size: 25px;
+  }
+
+  .offers-header p {
+    font-size: 12px;
+  }
+
+  .offers-stats {
+    gap: 9px;
+  }
+
+  .offers-stat-card {
+    padding: 13px;
+    border-radius: 11px;
+  }
+
+  .offers-stat-top {
+    font-size: 11px;
+  }
+
+  .offers-stat-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .offers-stat-card > strong {
+    margin-top: 10px;
+    font-size: 22px;
+  }
+
+  .offers-stat-card > small {
+    font-size: 10px;
+  }
+
+  .offers-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .offers-filter-control {
+    flex-basis: 100%;
+  }
+
+  .offers-modal-overlay {
+    padding: 8px;
+  }
+
+  .offers-modal {
+    max-height: calc(100dvh - 16px);
+    border-radius: 13px;
+  }
+
+  .offers-modal-header {
+    padding: 17px;
+  }
+
+  .offers-modal-header h2 {
+    font-size: 18px;
+  }
+
+  .offers-modal-body {
+    padding: 17px;
+  }
+
+  .offers-form-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .offer-details-grid {
+    gap: 18px 12px;
+  }
+
+  .offers-modal-footer {
+    padding: 14px 17px;
+  }
+
+  .offers-modal-footer .offers-btn {
+    flex: 1;
+  }
+
+  .offers-delete-modal .offers-modal-body {
+    padding: 21px;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .offers-page *,
+  .offers-page *::before,
+  .offers-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

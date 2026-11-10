@@ -1,107 +1,224 @@
-import { useState, useEffect, useRef } from 'react';
-import { MoreVertical } from 'lucide-react';
-import { StageBadge } from './StageBadge';
 
-export const DriveRow = ({ drive, onView, onEdit, onViewCandidates, onChangeStage, onDelete }) => {
+import { useState, useEffect, useRef } from "react";
+import {
+  MoreVertical,
+  Eye,
+  Pencil,
+  Users,
+  RefreshCw,
+  Trash2,
+  UserRound,
+  CalendarDays,
+  BriefcaseBusiness,
+} from "lucide-react";
+import { StageBadge } from "./StageBadge";
+
+export const DriveRow = ({
+  drive,
+  onView,
+  onEdit,
+  onViewCandidates,
+  onChangeStage,
+  onDelete,
+  variant = "desktop",
+}) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+    const handleOutsideClick = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
         setIsMenuOpen(false);
       }
     };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
     if (isMenuOpen) {
-      document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("keydown", handleEscape);
     }
+
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [isMenuOpen]);
 
   const handleAction = (callback) => {
     setIsMenuOpen(false);
-    if (callback) {
-      callback(drive);
-    }
+    callback?.(drive);
   };
 
+  const actions = [
+    {
+      label: "View Drive",
+      icon: Eye,
+      callback: onView,
+    },
+    {
+      label: "Edit Drive",
+      icon: Pencil,
+      callback: onEdit,
+    },
+    {
+      label: "View Candidates",
+      icon: Users,
+      callback: onViewCandidates,
+    },
+    {
+      label: "Change Stage",
+      icon: RefreshCw,
+      callback: onChangeStage,
+    },
+    {
+      label: "Delete Drive",
+      icon: Trash2,
+      callback: onDelete,
+      danger: true,
+    },
+  ];
+
+  const ActionMenu = () => (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsMenuOpen((previous) => !previous)}
+        aria-label="Drive actions"
+        aria-expanded={isMenuOpen}
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+      >
+        <MoreVertical size={18} />
+      </button>
+
+      {isMenuOpen && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+          {actions.map((action) => {
+            const Icon = action.icon;
+
+            return (
+              <button
+                key={action.label}
+                type="button"
+                onClick={() => handleAction(action.callback)}
+                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition ${
+                  action.danger
+                    ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                    : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                }`}
+              >
+                <Icon size={15} />
+                {action.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  // MOBILE CARD
+  if (variant === "mobile") {
+    return (
+      <article className="relative rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-colors dark:border-gray-700 dark:bg-gray-800/70">
+
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+              <BriefcaseBusiness size={18} />
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="break-words text-sm font-bold leading-5 text-gray-900 dark:text-white">
+                {drive.driveName || "Untitled Drive"}
+              </h3>
+
+              <p className="mt-1 break-words text-xs text-gray-500 dark:text-gray-400">
+                {drive.role || "Role not specified"}
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <ActionMenu />
+          </div>
+        </div>
+
+        <div className="my-4 border-t border-gray-100 dark:border-gray-700" />
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+          <div className="min-w-0">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Candidates
+            </p>
+
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+              <UserRound size={15} className="shrink-0 text-gray-400" />
+              {drive.candidates ?? 0}
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Deadline
+            </p>
+
+            <div className="flex items-center gap-2 break-words text-sm font-medium text-gray-700 dark:text-gray-200">
+              <CalendarDays size={15} className="shrink-0 text-gray-400" />
+              <span>{drive.deadline || "Not specified"}</span>
+            </div>
+          </div>
+
+          <div className="col-span-2 min-w-0">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Current Stage
+            </p>
+
+            <StageBadge stage={drive.stage} />
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  // DESKTOP TABLE ROW
   return (
-    <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-      <td className="px-6 py-4">
-        <div>
-          <div className="font-semibold text-gray-900">{drive.driveName}</div>
-          <div className="text-sm text-gray-500">{drive.role}</div>
+    <tr className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60">
+      <td className="whitespace-nowrap px-5 py-4">
+        <div className="font-semibold text-gray-900 dark:text-white">
+          {drive.driveName || "Untitled Drive"}
         </div>
       </td>
-      <td className="px-6 py-4">
-        <span className="text-sm text-gray-600">{drive.role}</span>
+
+      <td className="px-5 py-4">
+        <span className="text-sm text-gray-600 dark:text-gray-300">
+          {drive.role || "—"}
+        </span>
       </td>
-      <td className="px-6 py-4">
-        <div className="flex items-center gap-2 text-sm text-gray-600">
-          <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" />
-          </svg>
-          {drive.candidates}
+
+      <td className="px-5 py-4">
+        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <UserRound size={15} className="text-gray-400" />
+          {drive.candidates ?? 0}
         </div>
       </td>
-      <td className="px-6 py-4">
+
+      <td className="px-5 py-4">
         <StageBadge stage={drive.stage} />
       </td>
-      <td className="px-6 py-4">
-        <div className="text-sm text-gray-600">{drive.deadline}</div>
-      </td>
-      <td className="px-6 py-4 relative">
-        <div ref={menuRef} className="inline-block text-left">
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-          >
-            <MoreVertical className="w-4 h-4 text-gray-400" />
-          </button>
-          
-          {isMenuOpen && (
-            <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-100 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-100">
-              <button
-                type="button"
-                onClick={() => handleAction(onView)}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[14px] text-gray-700 font-medium transition"
-              >
-                View Drive
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAction(onEdit)}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[14px] text-gray-700 font-medium transition"
-              >
-                Edit Drive
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAction(onViewCandidates)}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[14px] text-gray-700 font-medium transition"
-              >
-                View Candidates
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAction(onChangeStage)}
-                className="w-full text-left px-4 py-2 hover:bg-gray-50 text-[14px] text-gray-700 font-medium transition"
-              >
-                Change Stage
-              </button>
-              <div className="border-t border-gray-100 my-1" />
-              <button
-                type="button"
-                onClick={() => handleAction(onDelete)}
-                className="w-full text-left px-4 py-2 hover:bg-red-50 text-[14px] text-red-600 font-medium transition"
-              >
-                Close / Archive Drive
-              </button>
-            </div>
-          )}
+
+      <td className="whitespace-nowrap px-5 py-4">
+        <div className="text-sm text-gray-600 dark:text-gray-300">
+          {drive.deadline || "—"}
         </div>
+      </td>
+
+      <td className="px-5 py-4">
+        <ActionMenu />
       </td>
     </tr>
   );

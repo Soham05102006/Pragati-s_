@@ -20,42 +20,42 @@ const CompanyDashboard = () => {
 
   if (loading) {
     return (
-      <div className="dashboard-loading">
-        <div className="dashboard-spinner"></div>
+      <div className="dashboard-loading" role="status" aria-live="polite">
+        <div className="dashboard-spinner" />
         <p>Loading dashboard data...</p>
       </div>
     );
   }
 
   return (
-    <main className="company-dashboard">
-
+    <div className="company-dashboard">
       {/* Dashboard Header */}
       <header className="dashboard-header">
-        <div>
+        <div className="dashboard-header-content">
           <h1>Dashboard</h1>
           <p>
-            Welcome back! Here's what's happening
-            with your recruitment.
+            Welcome back! Here's what's happening with your recruitment.
           </p>
         </div>
       </header>
 
       {/* Error Message */}
       {error && (
-        <div className="dashboard-error">
+        <div className="dashboard-error" role="alert">
           {error}
         </div>
       )}
 
       {/* Statistics */}
-      <section className="dashboard-stats-section">
+      <section
+        className="dashboard-stats-section"
+        aria-label="Recruitment statistics"
+      >
         <CompanyStatsRow stats={stats} />
       </section>
 
-      {/* Charts and College Statistics */}
-      <section className="dashboard-grid">
-
+      {/* Recruitment Insights */}
+      <section className="dashboard-grid" aria-label="Recruitment insights">
         <div className="dashboard-panel funnel-panel">
           <CandidateFunnelChart data={funnelData} />
         </div>
@@ -63,12 +63,10 @@ const CompanyDashboard = () => {
         <div className="dashboard-panel college-panel">
           <CollegeParticipationTable data={collegeStats} />
         </div>
-
       </section>
 
       {/* Activity and Quick Actions */}
       <section className="dashboard-bottom-grid">
-
         <div className="dashboard-panel activity-panel">
           <ActivityFeed activities={activities} />
         </div>
@@ -76,10 +74,8 @@ const CompanyDashboard = () => {
         <div className="dashboard-panel actions-panel">
           <QuickActions />
         </div>
-
       </section>
-
-    </main>
+    </div>
   );
 };
 

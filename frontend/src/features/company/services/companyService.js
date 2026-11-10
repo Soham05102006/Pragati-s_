@@ -68,20 +68,16 @@ export const updateCompanySettings = async (settingsData) => {
   return response.data;
 };
 
+/* Company Logo*/
 export const uploadCompanyLogo = async (file) => {
   const formData = new FormData();
 
   formData.append("logo", file);
 
-  const response = await API.post("/logo", formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
+  const response = await API.post("/logo", formData);
 
   return { ...response.data, logoUrl: getBackendAssetUrl(response.data.logoUrl) };
 };
-
 /* Company Team Members */
 
 export const getCompanyTeam = async () => {

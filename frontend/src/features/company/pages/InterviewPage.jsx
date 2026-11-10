@@ -17,6 +17,7 @@ import {
   FiZap,
   FiMail,
 } from "react-icons/fi";
+
 import "./../styles/interviews.css";
 import { useCompanyInterviews } from "../hooks/useCompanyInterviews";
 import { useCandidates } from "../candidates/hooks/useCandidates";
@@ -32,25 +33,57 @@ const STATUS_FILTERS = ["Scheduled", "Completed", "No Show", "Cancelled"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
 
 const generateRandomMeetLink = () =>
-  `https://meet.google.com/meet-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
+  `https://meet.google.com/meet-${Math.random()
+    .toString(36)
+    .substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   Schedule Interview Modal
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
+const getLocalDateString = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const isPastDateTime = (date, time) => {
+  if (!date || !time) return false;
+
+  const selectedDateTime = new Date(`${date}T${time}`);
+  return selectedDateTime <= new Date();
+};
+
+const getErrorMessage = (error, fallback) =>
+  error?.response?.data?.error ||
+  error?.response?.data?.message ||
+  error?.message ||
+  fallback;
+
+/* =========================================================
+   SCHEDULE INTERVIEW MODAL
+========================================================= */
+
+const ScheduleModal = ({
+  onClose,
+  onSubmit,
+  candidatesList = [],
+  loadingCandidates = false,
+}) => {
   const [form, setForm] = useState({
     candidate: "",
     interviewer: "Priya Sharma",
     date: "",
     time: "",
     roundType: "Technical Round 1",
-    meetingLink: generateRandomMeetLink(),
+    meetingLink: "",
     autoNotify: true,
     notes: "",
   });
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+
     setForm((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -62,58 +95,108 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
       ...prev,
       meetingLink: generateRandomMeetLink(),
     }));
-    toast.success("Meeting link auto-generated!");
+
+    toast.success("Placeholder meeting link generated");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!form.candidate) {
       toast.error("Please select a candidate");
       return;
     }
 
-    if (form.date) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const [year, month, day] = form.date.split('-').map(Number);
-      const selectedLocalDate = new Date(year, month - 1, day);
-
-      if (selectedLocalDate < today) {
-        toast.error("Interview date cannot be in the past.");
-        return;
-      }
+    if (!form.interviewer.trim()) {
+      toast.error("Please enter the interviewer name");
+      return;
     }
 
-    onSubmit(form);
-    onClose();
+    if (!form.date || !form.time) {
+      toast.error("Please select the interview date and time");
+      return;
+    }
+
+    if (isPastDateTime(form.date, form.time)) {
+      toast.error("Please select a future date and time");
+      return;
+    }
+
+    if (
+      form.meetingLink.trim() &&
+      !/^https?:\/\/.+/i.test(form.meetingLink.trim())
+    ) {
+      toast.error("Please enter a valid meeting URL");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await onSubmit(form);
+      onClose();
+    } catch {
+      // Keep the modal open if scheduling fails.
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  /* Close on ESC */
   useEffect(() => {
-    const handler = (e) => e.key === "Escape" && onClose();
+    const handler = (e) => {
+      if (e.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
+    };
+
     window.addEventListener("keydown", handler);
+
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  }, [onClose, isSubmitting]);
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        {/* Header */}
+    <div
+      className="modal-overlay"
+      onClick={(e) =>
+        e.target === e.currentTarget && !isSubmitting && onClose()
+      }
+    >
+      <div
+        className="modal-box schedule-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
         <div className="modal-header">
-          <h2 id="modal-title">Schedule Interview</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close modal">
+          <div>
+            <h2 id="modal-title">Schedule Interview</h2>
+            <p className="modal-subtitle">
+              Add the interview details and notify your candidate.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={isSubmitting}
+            aria-label="Close modal"
+          >
             <FiX size={20} />
           </button>
         </div>
 
-        {/* Body */}
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-
-            {/* Candidate */}
             <div className="form-group">
-              <label htmlFor="candidate">Candidate</label>
+              <label htmlFor="candidate">Candidate *</label>
+
               <div className="select-wrap">
+<<<<<<< HEAD
+=======
+                <FiUser size={16} className="select-icon" />
+
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                 <select
                   id="candidate"
                   name="candidate"
@@ -121,54 +204,85 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   value={form.candidate}
                   onChange={handleChange}
                   required
+                  disabled={loadingCandidates || isSubmitting}
                 >
+<<<<<<< HEAD
                   <option value="">Select a candidate</option>
                   {candidatesList.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} - {c.college || 'College'} ({c.status || 'Active'})
+=======
+                  <option value="">
+                    {loadingCandidates
+                      ? "Loading candidates..."
+                      : " Select a candidate"}
+                  </option>
+
+                  {candidatesList.map((candidate) => (
+                    <option
+                      key={candidate.id}
+                      value={candidate.id}
+                    >
+                      {candidate.name} - {candidate.college || "College"} (
+                      {candidate.status || "Active"})
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                     </option>
                   ))}
                 </select>
+
                 <FiChevronDown size={16} className="chevron-icon" />
               </div>
+
+              {!loadingCandidates && candidatesList.length === 0 && (
+                <p className="form-helper-text">
+                  No candidates are available. Add candidates before
+                  scheduling an interview.
+                </p>
+              )}
             </div>
 
-            {/* Interviewer */}
             <div className="form-group">
-              <label htmlFor="interviewer">Interviewer</label>
+              <label htmlFor="interviewer">Interviewer *</label>
+
               <input
                 id="interviewer"
                 name="interviewer"
                 className="form-control"
                 value={form.interviewer}
                 onChange={handleChange}
-                placeholder="e.g. Priya Sharma"
+                placeholder="Enter interviewer name"
                 required
+                disabled={isSubmitting}
               />
             </div>
 
-            {/* Date + Time */}
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="date">Date</label>
+                <label htmlFor="date">Interview Date *</label>
+
                 <div className="input-wrap">
                   <FiCalendar size={16} className="input-icon" />
+
                   <input
                     id="date"
                     type="date"
                     name="date"
                     className="form-control"
+                    min={getLocalDateString()}
                     value={form.date}
                     onChange={handleChange}
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
 
               <div className="form-group">
-                <label htmlFor="time">Time</label>
+                <label htmlFor="time">Interview Time *</label>
+
                 <div className="input-wrap">
                   <FiClock size={16} className="input-icon" />
+
                   <input
                     id="time"
                     type="time"
@@ -177,59 +291,72 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                     value={form.time}
                     onChange={handleChange}
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Round Type */}
             <div className="form-group">
-              <label htmlFor="roundType">Round Type</label>
+              <label htmlFor="roundType">Interview Round *</label>
+
               <div className="select-wrap">
                 <select
                   id="roundType"
                   name="roundType"
                   className="form-control"
-                  style={{ paddingLeft: "14px" }}
                   value={form.roundType}
                   onChange={handleChange}
+                  disabled={isSubmitting}
                 >
-                  {ROUND_TYPES.map((r) => (
-                    <option key={r} value={r}>{r}</option>
+                  {ROUND_TYPES.map((round) => (
+                    <option key={round} value={round}>
+                      {round}
+                    </option>
                   ))}
                 </select>
+
                 <FiChevronDown size={16} className="chevron-icon" />
               </div>
             </div>
 
-            {/* Meeting Link (Auto-generated with action) */}
             <div className="form-group">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label htmlFor="meetingLink">Meeting Link (Auto-generated)</label>
+              <div className="meeting-link-label">
+                <label htmlFor="meetingLink">Meeting Link</label>
+
                 <button
                   type="button"
                   className="btn-auto-generate"
                   onClick={handleAutoGenerateLink}
-                  title="Generate a new meeting link"
+                  disabled={isSubmitting}
+                  title="Generate a placeholder meeting URL"
                 >
-                  <FiZap size={13} /> Auto-generate
+                  <FiZap size={13} />
+                  Generate link
                 </button>
               </div>
+
               <div className="input-wrap">
                 <FiVideo size={16} className="input-icon" />
+
                 <input
                   id="meetingLink"
                   type="url"
                   name="meetingLink"
                   className="form-control"
-                  placeholder="https://meet.google.com/abc-defg-hij"
+                  placeholder="https://meet.google.com/..."
                   value={form.meetingLink}
                   onChange={handleChange}
+                  disabled={isSubmitting}
                 />
               </div>
+
+              <p className="form-helper-text">
+                Enter an actual meeting URL. The generated link is only a
+                placeholder and does not create a real meeting.
+              </p>
             </div>
 
-            {/* Auto-notify candidate toggle */}
             <div className="form-group checkbox-group">
               <label className="checkbox-label">
                 <input
@@ -237,33 +364,49 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
                   name="autoNotify"
                   checked={form.autoNotify}
                   onChange={handleChange}
+                  disabled={isSubmitting}
                 />
+
                 <span className="checkbox-text">
-                  <FiMail size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
-                  Auto-notify candidate via email upon scheduling
+                  <FiMail size={14} />
+                  Automatically notify the candidate by email
                 </span>
               </label>
             </div>
 
-            {/* Notes */}
             <div className="form-group">
-              <label htmlFor="notes">Notes</label>
+              <label htmlFor="notes">Additional Notes</label>
+
               <textarea
                 id="notes"
                 name="notes"
                 className="form-control textarea"
                 rows={3}
-                placeholder="Topics to cover or additional details"
+                placeholder="Add topics to cover or other interview details..."
                 value={form.notes}
                 onChange={handleChange}
+                disabled={isSubmitting}
               />
             </div>
           </div>
 
-          {/* Footer */}
           <div className="modal-footer">
-            <button type="button" className="btn-cancel" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn-submit">Schedule</button>
+            <button
+              type="button"
+              className="btn-cancel"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="btn-submit"
+              disabled={isSubmitting || loadingCandidates || candidatesList.length === 0}
+            >
+              {isSubmitting ? "Scheduling..." : "Schedule Interview"}
+            </button>
           </div>
         </form>
       </div>
@@ -271,48 +414,113 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList }) => {
   );
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   Edit Interview Modal
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* =========================================================
+   EDIT INTERVIEW MODAL
+========================================================= */
+
 const EditInterviewModal = ({ interview, onClose, onSave }) => {
-  const scheduledDate = interview.scheduledAt ? new Date(interview.scheduledAt) : null;
-  const hasValidDate = scheduledDate && !isNaN(scheduledDate.getTime());
+  const scheduledDate = interview.scheduledAt
+    ? new Date(interview.scheduledAt)
+    : null;
+
+  const hasValidDate =
+    scheduledDate && !Number.isNaN(scheduledDate.getTime());
+
   const initialDate = hasValidDate
-    ? `${scheduledDate.getFullYear()}-${String(scheduledDate.getMonth() + 1).padStart(2, "0")}-${String(scheduledDate.getDate()).padStart(2, "0")}`
+    ? getLocalDateString(scheduledDate)
     : "";
+
   const initialTime = hasValidDate
-    ? `${String(scheduledDate.getHours()).padStart(2, "0")}:${String(scheduledDate.getMinutes()).padStart(2, "0")}`
+    ? `${String(scheduledDate.getHours()).padStart(2, "0")}:${String(
+        scheduledDate.getMinutes()
+      ).padStart(2, "0")}`
     : "";
 
   const [form, setForm] = useState({
     date: initialDate,
     time: initialTime,
     round: interview.round || "Technical Round 1",
-    interviewer: interview.interviewer && interview.interviewer !== "Unassigned" ? interview.interviewer : "",
   });
+
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await onSave({ date: form.date, time: form.time, round: form.round });
+
+    if (!form.date || !form.time) {
+      toast.error("Please select the interview date and time");
+      return;
+    }
+
+    if (isPastDateTime(form.date, form.time)) {
+      toast.error("Please select a future date and time");
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await onSave({
+        date: form.date,
+        time: form.time,
+        round: form.round,
+      });
+
+      onClose();
+    } catch {
+      // Keep the modal open if the update fails.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   useEffect(() => {
-    const handler = (e) => e.key === "Escape" && onClose();
+    const handler = (e) => {
+      if (e.key === "Escape" && !isSaving) onClose();
+    };
+
     window.addEventListener("keydown", handler);
+
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  }, [onClose, isSaving]);
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div
+      className="modal-overlay"
+      onClick={(e) =>
+        e.target === e.currentTarget && !isSaving && onClose()
+      }
+    >
+      <div
+        className="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-modal-title"
+      >
         <div className="modal-header">
-          <h2 id="edit-modal-title">Edit Interview</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close modal">
+          <div>
+            <h2 id="edit-modal-title">Edit Interview</h2>
+            <p className="modal-subtitle">
+              Update the interview schedule and round.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={isSaving}
+            aria-label="Close modal"
+          >
             <FiX size={20} />
           </button>
         </div>
@@ -321,24 +529,33 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
           <div className="modal-body">
             <div className="form-group">
               <label>Candidate</label>
-              <input className="form-control" value={interview.candidate} disabled />
+              <input
+                className="form-control"
+                value={interview.candidate || ""}
+                disabled
+              />
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="edit-date">Date</label>
+                <label htmlFor="edit-date">Date *</label>
+
                 <input
                   id="edit-date"
                   type="date"
                   name="date"
                   className="form-control"
+                  min={getLocalDateString()}
                   value={form.date}
                   onChange={handleChange}
                   required
+                  disabled={isSaving}
                 />
               </div>
+
               <div className="form-group">
-                <label htmlFor="edit-time">Time</label>
+                <label htmlFor="edit-time">Time *</label>
+
                 <input
                   id="edit-time"
                   type="time"
@@ -347,33 +564,48 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
                   value={form.time}
                   onChange={handleChange}
                   required
+                  disabled={isSaving}
                 />
               </div>
             </div>
 
             <div className="form-group">
-              <label htmlFor="edit-round">Round</label>
+              <label htmlFor="edit-round">Interview Round</label>
+
               <div className="select-wrap">
                 <select
                   id="edit-round"
                   name="round"
                   className="form-control"
-                  style={{ paddingLeft: "14px" }}
                   value={form.round}
                   onChange={handleChange}
+                  disabled={isSaving}
                 >
-                  {ROUND_TYPES.map((r) => (
-                    <option key={r} value={r}>{r}</option>
+                  {ROUND_TYPES.map((round) => (
+                    <option key={round} value={round}>
+                      {round}
+                    </option>
                   ))}
                 </select>
+
                 <FiChevronDown size={16} className="chevron-icon" />
               </div>
             </div>
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn-cancel" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn-submit">Save Changes</button>
+            <button
+              type="button"
+              className="btn-cancel"
+              onClick={onClose}
+              disabled={isSaving}
+            >
+              Cancel
+            </button>
+
+            <button type="submit" className="btn-submit" disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save Changes"}
+            </button>
           </div>
         </form>
       </div>
@@ -381,40 +613,80 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
   );
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   Delete / Cancel Confirmation Modal
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
+/* =========================================================
+   CANCEL INTERVIEW CONFIRMATION MODAL
+========================================================= */
+
+const DeleteConfirmModal = ({
+  interview,
+  onClose,
+  onConfirm,
+  isDeleting,
+}) => {
   useEffect(() => {
-    const handler = (e) => e.key === "Escape" && !isDeleting && onClose();
+    const handler = (e) => {
+      if (e.key === "Escape" && !isDeleting) onClose();
+    };
+
     window.addEventListener("keydown", handler);
+
     return () => window.removeEventListener("keydown", handler);
   }, [onClose, isDeleting]);
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !isDeleting && onClose()}>
-      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" style={{ maxWidth: 420 }}>
+    <div
+      className="modal-overlay"
+      onClick={(e) =>
+        e.target === e.currentTarget && !isDeleting && onClose()
+      }
+    >
+      <div
+        className="modal-box confirmation-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-modal-title"
+      >
         <div className="modal-header">
-          <h2 id="delete-modal-title">Cancel Interview</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close modal" disabled={isDeleting}>
+          <div>
+            <h2 id="delete-modal-title">Cancel Interview</h2>
+            <p className="modal-subtitle">
+              This action cannot be undone.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={isDeleting}
+            aria-label="Close modal"
+          >
             <FiX size={20} />
           </button>
         </div>
+
         <div className="modal-body">
           <p>
             Are you sure you want to cancel the interview with{" "}
-            <strong>{interview.candidate}</strong> ({interview.round} on {interview.date})? This
-            action cannot be undone.
+            <strong>{interview.candidate}</strong> for{" "}
+            <strong>{interview.round}</strong> on{" "}
+            <strong>{interview.date}</strong>?
           </p>
         </div>
+
         <div className="modal-footer">
-          <button type="button" className="btn-cancel" onClick={onClose} disabled={isDeleting}>
-            Keep Interview
-          </button>
           <button
             type="button"
-            className="btn-submit"
-            style={{ background: "#ef4444", borderColor: "#ef4444" }}
+            className="btn-cancel"
+            onClick={onClose}
+            disabled={isDeleting}
+          >
+            Keep Interview
+          </button>
+
+          <button
+            type="button"
+            className="btn-submit btn-danger"
             onClick={onConfirm}
             disabled={isDeleting}
           >
@@ -426,41 +698,83 @@ const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
   );
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   Feedback & Result Modal
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* =========================================================
+   FEEDBACK & RESULT MODAL
+========================================================= */
+
 const FeedbackModal = ({ interview, onClose, onSave }) => {
   const [form, setForm] = useState({
     result: interview.result || RESULT_OPTIONS[0],
     rating: 4,
     strengths: "",
     improvements: "",
-    comments: ""
+    comments: "",
   });
+
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(form);
-    onClose();
+
+    setIsSaving(true);
+
+    try {
+      await onSave(form);
+      onClose();
+    } catch {
+      // Keep the modal open if saving fails.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   useEffect(() => {
-    const handler = (e) => e.key === "Escape" && onClose();
+    const handler = (e) => {
+      if (e.key === "Escape" && !isSaving) onClose();
+    };
+
     window.addEventListener("keydown", handler);
+
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  }, [onClose, isSaving]);
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+    <div
+      className="modal-overlay"
+      onClick={(e) =>
+        e.target === e.currentTarget && !isSaving && onClose()
+      }
+    >
+      <div
+        className="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="feedback-modal-title"
+      >
         <div className="modal-header">
-          <h2 id="feedback-modal-title">Interview Feedback & Result</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close modal">
+          <div>
+            <h2 id="feedback-modal-title">Interview Feedback</h2>
+            <p className="modal-subtitle">
+              Record the candidate's performance and final result.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={isSaving}
+            aria-label="Close modal"
+          >
             <FiX size={20} />
           </button>
         </div>
@@ -469,41 +783,53 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
           <div className="modal-body">
             <div className="form-group">
               <label>Candidate</label>
-              <input className="form-control" value={interview.candidate} disabled />
+              <input
+                className="form-control"
+                value={interview.candidate || ""}
+                disabled
+              />
             </div>
-            <div className="form-group">
-  <label htmlFor="edit-interviewer">Interviewer</label>
-  <input
-    id="edit-interviewer"
-    type="text"
-    name="interviewer"
-    className="form-control"
-    value={form.interviewer}
-    onChange={handleChange}
-    placeholder="e.g. Priya Sharma"
-  />
-</div>
-            <div className="form-group">
-              <label>Interviewer</label>
-              <input className="form-control" value={interview.interviewer} disabled />
-            </div>
-            <div className="form-group">
-              <label>Round</label>
-              <input className="form-control" value={interview.round} disabled />
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Interviewer</label>
+                <input
+                  className="form-control"
+                  value={interview.interviewer || "Unassigned"}
+                  disabled
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Round</label>
+                <input
+                  className="form-control"
+                  value={interview.round || ""}
+                  disabled
+                />
+              </div>
             </div>
 
             <div className="form-group">
-              <label>Result Decision</label>
+              <label>Result Decision *</label>
+
               <div className="feedback-chips">
                 {RESULT_OPTIONS.map((option) => (
-                  <label key={option} className={`feedback-chip ${form.result === option ? "active" : ""}`}>
+                  <label
+                    key={option}
+                    className={`feedback-chip ${
+                      form.result === option ? "active" : ""
+                    }`}
+                  >
                     <input
                       type="radio"
                       name="result"
                       value={option}
                       checked={form.result === option}
                       onChange={handleChange}
+                      disabled={isSaving}
                     />
+
                     {option}
                   </label>
                 ))}
@@ -511,67 +837,87 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="rating">Rating</label>
+              <label htmlFor="rating">Candidate Rating</label>
+
               <div className="select-wrap">
                 <select
                   id="rating"
                   name="rating"
                   className="form-control"
-                  style={{ paddingLeft: "14px" }}
                   value={form.rating}
                   onChange={handleChange}
+                  disabled={isSaving}
                 >
                   {[5, 4, 3, 2, 1].map((value) => (
-                    <option key={value} value={value}>{value} / 5</option>
+                    <option key={value} value={value}>
+                      {value} / 5
+                    </option>
                   ))}
                 </select>
+
                 <FiChevronDown size={16} className="chevron-icon" />
               </div>
             </div>
 
             <div className="form-group">
               <label htmlFor="strengths">Strengths</label>
+
               <textarea
                 id="strengths"
                 name="strengths"
                 className="form-control textarea"
                 rows={2}
-                placeholder="Key strengths observed during the interview"
+                placeholder="Key strengths observed during the interview..."
                 value={form.strengths}
                 onChange={handleChange}
+                disabled={isSaving}
               />
             </div>
 
             <div className="form-group">
               <label htmlFor="improvements">Areas for Improvement</label>
+
               <textarea
                 id="improvements"
                 name="improvements"
                 className="form-control textarea"
                 rows={2}
-                placeholder="Areas the candidate should improve"
+                placeholder="Areas the candidate should improve..."
                 value={form.improvements}
                 onChange={handleChange}
+                disabled={isSaving}
               />
             </div>
 
             <div className="form-group">
               <label htmlFor="comments">Additional Comments</label>
+
               <textarea
                 id="comments"
                 name="comments"
                 className="form-control textarea"
                 rows={3}
-                placeholder="Additional feedback or candidate recommendation"
+                placeholder="Additional feedback or recommendation..."
                 value={form.comments}
                 onChange={handleChange}
+                disabled={isSaving}
               />
             </div>
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn-cancel" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn-submit">Submit Results</button>
+            <button
+              type="button"
+              className="btn-cancel"
+              onClick={onClose}
+              disabled={isSaving}
+            >
+              Cancel
+            </button>
+
+            <button type="submit" className="btn-submit" disabled={isSaving}>
+              {isSaving ? "Submitting..." : "Submit Results"}
+            </button>
           </div>
         </form>
       </div>
@@ -579,42 +925,79 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
   );
 };
 
-/* 
-   Actions dropdown cell
- */
-const ActionsCell = ({ onEdit, onDelete, onFeedback, onNotifyCandidate }) => {
+/* =========================================================
+   ACTIONS DROPDOWN
+========================================================= */
+
+const ActionsCell = ({
+  onEdit,
+  onDelete,
+  onFeedback,
+  onNotifyCandidate,
+}) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
     const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+      }
     };
+
     document.addEventListener("mousedown", handler);
+
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const handleAction = (callback) => {
+    setOpen(false);
+    callback();
+  };
+
   return (
-    <div ref={ref} style={{ position: "relative", display: "inline-block" }}>
-      <button className="action-btn" onClick={() => setOpen((o) => !o)} aria-label="More actions">
+    <div
+      ref={ref}
+      className="interview-actions-cell"
+      style={{ position: "relative", display: "inline-block" }}
+    >
+      <button
+        type="button"
+        className="action-btn"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label="More interview actions"
+        aria-expanded={open}
+      >
         <FiMoreVertical size={18} />
       </button>
+
       {open && (
         <div className="action-dropdown">
-          <button onClick={() => { onEdit(); setOpen(false); }}>
-            <FiEdit2 size={14} /> Edit
+          <button type="button" onClick={() => handleAction(onEdit)}>
+            <FiEdit2 size={14} />
+            Edit
           </button>
-          <button onClick={() => { onFeedback(); setOpen(false); }}>
-            <FiUser size={14} /> Submit Feedback
+
+          <button type="button" onClick={() => handleAction(onFeedback)}>
+            <FiUser size={14} />
+            Submit Feedback
           </button>
-          <button onClick={() => { onNotifyCandidate(); setOpen(false); }}>
-            <FiMail size={14} /> Notify Candidate
-          </button>
+
           <button
-            className="danger"
-            onClick={() => { onDelete(); setOpen(false); }}
+            type="button"
+            onClick={() => handleAction(onNotifyCandidate)}
           >
-            <FiTrash2 size={14} /> Cancel Interview
+            <FiMail size={14} />
+            Notify Candidate
+          </button>
+
+          <button
+            type="button"
+            className="danger"
+            onClick={() => handleAction(onDelete)}
+          >
+            <FiTrash2 size={14} />
+            Cancel Interview
           </button>
         </div>
       )}
@@ -622,100 +1005,130 @@ const ActionsCell = ({ onEdit, onDelete, onFeedback, onNotifyCandidate }) => {
   );
 };
 
-/* 
-   Interviews Table
- */
-const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCandidate }) => (
-  <div className="interviews-table-wrap">
-    <table className="interviews-table">
-      <thead>
-        <tr>
-          <th>Candidate</th>
-          <th>Interviewer</th>
-          <th>Date</th>
-          <th>Time</th>
-          <th>Round</th>
-          <th>Status</th>
-          <th>Result</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {interviews.map((row) => (
-          <tr key={row.id}>
-            {/* Candidate */}
-            <td>
-              <div className="candidate-cell">
-                <div className={`avatar ${row.avatarClass}`}>{row.initials}</div>
-                <span className="candidate-name">{row.candidate}</span>
-              </div>
-            </td>
+/* =========================================================
+   INTERVIEWS TABLE
+========================================================= */
 
-            {/* Interviewer */}
-            <td>{row.interviewer}</td>
-
-            {/* Date */}
-            <td>
-              <div className="date-cell">
-                <FiCalendar size={14} />
-                {row.date}
-              </div>
-            </td>
-
-            {/* Time */}
-            <td>
-              <div className="time-cell">
-                <FiClock size={14} />
-                {row.time}
-              </div>
-            </td>
-
-            {/* Round */}
-            <td>
-              <span className={`round-badge ${row.round?.toLowerCase().replace(/\s+/g, "-")}`}>
-                {row.round}
-              </span>
-            </td>
-
-            {/* Status */}
-            <td>
-              <span className={`status-badge ${row.status.toLowerCase().replace(' ', '-')}`}>
-                {row.status}
-              </span>
-            </td>
-            {/* Result */}
-            <td>
-              <span className={`result-badge ${row.result ? row.result.toLowerCase() : "pending"}`}>
-                {row.result || "Pending"}
-              </span>
-            </td>
-
-            {/* Actions */}
-            <td>
-              <ActionsCell
-                onEdit={() => onEdit(row)}
-                onFeedback={() => onFeedback(row)}
-                onNotifyCandidate={() => onNotifyCandidate(row)}
-                onDelete={() => onDelete(row.id)}
-              />
-            </td>
+const InterviewsTable = ({
+  interviews,
+  onEdit,
+  onDelete,
+  onFeedback,
+  onNotifyCandidate,
+}) => {
+  return (
+    <div className="interviews-table-wrap">
+      <table className="interviews-table">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Interviewer</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Round</th>
+            <th>Status</th>
+            <th>Result</th>
+            <th>Actions</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+        </thead>
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   Main Interviews Page
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+        <tbody>
+          {interviews.map((row) => {
+            const statusClass = (row.status || "")
+              .toLowerCase()
+              .replace(/\s+/g, "-");
+
+            const resultClass = (row.result || "pending").toLowerCase();
+
+            return (
+              <tr key={row.id}>
+                <td>
+                  <div className="candidate-cell">
+                    <div className={`avatar ${row.avatarClass || ""}`}>
+                      {row.initials ||
+                        (row.candidate || "NA")
+                          .split(" ")
+                          .map((part) => part[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                    </div>
+
+                    <span className="candidate-name">
+                      {row.candidate || "Unknown Candidate"}
+                    </span>
+                  </div>
+                </td>
+
+                <td>{row.interviewer || "Unassigned"}</td>
+
+                <td>
+                  <div className="date-cell">
+                    <FiCalendar size={14} />
+                    {row.date || "—"}
+                  </div>
+                </td>
+
+                <td>
+                  <div className="time-cell">
+                    <FiClock size={14} />
+                    {row.time || "—"}
+                  </div>
+                </td>
+
+                <td>
+                  <span
+                    className={`round-badge ${
+                      (row.round || "").toLowerCase().replace(/\s+/g, "-")
+                    }`}
+                  >
+                    {row.round || "—"}
+                  </span>
+                </td>
+
+                <td>
+                  <span className={`status-badge ${statusClass}`}>
+                    {row.status || "Unknown"}
+                  </span>
+                </td>
+
+                <td>
+                  <span className={`result-badge ${resultClass}`}>
+                    {row.result || "Pending"}
+                  </span>
+                </td>
+
+                <td>
+                  <ActionsCell
+                    onEdit={() => onEdit(row)}
+                    onFeedback={() => onFeedback(row)}
+                    onNotifyCandidate={() => onNotifyCandidate(row)}
+                    onDelete={() => onDelete(row.id)}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+/* =========================================================
+   MAIN INTERVIEW PAGE
+========================================================= */
+
 const InterviewPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const shouldOpenScheduleInterview = Boolean(location.state?.openScheduleInterview);
+
+  const shouldOpenScheduleInterview = Boolean(
+    location.state?.openScheduleInterview
+  );
 
   const {
-    interviews,
+    interviews = [],
     loading: loadingInterviews,
     error: errorInterviews,
     scheduleInterview,
@@ -724,144 +1137,225 @@ const InterviewPage = () => {
     updateInterview,
     deleteInterview,
     notifyCandidate,
-    refreshInterviews
+    refreshInterviews,
   } = useCompanyInterviews();
 
   const {
-    candidates: candidatesList,
-    loading: loadingCandidates
+    candidates: candidatesList = [],
+    loading: loadingCandidates,
   } = useCandidates();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [roundFilter, setRoundFilter] = useState("");
   const [openFilter, setOpenFilter] = useState(null);
-  const [showModal, setShowModal] = useState(shouldOpenScheduleInterview);
+
+  const [showModal, setShowModal] = useState(
+    shouldOpenScheduleInterview
+  );
+
   const [editingInterview, setEditingInterview] = useState(null);
   const [feedbackInterview, setFeedbackInterview] = useState(null);
   const [deletingInterview, setDeletingInterview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleOpenFeedback = (interview) => {
-    setFeedbackInterview(interview);
-  };
-
-  const handleNotifyCandidate = async (interview) => {
-    try {
-      const res = await notifyCandidate(interview.id);
-      toast.success(res?.message || "Notification email sent to candidate");
-    } catch (err) {
-      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to send notification";
-      toast.error(errMsg);
-    }
-  };
-
-  const handleSaveFeedback = async (feedback) => {
-    try {
-      // 1. Submit feedback comments text
-      const commentsText = `Strengths: ${feedback.strengths || "N/A"}. Improvements: ${feedback.improvements || "N/A"}. Notes: ${feedback.comments || "N/A"}. Rating: ${feedback.rating}/5.`;
-      await submitFeedback(feedbackInterview.id, commentsText);
-
-      // 2. Mark pass/fail result
-      const uppercaseResult = feedback.result === "Pass" ? "PASS" : "FAIL";
-      await updateResult(feedbackInterview.id, uppercaseResult);
-
-      toast.success("Interview feedback and results updated successfully");
-      setFeedbackInterview(null);
-    } catch (err) {
-      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to save feedback";
-      toast.error(errMsg);
-    } finally {
-      refreshInterviews();
-    }
-  };
-
+  /* Open schedule modal when navigated from another page */
   useEffect(() => {
     if (shouldOpenScheduleInterview) {
-      navigate(location.pathname, { replace: true, state: null });
+      setShowModal(true);
+
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
     }
-  }, [location.pathname, navigate, shouldOpenScheduleInterview]);
+  }, [
+    shouldOpenScheduleInterview,
+    navigate,
+    location.pathname,
+  ]);
 
-  /* Filter by search, status, and round type */
-  const filtered = interviews.filter((i) => {
-    const q = search.trim().toLowerCase();
-    const matchesSearch = !q || (
-      i.candidate.toLowerCase().includes(q) ||
-      i.interviewer.toLowerCase().includes(q) ||
-      i.round.toLowerCase().includes(q) ||
-      i.status.toLowerCase().includes(q)
-    );
+  /* Close filter dropdown when clicking outside */
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!event.target.closest(".interviews-filter-wrap")) {
+        setOpenFilter(null);
+      }
+    };
 
-    const matchesStatus = !statusFilter || i.status === statusFilter;
-    const matchesRound = !roundFilter || i.round === roundFilter;
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () =>
+      document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  /* Search and filter interviews */
+  const filtered = interviews.filter((interview) => {
+    const query = search.trim().toLowerCase();
+
+    const candidate = (interview.candidate || "").toLowerCase();
+    const interviewer = (interview.interviewer || "").toLowerCase();
+    const round = (interview.round || "").toLowerCase();
+    const status = (interview.status || "").toLowerCase();
+
+    const matchesSearch =
+      !query ||
+      candidate.includes(query) ||
+      interviewer.includes(query) ||
+      round.includes(query) ||
+      status.includes(query);
+
+    const matchesStatus =
+      !statusFilter || interview.status === statusFilter;
+
+    const matchesRound =
+      !roundFilter || interview.round === roundFilter;
 
     return matchesSearch && matchesStatus && matchesRound;
   });
 
+  /* Schedule interview */
   const handleSchedule = async (form) => {
     try {
       await scheduleInterview({
-        candidateId: parseInt(form.candidate, 10),
-        interviewer: form.interviewer,
+        candidateId: Number(form.candidate),
+        interviewer: form.interviewer.trim(),
         round: form.roundType,
         date: form.date,
         time: form.time,
-        interviewerName: form.interviewer,
+        interviewerName: form.interviewer.trim(),
         meetingLink: form.meetingLink,
         autoNotify: form.autoNotify,
-        notes: form.notes
+        notes: form.notes,
       });
+
       toast.success("Interview scheduled successfully");
-    } catch (err) {
-      toast.error("Failed to schedule interview");
+
+      if (refreshInterviews) {
+        await refreshInterviews();
+      }
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Failed to schedule interview")
+      );
+
+      throw error;
     }
   };
 
-  /* Open delete confirmation instead of an unsupported toast */
-  const handleDelete = (id) => {
-    const interview = interviews.find((i) => i.id === id);
-    if (interview) setDeletingInterview(interview);
+  /* Notify candidate */
+  const handleNotifyCandidate = async (interview) => {
+    try {
+      const response = await notifyCandidate(interview.id);
+
+      toast.success(
+        response?.message || "Notification email sent successfully"
+      );
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Failed to send notification")
+      );
+    }
   };
 
-  /* Confirm cancel -> calls DELETE /api/v1/company/interviews/:id */
+  /* Save feedback and result */
+  const handleSaveFeedback = async (feedback) => {
+    try {
+      const commentsText = [
+        `Strengths: ${feedback.strengths || "N/A"}`,
+        `Improvements: ${feedback.improvements || "N/A"}`,
+        `Notes: ${feedback.comments || "N/A"}`,
+        `Rating: ${feedback.rating}/5`,
+      ].join(". ");
+
+      await submitFeedback(feedbackInterview.id, commentsText);
+
+      const uppercaseResult =
+        feedback.result === "Pass" ? "PASS" : "FAIL";
+
+      await updateResult(feedbackInterview.id, uppercaseResult);
+
+      toast.success("Interview feedback and result saved successfully");
+
+      if (refreshInterviews) {
+        await refreshInterviews();
+      }
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Failed to save interview feedback")
+      );
+
+      throw error;
+    }
+  };
+
+  /* Open cancel confirmation */
+  const handleDelete = (id) => {
+    const interview = interviews.find((item) => item.id === id);
+
+    if (interview) {
+      setDeletingInterview(interview);
+    }
+  };
+
+  /* Confirm interview cancellation */
   const confirmDelete = async () => {
     if (!deletingInterview) return;
+
     setIsDeleting(true);
+
     try {
       await deleteInterview(deletingInterview.id);
+
       toast.success("Interview cancelled successfully");
       setDeletingInterview(null);
-    } catch (err) {
-      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to cancel interview";
-      toast.error(errMsg);
+
+      if (refreshInterviews) {
+        await refreshInterviews();
+      }
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Failed to cancel interview")
+      );
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const handleEdit = (interview) => {
-    setEditingInterview(interview);
-  };
-
-  /* Save edit -> calls PUT /api/v1/company/interviews/:id */
+  /* Save edited interview */
   const handleSaveEdit = async (updatedFields) => {
     try {
       await updateInterview(editingInterview.id, updatedFields);
+
       toast.success("Interview updated successfully");
-      setEditingInterview(null);
-    } catch (err) {
-      const errMsg = err.response?.data?.error || err.response?.data?.message || "Failed to update interview";
-      toast.error(errMsg);
+
+      if (refreshInterviews) {
+        await refreshInterviews();
+      }
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Failed to update interview")
+      );
+
+      throw error;
     }
   };
 
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setRoundFilter("");
+    setOpenFilter(null);
+  };
+
+  const hasActiveFilters =
+    search.trim() || statusFilter || roundFilter;
+
   if (loadingInterviews) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full animate-spin inline-block"></div>
-          <p className="text-gray-600 mt-4 font-semibold">Loading interviews...</p>
-        </div>
+      <div className="interviews-loading">
+        <div className="interviews-loading-spinner" />
+        <p>Loading interviews...</p>
       </div>
     );
   }
@@ -869,12 +1363,11 @@ const InterviewPage = () => {
   return (
     <div className="interviews-page">
       {errorInterviews && (
-        <div className="mx-8 my-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg text-red-700 text-sm font-medium">
+        <div className="interviews-error">
           {errorInterviews}
         </div>
       )}
 
-      {/* Page Header */}
       <div className="interviews-header">
         <div className="interviews-header-text">
           <h1>Interviews</h1>
@@ -882,6 +1375,7 @@ const InterviewPage = () => {
         </div>
 
         <button
+          type="button"
           className="btn-schedule"
           onClick={() => setShowModal(true)}
         >
@@ -890,51 +1384,77 @@ const InterviewPage = () => {
         </button>
       </div>
 
-      {/* Card */}
       <div className="interviews-card">
-        {/* Toolbar */}
         <div className="interviews-toolbar">
           <div className="interviews-search-wrap">
             <FiSearch size={16} />
+
             <input
               type="text"
               placeholder="Search interviews..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search interviews"
             />
+
+            {search && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+              >
+                <FiX size={15} />
+              </button>
+            )}
           </div>
 
           <div className="interviews-filter-wrap">
             <button
-              className="filter-btn"
-              onClick={() => setOpenFilter((current) => current === "status" ? null : "status")}
               type="button"
+              className={`filter-btn ${
+                statusFilter ? "filter-active" : ""
+              }`}
+              onClick={() =>
+                setOpenFilter((current) =>
+                  current === "status" ? null : "status"
+                )
+              }
+              aria-expanded={openFilter === "status"}
             >
               <FiFilter size={14} />
-              <span>Status</span>
+              <span>
+                {statusFilter || "Status"}
+              </span>
+              <FiChevronDown size={14} />
             </button>
 
             {openFilter === "status" && (
               <div className="interviews-filter-dropdown">
                 <button
-                  className={`interviews-filter-option ${!statusFilter ? "active" : ""}`}
+                  type="button"
+                  className={`interviews-filter-option ${
+                    !statusFilter ? "active" : ""
+                  }`}
                   onClick={() => {
                     setStatusFilter("");
                     setOpenFilter(null);
                   }}
-                  type="button"
                 >
                   All Statuses
                 </button>
+
                 {STATUS_FILTERS.map((status) => (
                   <button
+                    type="button"
                     key={status}
-                    className={`interviews-filter-option ${statusFilter === status ? "active" : ""}`}
+                    className={`interviews-filter-option ${
+                      statusFilter === status ? "active" : ""
+                    }`}
                     onClick={() => {
                       setStatusFilter(status);
                       setOpenFilter(null);
                     }}
-                    type="button"
                   >
                     {status}
                   </button>
@@ -945,35 +1465,50 @@ const InterviewPage = () => {
 
           <div className="interviews-filter-wrap">
             <button
-              className="filter-btn"
-              onClick={() => setOpenFilter((current) => current === "round" ? null : "round")}
               type="button"
+              className={`filter-btn ${
+                roundFilter ? "filter-active" : ""
+              }`}
+              onClick={() =>
+                setOpenFilter((current) =>
+                  current === "round" ? null : "round"
+                )
+              }
+              aria-expanded={openFilter === "round"}
             >
               <FiFilter size={14} />
-              <span>Round Type</span>
+              <span>
+                {roundFilter || "Round Type"}
+              </span>
+              <FiChevronDown size={14} />
             </button>
 
             {openFilter === "round" && (
               <div className="interviews-filter-dropdown round-filter-dropdown">
                 <button
-                  className={`interviews-filter-option ${!roundFilter ? "active" : ""}`}
+                  type="button"
+                  className={`interviews-filter-option ${
+                    !roundFilter ? "active" : ""
+                  }`}
                   onClick={() => {
                     setRoundFilter("");
                     setOpenFilter(null);
                   }}
-                  type="button"
                 >
                   All Rounds
                 </button>
+
                 {ROUND_TYPES.map((round) => (
                   <button
+                    type="button"
                     key={round}
-                    className={`interviews-filter-option ${roundFilter === round ? "active" : ""}`}
+                    className={`interviews-filter-option ${
+                      roundFilter === round ? "active" : ""
+                    }`}
                     onClick={() => {
                       setRoundFilter(round);
                       setOpenFilter(null);
                     }}
-                    type="button"
                   >
                     {round}
                   </button>
@@ -981,35 +1516,78 @@ const InterviewPage = () => {
               </div>
             )}
           </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="clear-filters-btn"
+              onClick={clearFilters}
+            >
+              <FiX size={14} />
+              Clear filters
+            </button>
+          )}
         </div>
 
-        {/* Table */}
         {filtered.length > 0 ? (
           <InterviewsTable
             interviews={filtered}
-            onEdit={handleEdit}
+            onEdit={setEditingInterview}
             onDelete={handleDelete}
-            onFeedback={handleOpenFeedback}
+            onFeedback={setFeedbackInterview}
             onNotifyCandidate={handleNotifyCandidate}
           />
         ) : (
-          <div style={{ padding: "48px 24px", textAlign: "center", color: "#9ca3af" }}>
-            <FiCalendar size={36} style={{ marginBottom: 12, opacity: 0.4 }} />
-            <p style={{ fontSize: 15 }}>No interviews scheduled</p>
+          <div className="interviews-empty-state">
+            <div className="interviews-empty-icon">
+              <FiCalendar size={28} />
+            </div>
+
+            <h3>
+              {hasActiveFilters
+                ? "No matching interviews"
+                : "No interviews scheduled"}
+            </h3>
+
+            <p>
+              {hasActiveFilters
+                ? "Try changing your search or filters."
+                : "Schedule an interview to get started."}
+            </p>
+
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                className="btn-cancel"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-schedule"
+                onClick={() => setShowModal(true)}
+              >
+                <FiPlus size={16} />
+                Schedule Interview
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* Schedule Modal */}
+      {/* Schedule Interview */}
       {showModal && (
         <ScheduleModal
           candidatesList={candidatesList}
+          loadingCandidates={loadingCandidates}
           onClose={() => setShowModal(false)}
           onSubmit={handleSchedule}
         />
       )}
 
-      {/* Edit Interview Modal */}
+      {/* Edit Interview */}
       {editingInterview && (
         <EditInterviewModal
           interview={editingInterview}
@@ -1018,7 +1596,7 @@ const InterviewPage = () => {
         />
       )}
 
-      {/* Delete / Cancel Confirmation Modal */}
+      {/* Cancel Interview */}
       {deletingInterview && (
         <DeleteConfirmModal
           interview={deletingInterview}
@@ -1028,7 +1606,7 @@ const InterviewPage = () => {
         />
       )}
 
-      {/* Feedback Modal */}
+      {/* Interview Feedback */}
       {feedbackInterview && (
         <FeedbackModal
           interview={feedbackInterview}

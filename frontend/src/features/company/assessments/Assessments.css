@@ -1,5 +1,6 @@
+
 /* =========================================================
-   ASSESSMENTS - RESPONSIVE DESIGN
+   ASSESSMENTS - COMPLETE RESPONSIVE CSS
 ========================================================= */
 
 .assessments-wrapper {
@@ -14,14 +15,16 @@
   --hover-bg: #f1f5f9;
   --danger: #dc2626;
 
+  /* IMPORTANT: Parent layout controls page spacing */
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: clamp(12px, 2vw, 24px);
-  background: var(--bg);
-  color: var(--text);
+  margin: 0;
+  padding: 0;
   position: relative;
   box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .assessments-wrapper *,
@@ -46,15 +49,15 @@
 }
 
 .assessments-layout {
-  display: flex;
+  display: block;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
-  align-items: flex-start;
 }
 
 .assessments-left {
-  flex: 1;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -110,11 +113,13 @@
 
 .table-card {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 3px 15px rgba(15, 23, 42, 0.05);
+  overflow: visible;
 }
 
 /* =========================================================
@@ -191,6 +196,7 @@
 .table-wrapper {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
@@ -466,7 +472,7 @@
   scrollbar-width: thin;
 }
 
-.panel-body>label,
+.panel-body > label,
 .double-row label,
 .questions-header label {
   display: block;
@@ -476,7 +482,7 @@
   font-weight: 600;
 }
 
-.panel-body>input,
+.panel-body > input,
 .double-row input,
 .double-row select {
   width: 100%;
@@ -512,7 +518,7 @@
   margin-top: 18px;
 }
 
-.double-row>div {
+.double-row > div {
   min-width: 0;
 }
 
@@ -583,7 +589,7 @@
   color: #b91c1c;
 }
 
-.question-box>input {
+.question-box > input {
   width: 100%;
   min-width: 0;
   height: 40px;
@@ -752,7 +758,7 @@
   font-weight: 700;
 }
 
-.assessment-modal-content>p {
+.assessment-modal-content > p {
   margin: 13px 0;
   color: var(--muted);
   font-size: 14px;
@@ -915,10 +921,6 @@
 ========================================================= */
 
 @media (max-width: 1024px) {
-  .assessments-wrapper {
-    padding: 18px;
-  }
-
   .filters-row {
     gap: 10px;
   }
@@ -937,10 +939,6 @@
 ========================================================= */
 
 @media (max-width: 768px) {
-  .assessments-wrapper {
-    padding: 15px 12px;
-  }
-
   .assessments-layout {
     display: block;
   }
@@ -993,10 +991,6 @@
 ========================================================= */
 
 @media (max-width: 480px) {
-  .assessments-wrapper {
-    padding: 12px 9px;
-  }
-
   .assessments-header h1 {
     font-size: 21px;
   }
@@ -1087,10 +1081,6 @@
 ========================================================= */
 
 @media (max-width: 350px) {
-  .assessments-wrapper {
-    padding: 9px 6px;
-  }
-
   .assessment-table {
     min-width: 650px;
   }
@@ -1122,4 +1112,130 @@
 .assessments-wrapper select option {
   background: var(--card);
   color: var(--text);
+}
+
+
+
+/* =========================================
+   MOBILE RESPONSIVE FIX
+========================================= */
+
+.assessments-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.assessments-layout,
+.assessments-left,
+.table-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Filters */
+.filters-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 165px) minmax(0, 165px);
+  gap: 12px;
+  min-width: 0;
+}
+
+.search-box {
+  width: 100%;
+  min-width: 0;
+}
+
+.filter-btn {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Table: scroll inside the card */
+.table-wrapper {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.assessment-table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.assessment-table th,
+.assessment-table td {
+  white-space: nowrap;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .filters-row {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr);
+  }
+
+  .search-box {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .assessments-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .create-btn {
+    width: 100%;
+  }
+
+  .filters-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .search-box,
+  .filter-btn {
+    width: 100%;
+    min-width: 0;
+    grid-column: auto;
+  }
+
+  .assessment-table {
+    min-width: 720px;
+  }
+
+  .pagination {
+    gap: 8px;
+    padding: 12px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 380px) {
+  .assessments-header h1 {
+    font-size: 21px;
+  }
+
+  .assessments-header p {
+    font-size: 12px;
+  }
+
+  .filters-row {
+    padding: 10px;
+  }
+
+  .assessment-table {
+    min-width: 700px;
+  }
 }

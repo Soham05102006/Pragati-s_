@@ -2,7 +2,44 @@
 /* =========================================
    INTERVIEWS PAGE - THEME VARIABLES
 ========================================= */
+/* Fix Candidate dropdown icon and placeholder overlap */
+.schedule-modal .select-wrap {
+  position: relative;
+  width: 100%;
+}
 
+.schedule-modal .select-wrap .select-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.schedule-modal .select-wrap select.form-control {
+  width: 100%;
+  padding-left: 44px !important;
+  padding-right: 42px !important;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.schedule-modal .select-wrap .chevron-icon {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Dark theme dropdown options */
+.schedule-modal .select-wrap select.form-control option {
+  background: #1e293b;
+  color: #ffffff;
+}
 .interviews-page {
   --iv-bg: #f5f7fb;
   --iv-card: #ffffff;
@@ -1422,4 +1459,82 @@ body.dark .interviews-page {
 [data-theme="dark"] .result-badge.pending {
     background: #51401f;
     color: #fcd77a;
+}
+
+/* =========================
+   LIGHT THEME
+========================= */
+
+.round-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-badge,
+.result-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* =========================
+   DARK THEME
+========================= */
+
+.dark .interviews-page .round-badge,
+.dark-theme .interviews-page .round-badge,
+[data-theme="dark"] .interviews-page .round-badge {
+  background: #263b5e;
+  color: #a9c8ff;
+}
+
+.dark .interviews-page .status-badge.scheduled,
+.dark-theme .interviews-page .status-badge.scheduled,
+[data-theme="dark"] .interviews-page .status-badge.scheduled {
+  background: #203b59;
+  color: #8bc5ff;
+}
+
+.dark .interviews-page .status-badge.completed,
+.dark-theme .interviews-page .status-badge.completed,
+[data-theme="dark"] .interviews-page .status-badge.completed {
+  background: #194332;
+  color: #86efac;
+}
+
+.dark .interviews-page .status-badge.no-show,
+.dark-theme .interviews-page .status-badge.no-show,
+[data-theme="dark"] .interviews-page .status-badge.no-show {
+  background: #512b32;
+  color: #fca5a5;
+}
+
+.dark .interviews-page .result-badge.pass,
+.dark-theme .interviews-page .result-badge.pass,
+[data-theme="dark"] .interviews-page .result-badge.pass {
+  background: #194332;
+  color: #86efac;
+}
+
+.dark .interviews-page .result-badge.fail,
+.dark-theme .interviews-page .result-badge.fail,
+[data-theme="dark"] .interviews-page .result-badge.fail {
+  background: #512b32;
+  color: #fca5a5;
+}
+
+.dark .interviews-page .result-badge.pending,
+.dark-theme .interviews-page .result-badge.pending,
+[data-theme="dark"] .interviews-page .result-badge.pending {
+  background: #51401f;
+  color: #fcd77a;
 }

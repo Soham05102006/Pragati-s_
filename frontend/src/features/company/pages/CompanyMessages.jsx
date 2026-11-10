@@ -1,6 +1,6 @@
 
-import { useState, useEffect } from 'react';
-import toast from 'react-hot-toast';
+import { useState, useEffect, useRef } from "react";
+import toast from "react-hot-toast";
 import {
   Mail,
   Users,
@@ -9,70 +9,83 @@ import {
   Square,
   Calendar,
   Clock,
-  History
-} from 'lucide-react';
-import api from '../../../services/api';
+  History,
+} from "lucide-react";
+import api from "../../../services/api";
 import "../styles/companyDashboard.css";
 
 const templates = {
   custom: {
     subject: "",
-    message: ""
+    message: "",
   },
   interview: {
     subject: "Interview Invitation - {company_name}",
-    message: "Dear {candidate_name},\n\nWe are pleased to invite you for an interview for the {position} position. Your interview is scheduled for {interview_date}.\n\nPlease let us know if this time works for you.\n\nBest regards,\n{company_name}"
+    message:
+      "Dear {candidate_name},\n\nWe are pleased to invite you for an interview for the {position} position. Your interview is scheduled for {interview_date}.\n\nPlease let us know if this time works for you.\n\nBest regards,\n{company_name}",
   },
   reminder: {
     subject: "Pending Assessment Reminder - {company_name}",
-    message: "Dear {candidate_name},\n\nThis is a reminder to complete your pending assessment for the {position} position. Please complete it before the deadline.\n\nBest regards,\n{company_name}"
+    message:
+      "Dear {candidate_name},\n\nThis is a reminder to complete your pending assessment for the {position} position. Please complete it before the deadline.\n\nBest regards,\n{company_name}",
   },
   offer: {
     subject: "Job Offer: {position} - {company_name}",
-    message: "Dear {candidate_name},\n\nCongratulations! We are thrilled to offer you the position of {position} at {company_name}.\n\nPlease find the detailed offer letter attached. We look forward to having you on board!\n\nBest regards,\n{company_name}"
+    message:
+      "Dear {candidate_name},\n\nCongratulations! We are thrilled to offer you the position of {position} at {company_name}.\n\nPlease find the detailed offer letter attached. We look forward to having you on board!\n\nBest regards,\n{company_name}",
   },
   rejection: {
     subject: "Application Update - {company_name}",
-    message: "Dear {candidate_name},\n\nThank you for your interest in the {position} position at {company_name}. After careful consideration, we regret to inform you that we will not be moving forward with your application.\n\nWe wish you all the best in your future endeavors.\n\nBest regards,\n{company_name}"
-  }
+    message:
+      "Dear {candidate_name},\n\nThank you for your interest in the {position} position at {company_name}. After careful consideration, we regret to inform you that we will not be moving forward with your application.\n\nWe wish you all the best in your future endeavors.\n\nBest regards,\n{company_name}",
+  },
 };
 
 const previewData = {
   candidate_name: "Rahul Patil",
   interview_date: "May 15, 2026",
   position: "Software Engineer",
-  company_name: "Your Company"
+  company_name: "Your Company",
 };
 
 const CompanyMessages = () => {
-  const [recipientGroup, setRecipientGroup] = useState('');
+  const [recipientGroup, setRecipientGroup] = useState("");
 
   const [channels, setChannels] = useState({
     email: true,
     sms: false,
-    inApp: true
+    inApp: true,
   });
 
-  const [templateKey, setTemplateKey] = useState('custom');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  const [templateKey, setTemplateKey] = useState("custom");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
 
   const [isImmediate, setIsImmediate] = useState(true);
-  const [scheduleTime, setScheduleTime] = useState('');
+  const [scheduleTime, setScheduleTime] = useState("");
+
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+
+  const textareaRef = useRef(null);
 
   // FETCH NOTIFICATION HISTORY
   const fetchHistory = async () => {
     try {
       setLoadingHistory(true);
 
-      const res = await api.get('/v1/company/notifications');
+      const res = await api.get("/v1/company/notifications");
 
-      setHistory(res.data.data || []);
+      const notificationData = res.data?.data;
+
+      setHistory(
+        Array.isArray(notificationData) ? notificationData : []
+      );
     } catch (err) {
       console.error("Error loading notification history:", err);
+      toast.error("Unable to load notification history.");
+      setHistory([]);
     } finally {
       setLoadingHistory(false);
     }
@@ -81,6 +94,32 @@ const CompanyMessages = () => {
   useEffect(() => {
     fetchHistory();
   }, []);
+
+  // FORMAT NOTIFICATION DATE
+  const formatNotificationDate = (log) => {
+    const dateValue =
+      log.status === "sent"
+        ? log.sentAt ||
+          log.sent_at ||
+          log.createdAt ||
+          log.created_at
+        : log.scheduledAt ||
+          log.scheduled_at ||
+          log.createdAt ||
+          log.created_at;
+
+    if (!dateValue) {
+      return "Date not available";
+    }
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+      return "Date not available";
+    }
+
+    return date.toLocaleString();
+  };
 
   // TEMPLATE CHANGE
   const handleTemplateChange = (e) => {
@@ -98,7 +137,7 @@ const CompanyMessages = () => {
 
   // TOOLBAR FUNCTIONALITY
   const handleToolbarClick = (action) => {
-    const textarea = document.getElementById('message-textarea');
+    const textarea = textareaRef.current;
 
     if (!textarea) return;
 
@@ -111,24 +150,24 @@ const CompanyMessages = () => {
     let replacement = "";
 
     switch (action) {
-      case 'bold':
-        replacement = `**${selectedText || 'text'}**`;
+      case "bold":
+        replacement = `**${selectedText || "text"}**`;
         break;
 
-      case 'italic':
-        replacement = `*${selectedText || 'text'}*`;
+      case "italic":
+        replacement = `*${selectedText || "text"}*`;
         break;
 
-      case 'underline':
-        replacement = `<u>${selectedText || 'text'}</u>`;
+      case "underline":
+        replacement = `<u>${selectedText || "text"}</u>`;
         break;
 
-      case 'link':
-        replacement = `[${selectedText || 'Link Text'}](url)`;
+      case "link":
+        replacement = `[${selectedText || "Link Text"}](https://example.com)`;
         break;
 
-      case 'list':
-        replacement = `\n- ${selectedText || 'Item'}`;
+      case "list":
+        replacement = `\n- ${selectedText || "Item"}`;
         break;
 
       default:
@@ -142,29 +181,37 @@ const CompanyMessages = () => {
 
     setMessage(updatedText);
 
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       textarea.focus();
 
       const newCursorPos = start + replacement.length;
 
       textarea.setSelectionRange(newCursorPos, newCursorPos);
-    }, 50);
+    });
+  };
+
+  // CHANNEL TOGGLE
+  const toggleChannel = (channel) => {
+    setChannels((prev) => ({
+      ...prev,
+      [channel]: !prev[channel],
+    }));
   };
 
   // SEND NOTIFICATION
   const handleSend = async () => {
-    if (!recipientGroup || !recipientGroup.trim()) {
-      toast.error("Please select a recipient");
+    if (!recipientGroup.trim()) {
+      toast.error("Please select a recipient.");
       return;
     }
 
     const activeChannels = Object.keys(channels).filter(
-      key => channels[key]
+      (key) => channels[key]
     );
 
     if (activeChannels.length === 0) {
       toast.error(
-        "Please select at least one transmission channel (Email, SMS, or In-App)."
+        "Please select at least one transmission channel."
       );
       return;
     }
@@ -179,67 +226,63 @@ const CompanyMessages = () => {
       return;
     }
 
-    if (!isImmediate && !scheduleTime) {
-      toast.error("Please select a schedule date and time.");
-      return;
+    if (!isImmediate) {
+      if (!scheduleTime) {
+        toast.error("Please select a schedule date and time.");
+        return;
+      }
+
+      if (new Date(scheduleTime).getTime() <= Date.now()) {
+        toast.error("Please select a future date and time.");
+        return;
+      }
     }
 
     setIsSending(true);
 
     try {
       if (isImmediate) {
-        await api.post('/v1/company/notifications/send', {
-          title: subject,
-          message,
-          recipientGroup,
-          channels: activeChannels
-        });
-
-        toast.success("Notification sent successfully!");
-
-      } else {
-        await api.post('/v1/company/notifications/schedule', {
+        await api.post("/v1/company/notifications/send", {
           title: subject,
           message,
           recipientGroup,
           channels: activeChannels,
-          scheduleTime
+        });
+
+        toast.success("Notification sent successfully!");
+      } else {
+        await api.post("/v1/company/notifications/schedule", {
+          title: subject,
+          message,
+          recipientGroup,
+          channels: activeChannels,
+          scheduleTime,
         });
 
         toast.success("Notification scheduled successfully!");
       }
 
       // RESET FORM
-      setSubject('');
-      setMessage('');
-      setRecipientGroup('');
-      setTemplateKey('custom');
-      setScheduleTime('');
+      setSubject("");
+      setMessage("");
+      setRecipientGroup("");
+      setTemplateKey("custom");
+      setScheduleTime("");
       setIsImmediate(true);
 
       // REFRESH HISTORY
       await fetchHistory();
-
     } catch (err) {
-      console.error(err);
+      console.error("Notification error:", err);
 
       toast.error(
         err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Failed to submit notification"
+          err.response?.data?.message ||
+          "Failed to submit notification."
       );
-
     } finally {
       setIsSending(false);
     }
-  };
-
-  // CHANNEL TOGGLE
-  const toggleChannel = (channel) => {
-    setChannels(prev => ({
-      ...prev,
-      [channel]: !prev[channel]
-    }));
   };
 
   // CHANNEL BUTTON
@@ -253,15 +296,31 @@ const CompanyMessages = () => {
       {channels[channel] ? (
         <CheckSquare
           size={20}
-          className="text-blue-500"
+          className="text-blue-500 shrink-0"
           fill="#eff6ff"
         />
       ) : (
-        <Square size={20} className="text-slate-300" />
+        <Square
+          size={20}
+          className="text-slate-300 shrink-0"
+        />
       )}
 
       {label}
     </button>
+  );
+
+  // STATUS BADGE
+  const StatusBadge = ({ status }) => (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
+        status === "sent"
+          ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
+          : "bg-amber-50 text-amber-700 border border-amber-100"
+      }`}
+    >
+      {status === "sent" ? "Sent" : "Scheduled"}
+    </span>
   );
 
   return (
@@ -279,17 +338,15 @@ const CompanyMessages = () => {
       </div>
 
       {/* MAIN CARD */}
-      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-5 md:space-y-6">
+      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
 
         {/* RECIPIENTS */}
         <div className="space-y-2 min-w-0">
-
           <label className="block text-sm font-bold text-slate-700">
             Recipients
           </label>
 
           <div className="relative min-w-0">
-
             <span className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
               <Users size={18} />
             </span>
@@ -322,7 +379,6 @@ const CompanyMessages = () => {
                 />
               </svg>
             </div>
-
           </div>
         </div>
 
@@ -331,31 +387,24 @@ const CompanyMessages = () => {
 
           {/* SEND VIA */}
           <div className="space-y-3 min-w-0">
-
             <label className="block text-sm font-bold text-slate-700">
               Send Via
             </label>
 
             <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-
               <ChannelButton channel="email" label="Email" />
-
               <ChannelButton channel="sms" label="SMS" />
-
               <ChannelButton channel="inApp" label="In-App" />
-
             </div>
           </div>
 
           {/* TEMPLATE */}
           <div className="space-y-2 min-w-0">
-
             <label className="block text-sm font-bold text-slate-700">
               Template
             </label>
 
             <div className="relative">
-
               <select
                 value={templateKey}
                 onChange={handleTemplateChange}
@@ -383,21 +432,17 @@ const CompanyMessages = () => {
                   />
                 </svg>
               </div>
-
             </div>
           </div>
-
         </div>
 
         {/* SUBJECT */}
         <div className="space-y-2 min-w-0">
-
           <label className="block text-sm font-bold text-slate-700">
             Subject
           </label>
 
           <div className="relative min-w-0">
-
             <span className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
               <Mail size={16} />
             </span>
@@ -409,13 +454,11 @@ const CompanyMessages = () => {
               placeholder="Enter email subject..."
               className="block w-full min-w-0 pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm"
             />
-
           </div>
         </div>
 
         {/* MESSAGE EDITOR */}
         <div className="space-y-2 min-w-0">
-
           <label className="block text-sm font-bold text-slate-700">
             Message
           </label>
@@ -424,10 +467,9 @@ const CompanyMessages = () => {
 
             {/* TOOLBAR */}
             <div className="bg-slate-50 border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-4 flex-wrap">
-
               <button
                 type="button"
-                onClick={() => handleToolbarClick('bold')}
+                onClick={() => handleToolbarClick("bold")}
                 className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
                 title="Bold"
               >
@@ -436,7 +478,7 @@ const CompanyMessages = () => {
 
               <button
                 type="button"
-                onClick={() => handleToolbarClick('italic')}
+                onClick={() => handleToolbarClick("italic")}
                 className="text-xs font-bold italic text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
                 title="Italic"
               >
@@ -445,7 +487,7 @@ const CompanyMessages = () => {
 
               <button
                 type="button"
-                onClick={() => handleToolbarClick('underline')}
+                onClick={() => handleToolbarClick("underline")}
                 className="text-xs font-bold underline text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
                 title="Underline"
               >
@@ -456,7 +498,7 @@ const CompanyMessages = () => {
 
               <button
                 type="button"
-                onClick={() => handleToolbarClick('link')}
+                onClick={() => handleToolbarClick("link")}
                 className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
                 title="Link"
               >
@@ -465,37 +507,39 @@ const CompanyMessages = () => {
 
               <button
                 type="button"
-                onClick={() => handleToolbarClick('list')}
+                onClick={() => handleToolbarClick("list")}
                 className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-200"
                 title="List"
               >
                 List
               </button>
-
             </div>
 
             {/* TEXTAREA */}
             <textarea
-              id="message-textarea"
+              ref={textareaRef}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={"Compose your message here...\n\nYou can use the following placeholders:\n{candidate_name}, {position}, {interview_date}, {company_name}"}
+              placeholder={`Compose your message here...\n\nYou can use the following placeholders:\n{candidate_name}, {position}, {interview_date}, {company_name}`}
               rows={8}
               className="block w-full min-w-0 max-w-full p-3 sm:p-4 bg-white border-0 text-slate-700 placeholder-slate-400 font-medium focus:outline-none focus:ring-0 text-sm leading-relaxed resize-y"
             />
-
           </div>
         </div>
 
         {/* PREVIEW VARIABLES */}
+<<<<<<< HEAD
         <div className="bg-slate-50 dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
 
           <h4 className="text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
+=======
+        <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 min-w-0">
+          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
             Preview Variables
           </h4>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
-
             {Object.entries(previewData).map(([key, value]) => (
               <div
                 key={key}
@@ -514,80 +558,106 @@ const CompanyMessages = () => {
                 </span>
               </div>
             ))}
-
           </div>
         </div>
 
         {/* DISPATCH SETTINGS */}
+<<<<<<< HEAD
         <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 dark:bg-[#111827] space-y-4 min-w-0">
 
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+=======
+        <div className="p-4 sm:p-5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-4 min-w-0">
+          <label className="block text-sm font-bold text-slate-700">
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
             Dispatch Schedule
           </label>
 
           <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4 sm:gap-6">
-
             <button
               type="button"
               onClick={() => setIsImmediate(true)}
+<<<<<<< HEAD
               className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {isImmediate ? (
                 <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
+=======
+              aria-pressed={isImmediate}
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+            >
+              {isImmediate ? (
+                <CheckSquare
+                  size={20}
+                  className="text-blue-500"
+                  fill="#eff6ff"
+                />
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
               ) : (
                 <Square size={20} className="text-slate-300 dark:text-slate-500" />
               )}
-
               Send Immediately
             </button>
 
             <button
               type="button"
               onClick={() => setIsImmediate(false)}
+<<<<<<< HEAD
               className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {!isImmediate ? (
                 <CheckSquare size={20} className="text-blue-500 dark:text-blue-400 dark:fill-blue-950" fill="#eff6ff" />
+=======
+              aria-pressed={!isImmediate}
+              className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer"
+            >
+              {!isImmediate ? (
+                <CheckSquare
+                  size={20}
+                  className="text-blue-500"
+                  fill="#eff6ff"
+                />
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
               ) : (
                 <Square size={20} className="text-slate-300 dark:text-slate-500" />
               )}
-
               Schedule for Later
             </button>
-
           </div>
 
           {!isImmediate && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 pt-2 min-w-0">
-
               <div className="w-full sm:w-auto min-w-0 relative">
+<<<<<<< HEAD
 
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+=======
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+>>>>>>> 013884dc (Improve Comapny Module  UI and responsiveness)
                   <Calendar size={15} />
                 </span>
 
                 <input
                   type="datetime-local"
                   value={scheduleTime}
+                  min={new Date(Date.now() + 60000)
+                    .toISOString()
+                    .slice(0, 16)}
                   onChange={(e) => setScheduleTime(e.target.value)}
                   className="block w-full sm:w-auto min-w-0 pl-10 pr-2 sm:pr-4 py-2 border border-slate-200 rounded-xl text-slate-700 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white dark:bg-[#1a233a]"
                 />
-
               </div>
 
               <p className="text-xs font-medium text-slate-400 dark:text-slate-400 flex items-center gap-1">
                 <Clock size={12} className="shrink-0" />
-                Choose the exact date and time the system will auto-dispatch.
+                Choose the exact date and time for dispatch.
               </p>
-
             </div>
           )}
-
         </div>
 
         {/* ACTION BAR */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
-
           <p className="text-sm font-semibold text-slate-500 text-center sm:text-left">
             {recipientGroup
               ? "Dispatching to selected candidate segments"
@@ -600,7 +670,6 @@ const CompanyMessages = () => {
             disabled={isSending}
             className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-6 py-3 bg-[#06b6d4] hover:bg-[#0891b2] active:scale-95 transition-all text-white text-sm font-bold rounded-xl shadow-lg shadow-cyan-500/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-
             {isSending ? (
               <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
             ) : isImmediate ? (
@@ -614,140 +683,115 @@ const CompanyMessages = () => {
               : isImmediate
                 ? "Send Notification"
                 : "Schedule Notification"}
-
           </button>
-
         </div>
-
       </div>
 
       {/* NOTIFICATION HISTORY */}
-      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] space-y-5 md:space-y-6">
+      <div className="w-full min-w-0 bg-white rounded-2xl md:rounded-[24px] border border-slate-100 p-4 sm:p-5 md:p-8 shadow-sm space-y-5 md:space-y-6">
 
+        {/* HISTORY HEADER */}
         <div className="flex items-center gap-2 pb-4 border-b border-slate-100 min-w-0">
-
           <History className="text-blue-500 w-5 h-5 shrink-0" />
 
           <h2 className="text-base sm:text-lg font-bold text-slate-800 break-words">
             Notification Dispatch History
           </h2>
-
         </div>
 
+        {/* LOADING */}
         {loadingHistory ? (
-
           <div className="flex justify-center py-8">
             <span className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
           </div>
-
         ) : history.length === 0 ? (
-
           <p className="text-slate-400 text-sm text-center py-6">
             No dispatch logs found.
           </p>
-
         ) : (
+          <>
+            {/* MOBILE HISTORY CARDS */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {history.map((log, index) => (
+                <div
+                  key={log.notificationId || log.id || index}
+                  className="w-full min-w-0 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3 bg-white"
+                >
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-800 break-words">
+                        {log.title || log.subject || "Untitled notification"}
+                      </h3>
 
-          <div className="w-full max-w-full overflow-x-auto company-history-scroll">
-
-            <table className="w-full min-w-[800px] text-left border-collapse">
-
-              <thead>
-                <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-
-                  <th className="pb-3 pl-2">Subject / Message</th>
-                  <th className="pb-3">Recipient Group</th>
-                  <th className="pb-3">Channels</th>
-                  <th className="pb-3 text-center">Recipients</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3">Time</th>
-
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-50">
-
-                {history.map((log) => (
-
-                  <tr
-                    key={log.notificationId}
-                    className="text-sm hover:bg-slate-50/50 transition"
-                  >
-
-                    <td className="py-4 pl-2 pr-4 max-w-xs">
-
-                      <p className="font-semibold text-slate-800 truncate">
-                        {log.title}
+                      <p className="text-xs text-slate-500 mt-1.5 whitespace-pre-wrap break-words line-clamp-4">
+                        {log.message || "No message available"}
                       </p>
+                    </div>
 
-                      <p className="text-xs text-slate-400 truncate mt-0.5">
-                        {log.message}
-                      </p>
+                    <StatusBadge status={log.status} />
+                  </div>
 
-                    </td>
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500 min-w-0">
+                    <Clock size={13} className="shrink-0" />
 
-                    <td className="py-4 font-medium text-slate-600 capitalize">
-                      {log.recipientGroup}
-                    </td>
+                    <span className="break-words">
+                      {formatNotificationDate(log)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-                    <td className="py-4">
+            {/* DESKTOP HISTORY TABLE */}
+            <div className="hidden md:block w-full max-w-full overflow-x-auto company-history-scroll">
+              <table className="w-full min-w-[500px] text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th className="pb-3 pl-2 pr-4">
+                      Subject / Message
+                    </th>
 
-                      <div className="flex flex-wrap gap-1.5">
+                    <th className="pb-3 px-3">
+                      Status
+                    </th>
 
-                        {log.channels?.map((ch) => (
-                          <span
-                            key={ch}
-                            className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 uppercase"
-                          >
-                            {ch}
-                          </span>
-                        ))}
-
-                      </div>
-
-                    </td>
-
-                    <td className="py-4 text-center font-semibold text-slate-700">
-                      {log.recipientCount}
-                    </td>
-
-                    <td className="py-4">
-
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                          log.status === 'sent'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                            : 'bg-amber-50 text-amber-700 border border-amber-100'
-                        }`}
-                      >
-                        {log.status === 'sent' ? 'Sent' : 'Scheduled'}
-                      </span>
-
-                    </td>
-
-                    <td className="py-4 text-xs font-medium text-slate-400 whitespace-nowrap">
-
-                      {log.status === 'sent'
-                        ? new Date(log.sentAt || log.createdAt).toLocaleString()
-                        : new Date(log.scheduledAt).toLocaleString()
-                      }
-
-                    </td>
-
+                    <th className="pb-3 px-3">
+                      Time
+                    </th>
                   </tr>
+                </thead>
 
-                ))}
+                <tbody className="divide-y divide-slate-50">
+                  {history.map((log, index) => (
+                    <tr
+                      key={log.notificationId || log.id || index}
+                      className="text-sm hover:bg-slate-50/50 transition"
+                    >
+                      <td className="py-4 pl-2 pr-4 max-w-xs">
+                        <p className="font-semibold text-slate-800 truncate">
+                          {log.title || log.subject || "Untitled notification"}
+                        </p>
 
-              </tbody>
+                        <p className="text-xs text-slate-400 truncate mt-1">
+                          {log.message || "No message available"}
+                        </p>
+                      </td>
 
-            </table>
+                      <td className="py-4 px-3">
+                        <StatusBadge status={log.status} />
+                      </td>
 
-          </div>
-
+                      <td className="py-4 px-3 text-xs font-medium text-slate-500 whitespace-nowrap">
+                        {formatNotificationDate(log)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-
       </div>
-
     </div>
   );
 };

@@ -1,30 +1,20 @@
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
 .sidebar {
   width: 280px;
-
-  height: calc(100vh - 68px);
-
-  background: #ffffff;
-
-  border-right: 1px solid #e5e7eb;
-
+  height: calc(100vh - 70px);
   position: fixed;
-
-  top: 68px;
+  top: 70px;
   left: 0;
-
   padding: 20px 16px;
-
   overflow-y: auto;
-
-  /* smooth slide transition for mobile */
+  overflow-x: hidden;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
   transition: transform 0.3s ease;
-
   z-index: 50;
 }
 
@@ -41,22 +31,15 @@ html.dark .sidebar {
 
 .sidebar-item {
   height: 48px;
-
   display: flex;
   align-items: center;
   gap: 14px;
-
   padding: 0 18px;
-
   border-radius: 14px;
-
   text-decoration: none;
-
   color: #475569;
-
   font-size: 15px;
   font-weight: 500;
-
   transition: all 0.2s ease;
 }
 
@@ -80,8 +63,8 @@ html.dark .sidebar-item:hover {
   white-space: nowrap;
 }
 
-/* ── Tablet (1024px and below): collapse to icon-only ── */
-@media screen and (max-width: 1023px) {
+/* Tablet */
+@media (max-width: 1023px) and (min-width: 768px) {
   .sidebar {
     width: 88px;
   }
@@ -94,27 +77,22 @@ html.dark .sidebar-item:hover {
     justify-content: center;
     padding: 0;
   }
-
-  .navbar-right input {
-    display: none;
-  }
 }
 
-/* ── Mobile (768px and below): hide sidebar completely, show when open ── */
-@media screen and (max-width: 767px) {
+/* Mobile */
+@media (max-width: 767px) {
   .sidebar {
     width: 260px;
-    transform: translateX(-100%);
-    top: 0;
     height: 100vh;
+    top: 0;
     padding-top: 20px;
+    transform: translateX(-100%);
   }
 
   .sidebar.sidebar-open {
     transform: translateX(0);
   }
 
-  /* Restore icon + text on mobile drawer */
   .sidebar-item span {
     display: inline;
   }
