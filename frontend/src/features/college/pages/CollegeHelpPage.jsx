@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { submitSupportTicket } from "../services/collegeService";
 
 const FAQS = [
   {
@@ -47,19 +48,33 @@ export default function CollegeHelpPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmitTicket = (e) => {
+  const handleSubmitTicket = async (e) => {
     e.preventDefault();
     if (!ticket.name.trim() || !ticket.email.trim() || !ticket.message.trim()) {
       toast.error("Please fill in all required fields.");
       return;
     }
 
-    setIsSubmitting(true);
-    setTimeout(() => {
+    try {
+      setIsSubmitting(true);
+      const res = await submitSupportTicket({
+        name: ticket.name.trim(),
+        email: ticket.email.trim(),
+        category: ticket.category,
+        message: ticket.message.trim(),
+      });
+
+      if (res && res.success) {
+        setTicket({ name: "", email: "", category: "Technical Issue", message: "" });
+        toast.success(res.message || "Support ticket submitted! Our team will contact you shortly.");
+      } else {
+        toast.error((res && res.message) || "Failed to submit support ticket");
+      }
+    } catch (err) {
+      toast.error(err.message || "An error occurred while submitting ticket");
+    } finally {
       setIsSubmitting(false);
-      setTicket({ name: "", email: "", category: "Technical Issue", message: "" });
-      toast.success("Support ticket submitted! Our team will contact you shortly.");
-    }, 700);
+    }
   };
 
   return (

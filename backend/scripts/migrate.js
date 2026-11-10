@@ -96,7 +96,8 @@ export const migrationFiles = [
   "061_add_mentor_settings_json.sql",
   "062_add_college_social_links.sql",
   "063_link_student_departments.sql",
-  "064_fix_student_department_tenant_scoping.sql"
+  "064_fix_student_department_tenant_scoping.sql",
+  "065_create_support_tickets.sql"
 ];
 
 

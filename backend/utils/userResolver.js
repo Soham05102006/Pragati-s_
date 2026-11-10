@@ -29,7 +29,12 @@ const getCollegeId = async (user) => {
   try {
     const intId = await resolveUserIntId(user.userId || user.id || user.uid);
     if (!intId) return null;
-    const res = await pool.query('SELECT id FROM colleges WHERE user_id = $1', [intId]);
+    const res = await pool.query(
+      `SELECT id FROM colleges 
+       WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
+       LIMIT 1`,
+      [intId]
+    );
     return res.rows[0]?.id ?? null;
   } catch (err) {
     console.error("getCollegeId error:", err.message);

@@ -12,6 +12,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { changePassword } from "../services/collegeService";
 
 export default function CollegeSettingsPage() {
   const { darkMode } = useOutletContext() || {};
@@ -41,7 +42,7 @@ export default function CollegeSettingsPage() {
     });
   };
 
-  const handlePasswordSubmit = (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     if (!passwords.currentPassword) {
       toast.error("Please enter your current password");
@@ -55,13 +56,30 @@ export default function CollegeSettingsPage() {
       toast.error("New passwords do not match");
       return;
     }
+    if (passwords.currentPassword === passwords.newPassword) {
+      toast.error("New password cannot be the same as current password");
+      return;
+    }
 
-    setIsSavingPassword(true);
-    setTimeout(() => {
+    try {
+      setIsSavingPassword(true);
+      const res = await changePassword({
+        currentPassword: passwords.currentPassword,
+        newPassword: passwords.newPassword,
+        confirmPassword: passwords.confirmPassword,
+      });
+
+      if (res && res.success) {
+        setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
+        toast.success(res.message || "Password changed successfully!");
+      } else {
+        toast.error((res && res.message) || "Failed to update password");
+      }
+    } catch (err) {
+      toast.error(err.message || "An error occurred while updating password");
+    } finally {
       setIsSavingPassword(false);
-      setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      toast.success("Password changed successfully!");
-    }, 600);
+    }
   };
 
   return (

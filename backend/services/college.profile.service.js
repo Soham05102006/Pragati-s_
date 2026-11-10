@@ -44,8 +44,8 @@ export const getProfile = async (id) => {
         `SELECT
             *
         FROM colleges
-        WHERE user_id = $1
-        `,[id]
+        WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
+        LIMIT 1`,[id]
     );
     return parseRowSocialLinks(result.rows[0]);
 };
@@ -80,7 +80,7 @@ export const updateProfile = async (id, data) => {
     const query = `
     UPDATE colleges
     SET ${setClause}
-    WHERE user_id = $${fields.length + 1}
+    WHERE user_id = $${fields.length + 1} OR user_id IN (SELECT auth_user_id FROM users WHERE id = $${fields.length + 1})
     RETURNING *;
   `;
     const result = await pool.query(query, [...values, id]);

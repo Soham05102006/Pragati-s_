@@ -5,7 +5,12 @@ const getCollegeByUser = async (userId) => {
   try {
     const parsedId = parseInt(userId, 10);
     if (isNaN(parsedId)) return null;
-    const result = await pool.query('SELECT * FROM colleges WHERE user_id = $1', [parsedId]);
+    const result = await pool.query(
+      `SELECT * FROM colleges 
+       WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
+       LIMIT 1`,
+      [parsedId]
+    );
     return result.rows[0];
   } catch (err) {
     console.error("getCollegeByUser error:", err.message);

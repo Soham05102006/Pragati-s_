@@ -20,3 +20,13 @@ export const registerApi = async (userData, role) => {
   }
 };
 
+export const changePasswordApi = async (passwordData) => {
+  try {
+    const response = await api.post('/auth/change-password', passwordData);
+    return response.data;
+  } catch (error) {
+    const error_message = error.response?.data?.message || error.response?.data?.error || 'Network error';
+    return { success: false, message: error_message };
+  }
+};
+
