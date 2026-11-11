@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import AddNoteModal from "./AddNoteModal";
 import { addDisputeNote } from "../services/adminService";
 
@@ -14,18 +15,20 @@ export default function AdminNotesPanel({
   const handleAddNote = async (note) => {
     try {
       setLoading(true);
-
-      // Uncomment when backend is ready
-      // await addDisputeNote(disputeId, note);
-
-      console.log("Dispute ID:", disputeId);
-      console.log("New Note:", note);
+      await addDisputeNote(disputeId, note);
+      toast.success("Internal note added successfully");
+      setShowModal(false);
 
       if (refreshDispute) {
         await refreshDispute();
       }
     } catch (error) {
       console.error("Failed to add note:", error);
+      toast.error(
+        error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          "Failed to add internal note."
+      );
     } finally {
       setLoading(false);
     }
@@ -41,13 +44,12 @@ export default function AdminNotesPanel({
         }`}
       >
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl font-semibold">
-            Admin Notes
-          </h2>
+          <h2 className="text-xl font-semibold">Admin Notes</h2>
 
           <button
             onClick={() => setShowModal(true)}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
+            disabled={loading}
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition font-medium disabled:opacity-50"
           >
             + Add Note
           </button>
@@ -65,9 +67,9 @@ export default function AdminNotesPanel({
           </div>
         ) : (
           <div className="space-y-4">
-            {notes.map((note) => (
+            {notes.map((note, idx) => (
               <div
-                key={note.id}
+                key={note.id || idx}
                 className={`rounded-lg border p-4 ${
                   darkMode
                     ? "bg-slate-800 border-slate-700"
@@ -75,26 +77,24 @@ export default function AdminNotesPanel({
                 }`}
               >
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="font-semibold">
-                    {note.author}
+                  <h3 className="font-semibold text-sm">
+                    {note.author || note.author_name || `Admin #${note.added_by || "User"}`}
                   </h3>
 
                   <span
                     className={`text-xs ${
-                      darkMode
-                        ? "text-gray-400"
-                        : "text-gray-500"
+                      darkMode ? "text-gray-400" : "text-gray-500"
                     }`}
                   >
-                    {note.createdAt}
+                    {note.createdAt || note.created_at
+                      ? new Date(note.createdAt || note.created_at).toLocaleString()
+                      : ""}
                   </span>
                 </div>
 
                 <p
-                  className={`leading-7 ${
-                    darkMode
-                      ? "text-gray-300"
-                      : "text-gray-700"
+                  className={`leading-7 text-sm whitespace-pre-wrap ${
+                    darkMode ? "text-gray-300" : "text-gray-700"
                   }`}
                 >
                   {note.note}
@@ -109,14 +109,9 @@ export default function AdminNotesPanel({
         open={showModal}
         darkMode={darkMode}
         onClose={() => setShowModal(false)}
-        onSubmit={handleAddNote}
+        onAdd={handleAddNote}
+        loading={loading}
       />
-
-      {loading && (
-        <div className="fixed bottom-6 right-6 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg">
-          Saving note...
-        </div>
-      )}
     </>
   );
 }
