@@ -1,5 +1,5 @@
-
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   MoreVertical,
   Eye,
@@ -23,29 +23,57 @@ export const DriveRow = ({
   variant = "desktop",
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const menuRef = useRef(null);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
 
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+  const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const updateMenuPosition = () => {
+    if (!buttonRef.current) return;
+
+      const rect = buttonRef.current.getBoundingClientRect();
+      const menuHeight = 220;
+      const menuWidth = 192;
+
+      const top =
+      rect.bottom + 8 + menuHeight > window.innerHeight
+        ? Math.max(8, rect.top - menuHeight - 8)
+        : rect.bottom + 8;
+
+      const left = Math.max(
+        8,
+        Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+      );
+
+      setMenuPosition({ top, left });
+    };
+
+    useEffect(() => {
+      if (!isMenuOpen) return;
+
+      const handleOutsideClick = (event) => {
+      if (
+        !menuRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
         setIsMenuOpen(false);
       }
     };
 
     const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsMenuOpen(false);
-      }
+      if (event.key === "Escape") setIsMenuOpen(false);
     };
 
-    if (isMenuOpen) {
-      document.addEventListener("mousedown", handleOutsideClick);
-      document.addEventListener("keydown", handleEscape);
-    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
 
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
     };
   }, [isMenuOpen]);
 
@@ -84,10 +112,14 @@ export const DriveRow = ({
   ];
 
   const ActionMenu = () => (
-    <div ref={menuRef} className="relative">
+    <div className="relative">
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setIsMenuOpen((previous) => !previous)}
+        onClick={() => {
+          if (!isMenuOpen) updateMenuPosition();
+          setIsMenuOpen((previous) => !previous);
+        }}
         aria-label="Drive actions"
         aria-expanded={isMenuOpen}
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
@@ -95,29 +127,41 @@ export const DriveRow = ({
         <MoreVertical size={18} />
       </button>
 
-      {isMenuOpen && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800">
-          {actions.map((action) => {
-            const Icon = action.icon;
+      {isMenuOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: "fixed",
+              top: menuPosition.top,
+              left: menuPosition.left,
+              width: 192,
+              zIndex: 9999,
+            }}
+            className="overflow-hidden rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800"
+          >
+            {actions.map((action) => {
+              const Icon = action.icon;
 
-            return (
-              <button
-                key={action.label}
-                type="button"
-                onClick={() => handleAction(action.callback)}
-                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition ${
-                  action.danger
-                    ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                    : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
-                }`}
-              >
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={() => handleAction(action.callback)}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition ${
+                    action.danger
+                      ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                      : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                  }`}
+                >
                 <Icon size={15} />
                 {action.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 
