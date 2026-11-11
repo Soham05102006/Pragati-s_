@@ -39,6 +39,12 @@ const listCandidates = async (companyId, filters = {}, pagination = {}) => {
     values.push(`%${filters.college}%`);
   }
 
+  if (filters.role) {
+    paramCount++;
+    query += ` AND COALESCE(rd.job_title, rd.title) ILIKE $${paramCount}`;
+    values.push(`%${filters.role}%`);
+  }
+
   if (filters.gpa) {
     paramCount++;
     query += ` AND s.cgpa >= $${paramCount}`;
@@ -47,7 +53,12 @@ const listCandidates = async (companyId, filters = {}, pagination = {}) => {
 
   if (filters.search) {
     paramCount++;
-    query += ` AND (s.name ILIKE $${paramCount} OR c.name ILIKE $${paramCount} OR s.email ILIKE $${paramCount})`;
+    query += ` AND (
+      s.name ILIKE $${paramCount}
+      OR c.name ILIKE $${paramCount}
+      OR s.email ILIKE $${paramCount}
+      OR COALESCE(rd.job_title, rd.title) ILIKE $${paramCount}
+    )`;
     values.push(`%${filters.search}%`);
   }
 

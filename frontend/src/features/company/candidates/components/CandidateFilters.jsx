@@ -185,7 +185,7 @@ export const CandidateFilters = ({
 
           <input
             type="text"
-            placeholder="Search by candidate name, email, college..."
+            placeholder="Search by name, college, or role"
             value={filters.search || ''}
             onChange={(e) => updateFilter('search', e.target.value)}
             className="
