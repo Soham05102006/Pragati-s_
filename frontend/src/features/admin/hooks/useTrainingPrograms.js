@@ -10,9 +10,9 @@ const useTrainingPrograms = () => {
       Fetch Programs
   ------------------------------ */
 
-  const fetchPrograms = useCallback(async () => {
+  const fetchPrograms = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
 
       const response = await adminService.getTrainingPrograms();
@@ -22,7 +22,7 @@ const useTrainingPrograms = () => {
       console.error("Failed to fetch training programs:", err);
       setError(err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -36,8 +36,15 @@ const useTrainingPrograms = () => {
 
   const createProgram = async (payload) => {
     try {
-      await adminService.createTrainingProgram(payload);
-      await fetchPrograms();
+      const response = await adminService.createTrainingProgram(payload);
+      const created = response?.course || response;
+      if (created?.id) {
+        setPrograms((prev) => [created, ...prev]);
+        fetchPrograms(true);
+      } else {
+        await fetchPrograms(true);
+      }
+      return created;
     } catch (err) {
       console.error("Failed to create program:", err);
       throw err;
@@ -50,8 +57,21 @@ const useTrainingPrograms = () => {
 
   const updateProgram = async (programId, payload) => {
     try {
-      await adminService.updateTrainingProgram(programId, payload);
-      await fetchPrograms();
+      const response = await adminService.updateTrainingProgram(programId, payload);
+      const updated = response?.course || response;
+      if (updated?.id) {
+        setPrograms((prev) =>
+          prev.map((p) =>
+            p.id === programId || p.courseId === programId
+              ? { ...p, ...updated }
+              : p
+          )
+        );
+        fetchPrograms(true);
+      } else {
+        await fetchPrograms(true);
+      }
+      return updated;
     } catch (err) {
       console.error("Failed to update program:", err);
       throw err;
@@ -64,8 +84,16 @@ const useTrainingPrograms = () => {
 
   const archiveProgram = async (programId) => {
     try {
-      await adminService.archiveTrainingProgram(programId);
-      await fetchPrograms();
+      const response = await adminService.archiveTrainingProgram(programId);
+      const updated = response?.course;
+      setPrograms((prev) =>
+        prev.map((p) =>
+          p.id === programId || p.courseId === programId
+            ? { ...p, ...(updated || {}), status: "archived" }
+            : p
+        )
+      );
+      fetchPrograms(true);
     } catch (err) {
       console.error("Failed to archive program:", err);
       throw err;

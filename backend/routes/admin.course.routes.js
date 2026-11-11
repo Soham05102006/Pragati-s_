@@ -30,9 +30,11 @@ router.put('/:id/status', AdminCourseController.updateCourseStatus);
 
 // PATCH /api/v1/admin/courses/:id/assign-mentor
 router.patch('/:id/assign-mentor', AdminCourseController.assignMentor);
+router.put('/:id/mentor', AdminCourseController.assignMentor);
 
 // DELETE /api/v1/admin/courses/:id   - archive/delete course
 router.delete('/:id', AdminCourseController.archiveCourse);
+router.patch('/:id/archive', AdminCourseController.archiveCourse);
 
 // Modules
 router.post('/:id/modules', AdminCourseController.addModule);
