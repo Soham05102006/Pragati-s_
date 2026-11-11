@@ -71,7 +71,7 @@ export const DriveRow = ({
       callback: onViewCandidates,
     },
     {
-      label: "Change Stage",
+      label: "Change Status",
       icon: RefreshCw,
       callback: onChangeStage,
     },
@@ -175,7 +175,7 @@ export const DriveRow = ({
 
           <div className="col-span-2 min-w-0">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              Current Stage
+              Current Status
             </p>
 
             <StageBadge stage={drive.stage} />

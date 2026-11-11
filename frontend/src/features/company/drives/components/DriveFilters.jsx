@@ -18,10 +18,12 @@ export const DriveFilters = ({
   // Filter options
   const statuses = [
     "All Statuses",
-    "Active",
-    "Assessment",
-    "Interview",
+    "Application",
     "Screening",
+    "Training",
+    "Shortlist",
+    "Interviews",
+    "Selection",
   ];
 
   const years = [

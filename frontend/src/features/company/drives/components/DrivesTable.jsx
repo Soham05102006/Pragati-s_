@@ -22,7 +22,7 @@ export const DrivesTable = ({
     { key: "driveName", label: "Drive Name", sortable: true },
     { key: "role", label: "Role", sortable: true },
     { key: "candidates", label: "Candidates", sortable: true },
-    { key: "stage", label: "Stage", sortable: false },
+    { key: "stage", label: "Status", sortable: false },
     { key: "deadline", label: "Deadline", sortable: true },
     { key: "actions", label: "Actions", sortable: false },
   ];

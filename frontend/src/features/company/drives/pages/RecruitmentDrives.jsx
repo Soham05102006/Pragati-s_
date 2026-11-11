@@ -95,7 +95,7 @@ export const RecruitmentDrives = () => {
 
   const filteredDrives = drives.filter(drive => {
     const matchSearch = drive.driveName.toLowerCase().includes(filters.search.toLowerCase());
-    const matchStatus = !filters.status || drive.stage === filters.status;
+    const matchStatus =!filters.status || drive.stage?.toUpperCase() === filters.status.toUpperCase();
     const matchDepartment = !filters.department || drive.role === filters.department;
     const driveYear = getDriveYear(drive);
     const matchYear = !filters.year || driveYear === filters.year;
@@ -288,17 +288,17 @@ export const RecruitmentDrives = () => {
           onClose={() => setActiveModal(null)}
           onSave={async (newStage) => {
             try {
-              if (newStage === 'CLOSED') {
+              if (newStage === 'COMPLETED') {
                 await closeDrive(selectedDrive.id);
-              } else if (newStage === 'PAUSED') {
+              } else if (newStage === 'FROZEN') {
                 await pauseDrive(selectedDrive.id);
               } else if (newStage === 'ACTIVE') {
                 await activateDrive(selectedDrive.id);
               }
-              toast.success('Stage updated successfully');
+              toast.success('Status updated successfully');
               setActiveModal(null);
             } catch (err) {
-              toast.error('Failed to update stage');
+              toast.error('Failed to update status');
             }
           }}
         />
@@ -550,14 +550,14 @@ const ViewCandidatesModal = ({ drive, fetchCandidates, onClose }) => {
 
 // Change Stage Modal Component
 const ChangeStageModal = ({ drive, onClose, onSave }) => {
-  const [selectedStage, setSelectedStage] = useState(drive.stage);
-  const stages = ['ACTIVE', 'PAUSED', 'CLOSED'];
+  const [selectedStage, setSelectedStage] = useState(drive.status);
+  const stages = ['ACTIVE', 'FROZEN', 'COMPLETED'];
 
   return (
     <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
       <div className="responsive-modal-panel bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
-          <h3 className="text-2xl font-bold text-gray-900">Change Stage</h3>
+          <h3 className="text-2xl font-bold text-gray-900">Change Status</h3>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition"
@@ -568,7 +568,7 @@ const ChangeStageModal = ({ drive, onClose, onSave }) => {
         
         <div className="p-8 space-y-4">
           <p className="text-sm text-gray-500 mb-4">
-            Select a new recruitment stage for <span className="font-semibold text-gray-700">{drive.driveName}</span>:
+            Select a new drive status for <span className="font-semibold text-gray-700">{drive.driveName}</span>:
           </p>
           <div className="grid grid-cols-1 gap-2.5">
             {stages.map((stage) => (
@@ -606,7 +606,7 @@ const ChangeStageModal = ({ drive, onClose, onSave }) => {
             onClick={() => onSave(selectedStage)}
             className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition"
           >
-            Update Stage
+            Update Status
           </button>
         </div>
       </div>
