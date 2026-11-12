@@ -1,4 +1,4 @@
-import { pool } from "../config/db.js";
+﻿import { pool } from "../config/db.js";
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -67,7 +67,7 @@ const hydrate = async (studentId, client = pool) => {
       [studentId],
     ),
     client.query(
-      `SELECT id, certification_name, issuing_organization,
+      `SELECT id, name AS name, issuing_organization,
               TO_CHAR(issue_date, 'YYYY-MM-DD') AS issue_date,
               TO_CHAR(expiry_date, 'YYYY-MM-DD') AS expiry_date,
               credential_id, credential_url, created_at, updated_at
@@ -150,7 +150,7 @@ const hydrate = async (studentId, client = pool) => {
       : null,
     certifications: certificationsResult.rows.map((item) => ({
       id: item.id,
-      name: item.certification_name ?? item.name,
+      name: item.name,
       issuingOrganization: item.issuing_organization,
       issueDate: item.issue_date,
       expiryDate: item.expiry_date,
@@ -381,11 +381,11 @@ export const updateStudentProfile = async (studentId, payload) => {
       for (const certification of payload.certifications) {
         await client.query(
           `INSERT INTO student_certifications
-             (student_id, certification_name, issuing_organization, issue_date, expiry_date, credential_id, credential_url)
+             (student_id, name, issuing_organization, issue_date, expiry_date, credential_id, credential_url)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
           [
             studentId,
-            certification.certification_name ?? certification.name,
+            certification.name,
             nullable(certification.issuingOrganization),
             nullable(certification.issueDate),
             nullable(certification.expiryDate),
@@ -432,3 +432,4 @@ export const updateStudentProfile = async (studentId, payload) => {
     client.release();
   }
 };
+

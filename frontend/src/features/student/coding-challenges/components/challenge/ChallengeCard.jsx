@@ -61,11 +61,11 @@ const ChallengeCard = memo(({ challenge }) => {
       <div className="flex items-center justify-between text-xs text-slate-500">
         <div className="flex items-center gap-1">
           <CheckCircle2 size={12} className="text-emerald-600" aria-hidden="true" />
-          <span>{challenge.acceptanceRate == null ? 'No submissions' : `${formatAcceptanceRate(challenge.acceptanceRate)} acceptance`}</span>
+          <span>{formatAcceptanceRate(challenge.acceptanceRate)} acceptance</span>
         </div>
         <div className="flex items-center gap-1">
           <Clock size={12} aria-hidden="true" />
-          <span>{challenge.timeLimit ?? '—'} ms</span>
+          <span>{challenge.timeLimitMinutes ? `${challenge.timeLimitMinutes} min` : '—'}</span>
           <Users size={12} className="ml-2" aria-hidden="true" />
           <span>{Number(challenge.totalSubmissions || 0).toLocaleString()}</span>
         </div>
