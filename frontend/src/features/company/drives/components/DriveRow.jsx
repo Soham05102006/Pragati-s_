@@ -138,7 +138,7 @@ export const DriveRow = ({
               width: 192,
               zIndex: 9999,
             }}
-            className="overflow-hidden rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800"
+            className="overflow-hidden rounded-xl border border-gray-700 bg-black py-1.5 text-white shadow-xl"
           >
             {actions.map((action) => {
               const Icon = action.icon;

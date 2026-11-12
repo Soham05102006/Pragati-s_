@@ -168,12 +168,12 @@ export const TrainingRow = ({ program, onMenuClick }) => {
                   left: `${dropdownCoords.left}px`,
                   zIndex: 9999,
                 }}
-                className="w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 animate-in fade-in zoom-in-95 duration-100"
+                className="w-52 bg-black border border-gray-700 rounded-xl shadow-xl py-1.5 animate-in fade-in zoom-in-95 duration-100"
                 role="menu"
               >
                 <button
                   onClick={() => handleMenuItemClick('view')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
                   role="menuitem"
                 >
                   View Program
@@ -181,7 +181,7 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('edit')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
                   role="menuitem"
                 >
                   Edit Program
@@ -189,7 +189,7 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('manage')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
                   role="menuitem"
                 >
                   Manage Students
@@ -197,17 +197,17 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('complete')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
                   role="menuitem"
                 >
                   Mark Complete
                 </button>
 
-                <div className="my-1 border-t border-gray-100" />
+                <div className="my-1 border-t border-gray-700" />
 
                 <button
                   onClick={() => handleMenuItemClick('delete')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition"
                   role="menuitem"
                 >
                   Delete Program

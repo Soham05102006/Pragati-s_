@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import toast from 'react-hot-toast';
 import "./Assessments.css";
+import { createPortal } from "react-dom";
 
 import { FiSearch } from "react-icons/fi";
 import { useCompanyAssessments } from '../hooks/useCompanyAssessments';
@@ -10,6 +11,7 @@ import { assessmentsService } from '../services/assessmentsService';
 const TYPE_FILTERS = ["Technical", "Aptitude", "Design"];
 const DIFFICULTY_FILTERS = ["Easy", "Medium", "Hard"];
 
+
 const AssessmentActionsMenu = ({
   assessment,
   onView,
@@ -18,51 +20,109 @@ const AssessmentActionsMenu = ({
   onDelete,
 }) => {
   const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+
   const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const updateMenuPosition = () => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 180;
+    const menuWidth = 195;
+
+    const top =
+      rect.bottom + 5 + menuHeight > window.innerHeight
+        ? Math.max(8, rect.top - menuHeight - 5)
+        : rect.bottom + 5;
+
+    const left = Math.max(
+      8,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+    );
+
+    setMenuPosition({ top, left });
+  };
 
   useEffect(() => {
+    if (!open) return;
+
     const handleOutsideClick = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (
+        !menuRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
+    };
+  }, [open]);
 
   const handleAction = (action) => {
-    action(assessment);
     setOpen(false);
+    action(assessment);
   };
 
   return (
-    <div className="assessment-actions-wrap" ref={menuRef}>
+    <div className="assessment-actions-wrap">
       <button
+        ref={buttonRef}
         className="assessment-actions-trigger"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open) updateMenuPosition();
+          setOpen((current) => !current);
+        }}
         type="button"
         aria-label={`Actions for ${assessment.title}`}
+        aria-expanded={open}
       >
         ⋮
       </button>
 
-      {open && (
-        <div className="assessment-actions-menu">
-          <button type="button" onClick={() => handleAction(onView)}>
-            View Assessment
-          </button>
-          <button type="button" onClick={() => handleAction(onEdit)}>
-            Edit Assessment
-          </button>
-          <button type="button" onClick={() => handleAction(onDuplicate)}>
-            Duplicate Assessment
-          </button>
-          <button type="button" onClick={() => handleAction(onDelete)}>
-            Delete Assessment
-          </button>
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="assessment-actions-menu"
+            style={{
+              position: "fixed",
+              top: menuPosition.top,
+              left: menuPosition.left,
+              width: 195,
+              zIndex: 9999,
+            }}
+          >
+            <button type="button" onClick={() => handleAction(onView)}>
+              View Assessment
+            </button>
+            <button type="button" onClick={() => handleAction(onEdit)}>
+              Edit Assessment
+            </button>
+            <button type="button" onClick={() => handleAction(onDuplicate)}>
+              Duplicate Assessment
+            </button>
+            <button type="button" onClick={() => handleAction(onDelete)}>
+              Delete Assessment
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
