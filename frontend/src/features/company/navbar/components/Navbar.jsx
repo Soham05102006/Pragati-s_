@@ -796,6 +796,23 @@ const LogoutModal = ({ onClose }) => {
 // ==========================================
 // MAIN NAVBAR
 // ==========================================
+const SEARCH_PAGES = [
+  { label: "Dashboard", path: "/company/dashboard", hint: "Overview and stats" },
+  { label: "Recruitment Drives", path: "/company/drives", hint: "Create and manage drives" },
+  { label: "Candidate Management", path: "/company/candidates", hint: "All candidates" },
+  { label: "Assessments", path: "/company/assessments", hint: "Tests and results" },
+  { label: "Interviews", path: "/company/interviews", hint: "Schedule and feedback" },
+  { label: "Training Management", path: "/company/training", hint: "Training programs" },
+  { label: "Messages", path: "/company/messages", hint: "Inbox" },
+  { label: "Offers", path: "/company/offers", hint: "Offer letters" },
+  { label: "Reports & Analytics", path: "/company/reports", hint: "Charts and exports" },
+  { label: "Settings", path: "/company/settings", hint: "Company settings" },
+];
+const RECENT_KEY = "company_recent_searches";
+const loadRecent = () => {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
+  catch { return []; }
+};
 
 const Navbar = ({ openSidebar, setOpenSidebar }) => {
 
@@ -852,6 +869,8 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   const [profileData, setProfileData] = useState(
     INITIAL_PROFILE
   );
+  const [recentSearches, setRecentSearches] = useState(loadRecent);
+const [recentOpen, setRecentOpen] = useState(false);
 
   // ----------------------------------------
   // REFS
@@ -860,42 +879,53 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   const bellRef = useRef(null);
   const profileRef = useRef(null);
   const searchInputRef = useRef(null);
+  const searchRef = useRef(null);
 
   // ----------------------------------------
   // OUTSIDE CLICK
   // ----------------------------------------
 
-  const closeBell = useCallback(() => {
-    setBellOpen(false);
-  }, []);
+ const closeBell = useCallback(() => {
+  setBellOpen(false);
+}, []);
 
-  const closeProfile = useCallback(() => {
-    setProfileOpen(false);
-  }, []);
+const closeProfile = useCallback(() => {
+  setProfileOpen(false);
+}, []);
 
-  useOutsideClick(bellRef, closeBell);
-  useOutsideClick(profileRef, closeProfile);
+const closeSearchPanel = useCallback(() => {
+  setMobileSearchOpen(false);
+  setIsGlobalSearchOpen(false);
+  setRecentOpen(false);
+  setSearchQuery("");
+}, []);
+
+useOutsideClick(bellRef, closeBell);
+useOutsideClick(profileRef, closeProfile);
+useOutsideClick(searchRef, closeSearchPanel, ["click"]);
 
   // ----------------------------------------
   // ESCAPE KEY
   // ----------------------------------------
 
   useEffect(() => {
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setBellOpen(false);
-        setProfileOpen(false);
-        setMobileSearchOpen(false);
-        setIsGlobalSearchOpen(false);
-      }
-    };
+  const handleEscape = (event) => {
+    if (event.key === "Escape") {
+      setBellOpen(false);
+      setProfileOpen(false);
+      setMobileSearchOpen(false);
+      setIsGlobalSearchOpen(false);
+      setRecentOpen(false);
+      setSearchQuery("");
+    }
+  };
 
-    document.addEventListener("keydown", handleEscape);
+  document.addEventListener("keydown", handleEscape);
 
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
+  return () => {
+    document.removeEventListener("keydown", handleEscape);
+  };
+}, []);
 
   // ----------------------------------------
   // CLOSE DROPDOWNS ON NAVIGATION
@@ -953,47 +983,136 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   // SEARCH
   // ----------------------------------------
 
+  
+  const saveRecent = (term) => {
+    const value = (term || "").trim();
+    if (value.length < 2) return;
+
+    setRecentSearches((previous) => {
+      const next = [
+        value,
+        ...previous.filter((item) => item.toLowerCase() !== value.toLowerCase()),
+      ].slice(0, 6);
+
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {}
+
+      return next;
+    });
+  };
+
+  const removeRecent = (term) => {
+    setRecentSearches((previous) => {
+      const next = previous.filter((item) => item !== term);
+
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {}
+
+      return next;
+    });
+  };
+
+  const clearRecent = () => {
+    setRecentSearches([]);
+
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {}
+  };
+
+  const showSuggestions = () => {
+    if (searchQuery.trim().length > 0) {
+      setIsGlobalSearchOpen(true);
+      setRecentOpen(false);
+    } else if (recentSearches.length > 0) {
+      setRecentOpen(true);
+    }
+  };
+
   const handleSearchChange = (event) => {
     const value = event.target.value;
-
     setSearchQuery(value);
     setIsGlobalSearchOpen(value.trim().length > 0);
+    setRecentOpen(value.trim().length === 0 && recentSearches.length > 0);
   };
 
   const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter") saveRecent(searchQuery);
+
     if (window.__globalSearchKeyDown) {
       window.__globalSearchKeyDown(event);
     }
   };
 
-  const handleSearchFocus = () => {
-    if (searchQuery.trim().length > 0) {
-      setIsGlobalSearchOpen(true);
-    }
+  const handleSearchFocus = () => showSuggestions();
+
+  const pickRecent = (term) => {
+    setSearchQuery(term);
+    setRecentOpen(false);
+    setIsGlobalSearchOpen(true);
+    searchInputRef.current?.focus();
   };
 
   const closeSearch = () => {
+    saveRecent(searchQuery);
     setIsGlobalSearchOpen(false);
+    setRecentOpen(false);
+    setSearchQuery("");
+    setMobileSearchOpen(false);
+  };
+
+  const searchResults = searchQuery.trim()
+    ? SEARCH_PAGES.filter((page) =>
+        `${page.label} ${page.hint}`
+          .toLowerCase()
+          .includes(searchQuery.trim().toLowerCase())
+      )
+    : [];
+
+  const openResult = (page) => {
+    saveRecent(page.label);
+    navigate(page.path);
+    setIsGlobalSearchOpen(false);
+    setRecentOpen(false);
     setSearchQuery("");
     setMobileSearchOpen(false);
   };
 
   const toggleMobileSearch = () => {
-    const nextState = !mobileSearchOpen;
-
-    setMobileSearchOpen(nextState);
     setBellOpen(false);
     setProfileOpen(false);
 
-    if (nextState) {
-      requestAnimationFrame(() => {
-        searchInputRef.current?.focus();
-      });
-    } else {
+    if (mobileSearchOpen) {
+      setMobileSearchOpen(false);
       setIsGlobalSearchOpen(false);
+      setRecentOpen(false);
+      return;
     }
+
+    setMobileSearchOpen(true);
   };
 
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      searchInputRef.current?.focus();
+
+      if (!searchQuery.trim() && recentSearches.length > 0) {
+        setRecentOpen(true);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    const value = searchQuery.trim();
+    if (value.length < 2) return;
+
+    const timer = setTimeout(() => saveRecent(value), 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
   // ----------------------------------------
   // RENDER
   // ----------------------------------------
@@ -1031,80 +1150,137 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
 
         </div>
 
-        {/* CENTER SEARCH */}
 
-        <div
-          className={`navbar-center ${
-            mobileSearchOpen ? "is-mobile-open" : ""
-          }`}
-        >
-
-          <div className="navbar-search-container">
-
-            <FiSearch
-              size={17}
-              className="navbar-search-icon"
-            />
-
-            <input
-              ref={searchInputRef}
-              type="search"
-              className="navbar-search-input"
-              placeholder="Search candidates, drives, assessments..."
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchKeyDown}
-              onFocus={handleSearchFocus}
-              aria-label="Global search"
-            />
-
-            {searchQuery && (
-              <button
-                type="button"
-                className="navbar-search-clear"
-                onClick={() => {
-                  setSearchQuery("");
-                  setIsGlobalSearchOpen(false);
-                  searchInputRef.current?.focus();
-                }}
-                aria-label="Clear search"
-              >
-                <X size={15} />
-              </button>
-            )}
-
-            {isGlobalSearchOpen && (
-              <GlobalSearch
-                isOpen={isGlobalSearchOpen}
-                searchQuery={searchQuery}
-                onClose={closeSearch}
-                onKeyDown={handleSearchKeyDown}
-              />
-            )}
-
-          </div>
-
-        </div>
-
-        {/* RIGHT SECTION */}
+   {/* RIGHT SECTION */}
+               
 
         <div className="navbar-right">
 
-          {/* MOBILE SEARCH */}
+          
+  {/* SEARCH (magnifying glass + dropdown) */}
+  
+          <div className="navbar-action-wrapper" ref={searchRef}>
 
-          <button
-            type="button"
-            className="nav-icon mobile-search-toggle"
-            onClick={toggleMobileSearch}
-            aria-label="Toggle search"
-            aria-expanded={mobileSearchOpen}
-          >
-            {mobileSearchOpen ? (
-              <X size={19} />
-            ) : (
-              <FiSearch size={19} />
+            <button
+              type="button"
+              className={`nav-icon mobile-search-toggle ${
+                mobileSearchOpen ? "active" : ""
+              }`}
+              onClick={toggleMobileSearch}
+              aria-label="Toggle search"
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? (
+                <X size={19} />
+              ) : (
+                <FiSearch size={19} />
+              )}
+            </button>
+
+            {mobileSearchOpen && (
+              <div className="gs-panel">
+                <div className="gs-inner">
+                  
+
+                  <div className="gs-box">
+                    <FiSearch size={17} className="gs-icon" />
+
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      className="gs-input"
+                      placeholder="Search candidates, drives, assessments..."
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      onKeyDown={handleSearchKeyDown}
+                      onFocus={handleSearchFocus}
+                      aria-label="Global search"
+                    />
+
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="gs-clear"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setIsGlobalSearchOpen(false);
+                          setRecentOpen(recentSearches.length > 0);
+                          searchInputRef.current?.focus();
+                        }}
+                        aria-label="Clear search"
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  </div>
+
+                                    {searchQuery.trim() && (
+                    <div className="gs-recent">
+                      <div className="gs-recent-header">
+                        <span>Results</span>
+                      </div>
+
+                      {searchResults.length > 0 ? (
+                        searchResults.map((page) => (
+                          <div className="gs-recent-item" key={page.path}>
+                            <button
+                              type="button"
+                              className="gs-recent-term"
+                              onClick={() => openResult(page)}
+                            >
+                              <FiSearch size={14} />
+                              <span>{page.label}</span>
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="gs-empty">
+                          No results for "{searchQuery}"
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {recentOpen && !searchQuery && recentSearches.length > 0 && (
+                    <div className="gs-recent">
+                      <div className="gs-recent-header">
+                        <span>Recent searches</span>
+                        <button type="button" onClick={clearRecent}>
+                          Clear all
+                        </button>
+                      </div>
+
+                      {recentSearches.map((term) => (
+                        <div className="gs-recent-item" key={term}>
+                          <button
+                            type="button"
+                            className="gs-recent-term"
+                            onClick={() => pickRecent(term)}
+                          >
+                            <FiSearch size={14} />
+                            <span>{term}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="gs-recent-remove"
+                            onClick={() => removeRecent(term)}
+                            aria-label={`Remove ${term}`}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                    {!searchQuery && recentSearches.length === 0 && (
+                    <div className="gs-empty">Start typing to search</div>
+                    )}
+                </div>
+              </div>
             )}
-          </button>
+
+          </div>
 
           {/* NOTIFICATIONS */}
 
@@ -1237,5 +1413,5 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
     </>
   );
 };
-
 export default Navbar;
+ 
