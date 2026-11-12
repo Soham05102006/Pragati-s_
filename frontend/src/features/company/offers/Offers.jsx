@@ -1,4 +1,5 @@
 import "./Offers.css";
+import { createPortal } from "react-dom";
 import { useState, useEffect, useRef, useMemo } from "react";
 import toast from "react-hot-toast";
 import api from "../../../services/api";
@@ -146,6 +147,7 @@ const FormField = ({ label, error, children, required = false }) => (
   </div>
 );
 
+
 const OfferActionsMenu = ({
   offer,
   onView,
@@ -154,11 +156,39 @@ const OfferActionsMenu = ({
   onDelete,
 }) => {
   const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+
   const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const updateMenuPosition = () => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 180;
+    const menuWidth = 180;
+
+    const top =
+      rect.bottom + 5 + menuHeight > window.innerHeight
+        ? Math.max(8, rect.top - menuHeight - 5)
+        : rect.bottom + 5;
+
+    const left = Math.max(
+      8,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+    );
+
+    setMenuPosition({ top, left });
+  };
 
   useEffect(() => {
+    if (!open) return;
+
     const handleOutsideClick = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (
+        !menuRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
@@ -169,12 +199,16 @@ const OfferActionsMenu = ({
 
     document.addEventListener("mousedown", handleOutsideClick);
     document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
 
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
     };
-  }, []);
+  }, [open]);
 
   const runAction = (callback) => {
     setOpen(false);
@@ -182,37 +216,53 @@ const OfferActionsMenu = ({
   };
 
   return (
-    <div className="offer-actions-wrapper" ref={menuRef}>
+    <div className="offer-actions-wrapper">
       <button
+        ref={buttonRef}
         type="button"
         className="offer-menu-btn"
         aria-label="Offer actions"
         aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          if (!open) updateMenuPosition();
+          setOpen((previous) => !previous);
+        }}
       >
         <FiMoreVertical size={19} />
       </button>
 
-      {open && (
-        <div className="offer-dropdown-menu">
-          <button onClick={() => runAction(onView)}>
-            <Eye size={15} /> View offer
-          </button>
-          <button onClick={() => runAction(onEdit)}>
-            <Pencil size={15} /> Edit offer
-          </button>
-          <button onClick={() => runAction(onDownload)}>
-            <Download size={15} /> Download offer
-          </button>
-          <div className="offer-dropdown-divider" />
-          <button
-            className="danger-action"
-            onClick={() => runAction(onDelete)}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="offer-dropdown-menu"
+            style={{
+              position: "fixed",
+              top: menuPosition.top,
+              left: menuPosition.left,
+              width: 180,
+              zIndex: 9999,
+            }}
           >
-            <Trash2 size={15} /> Delete offer
-          </button>
-        </div>
-      )}
+            <button onClick={() => runAction(onView)}>
+              <Eye size={15} /> View offer
+            </button>
+            <button onClick={() => runAction(onEdit)}>
+              <Pencil size={15} /> Edit offer
+            </button>
+            <button onClick={() => runAction(onDownload)}>
+              <Download size={15} /> Download offer
+            </button>
+            <div className="offer-dropdown-divider" />
+            <button
+              className="danger-action"
+              onClick={() => runAction(onDelete)}
+            >
+              <Trash2 size={15} /> Delete offer
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

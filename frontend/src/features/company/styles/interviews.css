@@ -492,15 +492,11 @@ body.dark .interviews-page {
 }
 
 .action-dropdown {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  z-index: 150;
   width: 190px;
   padding: 6px;
-  border: 1px solid var(--iv-border);
+  border: 1px solid #374151;
+  background: #000000;
   border-radius: 10px;
-  background: var(--iv-card);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
 
@@ -513,7 +509,7 @@ body.dark .interviews-page {
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: var(--iv-text);
+  color: #ffffff;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
@@ -521,8 +517,8 @@ body.dark .interviews-page {
 }
 
 .action-dropdown button:hover {
-  background: var(--iv-hover);
-  color: var(--iv-primary);
+  background: #262626;
+  color: #ffffff;
 }
 
 .action-dropdown button.danger {
@@ -1126,11 +1122,6 @@ body.dark .interviews-page {
     margin-left: auto;
   }
 
-  .action-dropdown {
-    top: auto;
-    right: 0;
-    bottom: calc(100% + 5px);
-  }
 
   /* Modals */
   .modal-overlay {

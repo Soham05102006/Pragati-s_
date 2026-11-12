@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -921,6 +922,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
    ACTIONS DROPDOWN
 ========================================================= */
 
+
 const ActionsCell = ({
   onEdit,
   onDelete,
@@ -928,19 +930,72 @@ const ActionsCell = ({
   onNotifyCandidate,
 }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const [menuPosition, setMenuPosition] = useState({
+    top: 0,
+    left: 0,
+  });
+
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const updateMenuPosition = () => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuWidth = 190;
+    const menuHeight = 190;
+    const gap = 5;
+
+    let top = rect.bottom + gap;
+
+    if (top + menuHeight > window.innerHeight - 8) {
+      top = rect.top - menuHeight - gap;
+    }
+
+    top = Math.max(8, top);
+
+    const left = Math.max(
+      8,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+    );
+
+    setMenuPosition({ top, left });
+  };
 
   useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
+    if (!open) return;
+
+    updateMenuPosition();
+
+    const handleOutsideClick = (e) => {
+      if (
+        menuRef.current?.contains(e.target) ||
+        buttonRef.current?.contains(e.target)
+      ) {
+        return;
       }
+
+      setOpen(false);
     };
 
-    document.addEventListener("mousedown", handler);
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
 
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+    const handlePositionUpdate = () => updateMenuPosition();
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handlePositionUpdate, true);
+    window.addEventListener("resize", handlePositionUpdate);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handlePositionUpdate, true);
+      window.removeEventListener("resize", handlePositionUpdate);
+    };
+  }, [open]);
 
   const handleAction = (callback) => {
     setOpen(false);
@@ -948,51 +1003,64 @@ const ActionsCell = ({
   };
 
   return (
-    <div
-      ref={ref}
-      className="interview-actions-cell"
-      style={{ position: "relative", display: "inline-block" }}
-    >
+    <div className="interview-actions-cell">
       <button
+        ref={buttonRef}
         type="button"
         className="action-btn"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (!open) updateMenuPosition();
+          setOpen((prev) => !prev);
+        }}
         aria-label="More interview actions"
         aria-expanded={open}
       >
         <FiMoreVertical size={18} />
       </button>
 
-      {open && (
-        <div className="action-dropdown">
-          <button type="button" onClick={() => handleAction(onEdit)}>
-            <FiEdit2 size={14} />
-            Edit
-          </button>
-
-          <button type="button" onClick={() => handleAction(onFeedback)}>
-            <FiUser size={14} />
-            Submit Feedback
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleAction(onNotifyCandidate)}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="action-dropdown"
+            style={{
+              position: "fixed",
+              top: `${menuPosition.top}px`,
+              left: `${menuPosition.left}px`,
+              width: "190px",
+              zIndex: 9999,
+              background: "#000000",
+            }}
           >
-            <FiMail size={14} />
-            Notify Candidate
-          </button>
+            <button type="button" onClick={() => handleAction(onEdit)}>
+              <FiEdit2 size={14} />
+              Edit
+            </button>
 
-          <button
-            type="button"
-            className="danger"
-            onClick={() => handleAction(onDelete)}
-          >
-            <FiTrash2 size={14} />
-            Cancel Interview
-          </button>
-        </div>
-      )}
+            <button type="button" onClick={() => handleAction(onFeedback)}>
+              <FiUser size={14} />
+              Submit Feedback
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleAction(onNotifyCandidate)}
+            >
+              <FiMail size={14} />
+              Notify Candidate
+            </button>
+
+            <button
+              type="button"
+              className="danger"
+              onClick={() => handleAction(onDelete)}
+            >
+              <FiTrash2 size={14} />
+              Cancel Interview
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
