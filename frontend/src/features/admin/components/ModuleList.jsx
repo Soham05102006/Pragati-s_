@@ -3,21 +3,28 @@ import { Plus } from "lucide-react";
 
 const ModuleList = ({
     modules = [],
+    darkMode = false,
     onAddModule,
+    onAdd,
     onEditModule,
+    onEdit,
     onDeleteModule,
+    onDelete,
 }) => {
+    const handleAdd = onAddModule || onAdd;
+    const handleEdit = onEditModule || onEdit;
+    const handleDelete = onDeleteModule || onDelete;
+
     return (
         <div className="space-y-4">
-
             {/* Header */}
             <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className={`text-xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                     Training Modules
                 </h2>
 
                 <button
-                    onClick={onAddModule}
+                    onClick={handleAdd}
                     className="flex items-center gap-2 px-4 py-2 rounded-full bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition cursor-pointer"
                 >
                     <Plus size={16} />
@@ -27,8 +34,10 @@ const ModuleList = ({
 
             {/* Empty State */}
             {modules.length === 0 ? (
-                <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center">
-                    <p className="text-slate-500">
+                <div className={`border border-dashed rounded-xl p-8 text-center ${
+                    darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-white border-slate-300"
+                }`}>
+                    <p className={`text-sm ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
                         No modules added yet.
                     </p>
                 </div>
@@ -38,8 +47,9 @@ const ModuleList = ({
                         <ModuleCard
                             key={module.id}
                             module={module}
-                            onEdit={onEditModule}
-                            onDelete={onDeleteModule}
+                            darkMode={darkMode}
+                            onEdit={handleEdit}
+                            onDelete={handleDelete}
                         />
                     ))}
                 </div>

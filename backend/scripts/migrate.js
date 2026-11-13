@@ -93,7 +93,9 @@ const migrationFiles = [
   "058_persist_mentor_learning_submission_feedback.sql",
   "059_add_quiz_question_marks.sql",
   "060_backfill_course_assignment_mentor_owners.sql",
-  "061_add_mentor_settings_json.sql"
+  "061_add_mentor_settings_json.sql",
+  "062_fix_mentor_admin_module.sql",
+  "063_fix_disputes_admin_module.sql"
 ];
 
 
@@ -164,65 +166,135 @@ function splitSqlStatements(sql) {
 import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
 
-async function runMigrations() {
+const MIGRATION_LOCK_SQL =
+  "SELECT pg_advisory_xact_lock(hashtext('pragati_schema_migrations'))";
+
+export async function ensureSchemaMigrationsTable(db = pool) {
+  const hasConnect = typeof db.connect === "function";
+  const client = hasConnect ? await db.connect() : db;
+  let releaseError;
+
+  try {
+    await client.query("BEGIN");
+    await client.query(MIGRATION_LOCK_SQL);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        name VARCHAR(255) PRIMARY KEY,
+        executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch (rollbackErr) {
+      releaseError = rollbackErr;
+    }
+    throw error;
+  } finally {
+    if (hasConnect) {
+      client.release(releaseError);
+    }
+  }
+}
+
+export async function runMigrations({
+  dbPool = pool,
+  files = migrationFiles,
+  dir = migrationsDir,
+} = {}) {
   console.log("\n==============================");
   console.log("Running SQL migrations in strict order...");
   console.log("==============================\n");
 
+  await ensureSchemaMigrationsTable(dbPool);
+
   let completed = 0;
   let skipped = 0;
+  let warnings = 0;
 
-  for (const file of migrationFiles) {
-    const filePath = path.join(migrationsDir, file);
+  for (const file of files) {
+    const filePath = path.join(dir, file);
     if (!fs.existsSync(filePath)) {
       console.warn(`⚠️ File not found: ${filePath}`);
       continue;
     }
 
-    console.log(`▶ Running: ${file}`);
-    const sql = fs.readFileSync(filePath, "utf8");
-    const statements = splitSqlStatements(sql);
+    const client = await dbPool.connect();
+    let releaseError;
 
-    const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      // Transaction-scoped advisory lock works with direct connections and PgBouncer transaction pooling.
+      await client.query(MIGRATION_LOCK_SQL);
+
+      const appliedRes = await client.query(
+        "SELECT 1 FROM schema_migrations WHERE name = $1 LIMIT 1",
+        [file]
+      );
+      if (appliedRes.rowCount > 0) {
+        await client.query("COMMIT");
+        console.log(`⏭️ Skipping already applied: ${file}`);
+        skipped += 1;
+        continue;
+      }
+
+      console.log(`▶ Running: ${file}`);
+      const sql = fs.readFileSync(filePath, "utf8");
+      const statements = splitSqlStatements(sql);
+
       for (const statement of statements) {
         await client.query(statement);
       }
+      // Record migration only after every statement succeeds within the locked transaction.
+      await client.query(
+        "INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
+        [file]
+      );
       await client.query("COMMIT");
       console.log(`✔ Completed: ${file}`);
       completed += 1;
     } catch (error) {
-      await client.query("ROLLBACK");
-      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
-      // Retry statement-by-statement outside failed transaction to apply whatever is valid
-      for (const statement of statements) {
-        try {
-          await client.query(statement);
-        } catch (stmtErr) {
-          // ignore already exists errors
-        }
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackErr) {
+        releaseError = rollbackErr;
       }
-      skipped += 1;
+      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
+      warnings += 1;
     } finally {
-      client.release();
+      client.release(releaseError);
     }
   }
 
   console.log("\n==============================");
-  console.log(`✅ Migrations finished. Completed: ${completed}, Handled with warnings: ${skipped}`);
+  console.log(
+    `✅ Migrations finished. Completed: ${completed}, Already applied (skipped): ${skipped}, Handled with warnings: ${warnings}`
+  );
   console.log("==============================\n");
+
+  return { completed, skipped, warnings };
 }
 
-(async () => {
-  try {
-    if (process.argv.includes("--fresh")) {
-      await runMigrationsFresh();
+export { splitSqlStatements, migrationFiles };
+
+const isMainModule =
+  Boolean(process.argv[1]) &&
+  (process.platform === "win32"
+    ? path.resolve(process.argv[1]).toLowerCase() === path.resolve(__filename).toLowerCase()
+    : path.resolve(process.argv[1]) === path.resolve(__filename));
+
+if (isMainModule) {
+  (async () => {
+    try {
+      if (process.argv.includes("--fresh")) {
+        await runMigrationsFresh();
+      }
+      await runMigrations();
+      process.exit(0);
+    } catch (error) {
+      console.error("\n💥 Fatal error during migration process:", error);
+      process.exit(1);
     }
-    await runMigrations();
-    process.exit(0);
-  } catch (error) {
-    console.error("\n💥 Fatal error during migration process:", error);
-    process.exit(1);
-  }
-})();
+  })();
+}
