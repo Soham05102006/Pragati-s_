@@ -268,7 +268,7 @@ const exportPerformanceReport = async (req, res, next) => {
       r.college, r.applied, r.screened, r.trained, r.shortlisted, r.selected, r.rate,
     ]);
 
-        return await sendTablePDF (res, {
+        return await sendTablePDF(res, {
       filename: 'college_performance_report',
       title: 'College Performance Report',
       headers,
