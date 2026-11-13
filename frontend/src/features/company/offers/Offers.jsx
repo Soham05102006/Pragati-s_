@@ -375,11 +375,10 @@ const EditOfferModal = ({ offer, onClose, onSave, saving }) => {
         />
 
         <div className="offers-modal-body offers-form-grid">
-          <FormField label="Candidate name" required error={errors.name}>
+          <FormField label="Candidate name">
             <input
               value={form.name}
-              onChange={(e) => updateField("name", e.target.value)}
-              placeholder="Enter candidate name"
+              readOnly
             />
           </FormField>
 
@@ -792,8 +791,7 @@ const Offers = () => {
       setSaving(true);
 
       // Backend must support this general update endpoint.
-      await api.patch(`/v1/company/offers/${updatedOffer.id}`, {
-        name: updatedOffer.name,
+      await api.put(`/v1/company/offers/${updatedOffer.id}`, {
         role: updatedOffer.role,
         package: updatedOffer.package,
         status: updatedOffer.status.toUpperCase(),
@@ -1130,3 +1128,5 @@ const Offers = () => {
 };
 
 export default Offers;
+
+

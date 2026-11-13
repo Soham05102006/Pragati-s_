@@ -12,6 +12,9 @@ export const getOfferById = async (id, companyId) => {
   return await offerRepository.getOfferById(id, companyId);
 };
 
+export const updateOffer = async (id, payload, companyId) => {
+  return await offerRepository.updateOffer(id, payload, companyId);
+};
 export const updateOfferStatus = async (id, status, companyId) => {
   return await offerRepository.updateOfferStatus(id, status, companyId);
 };
@@ -83,3 +86,4 @@ export const getOfferDataForPDF = async (id, companyId) => {
 
   return { filename: `Offer_Letter_${candidateSlug}.pdf`, offer };
 };
+

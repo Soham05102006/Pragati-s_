@@ -107,6 +107,32 @@ export const getOfferById = async (req, res, next) => {
   }
 };
 
+export const updateOffer = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const offer = await offerService.updateOffer(
+      req.params.id,
+      req.body,
+      companyId
+    );
+
+    if (!offer) {
+      return res.status(404).json({ success: false, error: 'Offer not found or unauthorized' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Offer updated successfully",
+      data: offer,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 export const updateOfferStatus = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
@@ -265,4 +291,9 @@ export const downloadOfferLetter = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+<<<<<<< HEAD
 };
+=======
+};
+
+>>>>>>> bf804061d340adb31655571b69466676b8770834
