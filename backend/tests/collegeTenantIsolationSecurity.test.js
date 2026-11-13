@@ -84,7 +84,7 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
     // 3. Create a unique disposable PostgreSQL schema
     isolatedSchema = `test_disposable_sec_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     await isolatedClient.query(`CREATE SCHEMA "${isolatedSchema}";`);
-    await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
+    await isolatedClient.query(`SET search_path TO "${isolatedSchema}";`);
 
     // 4. Create base baseline tables strictly inside the disposable schema
     await isolatedClient.query(`
@@ -162,6 +162,8 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
         executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    await isolatedClient.query(`SET search_path TO "${isolatedSchema}", public;`);
 
     // 5. Seed test fixtures strictly inside the disposable schema
     const colA_res = await isolatedClient.query(

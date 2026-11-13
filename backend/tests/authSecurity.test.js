@@ -866,7 +866,7 @@ const getStage2ServerUrl = async () => {
   app.use("/api/v1/mentor", activityRoutes);
 
   await new Promise((resolve) => {
-    stage2Server = app.listen(0, () => {
+    stage2Server = app.listen(0, "127.0.0.1", () => {
       stage2BaseUrl = `http://127.0.0.1:${stage2Server.address().port}`;
       resolve();
     });

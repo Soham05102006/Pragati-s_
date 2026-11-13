@@ -24,7 +24,12 @@ const checkStudentCollegeAccess = async (studentId, user) => {
   }
   if (user && user.role === 'college') {
     const college = await getCollegeDetails(user);
-    if (result.data.collegeId !== college?.id && result.data.college !== college?.name) {
+    const userCollegeId = college?.id || (user.collegeId ? Number(user.collegeId) : null) || (user.college_id ? Number(user.college_id) : null);
+    const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
+    const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
+    const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
+
+    if (!sameCollegeId && !sameCollegeName) {
       return { error: true, status: 403, response: { success: false, message: 'Forbidden: Student belongs to another college' } };
     }
   }
@@ -40,10 +45,10 @@ export const getStudents = async (req, res, next) => {
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
       const college = await getCollegeDetails(req.user);
-      // If a college user doesn't have a profile yet, they should see no students
-      if (!college) return res.status(200).json({ success: true, data: [], pagination: {} });
-      collegeFilter = college.name;
-      collegeIdFilter = college.id;
+      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
+      if (!college && !userCollegeId) return res.status(200).json({ success: true, data: [], pagination: {} });
+      collegeFilter = college?.name;
+      collegeIdFilter = userCollegeId;
     }
 
     const filters = { department, course, batch, semester, placementStatus, search, college: collegeFilter, collegeId: collegeIdFilter };
@@ -96,7 +101,12 @@ export const updateStudent = async (req, res, next) => {
       const result = await studentService.getStudent(parseInt(req.params.id));
       if (!result.success) return res.status(404).json(result);
       const college = await getCollegeDetails(req.user);
-      if (result.data.collegeId !== college?.id && result.data.college !== college?.name) return res.status(403).json({ success: false, message: 'Forbidden' });
+      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
+      const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
+      const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
+      const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
+
+      if (!sameCollegeId && !sameCollegeName) return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
     const result = await studentService.editStudent(parseInt(req.params.id), req.body);
@@ -114,7 +124,12 @@ export const deleteStudent = async (req, res, next) => {
       const result = await studentService.getStudent(parseInt(req.params.id));
       if (!result.success) return res.status(404).json(result);
       const college = await getCollegeDetails(req.user);
-      if (result.data.collegeId !== college?.id && result.data.college !== college?.name) return res.status(403).json({ success: false, message: 'Forbidden' });
+      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
+      const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
+      const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
+      const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
+
+      if (!sameCollegeId && !sameCollegeName) return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
     const result = await studentService.removeStudent(parseInt(req.params.id));
@@ -281,9 +296,10 @@ export const getStudentStatistics = async (req, res, next) => {
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
       const college = await getCollegeDetails(req.user);
-      if (!college) return res.status(200).json({ success: true, data: {} });
-      collegeFilter = college.name;
-      collegeIdFilter = college.id;
+      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
+      if (!college && !userCollegeId) return res.status(200).json({ success: true, data: {} });
+      collegeFilter = college?.name;
+      collegeIdFilter = userCollegeId;
     }
 
     const result = await studentService.getStatistics(collegeFilter || null, collegeIdFilter);

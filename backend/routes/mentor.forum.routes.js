@@ -1,5 +1,5 @@
 import express from "express";
-import authMiddleware from "../middleware/authMiddleware.js";
+import authMiddleware, { optionalAuthMiddleware } from "../middleware/authMiddleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
   addReply,
@@ -15,7 +15,7 @@ import {
 const router = express.Router();
 const forumAccess = [authMiddleware, roleMiddleware("mentor", "student", "admin")];
 
-router.get("/threads", ...forumAccess, getThreads);
+router.get("/threads", optionalAuthMiddleware, getThreads);
 router.post("/threads", ...forumAccess, createThread);
 router.put("/threads/:threadId", ...forumAccess, updateThread);
 router.delete("/threads/:threadId", ...forumAccess, deleteThread);

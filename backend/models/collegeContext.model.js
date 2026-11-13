@@ -3,7 +3,11 @@ import { pool } from '../config/db.js';
 /** Resolves the college profile owned by an internal users.id value. */
 export const findCollegeIdByUserId = async (userId) => {
   const { rows } = await pool.query(
-    'SELECT id FROM colleges WHERE user_id = $1 OR user_id = (SELECT id FROM users WHERE auth_user_id = $1 LIMIT 1)',
+    `SELECT id FROM colleges 
+     WHERE user_id = $1 
+        OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
+        OR user_id = (SELECT id FROM users WHERE auth_user_id = $1 LIMIT 1)
+     LIMIT 1`,
     [userId]
   );
   return rows[0]?.id ?? null;

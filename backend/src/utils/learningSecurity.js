@@ -1,4 +1,4 @@
-import { validate: isUUID } from 'uuid';
+import { validate as isUUID } from 'uuid';
 
 const createResponse = (success, status, message, data = null) => ({
   success,

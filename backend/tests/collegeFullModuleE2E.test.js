@@ -127,11 +127,12 @@ describe('College Module Full Comprehensive E2E & Security Testing', () => {
     const collegeBName = cBRes.rows[0].name;
 
     // 4. Create dynamic department for College A
+    const deptCode = `IT${Math.floor(100000 + Math.random() * 900000)}`;
     const deptRes = await pool.query(
       `INSERT INTO departments (name, code, hod, is_active, college_id)
        VALUES ($1, $2, 'Dr. Alpha HOD', TRUE, $3)
        RETURNING id;`,
-      [`Information Technology ${testSuffix}`, `IT${testSuffix.slice(-4)}`, collegeAId]
+      [`Information Technology ${testSuffix}`, deptCode, collegeAId]
     );
     deptAId = deptRes.rows[0].id;
 

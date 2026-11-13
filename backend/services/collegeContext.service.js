@@ -3,6 +3,13 @@ import { findCollegeIdByUserId, findCollegeIdByEmail } from '../models/collegeCo
 
 /** Resolves the authenticated JWT subject to its college profile id. */
 export const resolveCollegeId = async (user = {}) => {
+  if (user.collegeId && Number.isInteger(Number(user.collegeId))) {
+    return Number(user.collegeId);
+  }
+  if (user.college_id && Number.isInteger(Number(user.college_id))) {
+    return Number(user.college_id);
+  }
+
   const candidateIds = [];
 
   if (user.userId) {

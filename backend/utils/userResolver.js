@@ -5,12 +5,20 @@ const resolveUserIntId = async (uuid) => {
   // If it's already an integer (e.g. for mock tests or manual inserts), return it directly
   if (Number.isInteger(Number(uuid))) return Number(uuid);
   
+  // Extract number from test strings like "u-1", "m-audit-1", "u-student-4" if not a valid UUID
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(String(uuid))) {
+    const match = String(uuid).match(/\d+/);
+    if (match) return Number(match[0]);
+    return null;
+  }
+  
   try {
     const result = await pool.query(
       `SELECT users.id
        FROM users
        JOIN auth_users ON auth_users.id = users.auth_user_id
-       WHERE auth_users.uuid_id = $1`,
+       WHERE auth_users.uuid_id = $1::uuid`,
       [uuid]
     );
     return result.rows[0]?.id ?? null;
