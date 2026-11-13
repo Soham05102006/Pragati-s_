@@ -212,11 +212,11 @@ connectDB()
     console.log("✅ Student notification digest scheduler started");
     certificateAutoGenerationJob.start();
     console.log("✅ Certificate auto-generation scheduler started");
-    app.listen(PORT, () => console.log(`✅ Server running on PORT : ${PORT}`));
+    app.listen(PORT, '0.0.0.0', () => console.log(`✅ Server running on PORT : ${PORT}`));
   })
   .catch((err) => {
     console.error("⚠️ PostgreSQL connection failed:", err.message);
-    app.listen(PORT, () => console.log(`✅ Server running on PORT : ${PORT} (without DB)`));
+    app.listen(PORT, '0.0.0.0', () => console.log(`✅ Server running on PORT : ${PORT} (without DB)`));
   });
 
 export default app;

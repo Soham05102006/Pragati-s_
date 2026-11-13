@@ -72,4 +72,22 @@ Object.defineProperty(Dispute.prototype, 'student', {
 Dispute.belongsTo(User, { foreignKey: 'studentId', as: 'student' });
 Dispute.belongsTo(User, { foreignKey: 'resolvedBy', as: 'resolver' });
 
+Dispute.count = async (options = {}) => {
+  try {
+    const { pool } = await import('../config/db.js');
+    if (options.where?.status === 'pending') {
+      const res = await pool.query("SELECT COUNT(*)::int AS count FROM disputes WHERE status IN ('open', 'in_review')");
+      return res.rows[0]?.count || 0;
+    }
+    if (options.where?.status === 'resolved') {
+      const res = await pool.query("SELECT COUNT(*)::int AS count FROM disputes WHERE status = 'resolved'");
+      return res.rows[0]?.count || 0;
+    }
+    const res = await pool.query("SELECT COUNT(*)::int AS count FROM disputes");
+    return res.rows[0]?.count || 0;
+  } catch (err) {
+    return 0;
+  }
+};
+
 export default Dispute;

@@ -1,8 +1,12 @@
+// admin.dispute.validator.js
+
 export const validateDisputeId = (req, res, next) => {
   const { id } = req.params;
 
   if (!id || Number.isNaN(Number(id))) {
     return res.status(400).json({
+      success: false,
+      message: "Valid numeric dispute id is required.",
       error: "Valid dispute id is required.",
     });
   }
@@ -15,6 +19,8 @@ export const validateResolveDispute = (req, res, next) => {
 
   if (!resolution || !resolution.trim()) {
     return res.status(400).json({
+      success: false,
+      message: "Resolution notes are required.",
       error: "resolution is required.",
     });
   }
@@ -27,6 +33,8 @@ export const validateEscalateDispute = (req, res, next) => {
 
   if (!reason || !reason.trim()) {
     return res.status(400).json({
+      success: false,
+      message: "Escalation reason is required.",
       error: "reason is required.",
     });
   }
@@ -39,6 +47,8 @@ export const validateAddDisputeNote = (req, res, next) => {
 
   if (!note || !note.trim()) {
     return res.status(400).json({
+      success: false,
+      message: "Internal note content is required.",
       error: "note is required.",
     });
   }

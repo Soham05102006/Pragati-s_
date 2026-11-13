@@ -89,7 +89,7 @@ const StudentActionButtons = ({ student, onStatusChange }) => {
       )}
 
       {student.status === "Blocked" && (
-        <button className="px-3 py-1 rounded-full bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 transition cursor-pointer" onClick={handleUnblock}>
+        <button className="px-3 py-1 rounded-full bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition cursor-pointer" onClick={handleUnblock}>
           Unblock
         </button>
       )}

@@ -88,14 +88,14 @@ const StudentDetail = () => {
         <div className="space-y-6">
             {/* Header */}
             <div
-                className={`rounded-lg shadow p-6 transition ${darkMode
-                        ? "bg-slate-900 text-white shadow-black/30"
-                        : "bg-white text-slate-900 shadow-slate-200"
+                className={`rounded-2xl border shadow-sm p-6 transition ${darkMode
+                        ? "bg-[#242424] text-white border border-[#383838]"
+                        : "bg-white text-slate-900 border border-gray-100"
                     }`}
             >
                 <div className="flex flex-col md:flex-row md:items-center gap-4">
                     {/* Avatar */}
-                    <div className="h-16 w-16 rounded-full bg-blue-600 text-white flex items-center justify-center text-xl font-bold">
+                    <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-orange-500/25">
                         {student.name
                             ?.split(" ")
                             .map((word) => word[0])
@@ -136,8 +136,8 @@ const StudentDetail = () => {
             {/* Academic Details */}
             <div
                 className={`rounded-lg shadow p-6 transition ${darkMode
-                        ? "bg-slate-900 text-white shadow-black/30"
-                        : "bg-white text-slate-900 shadow-slate-200"
+                        ? "bg-[#242424] text-white border border-[#383838]"
+                        : "bg-white text-slate-900 border border-gray-100"
                     }`}
             >
                 <h2 className="text-xl font-semibold mb-4">
@@ -192,8 +192,8 @@ const StudentDetail = () => {
             {drive && (
                 <div
                     className={`rounded-lg shadow p-6 transition ${darkMode
-                            ? "bg-slate-900 text-white shadow-black/30"
-                            : "bg-white text-slate-900 shadow-slate-200"
+                            ? "bg-[#242424] text-white border border-[#383838]"
+                            : "bg-white text-slate-900 border border-gray-100"
                         }`}
                 >
                     <StudentProgressTimeline
@@ -206,8 +206,8 @@ const StudentDetail = () => {
             {drive && (
                 <div
                     className={`rounded-lg shadow p-6 transition ${darkMode
-                            ? "bg-slate-900 text-white shadow-black/30"
-                            : "bg-white text-slate-900 shadow-slate-200"
+                            ? "bg-[#242424] text-white border border-[#383838]"
+                            : "bg-white text-slate-900 border border-gray-100"
                         }`}
                 >
                     <h2 className="text-xl font-semibold mb-4">
@@ -263,7 +263,7 @@ const StudentDetail = () => {
                     onClick={() =>
                         navigate("/admin/students")
                     }
-                    className="px-5 py-2 rounded-lg bg-blue-700 text-white hover:bg-black transition"
+                    className="hidden"
                 >
                     Back
                 </button>

@@ -1,3 +1,5 @@
+// backend/controllers/admin.dispute.controller.js
+
 import {
   listDisputes,
   getDisputeById as getDisputeByIdService,
@@ -20,11 +22,11 @@ const checkAdminAuth = (req, res) => {
 };
 
 // Helper: safely resolve actor integer ID from authenticated identity
-const getAuthenticatedActorId = (user) => {
+const getActorId = (user) => {
   if (!user) return null;
-  const candidate = user.id ?? user.userId ?? user.uid;
-  const num = Number(candidate);
-  return Number.isSafeInteger(num) && num > 0 ? num : null;
+  const rawId = user.id ?? user.userId ?? user.uid;
+  const numId = Number(rawId);
+  return Number.isSafeInteger(numId) && numId > 0 ? numId : null;
 };
 
 // Helper: validate dispute ID param
@@ -38,22 +40,29 @@ export const getDisputes = async (req, res) => {
   try {
     if (!checkAdminAuth(req, res)) return;
 
-    const { type, status, priority, page, limit } = req.query;
+    const { type, status, priority, search, page, limit } = req.query;
 
     const result = await listDisputes({
       type,
       status,
       priority,
+      search,
       page,
       limit,
     });
 
     return res.status(200).json({
       success: true,
-      data: result,
+      data: {
+        disputes: result.disputes,
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: Math.ceil(result.total / result.limit) || 1,
+      },
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in getDisputes:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -88,7 +97,7 @@ export const getDispute = async (req, res) => {
       data: dispute,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in getDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -109,7 +118,7 @@ export const reviewDispute = async (req, res) => {
       });
     }
 
-    const reviewerId = getAuthenticatedActorId(req.user);
+    const reviewerId = getActorId(req.user);
     if (!reviewerId) {
       return res.status(401).json({
         success: false,
@@ -139,7 +148,7 @@ export const reviewDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in reviewDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -168,7 +177,7 @@ export const resolveDispute = async (req, res) => {
       });
     }
 
-    const resolverId = getAuthenticatedActorId(req.user);
+    const resolverId = getActorId(req.user);
     if (!resolverId) {
       return res.status(401).json({
         success: false,
@@ -198,7 +207,7 @@ export const resolveDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in resolveDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -227,7 +236,7 @@ export const escalateDispute = async (req, res) => {
       });
     }
 
-    const escalatorId = getAuthenticatedActorId(req.user);
+    const escalatorId = getActorId(req.user);
     if (!escalatorId) {
       return res.status(401).json({
         success: false,
@@ -257,7 +266,7 @@ export const escalateDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in escalateDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -286,7 +295,7 @@ export const addDisputeNote = async (req, res) => {
       });
     }
 
-    const adminId = getAuthenticatedActorId(req.user);
+    const adminId = getActorId(req.user);
     if (!adminId) {
       return res.status(401).json({
         success: false,
@@ -309,7 +318,7 @@ export const addDisputeNote = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in addDisputeNote:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",

@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
+import { pool } from '../config/db.js';
+import { resolveUserIntId } from '../utils/userResolver.js';
 
-const mentorAuth = (req, res, next) => {
+const mentorAuth = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -21,6 +23,22 @@ const mentorAuth = (req, res, next) => {
       });
     }
 
+    const rawId = decoded.userId || decoded.id || decoded.uid;
+    const resolvedUserId = await resolveUserIntId(rawId);
+
+    const mentorRes = await pool.query(
+      `SELECT id, is_active FROM mentors WHERE user_id = $1 OR id = $1 LIMIT 1`,
+      [resolvedUserId || rawId]
+    );
+
+    if (mentorRes.rows.length === 0 || !mentorRes.rows[0].is_active) {
+      return res.status(403).json({
+        success: false,
+        message: "Mentor account is inactive or not found",
+      });
+    }
+
+    decoded.mentorId = mentorRes.rows[0].id;
     req.user = decoded;
     next();
   } catch (err) {

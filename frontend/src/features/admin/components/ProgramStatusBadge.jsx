@@ -1,23 +1,20 @@
 const ProgramStatusBadge = ({ status }) => {
-    const statusStyles = {
-        Active: "bg-green-100 text-green-700",
-        Archived: "bg-gray-200 text-gray-700",
-        Draft: "bg-yellow-100 text-yellow-700",
-        Inactive: "bg-red-100 text-red-700",
-    };
+  const norm = status?.toLowerCase() || "";
+  let style = "bg-gray-500/10 text-gray-400 border-gray-500/20";
 
-    const normalizedStatus = status?.toUpperCase();
+  if (norm === "active" || norm === "published") {
+    style = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+  } else if (norm === "draft" || norm === "pending") {
+    style = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+  } else if (norm === "archived") {
+    style = "bg-rose-500/10 text-rose-400 border border-rose-500/20";
+  }
 
-    return (
-        <div
-            className={`px-4 py-1 rounded-full text-sm font-semibold inline-flex items-center gap-2 ${statusStyles[normalizedStatus] ||
-                "bg-slate-100 text-slate-700"
-                }`}
-        >
-            <span className="w-2 h-2 rounded-full bg-current"></span>
-            {status || "Unknown"}
-        </div>
-    );
+  return (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${style}`}>
+      {status || "Active"}
+    </span>
+  );
 };
 
 export default ProgramStatusBadge;

@@ -9,13 +9,13 @@ const stageLabels = {
   selection: "Selected",
 };
 
-const DrivePipelineBoard = ({ pipeline, currentStage, status }) => {
+const DrivePipelineBoard = ({ pipeline, currentStage, status, darkMode = false }) => {
   if (!pipeline) return null;
 
   const currentIndex = PIPELINE_STAGES.indexOf(currentStage);
 
   return (
-    <div className="rounded-lg border bg-white p-6 shadow-sm">
+    <div className={`rounded-2xl border shadow-sm p-6 ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
       {/* Frozen Banner */}
       {status === "frozen" && (
         <div className="mb-4 rounded-md border border-yellow-300 bg-yellow-50 p-3 text-sm font-medium text-yellow-800">
