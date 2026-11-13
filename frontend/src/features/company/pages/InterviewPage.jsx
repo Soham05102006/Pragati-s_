@@ -1,3 +1,4 @@
+
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -30,8 +31,29 @@ const ROUND_TYPES = [
   "Managerial Round",
 ];
 
-const STATUS_FILTERS = ["Scheduled", "Completed", "No Show", "Cancelled"];
+const STATUS_FILTERS = ["Scheduled", "Completed", "Cancelled"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
+const EDIT_RESULT_OPTIONS = ["Pending", "Pass", "Fail"];
+
+const normalizeStatus = (value) => {
+  const normalized = String(value || "Scheduled")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ");
+
+  return STATUS_FILTERS.find(
+    (status) => status.toLowerCase() === normalized
+  ) || "Scheduled";
+};
+
+const normalizeResult = (value) => {
+  const normalized = String(value || "Pending").trim().toLowerCase();
+
+  if (normalized === "pass") return "Pass";
+  if (normalized === "fail") return "Fail";
+
+  return "Pending";
+};
 
 const generateRandomMeetLink = () =>
   `https://meet.google.com/meet-${Math.random()
@@ -50,8 +72,11 @@ const isPastDateTime = (date, time) => {
   if (!date || !time) return false;
 
   const selectedDateTime = new Date(`${date}T${time}`);
-  return Number.isNaN(selectedDateTime.getTime()) ||
-    selectedDateTime <= new Date();
+
+  return (
+    Number.isNaN(selectedDateTime.getTime()) ||
+    selectedDateTime <= new Date()
+  );
 };
 
 const getErrorMessage = (error, fallback) =>
@@ -146,9 +171,7 @@ const ScheduleModal = ({
 
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && !isSubmitting) {
-        onClose();
-      }
+      if (e.key === "Escape" && !isSubmitting) onClose();
     };
 
     window.addEventListener("keydown", handler);
@@ -433,6 +456,8 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
     date: initialDate,
     time: initialTime,
     round: interview.round || "Technical Round 1",
+    status: normalizeStatus(interview.status),
+    result: normalizeResult(interview.result),
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -454,20 +479,15 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
       return;
     }
 
-    if (isPastDateTime(form.date, form.time)) {
-      toast.error("Please select a future date and time");
+    if (form.status === "Scheduled" && isPastDateTime(form.date, form.time)) {
+      toast.error("Please select a future date and time for a scheduled interview");
       return;
     }
 
     setIsSaving(true);
 
     try {
-      await onSave({
-        date: form.date,
-        time: form.time,
-        round: form.round,
-      });
-
+      await onSave({ ...form });
       onClose();
     } catch {
       // Keep the modal open if the update fails.
@@ -494,7 +514,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
       }
     >
       <div
-        className="modal-box"
+        className="modal-box edit-interview-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-modal-title"
@@ -503,7 +523,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
           <div>
             <h2 id="edit-modal-title">Edit Interview</h2>
             <p className="modal-subtitle">
-              Update the interview schedule and round.
+              Update the schedule, round, status and result.
             </p>
           </div>
 
@@ -521,8 +541,9 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-group">
-              <label>Candidate</label>
+              <label htmlFor="edit-candidate">Candidate</label>
               <input
+                id="edit-candidate"
                 className="form-control"
                 value={interview.candidate || ""}
                 disabled
@@ -532,13 +553,11 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
             <div className="form-row">
               <div className="form-group">
                 <label htmlFor="edit-date">Date *</label>
-
                 <input
                   id="edit-date"
                   type="date"
                   name="date"
                   className="form-control"
-                  min={getLocalDateString()}
                   value={form.date}
                   onChange={handleChange}
                   required
@@ -548,7 +567,6 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 
               <div className="form-group">
                 <label htmlFor="edit-time">Time *</label>
-
                 <input
                   id="edit-time"
                   type="time"
@@ -564,7 +582,6 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 
             <div className="form-group">
               <label htmlFor="edit-round">Interview Round</label>
-
               <div className="select-wrap">
                 <select
                   id="edit-round"
@@ -580,13 +597,56 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
                     </option>
                   ))}
                 </select>
-
                 <FiChevronDown size={16} className="chevron-icon" />
+              </div>
+            </div>
+
+            <div className="form-row edit-status-result-row">
+              <div className="form-group">
+                <label htmlFor="edit-status">Change Status</label>
+                <div className="select-wrap">
+                  <select
+                    id="edit-status"
+                    name="status"
+                    className="form-control"
+                    value={form.status}
+                    onChange={handleChange}
+                    disabled={isSaving}
+                  >
+                    {STATUS_FILTERS.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown size={16} className="chevron-icon" />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-result">Change Result</label>
+                <div className="select-wrap">
+                  <select
+                    id="edit-result"
+                    name="result"
+                    className="form-control"
+                    value={form.result}
+                    onChange={handleChange}
+                    disabled={isSaving}
+                  >
+                    {EDIT_RESULT_OPTIONS.map((result) => (
+                      <option key={result} value={result}>
+                        {result}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown size={16} className="chevron-icon" />
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="modal-footer">
+          <div className="modal-footer edit-interview-footer">
             <button
               type="button"
               className="btn-cancel"
@@ -642,9 +702,7 @@ const DeleteConfirmModal = ({
         <div className="modal-header">
           <div>
             <h2 id="delete-modal-title">Cancel Interview</h2>
-            <p className="modal-subtitle">
-              This action cannot be undone.
-            </p>
+            <p className="modal-subtitle">This action cannot be undone.</p>
           </div>
 
           <button
@@ -697,7 +755,9 @@ const DeleteConfirmModal = ({
 
 const FeedbackModal = ({ interview, onClose, onSave }) => {
   const [form, setForm] = useState({
-    result: interview.result || RESULT_OPTIONS[0],
+    result: normalizeResult(interview.result) === "Pending"
+      ? "Pass"
+      : normalizeResult(interview.result),
     rating: 4,
     strengths: "",
     improvements: "",
@@ -717,7 +777,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setIsSaving(true);
 
     try {
@@ -822,7 +881,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
                       onChange={handleChange}
                       disabled={isSaving}
                     />
-
                     {option}
                   </label>
                 ))}
@@ -847,14 +905,12 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
                     </option>
                   ))}
                 </select>
-
                 <FiChevronDown size={16} className="chevron-icon" />
               </div>
             </div>
 
             <div className="form-group">
               <label htmlFor="strengths">Strengths</label>
-
               <textarea
                 id="strengths"
                 name="strengths"
@@ -869,7 +925,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
             <div className="form-group">
               <label htmlFor="improvements">Areas for Improvement</label>
-
               <textarea
                 id="improvements"
                 name="improvements"
@@ -884,7 +939,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
             <div className="form-group">
               <label htmlFor="comments">Additional Comments</label>
-
               <textarea
                 id="comments"
                 name="comments"
@@ -922,7 +976,6 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
    ACTIONS DROPDOWN
 ========================================================= */
 
-
 const ActionsCell = ({
   onEdit,
   onDelete,
@@ -930,10 +983,7 @@ const ActionsCell = ({
   onNotifyCandidate,
 }) => {
   const [open, setOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({
-    top: 0,
-    left: 0,
-  });
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
 
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
@@ -956,7 +1006,10 @@ const ActionsCell = ({
 
     const left = Math.max(
       8,
-      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+      Math.min(
+        rect.right - menuWidth,
+        window.innerWidth - menuWidth - 8
+      )
     );
 
     setMenuPosition({ top, left });
@@ -1219,7 +1272,6 @@ const InterviewPage = () => {
   const [deletingInterview, setDeletingInterview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  /* Open schedule modal when navigated from another page */
   useEffect(() => {
     if (shouldOpenScheduleInterview) {
       setShowModal(true);
@@ -1229,13 +1281,8 @@ const InterviewPage = () => {
         state: null,
       });
     }
-  }, [
-    shouldOpenScheduleInterview,
-    navigate,
-    location.pathname,
-  ]);
+  }, [shouldOpenScheduleInterview, navigate, location.pathname]);
 
-  /* Close filter dropdown when clicking outside */
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (!event.target.closest(".interviews-filter-wrap")) {
@@ -1249,7 +1296,6 @@ const InterviewPage = () => {
       document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  /* Search and filter interviews */
   const filtered = interviews.filter((interview) => {
     const query = search.trim().toLowerCase();
 
@@ -1266,7 +1312,7 @@ const InterviewPage = () => {
       status.includes(query);
 
     const matchesStatus =
-      !statusFilter || interview.status === statusFilter;
+      !statusFilter || normalizeStatus(interview.status) === statusFilter;
 
     const matchesRound =
       !roundFilter || interview.round === roundFilter;
@@ -1289,16 +1335,13 @@ const InterviewPage = () => {
         notes: form.notes,
       });
 
-      toast.success("Interview scheduled successfully");
-
       if (refreshInterviews) {
         await refreshInterviews();
       }
-    } catch (error) {
-      toast.error(
-        getErrorMessage(error, "Failed to schedule interview")
-      );
 
+      toast.success("Interview scheduled successfully");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to schedule interview"));
       throw error;
     }
   };
@@ -1330,21 +1373,21 @@ const InterviewPage = () => {
 
       await submitFeedback(feedbackInterview.id, commentsText);
 
-      const uppercaseResult =
-        feedback.result === "Pass" ? "PASS" : "FAIL";
-
-      await updateResult(feedbackInterview.id, uppercaseResult);
-
-      toast.success("Interview feedback and result saved successfully");
+      await updateResult(
+        feedbackInterview.id,
+        feedback.result.toUpperCase()
+      );
 
       if (refreshInterviews) {
         await refreshInterviews();
       }
+
+      toast.success("Interview feedback and result saved successfully");
+      setFeedbackInterview(null);
     } catch (error) {
       toast.error(
         getErrorMessage(error, "Failed to save interview feedback")
       );
-
       throw error;
     }
   };
@@ -1367,12 +1410,12 @@ const InterviewPage = () => {
     try {
       await deleteInterview(deletingInterview.id);
 
-      toast.success("Interview cancelled successfully");
-      setDeletingInterview(null);
-
       if (refreshInterviews) {
         await refreshInterviews();
       }
+
+      toast.success("Interview cancelled successfully");
+      setDeletingInterview(null);
     } catch (error) {
       toast.error(
         getErrorMessage(error, "Failed to cancel interview")
@@ -1385,13 +1428,28 @@ const InterviewPage = () => {
   /* Save edited interview */
   const handleSaveEdit = async (updatedFields) => {
     try {
-      await updateInterview(editingInterview.id, updatedFields);
+      const { result, date, time, ...otherFields } = updatedFields;
 
-      toast.success("Interview updated successfully");
+      const currentResult = normalizeResult(editingInterview?.result);
+
+      // Keep the date/time format used by your existing API.
+      await updateInterview(editingInterview.id, {
+        ...otherFields,
+        date,
+        time,
+      });
+
+      // Update the result only if it has changed.
+      if (result !== currentResult) {
+        await updateResult(editingInterview.id, result.toUpperCase());
+      }
 
       if (refreshInterviews) {
         await refreshInterviews();
       }
+
+      toast.success("Interview details updated successfully");
+      setEditingInterview(null);
     } catch (error) {
       toast.error(
         getErrorMessage(error, "Failed to update interview")
@@ -1408,10 +1466,16 @@ const InterviewPage = () => {
     setOpenFilter(null);
   };
 
-  const hasActiveFilters =
-    Boolean(search.trim() || statusFilter || roundFilter);
+  const hasActiveFilters = Boolean(
+    search.trim() || statusFilter || roundFilter
+  );
 
-  if (loadingInterviews) {
+  /*
+   * IMPORTANT:
+   * Show the full-page loader only during the initial load.
+   * Background refreshes must not unmount the page or modals.
+   */
+  if (loadingInterviews && interviews.length === 0) {
     return (
       <div className="interviews-loading">
         <div className="interviews-loading-spinner" />
@@ -1423,9 +1487,7 @@ const InterviewPage = () => {
   return (
     <div className="interviews-page">
       {errorInterviews && (
-        <div className="interviews-error">
-          {errorInterviews}
-        </div>
+        <div className="interviews-error">{errorInterviews}</div>
       )}
 
       <div className="interviews-header">
