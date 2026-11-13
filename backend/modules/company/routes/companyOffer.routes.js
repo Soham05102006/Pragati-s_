@@ -12,6 +12,8 @@ router.get("/:id", offerController.getOfferById);
 router.get("/:id/download", offerController.downloadOfferLetter);
 router.patch("/:id/status", offerController.updateOfferStatus);
 router.put("/:id/status", offerController.updateOfferStatus);
+router.put("/:id", offerController.updateOffer);
 router.delete("/:id", offerController.deleteOffer);
 
 export default router;
+
