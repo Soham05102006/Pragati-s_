@@ -49,9 +49,8 @@ export default function DisputeManagement() {
       {/* Header */}
       <div>
         <h1
-          className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-            darkMode ? "text-white" : "text-[#2D3436]"
-          }`}
+          className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${darkMode ? "text-white" : "text-[#2D3436]"
+            }`}
         >
           Placement Dispute Resolution
         </h1>
@@ -67,13 +66,12 @@ export default function DisputeManagement() {
             <button
               key={tab.key}
               onClick={() => handleTabClick(tab.key)}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === tab.key
+              className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap ${activeTab === tab.key
                   ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
                   : darkMode
-                  ? "text-gray-400 hover:bg-[#282828] hover:text-white"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-              }`}
+                    ? "text-gray-400 hover:bg-[#282828] hover:text-white"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                }`}
             >
               {tab.label}
             </button>
@@ -103,9 +101,8 @@ export default function DisputeManagement() {
 
         {loading ? (
           <div
-            className={`rounded-2xl border p-6 space-y-4 animate-pulse ${
-              darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
-            }`}
+            className={`rounded-2xl border p-6 space-y-4 animate-pulse ${darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
+              }`}
           >
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-12 bg-gray-200 dark:bg-[#333333] rounded-xl"></div>
@@ -127,11 +124,10 @@ export default function DisputeManagement() {
             <button
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page === 1}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
-                page === 1
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${page === 1
                   ? "opacity-40 cursor-not-allowed"
                   : "hover:bg-orange-500 hover:text-white cursor-pointer"
-              } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
+                } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
             >
               Previous
             </button>
@@ -141,11 +137,10 @@ export default function DisputeManagement() {
             <button
               onClick={() => setPage(Math.min(totalPages, page + 1))}
               disabled={page === totalPages}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
-                page === totalPages
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${page === totalPages
                   ? "opacity-40 cursor-not-allowed"
                   : "hover:bg-orange-500 hover:text-white cursor-pointer"
-              } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
+                } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
             >
               Next
             </button>
