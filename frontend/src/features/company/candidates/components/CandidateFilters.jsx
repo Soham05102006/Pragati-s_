@@ -294,7 +294,7 @@ export const CandidateFilters = ({
               className="col-span-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] sm:col-span-1"
             >
               <Download size={16} />
-              Export CSV
+              Export PDF
             </button>
           </div>
         </div>

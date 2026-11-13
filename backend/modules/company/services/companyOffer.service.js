@@ -68,6 +68,18 @@ export const getOfferForDownload = async (id, companyId) => {
     .replace(/[^a-zA-Z0-9_-]/g, "_");
   const filename = `Offer_Letter_${candidateSlug}.txt`;
   const content = generateOfferLetterText(offer);
+  
 
   return { filename, content };
+  
+};
+export const getOfferDataForPDF = async (id, companyId) => {
+  const offer = await offerRepository.getOfferForDownload(id, companyId);
+  if (!offer) return null;
+
+  const candidateSlug = (offer.candidateName || 'Candidate')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  return { filename: `Offer_Letter_${candidateSlug}.pdf`, offer };
 };
