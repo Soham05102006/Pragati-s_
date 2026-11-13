@@ -134,6 +134,12 @@ export const getTicketDetails = async (req, res) => {
     }
 
     const collegeId = await resolveCollegeId(req.user);
+    if (!collegeId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access restricted to authenticated colleges',
+      });
+    }
     const ticket = await getSupportTicketById(ticketId, collegeId);
 
     if (!ticket) {
