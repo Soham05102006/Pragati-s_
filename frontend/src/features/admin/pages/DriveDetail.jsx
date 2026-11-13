@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useOutletContext } from "react-router-dom";
 
 import useDriveDetail from "../hooks/useDriveDetail";
 
@@ -48,12 +48,13 @@ const DriveDetail = () => {
       {/* Back Button */}
       <button
         onClick={() => navigate(-1)}
-        className="mb-4 rounded border border-blue-600 px-4 py-2 text-blue-600 hover:bg-blue-50"
+        className="mb-4 rounded-lg border border-orange-500 px-4 py-2 text-orange-500 hover:bg-orange-500/10 transition cursor-pointer font-medium text-xs"
       >
         ← Back to Drives
       </button>
       {/* Header */}
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
+      <div className={`rounded-2xl border shadow-sm p-6 ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
+
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{drive?.title}</h1>
 
@@ -91,14 +92,14 @@ const DriveDetail = () => {
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             onClick={() => setShowAssignTest(true)}
-            className="rounded bg-blue-600 px-4 py-2 text-white"
+            className="px-4 py-2 text-sm font-semibold rounded-xl bg-orange-500 text-white hover:bg-orange-600 shadow-sm shadow-orange-500/20 transition cursor-pointer"
           >
             Assign Test
           </button>
 
           <button
             onClick={() => setShowAssignCourse(true)}
-            className="rounded bg-green-600 px-4 py-2 text-white"
+            className={`px-4 py-2 text-sm font-semibold rounded-xl border transition cursor-pointer ${darkMode ? "border-[#383838] text-gray-300 hover:text-white hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}
           >
             Assign Course
           </button>

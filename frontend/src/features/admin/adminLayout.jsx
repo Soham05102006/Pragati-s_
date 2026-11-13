@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import AdminNavbar from "./adminNavbar/AdminNavbar";
@@ -8,31 +8,16 @@ import { useAdminProfile } from "./hooks/useAdminProfile";
 import { useTheme } from "../../context/ThemeContext";
 
 const AdminLayout = () => {
-  const {
-    profile,
-    loading,
-    error,
-    saveProfile,
-  } = useAdminProfile();
-
-  // Sidebar Toggle
+  const { profile, loading, error, saveProfile } = useAdminProfile();
   const [openSidebar, setOpenSidebar] = useState(false);
-
-  // Global Dark Mode
   const { isDark: darkMode, toggleTheme: setDarkMode } = useTheme();
 
   return (
     <div
-      className={`
-        admin-shell min-h-screen transition-all duration-300
-        ${
-          darkMode
-            ? "bg-[#0b0f19] text-white"
-            : "bg-gray-100 text-gray-900"
-        }
-      `}
+      className={`admin-shell min-h-screen transition-colors duration-300 ${
+        darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-slate-900"
+      }`}
     >
-      {/* Navbar */}
       <AdminNavbar
         openSidebar={openSidebar}
         setOpenSidebar={setOpenSidebar}
@@ -42,17 +27,15 @@ const AdminLayout = () => {
       />
 
       <div className="flex">
-        {/* Sidebar */}
         <AdminSidebar
           openSidebar={openSidebar}
           setOpenSidebar={setOpenSidebar}
           darkMode={darkMode}
+          profile={profile}
         />
 
-        {/* Main Section */}
-        <div className="flex-1 min-w-0 md:ml-[270px] flex flex-col min-h-screen overflow-x-hidden">
-          {/* Page Content */}
-          <main className="flex-1 min-w-0 pt-20 p-6">
+        <div className="flex-1 min-w-0 md:ml-[270px] flex flex-col min-h-screen overflow-x-hidden pt-16">
+          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <Outlet
               context={{
                 profile,
@@ -64,7 +47,6 @@ const AdminLayout = () => {
             />
           </main>
 
-          {/* Footer */}
           <AdminFooter darkMode={darkMode} />
         </div>
       </div>

@@ -20,7 +20,7 @@ export default function MentorTable({
     <div
       className={`rounded-xl shadow w-full overflow-hidden ${
         darkMode
-          ? "bg-slate-950 border border-slate-700"
+          ? "bg-[#242424] border border-[#383838]"
           : "bg-white border border-slate-200"
       }`}
     >
@@ -41,7 +41,7 @@ export default function MentorTable({
             <tr
               className={`border-b ${
                 darkMode
-                  ? "border-slate-700 text-slate-300"
+                  ? "bg-[#1E1E1E] border-[#383838] text-gray-400"
                   : "border-slate-200 text-slate-600"
               }`}
             >
@@ -85,7 +85,7 @@ export default function MentorTable({
                 <td
                   colSpan={8}
                   className={`px-2 py-10 text-center text-sm ${
-                    darkMode ? "text-slate-400" : "text-slate-500"
+                    darkMode ? "text-gray-400" : "text-slate-500"
                   }`}
                 >
                   No mentors found.
@@ -98,14 +98,14 @@ export default function MentorTable({
                   onClick={() => navigate(`/admin/mentors/${mentor.id}`)}
                   className={`border-b cursor-pointer ${
                     darkMode
-                      ? "border-slate-800 hover:bg-slate-900"
+                      ? "border-[#2D2D2D] hover:bg-[#2A2A2A]/60"
                       : "border-slate-100 hover:bg-slate-50"
                   }`}
                 >
                   {/* Mentor ID */}
                   <td
                     className={`px-2 py-4 whitespace-nowrap text-sm ${
-                      darkMode ? "text-slate-400" : "text-slate-700"
+                      darkMode ? "text-gray-400" : "text-slate-700"
                     }`}
                   >
                     {mentor.id}
@@ -114,7 +114,7 @@ export default function MentorTable({
                   {/* Name */}
                   <td
                     className={`px-2 py-4 whitespace-nowrap text-sm ${
-                      darkMode ? "text-slate-300" : "text-slate-800"
+                      darkMode ? "text-gray-200" : "text-slate-800"
                     }`}
                   >
                     {mentor.name}
@@ -123,7 +123,7 @@ export default function MentorTable({
                   {/* Email */}
                   <td
                     className={`px-2 py-4 text-sm ${
-                      darkMode ? "text-slate-400" : "text-slate-600"
+                      darkMode ? "text-gray-400" : "text-slate-600"
                     }`}
                   >
                     {mentor.email}
@@ -137,7 +137,7 @@ export default function MentorTable({
                           key={index}
                           className={`text-xs px-3 py-1 rounded-full border ${
                             darkMode
-                              ? "bg-slate-800 border-slate-700 text-slate-200"
+                              ? "bg-orange-500/10 border-orange-500/20 text-orange-400"
                               : "bg-slate-100 border-slate-200 text-slate-700"
                           }`}
                         >
@@ -158,7 +158,7 @@ export default function MentorTable({
                   {/* Active Batches */}
                   <td
                     className={`px-2 py-4 text-center ${
-                      darkMode ? "text-slate-300" : "text-slate-700"
+                      darkMode ? "text-gray-200" : "text-slate-700"
                     }`}
                   >
                     {mentor.activeBatches}

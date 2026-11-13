@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-
-
-import {  getMentorPerformance } from "../services/adminService";
-
-
-
-
+import { getMentorPerformance, getMentorById } from "../services/adminService";
 
 export default function useMentorDetail() {
   const { id } = useParams();
@@ -15,72 +9,77 @@ export default function useMentorDetail() {
   const [performance, setPerformance] = useState(null);
   const [error, setError] = useState(null);
 
-  const mockPerformance = {
-    mentor: {
-      id: "mentor_001",
-      name: "Rohit Sharma",
-    },
-    rating: 4.8,
-    totalReviews: 32,
-    completionRate: "87%",
-    avgAssignmentScore: 74,
-    recentFeedback: [
-      {
-        studentId: "stu_001",
-        rating: 5,
-        comment: "Very helpful and clear explanations.",
-      },
-      {
-        studentId: "stu_002",
-        rating: 4,
-        comment: "Good depth on backend topics.",
-      },
-    ],
-    batchHistory: [
-      {
-        driveId: "drive_101",
-        batchId: "batch_301",
-        title: "MERN Batch 1",
-        status: "active",
-      },
-      {
-        driveId: "drive_099",
-        batchId: "batch_280",
-        title: "React Dev Batch",
-        status: "completed",
-      },
-    ],
-  };
-
   useEffect(() => {
-    const fetchPerformance = async () => {
+    let isMounted = true;
+
+    const fetchDetail = async () => {
+      if (!id) return;
+
       try {
         setLoading(true);
         setError(null);
 
-        // Try to fetch from API
-        // const performanceData = await getMentorPerformance(id);
+        const [mentorData, perfData] = await Promise.all([
+          getMentorById(id),
+          getMentorPerformance(id).catch(() => null),
+        ]);
 
-        // setPerformance(performanceData);
-      } catch (err) {
-        console.warn("Backend unavailable, using mock mentor performance");
-        // Use mock data if backend is unavailable
-        const updatedMockPerformance = {
-          ...mockPerformance,
+        if (!isMounted) return;
+
+        if (!mentorData) {
+          setError("Mentor not found");
+          setPerformance(null);
+          return;
+        }
+
+        const metrics = perfData?.metrics || {};
+        const recentFeedback = perfData?.recentFeedback || [];
+
+        setPerformance({
           mentor: {
-            ...mockPerformance.mentor,
-            id: id,
+            id: mentorData.id,
+            name: mentorData.name || "Mentor",
+            email: mentorData.email || "-",
+            phone: mentorData.phone || "-",
+            bio: mentorData.bio || "",
+            expertise: mentorData.expertise || [],
+            isActive: mentorData.is_active,
           },
-        };
-        setPerformance(updatedMockPerformance);
+          rating: Number(metrics.rating ?? mentorData.rating ?? 0),
+          totalReviews: Number(metrics.total_reviews ?? mentorData.total_reviews ?? 0),
+          completionRate: `${metrics.completion_rate ?? mentorData.completion_rate ?? 0}%`,
+          avgAssignmentScore: Number(metrics.avg_assignment_score ?? mentorData.avg_assignment_score ?? 0),
+          recentFeedback: recentFeedback.map((f, idx) => ({
+            id: f.id || idx,
+            studentId: f.student_id,
+            studentName: f.studentName || `Student #${f.student_id}`,
+            rating: f.rating,
+            comment: f.comment,
+            submittedAt: f.submitted_at,
+          })),
+          batchHistory: (mentorData.batchHistory || []).map((b) => ({
+            driveId: b.drive_id,
+            batchId: b.batch_id,
+            title: b.title || b.driveTitle || `Batch ${b.batch_id}`,
+            status: b.status,
+            assignedAt: b.assigned_at,
+          })),
+        });
+      } catch (err) {
+        if (!isMounted) return;
+        console.error("Error fetching mentor detail:", err?.message);
+        setError(err?.response?.data?.error || err?.message || "Failed to load mentor details");
+        setPerformance(null);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
-    if (id) {
-      fetchPerformance();
-    }
+    fetchDetail();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   return {

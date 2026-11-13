@@ -6,7 +6,8 @@ import {
   getDashboardFunnel,
   getDashboardCompanyStats,
   getDashboardCollegePerformance,
-  getDashboardActivityFeed
+  getDashboardActivityFeed,
+  getDashboardExtendedAnalytics,
 } from '../controllers/admin.dashboard.controller.js';
 import { getSystemStats } from '../controllers/admin.dashboard.js';
 
@@ -32,6 +33,7 @@ router.get('/funnel', adminAuth, getDashboardFunnel);
 router.get('/company-stats', adminAuth, getDashboardCompanyStats);
 router.get('/college-performance', adminAuth, getDashboardCollegePerformance);
 router.get('/activity-feed', adminAuth, getDashboardActivityFeed);
+router.get('/analytics', adminAuth, getDashboardExtendedAnalytics);
 router.get('/', adminAuth, getSystemStats);
 
 export default router;

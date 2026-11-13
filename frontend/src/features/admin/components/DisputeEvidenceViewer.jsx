@@ -84,7 +84,7 @@ export default function DisputeEvidenceViewer({
 
             <button
               onClick={() => window.open(file.url)}
-              className="flex items-center gap-2 px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
             >
               <Eye size={18} />
               View

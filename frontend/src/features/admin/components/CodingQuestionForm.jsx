@@ -103,7 +103,7 @@ function CodingQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Problem Statement"
           rows={4}
           required
@@ -116,7 +116,7 @@ function CodingQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition px-3 py-2 text-sm md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition px-3 py-2 text-sm md:p-3 md:text-base"
           placeholder="Language Support (Java, Python, C++)"
           required
         />
@@ -128,7 +128,7 @@ function CodingQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Sample Input"
           rows={3}
           required
@@ -141,7 +141,7 @@ function CodingQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Sample Output"
           rows={3}
           required
@@ -155,7 +155,7 @@ function CodingQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition px-3 py-2 text-sm md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition px-3 py-2 text-sm md:p-3 md:text-base"
           placeholder="Marks"
           min="1"
           required
@@ -174,7 +174,7 @@ function CodingQuestionForm() {
 
           <button
             type="submit"
-            className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white transition hover:bg-blue-700 md:px-4 md:text-base"
+            className="rounded-lg bg-orange-500 px-3 py-2 text-sm text-white transition hover:bg-orange-600 md:px-4 md:text-base cursor-pointer"
           >
             {isEdit
               ? "Update Coding Question"

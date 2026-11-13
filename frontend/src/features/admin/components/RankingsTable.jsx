@@ -5,8 +5,8 @@ function RankingsTable({
     if (rankings.length === 0) {
         return (
             <div
-                className={`rounded-lg shadow mt-6 p-12 transition text-center ${darkMode
-                        ? "bg-slate-950 shadow-black/30 border border-slate-700"
+                className={`rounded-2xl shadow mt-6 p-12 transition text-center ${darkMode
+                        ? "bg-[#242424] border border-[#383838]"
                         : "bg-white shadow-sm"
                     }`}
             >
@@ -44,8 +44,8 @@ function RankingsTable({
 
     return (
         <div
-            className={`rounded-lg shadow mt-6 p-6 transition ${darkMode
-                    ? "bg-slate-950 shadow-black/30 border border-slate-700"
+            className={`rounded-2xl shadow mt-6 p-6 transition ${darkMode
+                    ? "bg-[#242424] border border-[#383838]"
                     : "bg-white"
                 }`}
         >
@@ -63,7 +63,7 @@ function RankingsTable({
                     {/* Header */}
                     <thead
                         className={`border-b ${darkMode
-                                ? "border-slate-700"
+                                ? "bg-[#1E1E1E] border-[#383838] text-gray-400"
                                 : "border-gray-200"
                             }`}
                     >
@@ -108,7 +108,7 @@ function RankingsTable({
                   border-b
                   transition-colors duration-300
                   ${darkMode
-                                        ? "hover:bg-slate-900"
+                                        ? "hover:bg-[#2A2A2A]/60"
                                         : "hover:bg-gray-50"
                                     }
                   ${getRankStyle(company.rank)}
