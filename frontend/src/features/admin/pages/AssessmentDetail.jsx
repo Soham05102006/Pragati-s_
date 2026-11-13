@@ -7,14 +7,16 @@ import useAssessmentDetail from "../hooks/useAssessmentDetail";
 import AssessmentTypeBadge from "../components/AssessmentTypeBadge";
 import AssessmentStatusBadge from "../components/AssessmentStatusBadge";
 import AssessmentQuestionList from "../components/AssessmentQuestionList";
-import AssignAssessmentModal from "../components/AssignAssessmentModal";
+import AssessmentEditModal from "../components/AssessmentEditModal";
 import * as adminService from "../services/adminService";
 
 function AssessmentDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { darkMode } = useOutletContext();
-  
+  const [publishLoading, setPublishLoading] = useState(false);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [openEditModal, setOpenEditModal] = useState(false);
 
   const {
     assessment,
@@ -52,6 +54,44 @@ function AssessmentDetail() {
       );
     } finally {
       setPublishLoading(false);
+    }
+  };
+
+  const handleArchive = async () => {
+    try {
+      setArchiveLoading(true);
+
+      await adminService.archiveAssessment(id);
+
+      toast.success(
+        "Assessment archived successfully"
+      );
+
+      await refetch?.();
+    } catch (error) {
+      toast.error(
+        error?.message ||
+          "Failed to archive assessment"
+      );
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
+
+  const handleSaveAssessment = async (updatedAssessment) => {
+    try {
+      const payload = {
+        title: updatedAssessment.title,
+        difficulty: updatedAssessment.difficulty,
+        timeLimitMinutes: Number(updatedAssessment.timeLimitMinutes),
+        totalMarks: updatedAssessment.totalMarks ? Number(updatedAssessment.totalMarks) : undefined,
+      };
+      await adminService.updateAssessment(id, payload);
+      toast.success("Assessment updated successfully");
+      setOpenEditModal(false);
+      await refetch?.();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || "Failed to update assessment");
     }
   };
 
@@ -143,29 +183,41 @@ function AssessmentDetail() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button className="px-3 py-2 text-sm md:px-4 md:text-base bg-blue-500 text-white rounded">
+            <button
+              onClick={() => setOpenEditModal(true)}
+              className="px-3 py-2 text-sm md:px-4 md:text-base bg-blue-500 hover:bg-blue-600 text-white rounded cursor-pointer transition"
+            >
               Edit
             </button>
 
-            <button
-              onClick={() => navigate(`/admin/assessments/${id}/publish`)}
-              className="px-3 py-2 text-sm md:px-4 md:text-base bg-green-600 text-white rounded"
-            >
-             Publish
-            </button>
+            {assessment.status?.toLowerCase() !== "published" && assessment.status?.toLowerCase() !== "active" && (
+              <button
+                onClick={handlePublish}
+                disabled={publishLoading}
+                className="px-3 py-2 text-sm md:px-4 md:text-base bg-green-600 hover:bg-green-700 text-white rounded cursor-pointer transition disabled:opacity-50"
+              >
+                {publishLoading ? "Publishing..." : "Publish"}
+              </button>
+            )}
 
             <button
               onClick={() =>
                 navigate(`/admin/assessments/${id}/assign`)
               }
-              className="px-3 py-2 text-sm md:px-4 md:text-base bg-purple-500 text-white rounded"
+              className="px-3 py-2 text-sm md:px-4 md:text-base bg-purple-500 hover:bg-purple-600 text-white rounded cursor-pointer transition"
             >
               Assign To Drive
             </button>
 
-            <button className="px-3 py-2 text-sm md:px-4 md:text-base bg-red-500 text-white rounded">
-              Archive
-            </button>
+            {assessment.status?.toLowerCase() !== "archived" && (
+              <button
+                onClick={handleArchive}
+                disabled={archiveLoading}
+                className="px-3 py-2 text-sm md:px-4 md:text-base bg-red-500 hover:bg-red-600 text-white rounded cursor-pointer transition disabled:opacity-50"
+              >
+                {archiveLoading ? "Archiving..." : "Archive"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -260,6 +312,13 @@ function AssessmentDetail() {
           }
         />
       </div>
+
+      <AssessmentEditModal
+        isOpen={openEditModal}
+        onClose={() => setOpenEditModal(false)}
+        assessment={assessment}
+        onSave={handleSaveAssessment}
+      />
     </div>
   );
 }
