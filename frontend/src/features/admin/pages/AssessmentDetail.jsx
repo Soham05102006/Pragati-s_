@@ -50,7 +50,7 @@ function AssessmentDetail() {
     } catch (error) {
       toast.error(
         error?.message ||
-          "Failed to publish assessment"
+        "Failed to publish assessment"
       );
     } finally {
       setPublishLoading(false);
@@ -71,7 +71,7 @@ function AssessmentDetail() {
     } catch (error) {
       toast.error(
         error?.message ||
-          "Failed to archive assessment"
+        "Failed to archive assessment"
       );
     } finally {
       setArchiveLoading(false);
@@ -96,16 +96,16 @@ function AssessmentDetail() {
   };
 
   const handleEditQuestion = (question) => {
-  navigate(
-    `/admin/assessments/${id}/questions?type=${question.type}`,
-    {
-      state: {
-        mode: "edit",
-        question,
-      },
-    }
-  );
-};
+    navigate(
+      `/admin/assessments/${id}/questions?type=${question.type}`,
+      {
+        state: {
+          mode: "edit",
+          question,
+        },
+      }
+    );
+  };
 
   const handleDeleteQuestion = async (
     questionId
@@ -134,7 +134,7 @@ function AssessmentDetail() {
     } catch (error) {
       toast.error(
         error?.message ||
-          "Failed to delete question"
+        "Failed to delete question"
       );
     }
   };
@@ -159,11 +159,10 @@ function AssessmentDetail() {
     <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
       {/* Header */}
       <div
-        className={`${
-          darkMode
+        className={`${darkMode
             ? "bg-gray-800"
             : "bg-white"
-        } shadow rounded-lg p-4 md:p-6`}
+          } shadow rounded-lg p-4 md:p-6`}
       >
         <div className="flex flex-col md:flex-row md:justify-between gap-4">
           <div>
@@ -268,11 +267,10 @@ function AssessmentDetail() {
 
       {/* Questions */}
       <div
-        className={`${
-          darkMode
+        className={`${darkMode
             ? "bg-gray-800"
             : "bg-white"
-        } shadow rounded-lg p-4 md:p-6`}
+          } shadow rounded-lg p-4 md:p-6`}
       >
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-xl font-semibold">
