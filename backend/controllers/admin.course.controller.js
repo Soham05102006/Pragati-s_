@@ -140,8 +140,12 @@ export const listCourses = async (req, res) => {
     const filterParams = [];
 
     if (status && status !== 'All') {
-      filterParams.push(status);
-      filterClauses.push(`c.status = $${filterParams.length}`);
+      if (status.toLowerCase() === 'active') {
+        filterClauses.push(`(c.status = 'active' OR c.status = 'published')`);
+      } else {
+        filterParams.push(status);
+        filterClauses.push(`c.status = $${filterParams.length}`);
+      }
     }
 
     if (mentorId) {
@@ -369,7 +373,7 @@ export const getTrainingStats = async (req, res) => {
       `SELECT
          COUNT(*)::int AS "totalCourses",
          COUNT(*) FILTER (WHERE status = 'published')::int AS "publishedCourses",
-         COUNT(*) FILTER (WHERE status = 'active')::int AS "activeCourses",
+         COUNT(*) FILTER (WHERE status = 'active' OR status = 'published')::int AS "activeCourses",
          COUNT(*) FILTER (WHERE status = 'draft')::int AS "draftCourses",
          COUNT(*) FILTER (WHERE status = 'archived')::int AS "archivedCourses",
          (SELECT COUNT(*)::int FROM student_course_enrollments) AS "totalStudentsInTraining",
@@ -454,7 +458,10 @@ export const createCourse = async (req, res) => {
     }
 
     const allowedStatuses = ['draft', 'published', 'active', 'archived'];
-    const courseStatus = allowedStatuses.includes(status) ? status : 'draft';
+    let courseStatus = allowedStatuses.includes(status) ? status : 'draft';
+    if (courseStatus === 'active') {
+      courseStatus = 'published';
+    }
 
     const estimatedDuration = (durationWeeks !== undefined && durationWeeks !== null && durationWeeks !== '')
       ? `${Number(durationWeeks)} weeks`
@@ -574,6 +581,11 @@ export const updateCourse = async (req, res) => {
       RETURNING id
     `;
 
+    let normalizedStatus = status !== undefined ? status : null;
+    if (normalizedStatus === 'active') {
+      normalizedStatus = 'published';
+    }
+
     await pool.query(updateQuery, [
       title !== undefined ? title.trim() : null,
       description !== undefined ? description.trim() : null,
@@ -581,7 +593,7 @@ export const updateCourse = async (req, res) => {
       estimatedDuration !== undefined ? estimatedDuration : null,
       tags !== undefined ? tags : null,
       mentorId !== undefined && mentorId !== '' ? mentorId : null,
-      status !== undefined ? status : null,
+      normalizedStatus,
       id,
     ]);
 
@@ -638,9 +650,11 @@ export const updateCourseStatus = async (req, res) => {
       return res.status(404).json({ error: 'Course not found' });
     }
 
+    const dbStatus = status === 'active' ? 'published' : status;
+
     await pool.query(
       `UPDATE courses SET status = $1, updated_at = NOW() WHERE id = $2`,
-      [status, id]
+      [dbStatus, id]
     );
 
     await pool.query(

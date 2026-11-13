@@ -10,7 +10,7 @@ export default function MentorBatchHistory({
     <div
       className={`rounded-lg shadow p-6 mt-6 ${
         darkMode
-          ? "bg-slate-950 border border-slate-700"
+          ? "bg-[#242424] border border-[#383838]"
           : "bg-white"
       }`}
     >
@@ -25,7 +25,7 @@ export default function MentorBatchHistory({
             <tr
               className={`border-b ${
                 darkMode
-                  ? "border-slate-700 text-slate-300"
+                  ? "bg-[#1E1E1E] border-[#383838] text-gray-400"
                   : "border-slate-200 text-slate-600"
               }`}
             >
@@ -41,7 +41,7 @@ export default function MentorBatchHistory({
                 key={batch.batchId}
                 className={`border-b ${
                   darkMode
-                    ? "border-slate-800 hover:bg-slate-900"
+                    ? "border-[#2D2D2D] hover:bg-[#2A2A2A]/60"
                     : "border-slate-100 hover:bg-gray-50"
                 }`}
               >
@@ -55,8 +55,8 @@ export default function MentorBatchHistory({
                   <span
                     className={`px-3 py-1 rounded-full text-sm font-medium ${
                       batch.status === "active"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-700"
+                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                        : "bg-gray-500/10 text-gray-400 border border-gray-500/20"
                     }`}
                   >
                     {batch.status.charAt(0).toUpperCase() +

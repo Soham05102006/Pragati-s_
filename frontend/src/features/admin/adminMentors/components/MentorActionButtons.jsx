@@ -17,7 +17,7 @@ const MentorActionButtons = ({
       <button
         title="Assign Mentor"
         onClick={() => onAssign(mentor)}
-        className="p-2 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 transition"
+        className="p-2 rounded-lg bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 transition cursor-pointer"
       >
         <FaUserPlus size={14} />
       </button>

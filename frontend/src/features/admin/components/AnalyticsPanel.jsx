@@ -5,7 +5,7 @@ import {
     BookOpen,
 } from "lucide-react";
 
-const AnalyticsPanel = ({ analytics }) => {
+const AnalyticsPanel = ({ analytics, darkMode = false }) => {
     const cards = [
         {
             id: 1,
@@ -29,7 +29,9 @@ const AnalyticsPanel = ({ analytics }) => {
             id: 3,
             label: "Avg Engagement",
             value:
-                analytics?.avgEngagementLoginsPerWeek ?? 0,
+                analytics?.avgEngagement ??
+                analytics?.avgEngagementLoginsPerWeek ??
+                "N/A",
             icon: Activity,
             bgColor: "bg-purple-100",
             textColor: "text-purple-600",
@@ -48,7 +50,7 @@ const AnalyticsPanel = ({ analytics }) => {
 
     return (
         <div className="space-y-4">
-            <h2 className="text-xl font-bold text-slate-900">
+            <h2 className={`text-xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                 Analytics
             </h2>
 
@@ -57,8 +59,7 @@ const AnalyticsPanel = ({ analytics }) => {
                     <div
                         key={card.id}
                         className={`
-              ${card.bgColor}
-              ${card.borderColor}
+              ${darkMode ? "bg-[#242424] border-[#383838]" : `${card.bgColor} ${card.borderColor}`}
               border
               rounded-2xl
               p-5
@@ -80,7 +81,7 @@ const AnalyticsPanel = ({ analytics }) => {
                             </div>
                         </div>
 
-                        <p className="text-sm font-medium text-gray-700">
+                        <p className={`text-sm font-medium ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
                             {card.label}
                         </p>
                     </div>

@@ -11,6 +11,7 @@ import AdminTraining from "../adminTraining/AdminTraining";
 import AdminDrives from "../adminDrives/AdminDrives";
 import DriveDetail from "../pages/DriveDetail";
 import AdminNotifications from "../adminNotifications/AdminNotifications";
+import DisputeDetail from "../pages/DisputeDetail";
 import AdminDisputes from "../adminDisputes/AdminDisputes";
 import AdminAssesment from "../adminAssesments/AdminAssesment";
 import AssessmentDetail from "../pages/AssessmentDetail";
@@ -46,6 +47,7 @@ const AdminRoute = (
         <Route path='drives/:id' element={<DriveDetail />} />
         <Route path='notification' element={<AdminNotifications />} />
         <Route path='disputes' element={<AdminDisputes />} />
+        <Route path='disputes/:id' element={<DisputeDetail />} />
       </Route>
     </Route>
   </Route>

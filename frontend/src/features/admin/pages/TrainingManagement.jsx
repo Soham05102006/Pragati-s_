@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { toast } from "react-hot-toast";
 
 import ProgramStats from "../components/ProgramStats";
 import ProgramCard from "../components/ProgramCard";
@@ -75,7 +76,9 @@ const TrainingManagement = () => {
       const matchesStatus =
         statusFilter === "All"
           ? true
-          : (program.status || "").toLowerCase() === statusFilter.toLowerCase();
+          : statusFilter.toLowerCase() === "active" || statusFilter.toLowerCase() === "published"
+            ? (program.status?.toLowerCase() === "active" || program.status?.toLowerCase() === "published")
+            : (program.status || "").toLowerCase() === statusFilter.toLowerCase();
 
       return matchesSearch && matchesRole && matchesStatus;
     });
@@ -89,9 +92,13 @@ const TrainingManagement = () => {
     try {
       setSubmittingProgram(true);
       await createProgram(newProgram);
+      toast.success("Training program created successfully");
       setOpenCreate(false);
     } catch (err) {
       console.error("Failed to create training program:", err);
+      const errMsg = err?.response?.data?.error || err?.message || "Failed to create training program";
+      toast.error(errMsg);
+      throw err;
     } finally {
       setSubmittingProgram(false);
     }
@@ -105,10 +112,14 @@ const TrainingManagement = () => {
     try {
       setSubmittingProgram(true);
       await updateProgram(updatedProgram.id, updatedProgram);
+      toast.success("Training program updated successfully");
       setOpenEdit(false);
       setSelectedProgram(null);
     } catch (err) {
       console.error("Failed to edit training program:", err);
+      const errMsg = err?.response?.data?.error || err?.message || "Failed to edit training program";
+      toast.error(errMsg);
+      throw err;
     } finally {
       setSubmittingProgram(false);
     }

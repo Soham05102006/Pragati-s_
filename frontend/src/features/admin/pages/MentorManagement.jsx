@@ -106,7 +106,7 @@ export default function MentorManagement() {
   return (
     <div
       className={`min-h-screen w-full px-6 py-6 ${
-        darkMode ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-900"
+        darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"
       }`}
     >
       <div className="flex flex-col gap-4">
@@ -114,7 +114,7 @@ export default function MentorManagement() {
           <div className="min-w-0">
             <h1 className="text-3xl font-bold truncate">Mentor Management</h1>
             <p
-              className={`mt-1 text-sm ${darkMode ? "text-slate-400" : "text-slate-600"}`}
+              className={`mt-1 text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}
             >
               Manage mentors and monitor performance.
             </p>
@@ -122,7 +122,7 @@ export default function MentorManagement() {
 
           <button
             onClick={handleAddMentorClick}
-            className="rounded-xl bg-green-600 px-4 py-2 text-white hover:bg-green-700 whitespace-nowrap"
+            className="rounded-xl bg-orange-500 px-4 py-2.5 text-white font-medium hover:bg-orange-600 shadow-sm shadow-orange-500/25 whitespace-nowrap"
           >
             + Add Mentor
           </button>
@@ -131,7 +131,7 @@ export default function MentorManagement() {
         <div
           className={`p-4 rounded-lg shadow ${
             darkMode
-              ? "bg-slate-950 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white border border-slate-200"
           } flex flex-col gap-4 md:flex-row md:items-center`}
         >
@@ -142,8 +142,8 @@ export default function MentorManagement() {
             onChange={(e) => setSearch(e.target.value)}
             className={`w-full min-w-0 border rounded px-3 py-2 ${
               darkMode
-                ? "bg-slate-900 border-slate-700 text-white"
-                : "bg-slate-100 border-slate-300 text-slate-900"
+                ? "bg-[#1E1E1E] border-[#383838] text-white"
+                : "bg-gray-50 border-gray-200 text-gray-900"
             }`}
           />
 
@@ -152,8 +152,8 @@ export default function MentorManagement() {
             onChange={(e) => setExpertise(e.target.value)}
             className={`w-full sm:w-auto border rounded px-3 py-2 ${
               darkMode
-                ? "bg-slate-900 border-slate-700 text-white"
-                : "bg-slate-100 border-slate-300 text-slate-900"
+                ? "bg-[#1E1E1E] border-[#383838] text-white"
+                : "bg-gray-50 border-gray-200 text-gray-900"
             }`}
           >
             <option value="all">All Expertise</option>
@@ -170,8 +170,8 @@ export default function MentorManagement() {
             onChange={(e) => setStatus(e.target.value)}
             className={`w-full sm:w-auto border rounded px-3 py-2 ${
               darkMode
-                ? "bg-slate-900 border-slate-700 text-white"
-                : "bg-slate-100 border-slate-300 text-slate-900"
+                ? "bg-[#1E1E1E] border-[#383838] text-white"
+                : "bg-gray-50 border-gray-200 text-gray-900"
             }`}
           >
             <option value="all">All Status</option>
@@ -240,7 +240,7 @@ export default function MentorManagement() {
   outline-none
   max-h-[90vh]
   overflow-y-auto
-  ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"}
+  ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white"}
 `}
         overlayClassName="
   fixed
@@ -273,7 +273,7 @@ export default function MentorManagement() {
               }
               className={`w-full border rounded px-3 py-2 ${
                 darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
+                  ? "bg-[#1E1E1E] border-[#383838] text-white"
                   : "border-slate-300 text-slate-900"
               }`}
               placeholder="Mentor name"
@@ -296,7 +296,7 @@ export default function MentorManagement() {
               }
               className={`w-full border rounded px-3 py-2 ${
                 darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
+                  ? "bg-[#1E1E1E] border-[#383838] text-white"
                   : "border-slate-300 text-slate-900"
               }`}
               placeholder="mentor@example.com"
@@ -351,7 +351,7 @@ export default function MentorManagement() {
               }
               className={`w-full border rounded px-3 py-2 ${
                 darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
+                  ? "bg-[#1E1E1E] border-[#383838] text-white"
                   : "border-slate-300 text-slate-900"
               }`}
               placeholder="0"
@@ -375,7 +375,7 @@ export default function MentorManagement() {
               }
               className={`w-full border rounded px-3 py-2 ${
                 darkMode
-                  ? "bg-slate-900 border-slate-700 text-white"
+                  ? "bg-[#1E1E1E] border-[#383838] text-white"
                   : "border-slate-300 text-slate-900"
               }`}
               placeholder="0"

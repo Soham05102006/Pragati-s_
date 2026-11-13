@@ -3,12 +3,12 @@ import { Globe, MapPin, Building2 } from "lucide-react";
 
 export default function CompanyHeader({ company, darkMode = false }) {
   return (
-    <div className={`rounded-xl p-6 mb-6 shadow-sm transition ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white border border-slate-200"}`}>
+    <div className={`rounded-2xl border p-6 mb-6 shadow-sm transition ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
       <div className="flex items-start gap-4">
         <img
           src={company.logo}
           alt={company.name}
-          className="w-24 h-24 rounded-lg object-cover"
+          className={`w-20 h-20 rounded-2xl object-cover border ${darkMode ? "border-[#383838]" : "border-gray-200"}`}
         />
 
         <div className="flex-1">

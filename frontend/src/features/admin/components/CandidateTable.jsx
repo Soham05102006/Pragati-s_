@@ -31,7 +31,7 @@ const stageLabels = {
   selection: "Selected",
 };
 
-const CandidateTable = ({ driveId, candidates = [], refreshCandidates }) => {
+const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode = false }) => {
   const [stageFilter, setStageFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -75,7 +75,7 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates }) => {
   };
 
   return (
-    <div className="rounded-lg border bg-white p-6 shadow-sm">
+    <div className={`rounded-2xl border shadow-sm p-6 ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Candidates</h2>
@@ -86,7 +86,7 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates }) => {
             setStageFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className="rounded border px-3 py-2"
+          className={`border rounded-xl px-3 py-2 text-sm outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "bg-white border-gray-200 text-gray-900"}`}
         >
           <option value="all">All Stages</option>
 
@@ -102,7 +102,7 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates }) => {
       <div className="overflow-x-auto">
         <table className="min-w-full border-collapse">
           <thead>
-            <tr className="border-b bg-gray-50">
+            <tr className={`border-b ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-gray-400" : "bg-gray-50/70 border-gray-100 text-gray-500"}`}>
               <th className="p-3 text-left">Name</th>
               <th className="p-3 text-left">College</th>
               <th className="p-3 text-left">Current Stage</th>
@@ -117,7 +117,8 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates }) => {
               const completion = parseInt(candidate.trainingCompletion) || 0;
 
               return (
-                <tr key={candidate.studentId} className="border-b">
+                <tr key={candidate.studentId} className={`border-b transition-colors ${darkMode ? "border-[#2D2D2D] hover:bg-[#2A2A2A]/60" : "border-gray-50 hover:bg-orange-50/20"}`}>
+
                   <td className="p-3">{candidate.name}</td>
 
                   <td className="p-3">{candidate.college}</td>

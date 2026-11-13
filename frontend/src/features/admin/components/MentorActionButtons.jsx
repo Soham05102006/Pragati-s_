@@ -62,21 +62,21 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
       <div className="flex items-center gap-2 whitespace-nowrap">
         <button
           onClick={() => setIsAssignModalOpen(true)}
-          className="bg-blue-500 text-white px-3 py-2 rounded hover:bg-blue-600"
+          className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#383838] text-gray-300 hover:text-white hover:bg-[#2A2A2A] transition"
         >
           Assign
         </button>
 
         <button
           onClick={() => setIsReplaceModalOpen(true)}
-          className="bg-yellow-500 text-white px-3 py-2 rounded hover:bg-yellow-600"
+          className="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-500/30 text-amber-400 hover:bg-amber-500/10 transition"
         >
           Replace
         </button>
 
         <button
           onClick={() => setIsRemoveModalOpen(true)}
-          className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600"
+          className="px-3 py-1.5 text-xs font-medium rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition"
         >
           Remove
         </button>
@@ -88,7 +88,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         onRequestClose={() => setIsAssignModalOpen(false)}
         ariaHideApp={false}
         className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+          darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white"
         }`}
         overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
       >
@@ -110,7 +110,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
           onChange={(e) => setBatchId(e.target.value)}
           className={`w-full border rounded px-3 py-2 mb-6 ${
             darkMode
-              ? "bg-slate-900 border-slate-700 text-white"
+              ? "bg-[#1E1E1E] border-[#383838] text-white"
               : "border-slate-300 text-slate-900"
           }`}
         />
@@ -129,7 +129,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
 
           <button
             onClick={handleAssignSubmit}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition cursor-pointer"
           >
             Assign
           </button>
@@ -142,7 +142,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         onRequestClose={() => setIsReplaceModalOpen(false)}
         ariaHideApp={false}
         className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+          darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white"
         }`}
         overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
       >
@@ -164,7 +164,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
           onChange={(e) => setNewMentorId(e.target.value)}
           className={`w-full border rounded px-3 py-2 mb-6 ${
             darkMode
-              ? "bg-slate-900 border-slate-700 text-white"
+              ? "bg-[#1E1E1E] border-[#383838] text-white"
               : "border-slate-300 text-slate-900"
           }`}
         />
@@ -196,7 +196,7 @@ export default function MentorActionButtons({ mentor, onRemove, onAssign, onRepl
         onRequestClose={() => setIsRemoveModalOpen(false)}
         ariaHideApp={false}
         className={`p-6 rounded-lg w-100 mx-auto mt-20 outline-none ${
-          darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"
+          darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white"
         }`}
         overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
       >

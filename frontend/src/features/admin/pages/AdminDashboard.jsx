@@ -1,8 +1,14 @@
 import { useOutletContext } from "react-router-dom";
+import { RefreshCw, Activity, ShieldCheck, Database } from "lucide-react";
 import useAdminDashboard from "../hooks/useAdminDashboard";
 
 import AdminStatsRow from "../components/AdminStatsRow";
+import ActivityTrendsChart from "../components/ActivityTrendsChart";
 import ConversionFunnelChart from "../components/ConversionFunnelChart";
+import DepartmentDonutChart from "../components/DepartmentDonutChart";
+import StakeholderPieChart from "../components/StakeholderPieChart";
+import CompanyPerformanceBarChart from "../components/CompanyPerformanceBarChart";
+import CollegeParticipationChart from "../components/CollegeParticipationChart";
 import CompanyStatsTable from "../components/CompanyStatsTable";
 import CollegePerformanceTable from "../components/CollegePerformanceTable";
 import ActivityFeed from "../components/ActivityFeed";
@@ -16,95 +22,60 @@ const AdminDashboard = () => {
     companies,
     colleges,
     activities,
+    analytics,
+    timeRange,
+    setTimeRange,
     loading,
     error,
+    refresh,
   } = useAdminDashboard();
 
   /* =========================
-     Loading
+     Loading State
   ========================= */
-
-  if (loading) {
+  if (loading && !stats) {
     return (
       <div
         className={`p-4 sm:p-6 min-h-screen space-y-6 ${
-          darkMode ? "bg-gray-900" : "bg-gray-50"
+          darkMode ? "bg-[#1E1E1E]" : "bg-gray-50"
         }`}
       >
-        {/* Header Skeleton */}
-
         <div className="space-y-2">
           <div
-            className={`h-8 w-60 rounded animate-pulse ${
-              darkMode
-                ? "bg-gray-700"
-                : "bg-gray-200"
+            className={`h-8 w-64 rounded-xl animate-pulse ${
+              darkMode ? "bg-[#282828]" : "bg-gray-200"
             }`}
           />
-
           <div
-            className={`h-4 w-96 rounded animate-pulse ${
-              darkMode
-                ? "bg-gray-700"
-                : "bg-gray-200"
+            className={`h-4 w-96 rounded-xl animate-pulse ${
+              darkMode ? "bg-[#282828]" : "bg-gray-200"
             }`}
           />
         </div>
-
-        {/* Stats Skeleton */}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className={`h-28 rounded-2xl animate-pulse ${
-                darkMode
-                  ? "bg-gray-800"
-                  : "bg-gray-200"
+              className={`h-32 rounded-2xl animate-pulse ${
+                darkMode ? "bg-[#242424]" : "bg-gray-200"
               }`}
             />
           ))}
         </div>
 
-        {/* Funnel Skeleton */}
-
-        <div
-          className={`h-80 rounded-2xl animate-pulse ${
-            darkMode
-              ? "bg-gray-800"
-              : "bg-gray-200"
-          }`}
-        />
-
-        {/* Tables */}
-
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div
-            className={`h-96 rounded-2xl animate-pulse ${
-              darkMode
-                ? "bg-gray-800"
-                : "bg-gray-200"
+            className={`h-80 rounded-2xl lg:col-span-2 animate-pulse ${
+              darkMode ? "bg-[#242424]" : "bg-gray-200"
             }`}
           />
-
           <div
-            className={`h-96 rounded-2xl animate-pulse ${
-              darkMode
-                ? "bg-gray-800"
-                : "bg-gray-200"
+            className={`h-80 rounded-2xl animate-pulse ${
+              darkMode ? "bg-[#242424]" : "bg-gray-200"
             }`}
           />
         </div>
-
-        {/* Activity */}
-
-        <div
-          className={`h-72 rounded-2xl animate-pulse ${
-            darkMode
-              ? "bg-gray-800"
-              : "bg-gray-200"
-          }`}
-        />
       </div>
     );
   }
@@ -112,157 +83,231 @@ const AdminDashboard = () => {
   return (
     <div
       className={`min-h-screen p-4 sm:p-6 space-y-6 ${
-        darkMode
-          ? "bg-gray-900 text-white"
-          : "bg-gray-50 text-black"
+        darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"
       }`}
     >
-      {/* Header */}
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* ============================================================ */}
+      {/* Header & Command Centre Status Bar */}
+      {/* ============================================================ */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1
-            className={`text-2xl sm:text-3xl font-bold ${
-              darkMode
-                ? "text-white"
-                : "text-gray-800"
-            }`}
-          >
-            Admin Dashboard
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1
+              className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                darkMode ? "text-white" : "text-gray-900"
+              }`}
+            >
+              Enterprise Command Centre
+            </h1>
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <Database className="w-3 h-3" />
+              Live PostgreSQL
+            </span>
+          </div>
 
           <p
-            className={`text-sm mt-1 ${
-              darkMode
-                ? "text-gray-400"
-                : "text-gray-500"
+            className={`text-xs sm:text-sm mt-1 ${
+              darkMode ? "text-gray-400" : "text-gray-500"
             }`}
           >
-            Monitor drives, hiring activity, college performance,
-            and admin actions.
+            Real-time analytics across campus drives, candidate progression, and enterprise hiring.
           </p>
+        </div>
+
+        {/* Action controls */}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={refresh}
+            className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+              darkMode
+                ? "bg-[#242424] border-[#383838] text-gray-300 hover:text-white hover:bg-[#2A2A2A]"
+                : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm"
+            }`}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-orange-500" : ""}`} />
+            Refresh Data
+          </button>
         </div>
       </div>
 
-      {/* Error */}
-
+      {/* Error alert if any */}
       {error && (
         <div
-          className={`px-4 py-3 rounded-xl border ${
+          className={`px-4 py-3 rounded-2xl border text-sm ${
             darkMode
-              ? "bg-red-900/30 border-red-700 text-red-300"
-              : "bg-red-100 border-red-300 text-red-700"
+              ? "bg-rose-950/30 border-rose-800 text-rose-300"
+              : "bg-rose-50 border-rose-200 text-rose-700"
           }`}
         >
           {error}
         </div>
       )}
 
-      {/* Stats */}
+      {/* ============================================================ */}
+      {/* Section 1: Executive Key Metrics */}
+      {/* ============================================================ */}
+      <AdminStatsRow stats={stats} darkMode={darkMode} />
 
-      <AdminStatsRow
-        stats={stats}
-        darkMode={darkMode}
-      />
+      {/* ============================================================ */}
+      {/* Section 2: Trends & Placement Funnel */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Recruitment & Application Trend Area Chart (2 Cols) */}
+        <div className="lg:col-span-2">
+          <ActivityTrendsChart
+            trends={analytics?.trends || []}
+            darkMode={darkMode}
+            timeRange={timeRange}
+            setTimeRange={setTimeRange}
+          />
+        </div>
 
-      {/* Funnel */}
-
-      <div
-        className={`rounded-2xl shadow-sm border p-5 ${
-          darkMode
-            ? "bg-gray-800 border-gray-700"
-            : "bg-white border-gray-100"
-        }`}
-      >
-        <h2
-          className={`text-lg font-semibold mb-5 ${
-            darkMode
-              ? "text-white"
-              : "text-gray-800"
+        {/* Candidate Placement Funnel (1 Col) */}
+        <div
+          className={`rounded-2xl border p-5 sm:p-6 shadow-sm transition-all duration-300 flex flex-col justify-between ${
+            darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          Conversion Funnel
-        </h2>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2
+                className={`text-base font-bold tracking-tight ${
+                  darkMode ? "text-white" : "text-gray-900"
+                }`}
+              >
+                Conversion Funnel
+              </h2>
+              <p
+                className={`text-xs ${
+                  darkMode ? "text-gray-400" : "text-gray-500"
+                }`}
+              >
+                Candidate stage progression
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
+              Pipeline Flow
+            </span>
+          </div>
 
-        <ConversionFunnelChart
-          funnel={funnel}
+          <ConversionFunnelChart funnel={funnel} darkMode={darkMode} />
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* Section 3: Distribution Donut & Pie Charts */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Specialization Donut Chart */}
+        <DepartmentDonutChart
+          data={analytics?.departmentDistribution || []}
+          darkMode={darkMode}
+        />
+
+        {/* Stakeholder Ecosystem Composition */}
+        <StakeholderPieChart
+          data={analytics?.stakeholderDistribution || []}
           darkMode={darkMode}
         />
       </div>
 
-      {/* Tables */}
+      {/* ============================================================ */}
+      {/* Section 4: Enterprise Performance & Campus Benchmarks */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Company Hiring Performance Bar Chart */}
+        <CompanyPerformanceBarChart
+          companies={companies}
+          darkMode={darkMode}
+        />
 
+        {/* College Participation & Selection Chart */}
+        <CollegeParticipationChart
+          colleges={colleges}
+          darkMode={darkMode}
+        />
+      </div>
+
+      {/* ============================================================ */}
+      {/* Section 5: Detailed Data Tables & Operational Leaderboards */}
+      {/* ============================================================ */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {/* Company Hiring Statistics */}
         <div
-          className={`rounded-2xl shadow-sm border p-5 overflow-x-auto ${
-            darkMode
-              ? "bg-gray-800 border-gray-700"
-              : "bg-white border-gray-100"
+          className={`rounded-2xl border p-5 shadow-sm overflow-x-auto ${
+            darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <h2
-            className={`text-lg font-semibold mb-5 ${
-              darkMode
-                ? "text-white"
-                : "text-gray-800"
-            }`}
-          >
-            Company Hiring Statistics
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              className={`text-base font-bold ${
+                darkMode ? "text-white" : "text-gray-900"
+              }`}
+            >
+              Enterprise Hiring Leaderboard
+            </h2>
+            <span className="text-xs font-medium text-gray-400">
+              Sorted by offers made
+            </span>
+          </div>
 
-          <CompanyStatsTable
-            companies={companies}
-            darkMode={darkMode}
-          />
+          <CompanyStatsTable companies={companies} darkMode={darkMode} />
         </div>
 
+        {/* College Performance Rankings */}
         <div
-          className={`rounded-2xl shadow-sm border p-5 overflow-x-auto ${
-            darkMode
-              ? "bg-gray-800 border-gray-700"
-              : "bg-white border-gray-100"
+          className={`rounded-2xl border p-5 shadow-sm overflow-x-auto ${
+            darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <h2
-            className={`text-lg font-semibold mb-5 ${
-              darkMode
-                ? "text-white"
-                : "text-gray-800"
-            }`}
-          >
-            College Performance Rankings
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              className={`text-base font-bold ${
+                darkMode ? "text-white" : "text-gray-900"
+              }`}
+            >
+              Institutional Performance Rankings
+            </h2>
+            <span className="text-xs font-medium text-gray-400">
+              Sorted by selection rate
+            </span>
+          </div>
 
-          <CollegePerformanceTable
-            colleges={colleges}
-            darkMode={darkMode}
-          />
+          <CollegePerformanceTable colleges={colleges} darkMode={darkMode} />
         </div>
       </div>
 
-      {/* Activity */}
-
+      {/* ============================================================ */}
+      {/* Section 6: Audit & Activity Stream */}
+      {/* ============================================================ */}
       <div
-        className={`rounded-2xl shadow-sm border p-5 ${
-          darkMode
-            ? "bg-gray-800 border-gray-700"
-            : "bg-white border-gray-100"
+        className={`rounded-2xl border p-5 sm:p-6 shadow-sm ${
+          darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
         }`}
       >
-        <h2
-          className={`text-lg font-semibold mb-5 ${
-            darkMode
-              ? "text-white"
-              : "text-gray-800"
-          }`}
-        >
-          Recent Activity
-        </h2>
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h2
+              className={`text-base font-bold tracking-tight ${
+                darkMode ? "text-white" : "text-gray-900"
+              }`}
+            >
+              Platform Audit & Activity Feed
+            </h2>
+            <p
+              className={`text-xs ${
+                darkMode ? "text-gray-400" : "text-gray-500"
+              }`}
+            >
+              Realtime chronological log of administrative and hiring actions
+            </p>
+          </div>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
+            Audit Stream
+          </span>
+        </div>
 
-        <ActivityFeed
-          activities={activities}
-          darkMode={darkMode}
-        />
+        <ActivityFeed activities={activities} darkMode={darkMode} />
       </div>
     </div>
   );

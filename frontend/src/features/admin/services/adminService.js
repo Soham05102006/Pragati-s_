@@ -160,9 +160,18 @@ export const adminService = {
     return response.data;
   },
 
-  async getMentors() {
+  _mentorsCache: null,
+  _mentorsCacheTime: 0,
+  async getMentors(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && this._mentorsCache && (now - this._mentorsCacheTime < 60000)) {
+      return this._mentorsCache;
+    }
     const response = await API.get("/api/v1/admin/courses/mentors", getConfig());
-    return response.data?.data || [];
+    const data = response.data?.data || [];
+    this._mentorsCache = data;
+    this._mentorsCacheTime = now;
+    return data;
   },
 
   async getTrainingProgramById(programId) {

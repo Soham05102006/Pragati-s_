@@ -50,14 +50,14 @@ const CollegePerformanceTable = ({
           <tr
             className={`border-b ${
               darkMode
-                ? "border-gray-700"
+                ? "border-[#383838]"
                 : "border-gray-200"
             }`}
           >
             <th
               className={`text-left py-3 px-4 text-sm font-semibold ${
                 darkMode
-                  ? "text-gray-200"
+                  ? "text-gray-300"
                   : "text-gray-700"
               }`}
             >
@@ -67,7 +67,7 @@ const CollegePerformanceTable = ({
             <th
               className={`text-left py-3 px-4 text-sm font-semibold ${
                 darkMode
-                  ? "text-gray-200"
+                  ? "text-gray-300"
                   : "text-gray-700"
               }`}
             >
@@ -77,7 +77,7 @@ const CollegePerformanceTable = ({
             <th
               className={`text-left py-3 px-4 text-sm font-semibold ${
                 darkMode
-                  ? "text-gray-200"
+                  ? "text-gray-300"
                   : "text-gray-700"
               }`}
             >
@@ -87,7 +87,7 @@ const CollegePerformanceTable = ({
             <th
               className={`text-left py-3 px-4 text-sm font-semibold ${
                 darkMode
-                  ? "text-gray-200"
+                  ? "text-gray-300"
                   : "text-gray-700"
               }`}
             >
@@ -97,7 +97,7 @@ const CollegePerformanceTable = ({
             <th
               className={`text-left py-3 px-4 text-sm font-semibold min-w-[180px] ${
                 darkMode
-                  ? "text-gray-200"
+                  ? "text-gray-300"
                   : "text-gray-700"
               }`}
             >
@@ -138,14 +138,14 @@ const CollegePerformanceTable = ({
                     duration-200
                     ${
                       darkMode
-                        ? "border-gray-700 hover:bg-gray-700/40"
+                        ? "border-[#383838] hover:bg-[#2A2A2A]/60"
                         : "border-gray-100 hover:bg-gray-50"
                     }
                     ${
                       isTopRank
                         ? darkMode
-                          ? "border-l-4 border-l-yellow-500 bg-yellow-900/20"
-                          : "border-l-4 border-l-yellow-400 bg-yellow-50/40"
+                          ? "border-l-4 border-l-orange-500 bg-orange-500/10"
+                          : "border-l-4 border-l-orange-500 bg-orange-50/40"
                         : ""
                     }
                   `}
@@ -173,7 +173,7 @@ const CollegePerformanceTable = ({
                   <td
                     className={`py-4 px-4 font-medium ${
                       darkMode
-                        ? "text-gray-200"
+                        ? "text-gray-300"
                         : "text-gray-700"
                     }`}
                   >
@@ -244,7 +244,7 @@ const CollegePerformanceTable = ({
                       <span
                         className={`text-sm font-medium min-w-[52px] ${
                           darkMode
-                            ? "text-gray-200"
+                            ? "text-gray-300"
                             : "text-gray-700"
                         }`}
                       >

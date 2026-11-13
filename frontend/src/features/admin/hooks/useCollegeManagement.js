@@ -1,32 +1,45 @@
-import { useState } from "react";
-import { mockColleges, mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
-import { useEffect } from "react";
-import { getNeedsRecruitment } from "../services/adminService";
-import { getCollegeRankings } from "../services/adminService";
+import { useState, useEffect, useCallback } from "react";
+import { getColleges, getNeedsRecruitment, getCollegeRankings } from "../services/adminService";
 
 function useCollegeManagement() {
+    const [colleges, setColleges] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [department, setDepartment] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [debouncedSearch, setDebouncedSearch] = useState(search);
-    const [needsRecruitment, setNeedsRecruitment] = useState(mockNeedsRecruitment);
-    const [rankings, setRankings] = useState(mockRankings);
+    const [needsRecruitment, setNeedsRecruitment] = useState([]);
+    const [rankings, setRankings] = useState([]);
 
-    const fetchColleges = async () => {
+    const fetchColleges = useCallback(async () => {
         try {
-            // later replace mock data with API
-            // const data = await getColleges();
-
-            // temporary
-            return mockColleges;
+            setLoading(true);
+            setError(null);
+            const data = await getColleges();
+            const list = data?.colleges || (Array.isArray(data) ? data : []);
+            const normalized = list.map((c) => ({
+                ...c,
+                collegeId: c.id ?? c.collegeId,
+                id: c.id ?? c.collegeId,
+                name: c.name || "College",
+                email: c.email || "-",
+                location: c.location || "N/A",
+                departments: Array.isArray(c.departments) ? c.departments : [],
+                studentStrength: c.student_strength ?? c.studentStrength ?? 0,
+                status: (c.status || "pending").toLowerCase()
+            }));
+            setColleges(normalized);
+            return normalized;
+        } catch (err) {
+            console.error("Failed to fetch colleges:", err);
+            setError(err?.message || "Failed to load colleges");
+            return [];
+        } finally {
+            setLoading(false);
         }
-        catch (error) {
-            console.log(error);
-        }
-    };
-
+    }, []);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -40,90 +53,64 @@ function useCollegeManagement() {
     }, [search, status, department]);
 
     useEffect(() => {
-        const fetchNeedsRecruitment = async () => {
-            try {
-                setLoading(true);
-                const data = await getNeedsRecruitment();
-                setNeedsRecruitment(data?.colleges?.length > 0 ? data.colleges : mockNeedsRecruitment);
-            }
-            catch (error) {
-                console.warn(
-                    "Failed to fetch Needs recruitment:",
-                    error?.message || error
-                );
-                setNeedsRecruitment(mockNeedsRecruitment);
-            }
-            finally {
-                setLoading(false);
-            }
-        };
-        fetchNeedsRecruitment();
-    }, []);
-
+        fetchColleges();
+    }, [fetchColleges]);
 
     useEffect(() => {
-        const fetchRankings = async () => {
+        const fetchNeeds = async () => {
             try {
-                setLoading(true);
-                const data = await getCollegeRankings();
-                setRankings(data?.rankings?.length > 0 ? data.rankings : mockRankings);
-            }
-            catch (error) {
-                console.warn(
-                    "Failed to fetch rankings:",
-                    error?.message || error
-                );
-                setRankings(mockRankings);
-            }
-            finally {
-                setLoading(false);
+                const data = await getNeedsRecruitment();
+                if (data?.colleges && Array.isArray(data.colleges)) {
+                    setNeedsRecruitment(data.colleges);
+                }
+            } catch (err) {
+                console.warn("Failed to fetch needs recruitment:", err?.message || err);
             }
         };
-        fetchRankings();
+        fetchNeeds();
     }, []);
 
-    const filteredColleges = mockColleges.filter((college) => {
-        return (
-            (
-                college.name.toLowerCase()
-                    .includes(debouncedSearch.toLowerCase())
-                ||
-                college.email.toLowerCase()
-                    .includes(debouncedSearch.toLowerCase())
-                ||
-                college.location.toLowerCase()
-                    .includes(debouncedSearch.toLowerCase())
-            )
-            &&
-            (
-                status === "all" || college.status === status
-            )
-            &&
-            (
-                department === "" || college.departments.some((dept) =>
-                    dept.toLowerCase()
-                        .includes(department.toLowerCase())
-                )
-            )
-        )
+    useEffect(() => {
+        const fetchRank = async () => {
+            try {
+                const data = await getCollegeRankings();
+                if (data?.rankings && Array.isArray(data.rankings)) {
+                    setRankings(data.rankings);
+                }
+            } catch (err) {
+                console.warn("Failed to fetch rankings:", err?.message || err);
+            }
+        };
+        fetchRank();
+    }, []);
+
+    const filteredColleges = colleges.filter((college) => {
+        const matchesSearch =
+            debouncedSearch === "" ||
+            (college.name || "").toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+            (college.email || "").toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+            (college.location || "").toLowerCase().includes(debouncedSearch.toLowerCase());
+
+        const matchesStatus =
+            status === "all" || (college.status || "").toLowerCase() === status.toLowerCase();
+
+        const matchesDepartment =
+            department === "" ||
+            (college.departments || []).some((dept) =>
+                dept.toLowerCase().includes(department.toLowerCase())
+            );
+
+        return matchesSearch && matchesStatus && matchesDepartment;
     });
 
-
     const itemsPerPage = 5;
-    const lastIndex =
-        currentPage * itemsPerPage;
-    const firstIndex =
-        lastIndex - itemsPerPage;
-    const currentColleges =
-        filteredColleges.slice(
-            firstIndex,
-            lastIndex
-        );
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredColleges.length / itemsPerPage)
-    );
+    const lastIndex = currentPage * itemsPerPage;
+    const firstIndex = lastIndex - itemsPerPage;
+    const currentColleges = filteredColleges.slice(firstIndex, lastIndex);
+    const totalPages = Math.max(1, Math.ceil(filteredColleges.length / itemsPerPage));
+
     return {
+        colleges,
         filteredColleges,
         search,
         setSearch,
@@ -138,7 +125,8 @@ function useCollegeManagement() {
         needsRecruitment,
         rankings,
         fetchColleges,
-        loading
+        loading,
+        error
     };
 }
 

@@ -11,7 +11,7 @@ export default function CompanyDrivesList({ activeDrives = [], darkMode = false 
     );
 
   return (
-    <div className={`rounded-xl p-4 shadow-sm transition ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white border border-slate-200"}`}>
+    <div className={`rounded-2xl p-4 shadow-sm transition ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white border border-slate-200"}`}>
       <h2 className={`text-xl font-semibold mb-4 ${darkMode ? "text-white" : "text-slate-900"}`}>
         Active Drives
       </h2>
@@ -23,7 +23,7 @@ export default function CompanyDrivesList({ activeDrives = [], darkMode = false 
           {activeDrives.map((drive) => (
             <div
               key={drive.id}
-              className={`rounded-lg p-4 transition ${darkMode ? "bg-slate-800 border-slate-700" : "bg-slate-50 border border-slate-200"}`}>
+              className={`rounded-lg p-4 transition ${darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border border-slate-200"}`}>
               <p className={`font-medium ${darkMode ? "text-white" : "text-slate-900"}`}>
                 {drive.title}
               </p>

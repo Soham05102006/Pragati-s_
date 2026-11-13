@@ -1,3 +1,4 @@
+import { getNotifications } from '../services/adminService';
 import { useEffect, useMemo, useState } from "react";
 
 /*
@@ -102,18 +103,38 @@ export default function useNotifications() {
   |--------------------------------------------------------------------------
   */
 
-  useEffect(() => {
+    const fetchNotifications = async () => {
     try {
       setLoading(true);
-
-      setTimeout(() => {
-        setNotifications(mockNotifications);
-        setLoading(false);
-      }, 500);
+      setError("");
+      const response = await getNotifications();
+      const list = response?.notifications || (Array.isArray(response) ? response : []);
+      const normalized = list.map((n) => ({
+        id: String(n.id),
+        subject: n.subject || n.title || "Notification",
+        recipientGroup: n.recipientGroup || n.recipient_group || n.recipient_role || "All",
+        channels: Array.isArray(n.channels) ? n.channels : ["In-App"],
+        recipientCount: n.recipientCount || n.recipient_count || 1,
+        status: (n.status || "Sent").charAt(0).toUpperCase() + (n.status || "Sent").slice(1).toLowerCase(),
+        sentAt: n.sent_at || n.sentAt || n.created_at || "Recent",
+        message: n.message || n.body || n.content || "",
+        deliveryStats: n.deliveryStats || {
+          emailDelivered: n.recipient_count || 0,
+          emailFailed: 0,
+          inAppDelivered: n.recipient_count || 0
+        }
+      }));
+      setNotifications(normalized);
     } catch (err) {
+      console.error("Failed to load notifications:", err);
       setError("Unable to load notifications.");
+    } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
   }, []);
 
   /*

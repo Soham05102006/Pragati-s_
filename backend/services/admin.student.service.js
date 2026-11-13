@@ -2,13 +2,13 @@
 import { pool } from '../config/db.js';
 
 
-const listStudents         = async ({ search, college, skills, status, gpaMin, gpaMax, page=1, limit=10 }) => {
+const listStudents         = async ({ search, college, skills, status, gpaMin, gpaMax, page=1, limit=100 }) => {
     const values = [];
     const conditions = [];
 
     if (search) {
         values.push(`%${search}%`);
-        conditions.push(`s.full_name ILIKE $${values.length}`);
+        conditions.push(`(s.full_name ILIKE $${values.length} OR s.name ILIKE $${values.length} OR s.email ILIKE $${values.length})`);
     }
 
     if (college) {
@@ -41,9 +41,20 @@ const listStudents         = async ({ search, college, skills, status, gpaMin, g
             ? `WHERE ${conditions.join(' AND ')}`
             : '';
 
-    const offset = (page - 1) * limit;
+    // Calculate total matching records
+    const countQuery = `
+        SELECT COUNT(*)::int AS total
+        FROM students s
+        ${whereClause}
+    `;
+    const countRes = await pool.query(countQuery, values);
+    const total = countRes.rows[0]?.total || 0;
 
-    values.push(limit);
+    const parsedLimit = parseInt(limit, 10) || 100;
+    const parsedPage = parseInt(page, 10) || 1;
+    const offset = (parsedPage - 1) * parsedLimit;
+
+    values.push(parsedLimit);
     values.push(offset);
 
     const query = `
@@ -58,6 +69,7 @@ const listStudents         = async ({ search, college, skills, status, gpaMin, g
     `;
 
     const { rows } = await pool.query(query, values);
+    rows.total = total;
 
     return rows;
  };

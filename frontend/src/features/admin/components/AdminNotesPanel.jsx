@@ -47,7 +47,7 @@ export default function AdminNotesPanel({
 
           <button
             onClick={() => setShowModal(true)}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
+            className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
           >
             + Add Note
           </button>
@@ -113,7 +113,7 @@ export default function AdminNotesPanel({
       />
 
       {loading && (
-        <div className="fixed bottom-6 right-6 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg">
+        <div className="fixed bottom-6 right-6 bg-orange-500 text-white px-4 py-2 rounded-lg shadow-lg">
           Saving note...
         </div>
       )}
