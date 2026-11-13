@@ -64,6 +64,8 @@ export const getDisputes = async (req, res) => {
 // GET /api/v1/admin/disputes/:id
 export const getDispute = async (req, res) => {
   try {
+    if (!checkAdminAuth(req, res)) return;
+
     const disputeId = parseDisputeId(req.params.id);
     if (!disputeId) {
       return res.status(400).json({
@@ -72,8 +74,7 @@ export const getDispute = async (req, res) => {
       });
     }
 
-    const isAdmin = req.user?.role === 'admin';
-    const dispute = await getDisputeByIdService(disputeId, { includeNotes: isAdmin });
+    const dispute = await getDisputeByIdService(disputeId, { includeNotes: true });
 
     if (!dispute) {
       return res.status(404).json({
