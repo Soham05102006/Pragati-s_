@@ -1,33 +1,38 @@
-import { useMemo } from "react";
+import React, { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import useDisputes from "../hooks/useDisputes";
 import DisputeFilters from "../components/DisputeFilters";
 import DisputeTable from "../components/DisputeTable";
-import { useOutletContext } from "react-router-dom";
+import ResolveDisputeModal from "../components/ResolveDisputeModal";
 
 const STATUS_TABS = [
-  { key: "", label: "All" },
+  { key: "", label: "All Disputes" },
   { key: "open", label: "Open" },
   { key: "in_review", label: "In Review" },
   { key: "resolved", label: "Resolved" },
   { key: "escalated", label: "Escalated" },
 ];
 
-const DisputeManagement = () => {
+export default function DisputeManagement() {
+  const { darkMode } = useOutletContext();
   const {
     disputes,
     loading,
     error,
     page,
-    limit,
+    setPage,
+    totalPages,
     total,
     filters,
     setFilters,
-    setPage,
+    refreshDisputes,
+    resolveDispute,
   } = useDisputes();
 
-  const { darkMode } = useOutletContext();
+  const [selectedDispute, setSelectedDispute] = useState(null);
+  const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
 
-  // Status tab is derived directly from filters.status to avoid redundant sync effects
+  // Derive active tab from filters without an infinite-loop useEffect
   const activeTab = filters.status || "";
 
   const handleTabClick = (key) => {
@@ -39,159 +44,131 @@ const DisputeManagement = () => {
     setPage(1);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-
-  const PageSkeleton = () => (
-    <div className="space-y-6 animate-pulse p-6">
-      <div
-        className={`h-8 w-72 ${
-          darkMode ? "bg-gray-700" : "bg-gray-300"
-        } rounded`}
-      ></div>
-
-      <div
-        className={`${
-          darkMode ? "bg-gray-800" : "bg-white"
-        } rounded-lg p-4 shadow`}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div
-              key={index}
-              className={`h-10 ${
-                darkMode ? "bg-gray-700" : "bg-gray-200"
-              } rounded`}
-            ></div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex gap-3">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div
-            key={index}
-            className={`h-10 w-28 ${
-              darkMode ? "bg-gray-700" : "bg-gray-200"
-            } rounded`}
-          ></div>
-        ))}
-      </div>
-    </div>
-  );
-
-  const counts = useMemo(() => {
-    const normalize = (s) => (s || "").toLowerCase().replace(/\s+/g, "_");
-    return {
-      all: total,
-      open: disputes.filter((d) => normalize(d.status) === "open").length,
-      in_review: disputes.filter((d) => normalize(d.status) === "in_review").length,
-      resolved: disputes.filter((d) => normalize(d.status) === "resolved").length,
-      escalated: disputes.filter((d) => normalize(d.status) === "escalated").length,
-    };
-  }, [disputes, total]);
-
-  if (loading && disputes.length === 0) {
-    return <PageSkeleton />;
-  }
-
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold">Dispute Resolution Center</h1>
-        <p className="text-gray-500 mt-1">
-          View, review, mediate, and resolve platform disputes raised by users.
+        <h1
+          className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
+            darkMode ? "text-white" : "text-[#2D3436]"
+          }`}
+        >
+          Placement Dispute Resolution
+        </h1>
+        <p className="mt-1 text-xs text-gray-400">
+          Review, mediate, and resolve corporate and institutional placement grievances.
         </p>
       </div>
 
-      {/* Filters */}
-      <DisputeFilters
-        filters={filters}
-        setFilters={setFilters}
-        setPage={setPage}
-      />
-
-      {/* Status Tabs */}
-      <div className="flex flex-wrap gap-3">
-        {STATUS_TABS.map((tab) => {
-          const count =
-            tab.key === "" ? counts.all : counts[tab.key] ?? 0;
-
-          return (
+      {/* Tabs & Filters */}
+      <div className="space-y-4">
+        <div className="flex gap-2 border-b border-gray-200 dark:border-[#383838] pb-3 overflow-x-auto">
+          {STATUS_TABS.map((tab) => (
             <button
-              key={tab.label}
+              key={tab.key}
               onClick={() => handleTabClick(tab.key)}
-              className={`px-5 py-2 rounded-lg transition font-medium text-sm ${
+              className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === tab.key
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : `${
-                      darkMode
-                        ? "bg-gray-700 text-gray-200 hover:bg-gray-600"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`
+                  ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
+                  : darkMode
+                  ? "text-gray-400 hover:bg-[#282828] hover:text-white"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
               }`}
             >
-              {tab.label} ({count})
+              {tab.label}
             </button>
-          );
-        })}
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="border border-red-300 bg-red-50 rounded-lg p-4">
-          <h3 className="font-semibold text-red-700">Failed to load disputes</h3>
-          <p className="text-red-500 mt-1">{error}</p>
+          ))}
         </div>
-      )}
 
-      {/* Table */}
-      <DisputeTable disputes={disputes} loading={loading} error="" />
+        {error && (
+          <div className="border border-red-300 bg-red-50 rounded-lg p-4">
+            <h3 className="font-semibold text-red-700">Failed to load disputes</h3>
+            <p className="text-red-500 mt-1">{error}</p>
+          </div>
+        )}
 
-      {/* Pagination */}
-      <div className="flex justify-between items-center">
-        <button
-          disabled={page === 1}
-          onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-          className={`px-4 py-2 rounded font-medium text-sm transition ${
-            page === 1
-              ? `${
-                  darkMode ? "bg-gray-700" : "bg-gray-200"
-                } text-gray-400 cursor-not-allowed`
-              : `${
-                  darkMode
-                    ? "bg-gray-700 text-white hover:bg-gray-600"
-                    : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                }`
-          }`}
-        >
-          Previous
-        </button>
-
-        <span className="font-medium text-sm">
-          Page {page} of {totalPages}
-        </span>
-
-        <button
-          disabled={page >= totalPages}
-          onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-          className={`px-4 py-2 rounded font-medium text-sm transition ${
-            page >= totalPages
-              ? `${
-                  darkMode ? "bg-gray-700" : "bg-gray-200"
-                } text-gray-400 cursor-not-allowed`
-              : `${
-                  darkMode
-                    ? "bg-gray-700 text-white hover:bg-gray-600"
-                    : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                }`
-          }`}
-        >
-          Next
-        </button>
+        <DisputeFilters
+          filters={filters}
+          setFilters={setFilters}
+          setPage={setPage}
+          darkMode={darkMode}
+        />
       </div>
+
+      {/* Table & Content */}
+      <div className="space-y-4">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          Total Grievances: {total}
+        </p>
+
+        {loading ? (
+          <div
+            className={`rounded-2xl border p-6 space-y-4 animate-pulse ${
+              darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
+            }`}
+          >
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-12 bg-gray-200 dark:bg-[#333333] rounded-xl"></div>
+            ))}
+          </div>
+        ) : (
+          <DisputeTable
+            disputes={disputes}
+            darkMode={darkMode}
+            onResolveClick={(dispute) => {
+              setSelectedDispute(dispute);
+              setIsResolveModalOpen(true);
+            }}
+          />
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-3 pt-4">
+            <button
+              onClick={() => setPage(Math.max(1, page - 1))}
+              disabled={page === 1}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
+                page === 1
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:bg-orange-500 hover:text-white cursor-pointer"
+              } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
+            >
+              Previous
+            </button>
+            <span className="text-xs font-medium text-gray-400">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => setPage(Math.min(totalPages, page + 1))}
+              disabled={page === totalPages}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
+                page === totalPages
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:bg-orange-500 hover:text-white cursor-pointer"
+              } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
+
+      {isResolveModalOpen && selectedDispute && (
+        <ResolveDisputeModal
+          dispute={selectedDispute}
+          isOpen={isResolveModalOpen}
+          onClose={() => {
+            setIsResolveModalOpen(false);
+            setSelectedDispute(null);
+          }}
+          onResolve={async (notes) => {
+            await resolveDispute(selectedDispute.id, notes);
+            setIsResolveModalOpen(false);
+            setSelectedDispute(null);
+          }}
+          darkMode={darkMode}
+        />
+      )}
     </div>
   );
-};
-
-export default DisputeManagement;
+}

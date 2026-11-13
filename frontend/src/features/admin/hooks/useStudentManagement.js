@@ -29,14 +29,14 @@ const mockStudents = [
 ];
 
 const useStudentManagement = () => {
-    const [students, setStudents] = useState(mockStudents);
+    const [students, setStudents] = useState([]);
 
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const [statusFilter, setStatusFilter] = useState("");
     
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -44,7 +44,7 @@ const useStudentManagement = () => {
         const fetchStudents = async () => {
             try {
                 setLoading(true);
-                const data = await getStudents();
+                const data = await getStudents({ limit: 100 });
                 const list = data?.students || (Array.isArray(data) ? data : []);
                 if (isMounted && Array.isArray(list) && list.length > 0) {
                     const formatted = list.map((s) => ({
@@ -102,7 +102,7 @@ const useStudentManagement = () => {
     });
 
     const [currentPage, setCurrentPage] = useState(1);
-    const studentsPerPage = 5;
+    const studentsPerPage = 10;
 
     const indexOfLastStudent = currentPage * studentsPerPage;
     const indexOfFirstStudent = indexOfLastStudent - studentsPerPage;

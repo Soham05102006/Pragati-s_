@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { getDisputes } from "../services/adminService";
+import { getDisputes, resolveDispute as apiResolveDispute } from "../services/adminService";
+import toast from "react-hot-toast";
 
 const INITIAL_FILTERS = {
   status: "",
@@ -128,17 +129,33 @@ const useDisputes = () => {
     [status, priority, type, search]
   );
 
+  const resolveDispute = async (id, resolution) => {
+    try {
+      await apiResolveDispute(id, resolution);
+      toast.success("Dispute resolved successfully");
+      await fetchDisputes();
+    } catch (err) {
+      toast.error(err?.message || "Failed to resolve dispute");
+      throw err;
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
   return {
     disputes,
+    allDisputes: disputes,
     loading,
     error,
     page,
     limit,
     total,
+    totalPages,
     filters: memoizedFilters,
     setFilters: updateFilters,
     setPage,
     refreshDisputes: fetchDisputes,
+    resolveDispute,
   };
 };
 

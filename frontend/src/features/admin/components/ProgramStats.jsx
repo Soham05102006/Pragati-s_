@@ -4,34 +4,26 @@ const ProgramStats = ({
     totalPrograms = 0,
     activePrograms = 0,
     avgCompletion = "0%",
+    darkMode = false,
 }) => {
     const stats = [
         {
             id: 1,
-            label: "Programs",
+            label: "Total Programs",
             value: totalPrograms,
             icon: BookOpen,
-            bgColor: "bg-blue-100",
-            textColor: "text-blue-600",
-            borderColor: "border-blue-300",
         },
         {
             id: 2,
-            label: "Active",
+            label: "Active Cohorts",
             value: activePrograms,
             icon: CheckCircle,
-            bgColor: "bg-green-100",
-            textColor: "text-green-600",
-            borderColor: "border-green-300",
         },
         {
             id: 3,
-            label: "Avg Completion",
-            value: avgCompletion,
+            label: "Average Completion",
+            value: typeof avgCompletion === 'number' ? `${avgCompletion}%` : avgCompletion,
             icon: TrendingUp,
-            bgColor: "bg-purple-100",
-            textColor: "text-purple-600",
-            borderColor: "border-purple-300",
         },
     ];
 
@@ -41,28 +33,28 @@ const ProgramStats = ({
                 <div
                     key={stat.id}
                     className={`
-            ${stat.bgColor}
-            ${stat.borderColor}
-            border
-            rounded-2xl
-            p-5
-            shadow-sm
-            hover:shadow-md
-            transition-all
-            duration-300
-          `}
+                        ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}
+                        border
+                        rounded-2xl
+                        p-5
+                        shadow-sm
+                        transition-all
+                        duration-200
+                    `}
                 >
-                    <div className="flex items-start justify-between mb-4">
-                        <h3 className={`text-3xl font-bold ${stat.textColor}`}>
-                            {stat.value}
-                        </h3>
-
-                        <div className={stat.textColor}>
-                            <stat.icon size={30} />
+                    <div className="flex items-center justify-between mb-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                            darkMode ? "bg-orange-500/10 text-orange-400 border border-orange-500/20" : "bg-orange-50 text-orange-600 border border-orange-100"
+                        }`}>
+                            <stat.icon size={20} />
                         </div>
                     </div>
 
-                    <p className="text-sm font-medium text-gray-700">
+                    <h3 className={`text-2xl sm:text-3xl font-bold mb-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
+                        {stat.value}
+                    </h3>
+
+                    <p className={`text-xs font-medium uppercase tracking-wider ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                         {stat.label}
                     </p>
                 </div>

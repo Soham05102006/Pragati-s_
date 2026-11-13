@@ -3,7 +3,8 @@ import {
     getFunnel,
     getCompanyStats,
     getCollegePerformance,
-    getActivityFeed
+    getActivityFeed,
+    getExtendedAnalytics,
 } from '../services/admin.dashboard.service.js';
 
 const getDashboardStats = async(req,res)=>{
@@ -11,7 +12,7 @@ const getDashboardStats = async(req,res)=>{
         res.status(200).json(await getStats());
     }
     catch(err){
-        console.log(err.message)
+        console.log(err.message);
         res.status(500).json({error:`Failed to fetch Dashboard Stats`});
     }
 };
@@ -48,7 +49,19 @@ const getDashboardActivityFeed = async(req,res)=>{
         res.status(200).json({activities: await getActivityFeed()});
     }
     catch(err){
-        res.status(500).json({error:`Failed to fetch Dashboard Activity Feed `})
+        res.status(500).json({error:`Failed to fetch Dashboard Activity Feed`});
+    }
+};
+
+const getDashboardExtendedAnalytics = async(req,res)=>{
+    try{
+        const range = req.query.range || 'all';
+        const analytics = await getExtendedAnalytics(range);
+        res.status(200).json(analytics);
+    }
+    catch(err){
+        console.error("Analytics Error:", err);
+        res.status(500).json({error:`Failed to fetch Extended Analytics`});
     }
 };
 
@@ -57,5 +70,6 @@ export {
   getDashboardFunnel,
   getDashboardCompanyStats,
   getDashboardCollegePerformance,
-  getDashboardActivityFeed
+  getDashboardActivityFeed,
+  getDashboardExtendedAnalytics,
 };

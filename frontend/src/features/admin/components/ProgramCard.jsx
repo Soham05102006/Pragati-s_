@@ -10,18 +10,21 @@ const ProgramCard = ({
     program,
     onEdit,
     onManage,
+    darkMode = false,
 }) => {
     return (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300">
+        <div className={`border rounded-2xl p-5 shadow-sm transition-all duration-200 ${
+            darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+        }`}>
 
             {/* Header */}
             <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
-                    <h3 className="text-xl font-bold text-slate-900">
+                    <h3 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                         {program?.title}
                     </h3>
 
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className={`text-xs mt-1 ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
                         {program?.targetRole}
                     </p>
                 </div>
@@ -30,74 +33,68 @@ const ProgramCard = ({
             </div>
 
             {/* Mentor */}
-            <div className="flex items-center gap-2 text-slate-700 mb-4">
-                <UserCircle size={18} />
-                <span className="text-sm">
-                    Mentor: {program?.mentor?.name || "Not Assigned"}
+            <div className={`flex items-center gap-2 mb-4 text-xs ${darkMode ? "text-gray-300" : "text-slate-700"}`}>
+                <UserCircle size={16} className="text-orange-500" />
+                <span>
+                    Mentor: <strong className={darkMode ? "text-white" : "text-gray-900"}>{program?.mentor?.name || "Not Assigned"}</strong>
                 </span>
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-3 mb-5">
-
-                <div className="bg-slate-50 rounded-xl p-3 text-center">
-                    <BookOpen
-                        size={18}
-                        className="mx-auto mb-1 text-blue-600"
-                    />
-
-                    <p className="text-lg font-bold text-slate-900">
+            <div className="grid grid-cols-3 gap-2.5 mb-5">
+                <div className={`rounded-xl p-3 text-center border ${
+                    darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border-slate-100"
+                }`}>
+                    <BookOpen size={16} className="mx-auto mb-1 text-orange-500" />
+                    <p className={`text-base font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                         {program?.modulesCount || 0}
                     </p>
-
-                    <p className="text-xs text-slate-500">
+                    <p className={`text-[10px] uppercase font-medium ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
                         Modules
                     </p>
                 </div>
 
-                <div className="bg-slate-50 rounded-xl p-3 text-center">
-                    <Users
-                        size={18}
-                        className="mx-auto mb-1 text-green-600"
-                    />
-
-                    <p className="text-lg font-bold text-slate-900">
+                <div className={`rounded-xl p-3 text-center border ${
+                    darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border-slate-100"
+                }`}>
+                    <Users size={16} className="mx-auto mb-1 text-emerald-500" />
+                    <p className={`text-base font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                         {program?.enrollment || 0}
                     </p>
-
-                    <p className="text-xs text-slate-500">
+                    <p className={`text-[10px] uppercase font-medium ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
                         Enrolled
                     </p>
                 </div>
 
-                <div className="bg-slate-50 rounded-xl p-3 text-center">
-                    <GraduationCap
-                        size={18}
-                        className="mx-auto mb-1 text-purple-600"
-                    />
-
-                    <p className="text-lg font-bold text-slate-900">
+                <div className={`rounded-xl p-3 text-center border ${
+                    darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border-slate-100"
+                }`}>
+                    <GraduationCap size={16} className="mx-auto mb-1 text-amber-500" />
+                    <p className={`text-base font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                         {program?.completionRate || "0%"}
                     </p>
-
-                    <p className="text-xs text-slate-500">
-                        Completion
+                    <p className={`text-[10px] uppercase font-medium ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                        Avg Rate
                     </p>
                 </div>
             </div>
 
             {/* Actions */}
-            <div className="flex gap-3">
+            <div className="flex items-center gap-2 pt-3 border-t border-[#383838]/40">
                 <button
-                    onClick={() => onEdit?.(program)}
-                    className="flex-1 px-4 py-2 rounded-full bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition cursor-pointer"
+                    onClick={onEdit}
+                    className={`flex-1 py-2 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+                        darkMode
+                            ? "border-[#383838] text-gray-300 hover:text-white hover:bg-[#2A2A2A]"
+                            : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                    }`}
                 >
                     Edit
                 </button>
 
                 <button
-                    onClick={() => onManage?.(program)}
-                    className="flex-1 px-4 py-2 rounded-full bg-slate-700 text-white text-sm font-medium hover:bg-slate-800 transition cursor-pointer"
+                    onClick={onManage}
+                    className="flex-1 py-2 text-xs font-semibold rounded-xl bg-orange-500 text-white hover:bg-orange-600 shadow-sm shadow-orange-500/20 transition cursor-pointer"
                 >
                     Manage
                 </button>

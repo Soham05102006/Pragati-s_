@@ -65,7 +65,7 @@ function AssessmentQuestionList({
          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               onClick={() => onEdit(question)}
-              className="rounded bg-blue-500 px-3 py-2 text-sm text-white transition hover:bg-blue-600 md:px-4 md:text-base">
+              className="rounded-lg bg-orange-500 px-3 py-2 text-sm text-white transition hover:bg-orange-600 md:px-4 md:text-base cursor-pointer">
               Edit
             </button>
 

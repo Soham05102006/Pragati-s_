@@ -93,21 +93,21 @@ export default function MentorActionButtons({
       <div className="flex items-center gap-2 whitespace-nowrap">
         <button
           onClick={() => setIsAssignModalOpen(true)}
-          className="bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
+          className="bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
         >
           Assign
         </button>
 
         <button
           onClick={() => setIsReplaceModalOpen(true)}
-          className="bg-amber-600 text-white px-3 py-1.5 rounded hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
+          className="bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
         >
           Replace
         </button>
 
         <button
           onClick={() => setIsRemoveModalOpen(true)}
-          className="bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 transition cursor-pointer text-xs font-medium"
+          className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
         >
           Remove
         </button>
@@ -190,7 +190,7 @@ export default function MentorActionButtons({
 
           <button
             onClick={handleAssignSubmit}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium cursor-pointer"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium cursor-pointer"
           >
             Confirm Assignment
           </button>
@@ -274,7 +274,7 @@ export default function MentorActionButtons({
 
           <button
             onClick={handleReplaceSubmit}
-            className="px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 text-sm font-medium cursor-pointer"
+            className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-sm font-medium cursor-pointer"
           >
             Confirm Replacement
           </button>
@@ -311,7 +311,7 @@ export default function MentorActionButtons({
 
           <button
             onClick={handleRemoveSubmit}
-            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium cursor-pointer"
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium cursor-pointer"
           >
             Deactivate Mentor
           </button>

@@ -46,9 +46,9 @@ export default function DisputeDetail() {
         }`}
       >
         <div
-          className={`rounded-xl p-6 ${
+          className={`rounded-2xl p-6 ${
             darkMode
-              ? "bg-slate-900 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white shadow"
           }`}
         >
@@ -77,12 +77,12 @@ export default function DisputeDetail() {
       <div
         className={`p-6 ${
           darkMode
-            ? "bg-slate-950 text-white"
+            ? "bg-[#1E1E1E] text-white"
             : "bg-gray-50 text-slate-900"
         }`}
       >
         <div
-          className={`rounded-xl p-6 border ${
+          className={`rounded-2xl p-6 border ${
             darkMode
               ? "bg-red-950 border-red-700"
               : "bg-red-50 border-red-200"
@@ -100,7 +100,7 @@ export default function DisputeDetail() {
             onClick={() =>
               navigate("/admin/disputes")
             }
-            className="mt-6 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"
+            className="mt-6 px-5 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
           >
             ← Back to Disputes
           </button>
@@ -113,7 +113,7 @@ export default function DisputeDetail() {
     <div
       className={`min-h-screen p-6 space-y-8 transition-colors ${
         darkMode
-          ? "bg-slate-950 text-white"
+          ? "bg-[#1E1E1E] text-white"
           : "bg-gray-50 text-slate-900"
       }`}
     >
@@ -184,16 +184,16 @@ export default function DisputeDetail() {
         {/* Filed By */}
 
         <div
-          className={`rounded-xl p-6 ${
+          className={`rounded-2xl p-6 ${
             darkMode
-              ? "bg-slate-900 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white shadow-sm"
           }`}
         >
 
           <div className="flex items-center gap-4 mb-6">
 
-            <div className="w-14 h-14 rounded-full bg-blue-600 flex items-center justify-center text-white">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/25">
 
               <User size={24} />
 
@@ -258,16 +258,16 @@ export default function DisputeDetail() {
         {/* Against */}
 
         <div
-          className={`rounded-xl p-6 ${
+          className={`rounded-2xl p-6 ${
             darkMode
-              ? "bg-slate-900 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white shadow-sm"
           }`}
         >
 
           <div className="flex items-center gap-4 mb-6">
 
-            <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center text-white">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-600 flex items-center justify-center text-white shadow-md shadow-rose-500/25">
 
               <Shield size={24} />
 
@@ -333,9 +333,9 @@ export default function DisputeDetail() {
             {/* Description */}
 
       <div
-        className={`rounded-xl p-6 ${
+        className={`rounded-2xl p-6 ${
           darkMode
-            ? "bg-slate-900 border border-slate-700"
+            ? "bg-[#242424] border border-[#383838]"
             : "bg-white shadow-sm"
         }`}
       >
@@ -365,9 +365,9 @@ export default function DisputeDetail() {
       {/* Evidence */}
 
       <div
-        className={`rounded-xl p-6 ${
+        className={`rounded-2xl p-6 ${
           darkMode
-            ? "bg-slate-900 border border-slate-700"
+            ? "bg-[#242424] border border-[#383838]"
             : "bg-white shadow-sm"
         }`}
       >
@@ -411,9 +411,9 @@ export default function DisputeDetail() {
         {/* Timeline */}
 
         <div
-          className={`rounded-xl p-6 ${
+          className={`rounded-2xl p-6 ${
             darkMode
-              ? "bg-slate-900 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white shadow-sm"
           }`}
         >
@@ -453,9 +453,9 @@ export default function DisputeDetail() {
         {/* Notes */}
 
         <div
-          className={`rounded-xl p-6 ${
+          className={`rounded-2xl p-6 ${
             darkMode
-              ? "bg-slate-900 border border-slate-700"
+              ? "bg-[#242424] border border-[#383838]"
               : "bg-white shadow-sm"
           }`}
         >
@@ -498,9 +498,9 @@ export default function DisputeDetail() {
             {/* Resolution */}
 
       <div
-        className={`rounded-xl p-6 ${
+        className={`rounded-2xl p-6 ${
           darkMode
-            ? "bg-slate-900 border border-slate-700"
+            ? "bg-[#242424] border border-[#383838]"
             : "bg-white shadow-sm"
         }`}
       >
@@ -526,7 +526,7 @@ export default function DisputeDetail() {
 
         {dispute.resolution ? (
           <div
-            className={`rounded-xl border p-5 ${
+            className={`rounded-2xl border p-5 ${
               darkMode
                 ? "border-green-700 bg-green-950"
                 : "border-green-200 bg-green-50"
@@ -583,7 +583,7 @@ export default function DisputeDetail() {
           </div>
         ) : (
           <div
-            className={`rounded-xl border-l-4 p-5 ${
+            className={`rounded-2xl border-l-4 p-5 ${
               darkMode
                 ? "bg-yellow-900 border-yellow-500 text-yellow-200"
                 : "bg-yellow-50 border-yellow-500 text-yellow-700"
