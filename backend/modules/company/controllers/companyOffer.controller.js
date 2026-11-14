@@ -291,9 +291,4 @@ export const downloadOfferLetter = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-<<<<<<< HEAD
 };
-=======
-};
-
->>>>>>> bf804061d340adb31655571b69466676b8770834
