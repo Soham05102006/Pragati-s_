@@ -1678,3 +1678,31 @@ body.dark .interviews-page {
     max-width: calc(100vw - 24px);
   }
 }
+
+
+/* Feedback modal layout */
+.feedback-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  overflow: hidden;
+}
+
+.feedback-modal form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.feedback-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.feedback-modal .modal-footer {
+  flex-shrink: 0;
+  background: var(--card-bg, #1f2937);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}

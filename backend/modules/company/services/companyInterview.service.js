@@ -225,26 +225,86 @@ export const updateResult = async (interviewId, companyId, resultStatus, attenda
   return interview;
 };
 
-export const updateInterview = async (interviewId, companyId, { date, time, round }) => {
-  const scheduledTime = time ? `${date}T${time}` : date;
+
+export const updateInterview = async (interviewId, companyId, payload = {}) => {
+  const {
+    date,
+    time,
+    round,
+    status
+  } = payload || {};
+
+  // Validate status when it is provided
+  const allowedStatuses = [
+    'scheduled',
+    'completed',
+    'cancelled',
+    'no_show'
+  ];
+
+  const normalizedStatus =
+    typeof status === 'string' ? status.trim().toLowerCase() : undefined;
+
+  if (
+    normalizedStatus !== undefined &&
+    !allowedStatuses.includes(normalizedStatus)
+  ) {
+    throw new Error(
+      'Invalid interview status. Allowed values: scheduled, completed, cancelled, no_show'
+    );
+  }
+
+  // Make sure at least one field is provided
+  if (
+    date === undefined &&
+    time === undefined &&
+    round === undefined &&
+    normalizedStatus === undefined
+  ) {
+    throw new Error('Please provide at least one field to update');
+  }
 
   const result = await pool.query(
     `
     UPDATE interviews i
-    SET scheduled_at = $3,
-        interview_type = $4,
+    SET
+        scheduled_at = CASE
+          WHEN $3::text IS NOT NULL AND $4::text IS NOT NULL
+            THEN ($3::date + $4::time)
+          WHEN $3::text IS NOT NULL
+            THEN ($3::date + i.scheduled_at::time)
+          WHEN $4::text IS NOT NULL
+            THEN (i.scheduled_at::date + $4::time)
+          ELSE i.scheduled_at
+        END,
+
+        interview_type = COALESCE($5, i.interview_type),
+
+        status = COALESCE($6, i.status),
+
         updated_at = NOW()
+
     FROM student_drive_progress sdp
+
     WHERE i.id = $1
       AND sdp.id = i.application_id
       AND sdp.company_id = $2
+
     RETURNING i.*
     `,
-    [interviewId, companyId, scheduledTime, round]
+    [
+      interviewId,
+      companyId,
+      date ?? null,
+      time ?? null,
+      round ?? null,
+      normalizedStatus ?? null
+    ]
   );
 
   return result.rows[0] || null;
 };
+
 
 export const cancelInterview = async (interviewId, companyId) => {
   const result = await pool.query(

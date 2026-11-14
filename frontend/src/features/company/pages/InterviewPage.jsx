@@ -24,6 +24,10 @@ import "./../styles/interviews.css";
 import { useCompanyInterviews } from "../hooks/useCompanyInterviews";
 import { useCandidates } from "../candidates/hooks/useCandidates";
 
+/* =========================================================
+   CONSTANTS AND HELPERS
+========================================================= */
+
 const ROUND_TYPES = [
   "Technical Round 1",
   "Technical Round 2",
@@ -35,16 +39,27 @@ const STATUS_FILTERS = ["Scheduled", "Completed", "Cancelled"];
 const RESULT_OPTIONS = ["Pass", "Fail"];
 const EDIT_RESULT_OPTIONS = ["Pending", "Pass", "Fail"];
 
+// Convert API status values into display values.
 const normalizeStatus = (value) => {
   const normalized = String(value || "Scheduled")
     .trim()
     .toLowerCase()
     .replace(/[_-]+/g, " ");
 
-  return STATUS_FILTERS.find(
-    (status) => status.toLowerCase() === normalized
-  ) || "Scheduled";
+  return (
+    STATUS_FILTERS.find(
+      (status) => status.toLowerCase() === normalized
+    ) || "Scheduled"
+  );
 };
+
+// Convert display status into the lowercase API format
+// used by the interviews list hook.
+const toApiStatus = (value) =>
+  String(value || "Scheduled")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 
 const normalizeResult = (value) => {
   const normalized = String(value || "Pending").trim().toLowerCase();
@@ -58,7 +73,9 @@ const normalizeResult = (value) => {
 const generateRandomMeetLink = () =>
   `https://meet.google.com/meet-${Math.random()
     .toString(36)
-    .substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
+    .substring(2, 7)}-${Math.random()
+    .toString(36)
+    .substring(2, 7)}`;
 
 const getLocalDateString = (date = new Date()) => {
   const year = date.getFullYear();
@@ -84,6 +101,12 @@ const getErrorMessage = (error, fallback) =>
   error?.response?.data?.message ||
   error?.message ||
   fallback;
+
+const getCandidateName = (candidate) =>
+  candidate?.name ||
+  candidate?.candidateName ||
+  candidate?.fullName ||
+  "Unknown Candidate";
 
 /* =========================================================
    SCHEDULE INTERVIEW MODAL
@@ -163,7 +186,7 @@ const ScheduleModal = ({
       await onSubmit(form);
       onClose();
     } catch {
-      // Keep the modal open if scheduling fails.
+      // Keep the modal open when scheduling fails.
     } finally {
       setIsSubmitting(false);
     }
@@ -171,7 +194,9 @@ const ScheduleModal = ({
 
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && !isSubmitting) onClose();
+      if (e.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -183,7 +208,9 @@ const ScheduleModal = ({
     <div
       className="modal-overlay"
       onClick={(e) =>
-        e.target === e.currentTarget && !isSubmitting && onClose()
+        e.target === e.currentTarget &&
+        !isSubmitting &&
+        onClose()
       }
     >
       <div
@@ -235,22 +262,30 @@ const ScheduleModal = ({
                   </option>
 
                   {candidatesList.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.name} - {candidate.college || "College"} (
+                    <option
+                      key={candidate.id}
+                      value={candidate.id}
+                    >
+                      {getCandidateName(candidate)} -{" "}
+                      {candidate.college || "College"} (
                       {candidate.status || "Active"})
                     </option>
                   ))}
                 </select>
 
-                <FiChevronDown size={16} className="chevron-icon" />
+                <FiChevronDown
+                  size={16}
+                  className="chevron-icon"
+                />
               </div>
 
-              {!loadingCandidates && candidatesList.length === 0 && (
-                <p className="form-helper-text">
-                  No candidates are available. Add candidates before
-                  scheduling an interview.
-                </p>
-              )}
+              {!loadingCandidates &&
+                candidatesList.length === 0 && (
+                  <p className="form-helper-text">
+                    No candidates are available. Add candidates
+                    before scheduling an interview.
+                  </p>
+                )}
             </div>
 
             <div className="form-group">
@@ -273,7 +308,10 @@ const ScheduleModal = ({
                 <label htmlFor="date">Interview Date *</label>
 
                 <div className="input-wrap">
-                  <FiCalendar size={16} className="input-icon" />
+                  <FiCalendar
+                    size={16}
+                    className="input-icon"
+                  />
 
                   <input
                     id="date"
@@ -293,7 +331,10 @@ const ScheduleModal = ({
                 <label htmlFor="time">Interview Time *</label>
 
                 <div className="input-wrap">
-                  <FiClock size={16} className="input-icon" />
+                  <FiClock
+                    size={16}
+                    className="input-icon"
+                  />
 
                   <input
                     id="time"
@@ -328,7 +369,10 @@ const ScheduleModal = ({
                   ))}
                 </select>
 
-                <FiChevronDown size={16} className="chevron-icon" />
+                <FiChevronDown
+                  size={16}
+                  className="chevron-icon"
+                />
               </div>
             </div>
 
@@ -349,7 +393,10 @@ const ScheduleModal = ({
               </div>
 
               <div className="input-wrap">
-                <FiVideo size={16} className="input-icon" />
+                <FiVideo
+                  size={16}
+                  className="input-icon"
+                />
 
                 <input
                   id="meetingLink"
@@ -364,8 +411,8 @@ const ScheduleModal = ({
               </div>
 
               <p className="form-helper-text">
-                Enter an actual meeting URL. The generated link is only a
-                placeholder and does not create a real meeting.
+                The generated link is only a placeholder. It does
+                not create a real meeting.
               </p>
             </div>
 
@@ -421,7 +468,9 @@ const ScheduleModal = ({
                 candidatesList.length === 0
               }
             >
-              {isSubmitting ? "Scheduling..." : "Schedule Interview"}
+              {isSubmitting
+                ? "Scheduling..."
+                : "Schedule Interview"}
             </button>
           </div>
         </form>
@@ -434,13 +483,18 @@ const ScheduleModal = ({
    EDIT INTERVIEW MODAL
 ========================================================= */
 
-const EditInterviewModal = ({ interview, onClose, onSave }) => {
+const EditInterviewModal = ({
+  interview,
+  onClose,
+  onSave,
+}) => {
   const scheduledDate = interview.scheduledAt
     ? new Date(interview.scheduledAt)
     : null;
 
   const hasValidDate =
-    scheduledDate && !Number.isNaN(scheduledDate.getTime());
+    scheduledDate &&
+    !Number.isNaN(scheduledDate.getTime());
 
   const initialDate = hasValidDate
     ? getLocalDateString(scheduledDate)
@@ -479,8 +533,13 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
       return;
     }
 
-    if (form.status === "Scheduled" && isPastDateTime(form.date, form.time)) {
-      toast.error("Please select a future date and time for a scheduled interview");
+    if (
+      form.status === "Scheduled" &&
+      isPastDateTime(form.date, form.time)
+    ) {
+      toast.error(
+        "Please select a future date and time for a scheduled interview"
+      );
       return;
     }
 
@@ -490,7 +549,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
       await onSave({ ...form });
       onClose();
     } catch {
-      // Keep the modal open if the update fails.
+      // Keep the modal open when updating fails.
     } finally {
       setIsSaving(false);
     }
@@ -498,7 +557,9 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && !isSaving) onClose();
+      if (e.key === "Escape" && !isSaving) {
+        onClose();
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -510,7 +571,9 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
     <div
       className="modal-overlay"
       onClick={(e) =>
-        e.target === e.currentTarget && !isSaving && onClose()
+        e.target === e.currentTarget &&
+        !isSaving &&
+        onClose()
       }
     >
       <div
@@ -542,6 +605,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
           <div className="modal-body">
             <div className="form-group">
               <label htmlFor="edit-candidate">Candidate</label>
+
               <input
                 id="edit-candidate"
                 className="form-control"
@@ -553,6 +617,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
             <div className="form-row">
               <div className="form-group">
                 <label htmlFor="edit-date">Date *</label>
+
                 <input
                   id="edit-date"
                   type="date"
@@ -567,6 +632,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 
               <div className="form-group">
                 <label htmlFor="edit-time">Time *</label>
+
                 <input
                   id="edit-time"
                   type="time"
@@ -582,6 +648,7 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
 
             <div className="form-group">
               <label htmlFor="edit-round">Interview Round</label>
+
               <div className="select-wrap">
                 <select
                   id="edit-round"
@@ -597,13 +664,18 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
                     </option>
                   ))}
                 </select>
-                <FiChevronDown size={16} className="chevron-icon" />
+
+                <FiChevronDown
+                  size={16}
+                  className="chevron-icon"
+                />
               </div>
             </div>
 
             <div className="form-row edit-status-result-row">
               <div className="form-group">
                 <label htmlFor="edit-status">Change Status</label>
+
                 <div className="select-wrap">
                   <select
                     id="edit-status"
@@ -619,12 +691,17 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
                       </option>
                     ))}
                   </select>
-                  <FiChevronDown size={16} className="chevron-icon" />
+
+                  <FiChevronDown
+                    size={16}
+                    className="chevron-icon"
+                  />
                 </div>
               </div>
 
               <div className="form-group">
                 <label htmlFor="edit-result">Change Result</label>
+
                 <div className="select-wrap">
                   <select
                     id="edit-result"
@@ -640,7 +717,11 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
                       </option>
                     ))}
                   </select>
-                  <FiChevronDown size={16} className="chevron-icon" />
+
+                  <FiChevronDown
+                    size={16}
+                    className="chevron-icon"
+                  />
                 </div>
               </div>
             </div>
@@ -656,7 +737,11 @@ const EditInterviewModal = ({ interview, onClose, onSave }) => {
               Cancel
             </button>
 
-            <button type="submit" className="btn-submit" disabled={isSaving}>
+            <button
+              type="submit"
+              className="btn-submit"
+              disabled={isSaving}
+            >
               {isSaving ? "Saving..." : "Save Changes"}
             </button>
           </div>
@@ -678,7 +763,9 @@ const DeleteConfirmModal = ({
 }) => {
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && !isDeleting) onClose();
+      if (e.key === "Escape" && !isDeleting) {
+        onClose();
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -690,7 +777,9 @@ const DeleteConfirmModal = ({
     <div
       className="modal-overlay"
       onClick={(e) =>
-        e.target === e.currentTarget && !isDeleting && onClose()
+        e.target === e.currentTarget &&
+        !isDeleting &&
+        onClose()
       }
     >
       <div
@@ -702,7 +791,9 @@ const DeleteConfirmModal = ({
         <div className="modal-header">
           <div>
             <h2 id="delete-modal-title">Cancel Interview</h2>
-            <p className="modal-subtitle">This action cannot be undone.</p>
+            <p className="modal-subtitle">
+              This action cannot be undone.
+            </p>
           </div>
 
           <button
@@ -741,7 +832,9 @@ const DeleteConfirmModal = ({
             onClick={onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting ? "Cancelling..." : "Yes, Cancel Interview"}
+            {isDeleting
+              ? "Cancelling..."
+              : "Yes, Cancel Interview"}
           </button>
         </div>
       </div>
@@ -750,14 +843,19 @@ const DeleteConfirmModal = ({
 };
 
 /* =========================================================
-   FEEDBACK & RESULT MODAL
+   FEEDBACK AND RESULT MODAL
 ========================================================= */
 
-const FeedbackModal = ({ interview, onClose, onSave }) => {
+const FeedbackModal = ({
+  interview,
+  onClose,
+  onSave,
+}) => {
   const [form, setForm] = useState({
-    result: normalizeResult(interview.result) === "Pending"
-      ? "Pass"
-      : normalizeResult(interview.result),
+    result:
+      normalizeResult(interview.result) === "Pending"
+        ? "Pass"
+        : normalizeResult(interview.result),
     rating: 4,
     strengths: "",
     improvements: "",
@@ -777,13 +875,18 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setIsSaving(true);
 
     try {
-      await onSave(form);
+      await onSave({
+        ...form,
+        rating: Number(form.rating),
+      });
+
       onClose();
     } catch {
-      // Keep the modal open if saving fails.
+      // Keep the modal open when saving fails.
     } finally {
       setIsSaving(false);
     }
@@ -791,7 +894,9 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && !isSaving) onClose();
+      if (e.key === "Escape" && !isSaving) {
+        onClose();
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -803,18 +908,23 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
     <div
       className="modal-overlay"
       onClick={(e) =>
-        e.target === e.currentTarget && !isSaving && onClose()
+        e.target === e.currentTarget &&
+        !isSaving &&
+        onClose()
       }
     >
       <div
-        className="modal-box"
+        className="modal-box feedback-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-modal-title"
       >
         <div className="modal-header">
           <div>
-            <h2 id="feedback-modal-title">Interview Feedback</h2>
+            <h2 id="feedback-modal-title">
+              Interview Feedback
+            </h2>
+
             <p className="modal-subtitle">
               Record the candidate's performance and final result.
             </p>
@@ -835,6 +945,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
           <div className="modal-body">
             <div className="form-group">
               <label>Candidate</label>
+
               <input
                 className="form-control"
                 value={interview.candidate || ""}
@@ -845,6 +956,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
             <div className="form-row">
               <div className="form-group">
                 <label>Interviewer</label>
+
                 <input
                   className="form-control"
                   value={interview.interviewer || "Unassigned"}
@@ -854,6 +966,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
 
               <div className="form-group">
                 <label>Round</label>
+
                 <input
                   className="form-control"
                   value={interview.round || ""}
@@ -881,6 +994,7 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
                       onChange={handleChange}
                       disabled={isSaving}
                     />
+
                     {option}
                   </label>
                 ))}
@@ -905,12 +1019,17 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
                     </option>
                   ))}
                 </select>
-                <FiChevronDown size={16} className="chevron-icon" />
+
+                <FiChevronDown
+                  size={16}
+                  className="chevron-icon"
+                />
               </div>
             </div>
 
             <div className="form-group">
               <label htmlFor="strengths">Strengths</label>
+
               <textarea
                 id="strengths"
                 name="strengths"
@@ -924,7 +1043,10 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="improvements">Areas for Improvement</label>
+              <label htmlFor="improvements">
+                Areas for Improvement
+              </label>
+
               <textarea
                 id="improvements"
                 name="improvements"
@@ -938,7 +1060,10 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="comments">Additional Comments</label>
+              <label htmlFor="comments">
+                Additional Comments
+              </label>
+
               <textarea
                 id="comments"
                 name="comments"
@@ -962,8 +1087,12 @@ const FeedbackModal = ({ interview, onClose, onSave }) => {
               Cancel
             </button>
 
-            <button type="submit" className="btn-submit" disabled={isSaving}>
-              {isSaving ? "Submitting..." : "Submit Results"}
+            <button
+              type="submit"
+              className="btn-submit"
+              disabled={isSaving}
+            >
+              {isSaving ? "Submitting..." : "Submit Feedback"}
             </button>
           </div>
         </form>
@@ -983,7 +1112,11 @@ const ActionsCell = ({
   onNotifyCandidate,
 }) => {
   const [open, setOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+
+  const [menuPosition, setMenuPosition] = useState({
+    top: 0,
+    left: 0,
+  });
 
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
@@ -1032,10 +1165,14 @@ const ActionsCell = ({
     };
 
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
     };
 
-    const handlePositionUpdate = () => updateMenuPosition();
+    const handlePositionUpdate = () => {
+      updateMenuPosition();
+    };
 
     document.addEventListener("mousedown", handleOutsideClick);
     document.addEventListener("keydown", handleKeyDown);
@@ -1045,7 +1182,11 @@ const ActionsCell = ({
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handlePositionUpdate, true);
+      window.removeEventListener(
+        "scroll",
+        handlePositionUpdate,
+        true
+      );
       window.removeEventListener("resize", handlePositionUpdate);
     };
   }, [open]);
@@ -1062,7 +1203,10 @@ const ActionsCell = ({
         type="button"
         className="action-btn"
         onClick={() => {
-          if (!open) updateMenuPosition();
+          if (!open) {
+            updateMenuPosition();
+          }
+
           setOpen((prev) => !prev);
         }}
         aria-label="More interview actions"
@@ -1075,7 +1219,7 @@ const ActionsCell = ({
         createPortal(
           <div
             ref={menuRef}
-            className="action-dropdown"
+            className="action-dropdown interviews-action-menu"
             style={{
               position: "fixed",
               top: `${menuPosition.top}px`,
@@ -1085,12 +1229,18 @@ const ActionsCell = ({
               background: "#000000",
             }}
           >
-            <button type="button" onClick={() => handleAction(onEdit)}>
+            <button
+              type="button"
+              onClick={() => handleAction(onEdit)}
+            >
               <FiEdit2 size={14} />
               Edit
             </button>
 
-            <button type="button" onClick={() => handleAction(onFeedback)}>
+            <button
+              type="button"
+              onClick={() => handleAction(onFeedback)}
+            >
               <FiUser size={14} />
               Submit Feedback
             </button>
@@ -1151,20 +1301,27 @@ const InterviewsTable = ({
               .toLowerCase()
               .replace(/\s+/g, "-");
 
-            const resultClass = (row.result || "pending").toLowerCase();
+            const resultClass = (
+              row.result || "pending"
+            ).toLowerCase();
+
+            const initials =
+              row.initials ||
+              (row.candidate || "NA")
+                .split(" ")
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
 
             return (
               <tr key={row.id}>
                 <td>
                   <div className="candidate-cell">
-                    <div className={`avatar ${row.avatarClass || ""}`}>
-                      {row.initials ||
-                        (row.candidate || "NA")
-                          .split(" ")
-                          .map((part) => part[0])
-                          .join("")
-                          .slice(0, 2)
-                          .toUpperCase()}
+                    <div
+                      className={`avatar ${row.avatarClass || ""}`}
+                    >
+                      {initials}
                     </div>
 
                     <span className="candidate-name">
@@ -1192,7 +1349,9 @@ const InterviewsTable = ({
                 <td>
                   <span
                     className={`round-badge ${
-                      (row.round || "").toLowerCase().replace(/\s+/g, "-")
+                      (row.round || "")
+                        .toLowerCase()
+                        .replace(/\s+/g, "-")
                     }`}
                   >
                     {row.round || "—"}
@@ -1215,7 +1374,9 @@ const InterviewsTable = ({
                   <ActionsCell
                     onEdit={() => onEdit(row)}
                     onFeedback={() => onFeedback(row)}
-                    onNotifyCandidate={() => onNotifyCandidate(row)}
+                    onNotifyCandidate={() =>
+                      onNotifyCandidate(row)
+                    }
                     onDelete={() => onDelete(row.id)}
                   />
                 </td>
@@ -1250,7 +1411,6 @@ const InterviewPage = () => {
     updateInterview,
     deleteInterview,
     notifyCandidate,
-    refreshInterviews,
   } = useCompanyInterviews();
 
   const {
@@ -1272,37 +1432,61 @@ const InterviewPage = () => {
   const [deletingInterview, setDeletingInterview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  /* Open schedule modal when navigated from another page. */
   useEffect(() => {
-    if (shouldOpenScheduleInterview) {
-      setShowModal(true);
+    if (!shouldOpenScheduleInterview) return;
 
-      navigate(location.pathname, {
-        replace: true,
-        state: null,
-      });
-    }
-  }, [shouldOpenScheduleInterview, navigate, location.pathname]);
+    setShowModal(true);
 
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    shouldOpenScheduleInterview,
+    navigate,
+    location.pathname,
+  ]);
+
+  /* Close filters when clicking outside. */
   useEffect(() => {
     const handleOutsideClick = (event) => {
-      if (!event.target.closest(".interviews-filter-wrap")) {
+      if (
+        !event.target.closest(".interviews-filter-wrap")
+      ) {
         setOpenFilter(null);
       }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
 
-    return () =>
-      document.removeEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener(
+        "mousedown",
+        handleOutsideClick
+      );
+    };
   }, []);
 
+  /* Search and filter interviews. */
   const filtered = interviews.filter((interview) => {
     const query = search.trim().toLowerCase();
 
-    const candidate = (interview.candidate || "").toLowerCase();
-    const interviewer = (interview.interviewer || "").toLowerCase();
-    const round = (interview.round || "").toLowerCase();
-    const status = (interview.status || "").toLowerCase();
+    const candidate = (
+      interview.candidate || ""
+    ).toLowerCase();
+
+    const interviewer = (
+      interview.interviewer || ""
+    ).toLowerCase();
+
+    const round = (
+      interview.round || ""
+    ).toLowerCase();
+
+    const status = (
+      interview.status || ""
+    ).toLowerCase();
 
     const matchesSearch =
       !query ||
@@ -1312,56 +1496,78 @@ const InterviewPage = () => {
       status.includes(query);
 
     const matchesStatus =
-      !statusFilter || normalizeStatus(interview.status) === statusFilter;
+      !statusFilter ||
+      normalizeStatus(interview.status) === statusFilter;
 
     const matchesRound =
-      !roundFilter || interview.round === roundFilter;
+      !roundFilter ||
+      interview.round === roundFilter;
 
-    return matchesSearch && matchesStatus && matchesRound;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesRound
+    );
   });
 
-  /* Schedule interview */
+  /* =======================================================
+     SCHEDULE INTERVIEW
+  ======================================================= */
+
   const handleSchedule = async (form) => {
     try {
       await scheduleInterview({
         candidateId: Number(form.candidate),
         interviewer: form.interviewer.trim(),
+        interviewerName: form.interviewer.trim(),
         round: form.roundType,
         date: form.date,
         time: form.time,
-        interviewerName: form.interviewer.trim(),
-        meetingLink: form.meetingLink,
+        meetingLink: form.meetingLink.trim(),
         autoNotify: form.autoNotify,
-        notes: form.notes,
+        notes: form.notes.trim(),
       });
 
-      if (refreshInterviews) {
-        await refreshInterviews();
-      }
-
+      // The hook already refreshes the interview list.
       toast.success("Interview scheduled successfully");
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to schedule interview"));
+      toast.error(
+        getErrorMessage(
+          error,
+          "Failed to schedule interview"
+        )
+      );
+
       throw error;
     }
   };
 
-  /* Notify candidate */
+  /* =======================================================
+     NOTIFY CANDIDATE
+  ======================================================= */
+
   const handleNotifyCandidate = async (interview) => {
     try {
       const response = await notifyCandidate(interview.id);
 
       toast.success(
-        response?.message || "Notification email sent successfully"
+        response?.message ||
+          "Notification email sent successfully"
       );
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Failed to send notification")
+        getErrorMessage(
+          error,
+          "Failed to send notification"
+        )
       );
     }
   };
 
-  /* Save feedback and result */
+  /* =======================================================
+     SAVE FEEDBACK AND RESULT
+  ======================================================= */
+
   const handleSaveFeedback = async (feedback) => {
     try {
       const commentsText = [
@@ -1371,93 +1577,159 @@ const InterviewPage = () => {
         `Rating: ${feedback.rating}/5`,
       ].join(". ");
 
-      await submitFeedback(feedbackInterview.id, commentsText);
+      await submitFeedback(
+        feedbackInterview.id,
+        commentsText
+      );
 
       await updateResult(
         feedbackInterview.id,
         feedback.result.toUpperCase()
       );
 
-      if (refreshInterviews) {
-        await refreshInterviews();
-      }
+      // updateResult refreshes the list through the hook.
+      toast.success(
+        "Interview feedback and result saved successfully"
+      );
 
-      toast.success("Interview feedback and result saved successfully");
       setFeedbackInterview(null);
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Failed to save interview feedback")
+        getErrorMessage(
+          error,
+          "Failed to save interview feedback"
+        )
       );
+
       throw error;
     }
   };
 
-  /* Open cancel confirmation */
+  /* =======================================================
+     OPEN CANCEL CONFIRMATION
+  ======================================================= */
+
   const handleDelete = (id) => {
-    const interview = interviews.find((item) => item.id === id);
+    const interview = interviews.find(
+      (item) => String(item.id) === String(id)
+    );
 
     if (interview) {
       setDeletingInterview(interview);
     }
   };
 
-  /* Confirm interview cancellation */
+  /* =======================================================
+     CONFIRM INTERVIEW CANCELLATION
+  ======================================================= */
+
   const confirmDelete = async () => {
-    if (!deletingInterview) return;
+    if (!deletingInterview || isDeleting) return;
 
     setIsDeleting(true);
 
     try {
       await deleteInterview(deletingInterview.id);
 
-      if (refreshInterviews) {
-        await refreshInterviews();
-      }
-
+      // The hook refreshes the list after deletion.
       toast.success("Interview cancelled successfully");
+
       setDeletingInterview(null);
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Failed to cancel interview")
+        getErrorMessage(
+          error,
+          "Failed to cancel interview"
+        )
       );
     } finally {
       setIsDeleting(false);
     }
   };
 
-  /* Save edited interview */
+  /* =======================================================
+     SAVE EDITED INTERVIEW
+  ======================================================= */
+
   const handleSaveEdit = async (updatedFields) => {
+    if (!editingInterview?.id) {
+      toast.error("Interview information is missing");
+      throw new Error("Interview ID is missing");
+    }
+
     try {
-      const { result, date, time, ...otherFields } = updatedFields;
-
-      const currentResult = normalizeResult(editingInterview?.result);
-
-      // Keep the date/time format used by your existing API.
-      await updateInterview(editingInterview.id, {
-        ...otherFields,
+      const {
+        result,
         date,
         time,
-      });
+        status,
+        round,
+      } = updatedFields;
 
-      // Update the result only if it has changed.
+      const currentResult = normalizeResult(
+        editingInterview.result
+      );
+
+      const currentStatus = normalizeStatus(
+        editingInterview.status
+      );
+
+      const newStatus = normalizeStatus(status);
+
+      /*
+       * IMPORTANT:
+       * Status is explicitly included in the PUT payload.
+       * It is converted to lowercase underscore format:
+       * Scheduled -> scheduled
+       * Completed -> completed
+       * Cancelled -> cancelled
+       *
+       * This matches the lowercase status values handled
+       * by the interviews list hook.
+       */
+      const updatePayload = {
+        date,
+        time,
+        round,
+        status: toApiStatus(newStatus),
+      };
+
+      await updateInterview(
+        editingInterview.id,
+        updatePayload
+      );
+
+      /*
+       * Update result separately only when it has changed.
+       * The result endpoint uses uppercase values.
+       */
       if (result !== currentResult) {
-        await updateResult(editingInterview.id, result.toUpperCase());
+        await updateResult(
+          editingInterview.id,
+          result.toUpperCase()
+        );
       }
 
-      if (refreshInterviews) {
-        await refreshInterviews();
-      }
+      toast.success(
+        "Interview details updated successfully"
+      );
 
-      toast.success("Interview details updated successfully");
       setEditingInterview(null);
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Failed to update interview")
+        getErrorMessage(
+          error,
+          "Failed to update interview"
+        )
       );
 
       throw error;
     }
   };
+
+  /* =======================================================
+     CLEAR FILTERS
+  ======================================================= */
 
   const clearFilters = () => {
     setSearch("");
@@ -1467,14 +1739,15 @@ const InterviewPage = () => {
   };
 
   const hasActiveFilters = Boolean(
-    search.trim() || statusFilter || roundFilter
+    search.trim() ||
+    statusFilter ||
+    roundFilter
   );
 
-  /*
-   * IMPORTANT:
-   * Show the full-page loader only during the initial load.
-   * Background refreshes must not unmount the page or modals.
-   */
+  /* =======================================================
+     INITIAL LOADING
+  ======================================================= */
+
   if (loadingInterviews && interviews.length === 0) {
     return (
       <div className="interviews-loading">
@@ -1484,16 +1757,24 @@ const InterviewPage = () => {
     );
   }
 
+  /* =======================================================
+     PAGE UI
+  ======================================================= */
+
   return (
     <div className="interviews-page">
       {errorInterviews && (
-        <div className="interviews-error">{errorInterviews}</div>
+        <div className="interviews-error">
+          {errorInterviews}
+        </div>
       )}
 
       <div className="interviews-header">
         <div className="interviews-header-text">
           <h1>Interviews</h1>
-          <p>Schedule and manage candidate interviews</p>
+          <p>
+            Schedule and manage candidate interviews
+          </p>
         </div>
 
         <button
@@ -1507,6 +1788,7 @@ const InterviewPage = () => {
       </div>
 
       <div className="interviews-card">
+        {/* SEARCH AND FILTER TOOLBAR */}
         <div className="interviews-toolbar">
           <div className="interviews-search-wrap">
             <FiSearch size={16} />
@@ -1531,6 +1813,7 @@ const InterviewPage = () => {
             )}
           </div>
 
+          {/* STATUS FILTER */}
           <div className="interviews-filter-wrap">
             <button
               type="button"
@@ -1583,6 +1866,7 @@ const InterviewPage = () => {
             )}
           </div>
 
+          {/* ROUND FILTER */}
           <div className="interviews-filter-wrap">
             <button
               type="button"
@@ -1635,6 +1919,7 @@ const InterviewPage = () => {
             )}
           </div>
 
+          {/* CLEAR FILTERS */}
           {hasActiveFilters && (
             <button
               type="button"
@@ -1647,6 +1932,7 @@ const InterviewPage = () => {
           )}
         </div>
 
+        {/* INTERVIEW TABLE */}
         {filtered.length > 0 ? (
           <InterviewsTable
             interviews={filtered}
@@ -1695,7 +1981,7 @@ const InterviewPage = () => {
         )}
       </div>
 
-      {/* Schedule Interview */}
+      {/* SCHEDULE INTERVIEW MODAL */}
       {showModal && (
         <ScheduleModal
           candidatesList={candidatesList}
@@ -1705,7 +1991,7 @@ const InterviewPage = () => {
         />
       )}
 
-      {/* Edit Interview */}
+      {/* EDIT INTERVIEW MODAL */}
       {editingInterview && (
         <EditInterviewModal
           interview={editingInterview}
@@ -1714,17 +2000,19 @@ const InterviewPage = () => {
         />
       )}
 
-      {/* Cancel Interview */}
+      {/* CANCEL INTERVIEW MODAL */}
       {deletingInterview && (
         <DeleteConfirmModal
           interview={deletingInterview}
-          onClose={() => !isDeleting && setDeletingInterview(null)}
+          onClose={() =>
+            !isDeleting && setDeletingInterview(null)
+          }
           onConfirm={confirmDelete}
           isDeleting={isDeleting}
         />
       )}
 
-      {/* Interview Feedback */}
+      {/* FEEDBACK MODAL */}
       {feedbackInterview && (
         <FeedbackModal
           interview={feedbackInterview}
