@@ -5,25 +5,61 @@ import notificationService from "../services/notification.service.js";
 import { ensureOptionalAssessmentQuestions } from "../utils/studentAssessmentOptionalAnswers.js";
 import { autoIssueCertificatesForStudent } from "../services/certificate.service.js";
 
-const isUnanswered = (answer) => {
+export const isUnanswered = (answer) => {
   if (answer === null || answer === undefined) return true;
-  if (typeof answer !== "object") return String(answer).trim() === "";
+
+  if (typeof answer !== "object") {
+    return String(answer).trim() === "";
+  }
+
   if (Object.prototype.hasOwnProperty.call(answer, "optionIndex")) {
-    return !Number.isInteger(Number(answer.optionIndex)) || Number(answer.optionIndex) < 0;
+    const rawIndex = answer.optionIndex;
+
+    if (
+      rawIndex === null ||
+      rawIndex === undefined ||
+      String(rawIndex).trim() === "" ||
+      typeof rawIndex === "boolean"
+    ) {
+      return true;
+    }
+
+    const index = Number(rawIndex);
+    return !Number.isInteger(index) || index < 0;
   }
+
   if (Object.prototype.hasOwnProperty.call(answer, "value")) {
-    return answer.value === null || answer.value === undefined;
+    return (
+      answer.value === null ||
+      answer.value === undefined ||
+      (typeof answer.value === "string" && answer.value.trim() === "")
+    );
   }
+
+  if (Object.prototype.hasOwnProperty.call(answer, "answer")) {
+    return (
+      answer.answer === null ||
+      answer.answer === undefined ||
+      (typeof answer.answer === "string" && answer.answer.trim() === "")
+    );
+  }
+
   if (Object.prototype.hasOwnProperty.call(answer, "text")) {
     return String(answer.text ?? "").trim() === "";
   }
+
   if (Object.prototype.hasOwnProperty.call(answer, "matches")) {
-    return !answer.matches || typeof answer.matches !== "object" || Object.keys(answer.matches).length === 0;
+    return (
+      !answer.matches ||
+      typeof answer.matches !== "object" ||
+      Object.keys(answer.matches).length === 0
+    );
   }
+
   return Object.keys(answer).length === 0;
 };
 
-const parsePositiveId = (value, field) => {
+export const parsePositiveId = (value, field) => {
   const id = Number(String(value ?? "").replace(/^(?:attempt|assess)_/, ""));
   if (!Number.isInteger(id) || id <= 0) {
     const error = new Error(`${field} must be a positive integer`);
@@ -37,12 +73,18 @@ const handle = async (req, res, next, operation) => {
   try {
     const studentId = await resolveStudentId(req.user);
     const result = await operation(studentId);
-    if (result === null) return res.status(404).json({ success: false, message: "Resource not found" });
+    if (result === null) {
+      return res.status(404).json({
+        success: false,
+        message: "Resource not found",
+      });
+    }
     return res.status(200).json({ success: true, data: result });
   } catch (error) {
     return next(error);
   }
 };
+
 
 export const listAssessments = (req, res, next) =>
   handle(req, res, next, (studentId) => studentAssessmentService.listAssessments(studentId, req.query?.status || "all"));

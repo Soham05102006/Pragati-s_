@@ -33,13 +33,17 @@ test("Unanswered question is inserted with NULL answer and zero marks", async ()
 
   assert.match(sql, /INSERT INTO student_assessment_answers/i);
   assert.match(sql, /ON CONFLICT/i);
-  assert.match(sql, /CASE WHEN \$3 IS NULL THEN NULL ELSE NOW\(\) END/i);
+  assert.match(sql, /\$3::jsonb/i);
 
   assert.deepEqual(params, [101, 25, null, false, 0]);
 
   assert.doesNotMatch(
     sql.split("DO UPDATE SET")[1],
-    /answered_at\s*=/i
+    /\banswered_at\s*=/i
+  );
+  assert.doesNotMatch(
+    sql.split("DO UPDATE SET")[1],
+    /\banswer\s*=/i
   );
 });
 
@@ -61,6 +65,7 @@ test("Answered question is inserted with its answer and awarded marks", async ()
 
   assert.match(sql, /INSERT INTO student_assessment_answers/i);
   assert.match(sql, /ON CONFLICT/i);
+  assert.match(sql, /\$3::jsonb/i);
 
   assert.deepEqual(params, [
     101,
@@ -72,6 +77,10 @@ test("Answered question is inserted with its answer and awarded marks", async ()
 
   assert.doesNotMatch(
     sql.split("DO UPDATE SET")[1],
-    /answered_at\s*=/i
+    /\banswered_at\s*=/i
+  );
+  assert.doesNotMatch(
+    sql.split("DO UPDATE SET")[1],
+    /\banswer\s*=/i
   );
 });

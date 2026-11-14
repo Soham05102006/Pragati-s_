@@ -133,7 +133,7 @@ export const persistGradedAnswer = async (
   await client.query(
     `INSERT INTO student_assessment_answers
       (attempt_id, question_id, answer, is_correct, marks_awarded, answered_at, updated_at)
-    VALUES ($1, $2, $3, $4, $5, CASE WHEN $3 IS NULL THEN NULL ELSE NOW() END, NOW())
+    VALUES ($1, $2, $3::jsonb, $4, $5, NOW(), NOW())
      ON CONFLICT (attempt_id, question_id)
      DO UPDATE SET
        is_correct = EXCLUDED.is_correct,

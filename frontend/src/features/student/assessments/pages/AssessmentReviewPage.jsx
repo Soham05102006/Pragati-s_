@@ -30,9 +30,28 @@ const describeAnswer = (question) => {
 
 const describeCorrect = (question) => {
   const options = Array.isArray(question.options) ? question.options : [];
-  const index = Number(question.correctOption);
-  if (Number.isInteger(index) && index >= 0 && index < options.length) return optionTextAt(options, index);
-  return question.correctAnswer != null ? String(question.correctAnswer) : "Not configured";
+
+  const rawIndex = question.correctOption;
+
+  if (
+    rawIndex !== null &&
+    rawIndex !== undefined &&
+    String(rawIndex).trim() !== ""
+  ) {
+    const index = Number(rawIndex);
+
+    if (
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < options.length
+    ) {
+      return optionTextAt(options, index);
+    }
+  }
+
+  return question.correctAnswer != null
+    ? String(question.correctAnswer)
+    : "Not configured";
 };
 
 export default function AssessmentReviewPage() {
