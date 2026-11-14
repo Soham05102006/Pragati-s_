@@ -1,6 +1,10 @@
 import { pool } from '../../../config/db.js';
 import * as service from '../services/companyCandidate.service.js';
 import { resolveUserIntId } from '../../../utils/userResolver.js';
+   import PDFDocument from 'pdfkit';
+   import fs from 'fs';      
+import path from 'path'; 
+
 
 // Helper to retrieve company ID for logged-in user
 const getCompanyId = async (req) => {
@@ -15,7 +19,151 @@ const getCompanyId = async (req) => {
     return intUserId;
   }
 };
+const LOGO_URL =
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSToh92hrmdSArRhJsxdwgq2EYT6XOXBRWKnrzOb6xZ9g&s=10';
 
+let logoCache = null;
+const getLogo = async () => {
+  if (logoCache) return logoCache;
+  try {
+    const localPath = path.join(process.cwd(), 'assets', 'uptoskills-logo.png');
+    if (fs.existsSync(localPath)) {
+      logoCache = fs.readFileSync(localPath);
+      return logoCache;
+    }
+    const resp = await fetch(LOGO_URL);
+    if (!resp.ok) throw new Error('Logo download failed');
+    logoCache = Buffer.from(await resp.arrayBuffer());
+    return logoCache;
+  } catch (err) {
+    return null;
+  }
+};
+const sendTablePDF = async (res, { filename, title, headers, rows, weights }) => {
+  const logo = await getLogo();
+
+  const doc = new PDFDocument({
+    size: 'A4',
+    layout: 'portrait',
+    margin: 30,
+    bufferPages: true,
+  });
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename=${filename}.pdf`);
+  doc.pipe(res);
+
+  const left = doc.page.margins.left;
+  const usableWidth = doc.page.width - left - doc.page.margins.right;
+  const bottom = doc.page.height - doc.page.margins.bottom;
+
+  const w = weights && weights.length === headers.length ? weights : headers.map(() => 1);
+  const total = w.reduce((a, b) => a + b, 0);
+  const colWidths = w.map((x) => (x / total) * usableWidth);
+
+  const HEADER_FONT = 7.5;
+  const BODY_FONT = 7;
+  const PAD = 3;
+
+  const cellText = (v) => (v === null || v === undefined || v === '' ? '-' : String(v));
+
+  const rowHeight = (cells, font, size) => {
+    doc.font(font).fontSize(size);
+    const heights = cells.map((c, i) =>
+      doc.heightOfString(cellText(c), { width: colWidths[i] - PAD * 2 })
+    );
+    return Math.max(...heights) + 10;
+  };
+
+  const drawRow = (cells, y, height, { header = false, shade = false } = {}) => {
+    if (header) {
+      doc.rect(left, y, usableWidth, height).fill('#2563eb');
+    } else if (shade) {
+      doc.rect(left, y, usableWidth, height).fill('#f8fafc');
+    }
+
+    doc
+      .font(header ? 'Helvetica-Bold' : 'Helvetica')
+      .fontSize(header ? HEADER_FONT : BODY_FONT)
+      .fillColor(header ? '#ffffff' : '#1e293b');
+
+    let x = left;
+    cells.forEach((c, i) => {
+      doc.text(cellText(c), x + PAD, y + 5, { width: colWidths[i] - PAD * 2 });
+      x += colWidths[i];
+    });
+
+    if (!header) {
+      doc.moveTo(left, y + height).lineTo(left + usableWidth, y + height)
+        .strokeColor('#e2e8f0').lineWidth(0.5).stroke();
+    }
+  };
+
+  // ---- Logo (left) ----
+  if (logo) {
+    try { doc.image(logo, left, 28, { fit: [150, 50] }); }
+    catch (e) { doc.font('Helvetica-Bold').fontSize(20).fillColor('#2563eb').text('UptoSkills', left, 38); }
+  } else {
+    doc.font('Helvetica-Bold').fontSize(20).fillColor('#2563eb').text('UptoSkills', left, 38);
+  }
+
+  // ---- Title: logo ke neeche, center mein ----
+  doc.font('Helvetica-Bold').fontSize(18).fillColor('#0f172a')
+    .text(title, left, 88, { width: usableWidth, align: 'center' });
+
+  // ---- Date & records: left side ----
+  const generated = new Date().toLocaleString('en-IN', {
+    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  doc.font('Helvetica').fontSize(10).fillColor('#475569');
+  doc.text(`Generated: ${generated}`, left, 118, { width: usableWidth, align: 'left' });
+  doc.text(`Total Records: ${rows.length}`, left, 132, { width: usableWidth, align: 'left' });
+
+  doc.moveTo(left, 150).lineTo(left + usableWidth, 150)
+    .lineWidth(1).strokeColor('#cbd5e1').stroke();
+
+  let y = 162;
+
+  // ---- Table header ----
+  let headerH = rowHeight(headers, 'Helvetica-Bold', HEADER_FONT);
+  drawRow(headers, y, headerH, { header: true });
+  y += headerH;
+
+  if (rows.length === 0) {
+    doc.font('Helvetica').fontSize(10).fillColor('#64748b')
+      .text('No records found.', left, y + 12);
+  }
+
+  rows.forEach((row, index) => {
+    const h = rowHeight(row, 'Helvetica', BODY_FONT);
+
+    if (y + h > bottom - 15) {
+      doc.addPage();
+      y = doc.page.margins.top;
+      headerH = rowHeight(headers, 'Helvetica-Bold', HEADER_FONT);
+      drawRow(headers, y, headerH, { header: true });
+      y += headerH;
+    }
+
+    drawRow(row, y, h, { shade: index % 2 === 1 });
+    y += h;
+  });
+
+  // ---- Page numbers ----
+  const range = doc.bufferedPageRange();
+  for (let i = 0; i < range.count; i++) {
+    doc.switchToPage(i);
+    const savedBottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    doc.font('Helvetica').fontSize(8).fillColor('#94a3b8')
+      .text(`Page ${i + 1} of ${range.count}`, left, doc.page.height - 24, {
+        width: usableWidth, align: 'right', lineBreak: false,
+      });
+    doc.page.margins.bottom = savedBottom;
+  }
+
+  doc.end();
+};
 const getCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
@@ -123,49 +271,38 @@ const exportCandidates = async (req, res, next) => {
 
     const candidates = await service.listCandidates(companyId, filters);
 
-    // Generate CSV
+    const fmt = (v) => (v === null || v === undefined || v === '' ? '-' : Number(v).toFixed(2));
+    const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '-');
+
     const headers = [
-      'Candidate ID', 'Name', 'Email', 'Phone', 'College', 'GPA', 
-      'Skills', 'Assessment Score', 'Status', 'Current Stage', 
-      'Training Progress (%)', 'Notes', 'Interview Feedback'
+      'S.No', 'Name', 'Email', 'Phone', 'College', 'GPA',
+      'Skills', 'Score', 'Status',
     ];
 
-    const escapeCSV = (str) => {
-      if (str === null || str === undefined) return '';
-      const text = String(str).replace(/"/g, '""');
-      return text.includes(',') || text.includes('\n') || text.includes('"') ? `"${text}"` : text;
-    };
+    const rows = candidates.map((c, i) => [
+      i + 1,
+      c.name || '-',
+      c.email || '-',
+      c.phone || '-',
+      c.college || '-',
+      fmt(c.gpa),
+      Array.isArray(c.skills) && c.skills.length ? c.skills.join(', ') : '-',
+      fmt(c.score),
+      cap(c.status),
+    ]);
 
-    const csvRows = [headers.join(',')];
-
-    for (const c of candidates) {
-      const skillsStr = Array.isArray(c.skills) ? c.skills.join('; ') : '';
-      const row = [
-        c.id,
-        c.name,
-        c.email,
-        c.phone,
-        c.college,
-        c.gpa,
-        skillsStr,
-        c.score,
-        c.status,
-        c.current_stage,
-        c.trainingProgress,
-        c.notes,
-        c.feedback
-      ];
-      csvRows.push(row.map(escapeCSV).join(','));
-    }
-
-    const csvString = csvRows.join('\n');
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename=candidates.csv');
-    return res.status(200).send(csvString);
+    return await sendTablePDF(res, {
+      filename: 'candidates',
+      title: 'Candidates Report',
+      headers,
+      rows,
+      weights: [4.5, 12, 21, 13, 15, 5, 12, 5.5, 9],
+    });
   } catch (error) {
     next(error);
   }
 };
+   
 
 const updateCandidate = async (req, res, next) => {
   try {

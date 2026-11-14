@@ -256,6 +256,9 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
   return rows[0];
 };
 
+export const updateOffer = async (id, data, companyId) => {
+  return await updateOfferStatus(id, data, companyId);
+};
 export const deleteOffer = async (id, companyId) => {
   const query = `
     DELETE FROM offers
@@ -265,3 +268,4 @@ export const deleteOffer = async (id, companyId) => {
   const { rows } = await pool.query(query, [id, companyId]);
   return rows[0];
 };
+

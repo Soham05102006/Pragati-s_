@@ -98,15 +98,32 @@ const createAssessmentRepo = async (data) => {
 
 const updateAssessmentRepo = async (id, data) => {
   const result = await pool.query(
-    `UPDATE assessments SET title = $1, type = $2, description = $3, questions = $4, updated_at = NOW() WHERE id = $5 RETURNING *`,
+    `UPDATE assessments
+     SET
+       title = COALESCE($1, title),
+       type = COALESCE($2, type),
+       difficulty = COALESCE($3, difficulty),
+       time_limit_minutes = COALESCE($4, time_limit_minutes),
+       total_marks = COALESCE($5, total_marks),
+       description = COALESCE($6, description),
+       questions = COALESCE($7, questions),
+       updated_at = NOW()
+     WHERE id = $8
+     RETURNING *`,
     [
-      data.title,
-      data.type || 'quiz',
-      data.description || '',
-      data.questions ? JSON.stringify(data.questions) : '[]',
+      data.title ?? null,
+      data.type ?? null,
+      data.difficulty ?? null,
+      data.time_limit_minutes ?? null,
+      data.total_marks ?? null,
+      data.description ?? null,
+      data.questions !== undefined
+        ? JSON.stringify(data.questions)
+        : null,
       id
     ]
   );
+
   return result.rows[0];
 };
 

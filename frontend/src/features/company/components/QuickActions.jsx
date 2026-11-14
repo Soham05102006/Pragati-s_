@@ -59,52 +59,22 @@ const QuickActions = () => {
     toast.success("Notification sent successfully");
   };
 
-  const escapeCsvValue = (value) => {
-    const text = String(value ?? "");
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-
-  const handleExportCandidates = async () => {
+ const handleExportCandidates = async () => {
     try {
-      const candidates = await candidateService.getAllCandidates();
-      const headers = ["Name", "College", "Role", "Score", "Status", "Email", "Phone"];
-      const rows = candidates.map((candidate) => [
-        candidate.name,
-        candidate.college,
-        candidate.role,
-        candidate.score,
-        candidate.status,
-        candidate.email,
-        candidate.phone,
-      ]);
-
-      const csv = [headers, ...rows]
-        .map((row) => row.map(escapeCsvValue).join(","))
-        .join("\n");
-
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "candidates.csv";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      await candidateService.exportCandidates();
       toast.success("Candidates exported successfully");
     } catch (error) {
       console.error("Error exporting candidates:", error);
       toast.error("Failed to export candidates");
     }
   };
-
-  const actionHandlers = {
+const actionHandlers = {
     "Create Drive": handleCreateDrive,
     "Schedule Interview": handleScheduleInterview,
     "Send Notification": () => setShowNotificationModal(true),
     "Export Candidates": handleExportCandidates,
   };
-
+  
   return (
     <>
       <div className="quick-actions-card">
