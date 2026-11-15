@@ -26,12 +26,12 @@ export default function ResolveDisputeModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-[60] p-4">
       <div
-        className={`w-full max-w-xl rounded-xl p-6 ${
+        className={`w-full max-w-xl rounded-2xl border shadow-2xl p-6 ${
           darkMode
-            ? "bg-slate-900 text-white"
-            : "bg-white"
+            ? "bg-[#242424] border-[#383838] text-white"
+            : "bg-white border-gray-200 text-gray-900"
         }`}
       >
         <h2 className="text-2xl font-bold mb-5">

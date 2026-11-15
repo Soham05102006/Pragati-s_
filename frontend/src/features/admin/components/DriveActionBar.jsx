@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import {
   advanceDrive,
   freezeDrive,
@@ -10,6 +11,7 @@ const DriveActionBar = ({
   refreshDrive,
   refreshCandidates,
   onOpenShortlist,
+  darkMode = false,
 }) => {
   if (!drive) return null;
 
@@ -29,14 +31,12 @@ const DriveActionBar = ({
 
     try {
       await advanceDrive(drive.id);
-
-      alert("Stage advanced successfully");
-
+      toast.success("Stage advanced successfully");
       await refreshDrive();
       await refreshCandidates();
     } catch (error) {
       console.error(error);
-      alert("Failed to advance stage");
+      toast.error(error?.response?.data?.message || "Failed to advance stage");
     }
   };
 
@@ -49,13 +49,11 @@ const DriveActionBar = ({
 
     try {
       await freezeDrive(drive.id);
-
-      alert("Pipeline frozen successfully");
-
+      toast.success("Pipeline frozen successfully");
       await refreshDrive();
     } catch (error) {
       console.error(error);
-      alert("Failed to freeze pipeline");
+      toast.error(error?.response?.data?.message || "Failed to freeze pipeline");
     }
   };
 
@@ -68,26 +66,27 @@ const DriveActionBar = ({
 
     try {
       await unfreezeDrive(drive.id);
-
-      alert("Pipeline unfrozen successfully");
-
+      toast.success("Pipeline unfrozen successfully");
       await refreshDrive();
     } catch (error) {
       console.error(error);
-      alert("Failed to unfreeze pipeline");
+      toast.error(error?.response?.data?.message || "Failed to unfreeze pipeline");
     }
   };
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap gap-3">
+    <div
+      className={`rounded-2xl border p-4 shadow-sm ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+        }`}
+    >
+      <div className="flex flex-wrap items-center gap-3">
         {/* Advance Stage */}
         <button
           onClick={handleAdvanceStage}
           disabled={
             drive.status === "frozen" || drive.currentStage === "selection"
           }
-          className="rounded bg-teal-600 px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
           Advance Stage
         </button>
@@ -96,7 +95,10 @@ const DriveActionBar = ({
         {drive.status !== "frozen" && (
           <button
             onClick={handleFreeze}
-            className="rounded bg-orange-500 px-4 py-2 text-white"
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer ${darkMode
+                ? "border-amber-500/30 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20"
+                : "border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
+              }`}
           >
             Freeze Pipeline
           </button>
@@ -106,7 +108,10 @@ const DriveActionBar = ({
         {drive.status === "frozen" && (
           <button
             onClick={handleUnfreeze}
-            className="rounded bg-green-600 px-4 py-2 text-white"
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer ${darkMode
+                ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                : "border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
+              }`}
           >
             Unfreeze Pipeline
           </button>
@@ -116,7 +121,10 @@ const DriveActionBar = ({
         {drive.currentStage === "shortlist" && (
           <button
             onClick={onOpenShortlist}
-            className="rounded bg-purple-600 px-4 py-2 text-white"
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer ${darkMode
+                ? "border-purple-500/30 text-purple-400 bg-purple-500/10 hover:bg-purple-500/20"
+                : "border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100"
+              }`}
           >
             Auto Shortlist
           </button>

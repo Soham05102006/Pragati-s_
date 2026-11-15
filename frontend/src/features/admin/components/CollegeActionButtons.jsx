@@ -133,7 +133,7 @@ export default function CollegeActionButtons({ status, collegeName = "College", 
         isOpen={isOpen}
         onRequestClose={() => setIsOpen(false)}
         className="bg-white p-6 rounded-lg w-[400px] mx-auto mt-40 outline-none"
-        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start"
+        overlayClassName="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start z-50 p-4"
       >
         <h2 className="text-xl font-bold mb-4">
           {
