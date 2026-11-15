@@ -1,15 +1,15 @@
 import { Route } from "react-router-dom";
 import AdminLayout from "../adminLayout";
 import AdminDashboard from "../adminDashboard/AdminDashboard";
-import AdminCompanies from "../adminCompanies/AdminCompanies";
-import AdminCollege from "../adminColleges/AdminCollege";
+import CompanyManagement from "../pages/CompanyManagement";
+import CollegeManagement from "../pages/CollegeManagement";
 import StudentDetail from "../pages/StudentDetail";
 import CollegeDetail from "../pages/CollegeDetail";
-import AdminStudent from "../adminStudents/AdminStudent";
+import StudentManagement from "../pages/StudentManagement";
 import MentorManagement from "../pages/MentorManagement";
 import MentorDetail from "../pages/MentorDetail";
-import AdminTraining from "../adminTraining/AdminTraining";
-import AdminDrives from "../adminDrives/AdminDrives";
+import TrainingManagement from "../pages/TrainingManagement";
+import DriveManagement from "../pages/DriveManagement";
 import DriveDetail from "../pages/DriveDetail";
 import AdminNotifications from "../adminNotifications/AdminNotifications";
 import DisputeManagement from "../pages/DisputeManagement";
@@ -32,13 +32,13 @@ const AdminRoute = (
       <Route path="admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboard />} />
         <Route path='profile' element={<AdminProfile />} />
-        <Route path='companies' element={<AdminCompanies />} />
+        <Route path='companies' element={<CompanyManagement />} />
         <Route path="companies/rankings" element={<CompanyRankings />} />
         <Route path="companies/:id" element={<CompanyDetail />} />
         <Route path="companies/active-drives" element={<ActiveDrives />} />
-        <Route path='colleges' element={<AdminCollege />} />
+        <Route path='colleges' element={<CollegeManagement />} />
         <Route path='colleges/:id' element={<CollegeDetail />} />
-        <Route path='students' element={<AdminStudent />} />
+        <Route path='students' element={<StudentManagement />} />
         <Route path='students/:id' element={<StudentDetail />} />
         <Route path='mentors' element={<MentorManagement />} />
         <Route path='mentors/:id' element={<MentorDetail />} />
@@ -52,10 +52,10 @@ const AdminRoute = (
         <Route path='assessments/:id/assign' element={<AssignAssessment />} />
         <Route path='assesments/:id/assign' element={<AssignAssessment />} />
         {/* Training */}
-        <Route path='training' element={<AdminTraining />} />
+        <Route path='training' element={<TrainingManagement />} />
         <Route path='training/:id' element={<TrainingProgramDetail />} />
         {/* Drives */}
-        <Route path='drives' element={<AdminDrives />} />
+        <Route path='drives' element={<DriveManagement />} />
         <Route path='drives/:id' element={<DriveDetail />} />
         {/* Communications */}
         <Route path='notification' element={<AdminNotifications />} />

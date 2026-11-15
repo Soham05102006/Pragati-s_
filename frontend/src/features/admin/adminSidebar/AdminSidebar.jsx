@@ -249,8 +249,13 @@ export default function AdminSidebar({
             </NavLink>
 
             <NavLink
-              to="/admin/profile"
-              onClick={() => setOpenSidebar(false)}
+              to="/admin/profile#settings"
+              onClick={() => {
+                setOpenSidebar(false);
+                if (window.location.pathname === "/admin/profile") {
+                  window.location.hash = "#settings";
+                }
+              }}
               className={({ isActive }) => `
                 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition cursor-pointer
                 ${

@@ -34,13 +34,13 @@ const getConfig = () => ({
 });
 
 export const getAdminProfile = async () => {
-  const response = await API.get("/profile");
-  return response.data;
+  const response = await API.get("/api/v1/admin/profile", getConfig());
+  return response.data?.profile || response.data;
 };
 
 export const updateAdminProfile = async (profileData) => {
-  const response = await API.put("/profile", profileData);
-  return response.data;
+  const response = await API.put("/api/v1/admin/profile", profileData, getConfig());
+  return response.data?.profile || response.data;
 };
 
 export const getStudentById = async (id) => {
