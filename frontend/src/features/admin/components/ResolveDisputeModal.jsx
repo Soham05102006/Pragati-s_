@@ -2,27 +2,31 @@ import { useState } from "react";
 
 export default function ResolveDisputeModal({
   open,
+  isOpen,
+  dispute,
   onClose,
   onResolve,
+  loading = false,
   darkMode,
 }) {
   const [resolution, setResolution] = useState("");
 
-  if (!open) return null;
+  const isModalOpen = Boolean(open || isOpen);
+  if (!isModalOpen) return null;
 
-  const handleResolve = () => {
-    if (!resolution.trim()) return;
+  const handleResolve = async () => {
+    if (!resolution.trim() || loading) return;
 
-    onResolve(resolution);
+    if (onResolve) {
+      await onResolve(resolution);
+    }
 
     setResolution("");
-
     onClose();
   };
 
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-
       <div
         className={`w-full max-w-xl rounded-xl p-6 ${
           darkMode
@@ -30,45 +34,41 @@ export default function ResolveDisputeModal({
             : "bg-white"
         }`}
       >
-
         <h2 className="text-2xl font-bold mb-5">
-          Resolve Dispute
+          Resolve Dispute {dispute?.id ? `#${dispute.id}` : ""}
         </h2>
 
         <textarea
           rows={6}
           value={resolution}
-          onChange={(e) =>
-            setResolution(e.target.value)
-          }
+          onChange={(e) => setResolution(e.target.value)}
+          disabled={loading}
           className={`w-full border rounded-lg p-3 ${
             darkMode
               ? "bg-slate-800 border-slate-700"
               : ""
           }`}
-          placeholder="Resolution..."
+          placeholder="Resolution details or outcome notes..."
         />
 
         <div className="flex justify-end gap-3 mt-6">
-
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded bg-gray-500 text-white"
+            disabled={loading}
+            className="px-5 py-2 rounded bg-gray-500 text-white disabled:opacity-50"
           >
             Cancel
           </button>
 
           <button
             onClick={handleResolve}
-            className="px-5 py-2 rounded bg-green-600 text-white"
+            disabled={loading || !resolution.trim()}
+            className="px-5 py-2 rounded bg-green-600 text-white disabled:opacity-50"
           >
-            Resolve
+            {loading ? "Resolving..." : "Resolve"}
           </button>
-
         </div>
-
       </div>
-
     </div>
   );
 }

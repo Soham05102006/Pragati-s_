@@ -4,25 +4,30 @@ import { useNavigate } from "react-router-dom";
 
 export default function MentorTable({
   mentors,
+  loading = false,
   darkMode,
-  onMentorRemove = () => {},
-  onMentorAssign = () => {},
-  onMentorReplace = () => {},
-  onStatusToggle = () => {},
+  onMentorRemove,
+  onMentorAssign,
+  onMentorReplace,
+  onStatusToggle,
+  onRemove,
+  onAssign,
+  onReplace,
+  onToggleStatus,
 }) {
   const navigate = useNavigate();
 
-  const handleMentorRemove = (mentorId) => {
-    onMentorRemove(mentorId);
-  };
+  const handleMentorRemove = onMentorRemove || onRemove || (() => { });
+  const handleMentorAssign = onMentorAssign || onAssign || (() => { });
+  const handleMentorReplace = onMentorReplace || onReplace || (() => { });
+  const handleStatusToggle = onStatusToggle || onToggleStatus || (() => { });
 
   return (
     <div
-      className={`rounded-xl shadow w-full overflow-hidden ${
-        darkMode
+      className={`rounded-xl shadow w-full overflow-hidden ${darkMode
           ? "bg-[#242424] border border-[#383838]"
           : "bg-white border border-slate-200"
-      }`}
+        }`}
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-325 table-auto">
@@ -39,11 +44,10 @@ export default function MentorTable({
 
           <thead>
             <tr
-              className={`border-b ${
-                darkMode
+              className={`border-b ${darkMode
                   ? "bg-[#1E1E1E] border-[#383838] text-gray-400"
                   : "border-slate-200 text-slate-600"
-              }`}
+                }`}
             >
               <th className="px-2 py-4 text-left text-sm font-medium">
                 Mentor ID
@@ -80,13 +84,25 @@ export default function MentorTable({
           </thead>
 
           <tbody>
-            {(!mentors || mentors.length === 0) ? (
+            {loading ? (
               <tr>
                 <td
                   colSpan={8}
-                  className={`px-2 py-10 text-center text-sm ${
-                    darkMode ? "text-gray-400" : "text-slate-500"
-                  }`}
+                  className={`px-2 py-10 text-center text-sm ${darkMode ? "text-gray-400" : "text-slate-500"
+                    }`}
+                >
+                  <div className="flex justify-center items-center gap-2">
+                    <div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span>Loading mentors...</span>
+                  </div>
+                </td>
+              </tr>
+            ) : (!mentors || mentors.length === 0) ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className={`px-2 py-10 text-center text-sm ${darkMode ? "text-gray-400" : "text-slate-500"
+                    }`}
                 >
                   No mentors found.
                 </td>
@@ -96,35 +112,31 @@ export default function MentorTable({
                 <tr
                   key={mentor.id}
                   onClick={() => navigate(`/admin/mentors/${mentor.id}`)}
-                  className={`border-b cursor-pointer ${
-                    darkMode
+                  className={`border-b cursor-pointer ${darkMode
                       ? "border-[#2D2D2D] hover:bg-[#2A2A2A]/60"
                       : "border-slate-100 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   {/* Mentor ID */}
                   <td
-                    className={`px-2 py-4 whitespace-nowrap text-sm ${
-                      darkMode ? "text-gray-400" : "text-slate-700"
-                    }`}
+                    className={`px-2 py-4 whitespace-nowrap text-sm ${darkMode ? "text-gray-400" : "text-slate-700"
+                      }`}
                   >
                     {mentor.id}
                   </td>
 
                   {/* Name */}
                   <td
-                    className={`px-2 py-4 whitespace-nowrap text-sm ${
-                      darkMode ? "text-gray-200" : "text-slate-800"
-                    }`}
+                    className={`px-2 py-4 whitespace-nowrap text-sm ${darkMode ? "text-gray-200" : "text-slate-800"
+                      }`}
                   >
                     {mentor.name}
                   </td>
 
                   {/* Email */}
                   <td
-                    className={`px-2 py-4 text-sm ${
-                      darkMode ? "text-gray-400" : "text-slate-600"
-                    }`}
+                    className={`px-2 py-4 text-sm ${darkMode ? "text-gray-400" : "text-slate-600"
+                      }`}
                   >
                     {mentor.email}
                   </td>
@@ -135,11 +147,10 @@ export default function MentorTable({
                       {mentor.expertise?.map((exp, index) => (
                         <span
                           key={index}
-                          className={`text-xs px-3 py-1 rounded-full border ${
-                            darkMode
+                          className={`text-xs px-3 py-1 rounded-full border ${darkMode
                               ? "bg-orange-500/10 border-orange-500/20 text-orange-400"
                               : "bg-slate-100 border-slate-200 text-slate-700"
-                          }`}
+                            }`}
                         >
                           {exp}
                         </span>
@@ -157,9 +168,8 @@ export default function MentorTable({
 
                   {/* Active Batches */}
                   <td
-                    className={`px-2 py-4 text-center ${
-                      darkMode ? "text-gray-200" : "text-slate-700"
-                    }`}
+                    className={`px-2 py-4 text-center ${darkMode ? "text-gray-200" : "text-slate-700"
+                      }`}
                   >
                     {mentor.activeBatches}
                   </td>
@@ -169,7 +179,7 @@ export default function MentorTable({
                     <div className="flex justify-center">
                       <MentorStatusBadge
                         isActive={mentor.isActive !== undefined ? mentor.isActive : mentor.is_active}
-                        onToggle={() => onStatusToggle(mentor.id)}
+                        onToggle={() => handleStatusToggle(mentor.id)}
                       />
                     </div>
                   </td>
@@ -183,8 +193,8 @@ export default function MentorTable({
                       <MentorActionButtons
                         mentor={mentor}
                         onRemove={handleMentorRemove}
-                        onAssign={onMentorAssign}
-                        onReplace={onMentorReplace}
+                        onAssign={handleMentorAssign}
+                        onReplace={handleMentorReplace}
                         darkMode={darkMode}
                       />
                     </div>

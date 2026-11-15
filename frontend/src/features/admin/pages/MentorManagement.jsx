@@ -214,6 +214,10 @@ export default function MentorManagement() {
           <MentorTable
             mentors={currentMentors}
             loading={loading}
+            onMentorRemove={removeMentor}
+            onMentorAssign={handleMentorAssign}
+            onMentorReplace={handleMentorReplace}
+            onStatusToggle={toggleMentorStatus}
             onRemove={removeMentor}
             onAssign={handleMentorAssign}
             onReplace={handleMentorReplace}
