@@ -95,7 +95,8 @@ const migrationFiles = [
   "060_backfill_course_assignment_mentor_owners.sql",
   "061_add_mentor_settings_json.sql",
   "062_fix_mentor_admin_module.sql",
-  "063_fix_disputes_admin_module.sql"
+  "063_fix_disputes_admin_module.sql",
+  "064_add_admin_profile_and_settings.sql"
 ];
 
 

@@ -129,14 +129,15 @@ const unblockStudent = async (req, res) => {
 
 const resetStudentPassword = async (req, res) => {
     try {
-        const result =
-            await studentService.resetStudentPassword(
-                req.params.id
-            );
+        const actorId = req.user?.id ?? req.user?.userId ?? req.user?.uid;
+        const result = await studentService.resetStudentPassword(
+            req.params.id,
+            actorId
+        );
 
         res.json(result);
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             error: err.message,
         });
     }

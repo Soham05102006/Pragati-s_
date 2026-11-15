@@ -10,13 +10,41 @@ function CollegeDetail() {
     const pageCollege = collegeFromHook || college;
     const navigate = useNavigate();
 
+    if (loading && !pageCollege) {
+        return (
+            <div className={`p-12 flex flex-col items-center justify-center min-h-[300px] ${darkMode ? "text-slate-300" : "text-slate-600"}`}>
+                <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-4" />
+                <p className="text-sm font-medium">Loading college details...</p>
+            </div>
+        );
+    }
+
+    if (error && !pageCollege) {
+        return (
+            <div className="p-6">
+                <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/10 text-red-500 text-sm">
+                    {error || "Failed to load college details"}
+                </div>
+            </div>
+        );
+    }
+
     if (!pageCollege) {
         return (
             <div className="p-6">
                 College not found
             </div>
-        )
+        );
     }
+
+    const stats = pageCollege.stats || {
+        totalStudentsEnrolled: pageCollege.studentStrength || 0,
+        totalSelected: 0,
+        activeDriveCount: 0,
+        performanceRank: "-",
+        participationRate: 0,
+        selectionRate: 0,
+    };
 
     return (
         <>
@@ -99,27 +127,27 @@ function CollegeDetail() {
                 <CollegeStatsCard
                     title="Total Enrolled"
                     value={
-                        pageCollege.stats.totalStudentsEnrolled
+                        stats.totalStudentsEnrolled
                     }
                     darkMode={darkMode}
                 />
                 <CollegeStatsCard
                     title="Total Selected"
                     value={
-                        pageCollege?.stats?.totalSelected ?? 0
+                        stats.totalSelected ?? 0
                     }
                     darkMode={darkMode}
                 />
                 <CollegeStatsCard
                     title="Active Drives"
                     value={
-                        pageCollege.stats.activeDriveCount
+                        stats.activeDriveCount
                     }
                     darkMode={darkMode}
                 />
                 <CollegeStatsCard
                     title="Performance Rank"
-                    value={`#${pageCollege.stats.performanceRank}`}
+                    value={`#${stats.performanceRank}`}
                     darkMode={darkMode}
                 />
             </div>
@@ -131,14 +159,14 @@ function CollegeDetail() {
                             Participation Rate
                         </span>
                         <span>
-                            {pageCollege.stats.participationRate}%
+                            {stats.participationRate}%
                         </span>
                     </div>
                     <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-[#1E1E1E]" : "bg-gray-200"}`}>
                         <div className="bg-orange-500 h-4 rounded-full"
                             style={{
                                 width:
-                                    `${pageCollege.stats.participationRate}%`
+                                    `${stats.participationRate}%`
                             }}
                         />
                     </div>
@@ -151,7 +179,7 @@ function CollegeDetail() {
                             Selection Rate
                         </span>
                         <span>
-                            {pageCollege?.stats?.selectionRate ?? 0}%
+                            {stats.selectionRate ?? 0}%
                         </span>
                     </div>
                     <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-[#1E1E1E]" : "bg-gray-200"}`}>
@@ -159,7 +187,7 @@ function CollegeDetail() {
                             className="bg-green-500 h-4 rounded-full"
                             style={{
                                 width:
-                                    `${pageCollege.stats.selectionRate}%`
+                                    `${stats.selectionRate}%`
                             }}
                         />
                     </div>
@@ -201,11 +229,11 @@ function CollegeDetail() {
                 </div>
             }
             <div className="mt-6 flex">
-            <button onClick={() => navigate("/admin/colleges")}
-                className="hidden"
-            >
-                Back
-            </button>
+                <button onClick={() => navigate("/admin/colleges")}
+                    className="hidden"
+                >
+                    Back
+                </button>
             </div>
         </>
     )
