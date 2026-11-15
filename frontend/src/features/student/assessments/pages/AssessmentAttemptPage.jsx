@@ -94,6 +94,7 @@ function AssessmentAttemptContent() {
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-4 md:col-span-2">
           <QuestionCard
+            attemptId={attempt?.attemptId}
             question={currentQuestion}
             questionIndex={currentIndex}
             answer={answers[String(currentQuestion.id)] || null}

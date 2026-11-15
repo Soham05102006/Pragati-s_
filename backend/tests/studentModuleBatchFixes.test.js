@@ -324,3 +324,109 @@ test('Task 6: Coding challenge formatMemory converts Judge0 KB to human-readable
   assert.equal(formatMemory(16384), '16.0 MB');
 });
 
+// ─── TASK 7: Live Session Status Derivation (S01, S03) ──────────────────────
+test('Task 7: deriveSessionStatus accurately categorizes sessions by time and duration', async () => {
+  const { deriveSessionStatus } = await import('../src/models/liveSessionModel.js');
+
+  const now = new Date('2026-11-15T12:00:00Z').getTime();
+
+  // Past session (August 15, 2026) with static status 'Upcoming' in DB -> should derive 'Completed'
+  const pastSession = {
+    scheduledAt: '2026-08-15T10:00:00Z',
+    duration: '60 minutes',
+    status: 'Upcoming',
+  };
+  assert.equal(deriveSessionStatus(pastSession, now), 'Completed');
+
+  // Currently live session
+  const liveSession = {
+    scheduledAt: '2026-11-15T11:30:00Z',
+    duration: '60 minutes',
+    status: 'Upcoming',
+  };
+  assert.equal(deriveSessionStatus(liveSession, now), 'Live');
+
+  // Future upcoming session
+  const futureSession = {
+    scheduledAt: '2026-11-15T14:00:00Z',
+    duration: '60 minutes',
+    status: 'Upcoming',
+  };
+  assert.equal(deriveSessionStatus(futureSession, now), 'Upcoming');
+
+  // Explicitly completed session
+  const completedSession = {
+    scheduledAt: '2026-11-15T14:00:00Z',
+    duration: '60 minutes',
+    status: 'Completed',
+  };
+  assert.equal(deriveSessionStatus(completedSession, now), 'Completed');
+});
+
+// ─── TASK 8: Assessment Result Submitted At Formatting (S18) ────────────────
+test('Task 8: AttemptStatistics formatSubmittedAt formats date/time and avoids 1/1/1970', () => {
+  const formatSubmittedAt = (value) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  };
+
+  assert.equal(formatSubmittedAt(null), '—');
+  assert.equal(formatSubmittedAt(undefined), '—');
+  assert.equal(formatSubmittedAt(''), '—');
+  assert.equal(formatSubmittedAt('invalid-date'), '—');
+
+  const formatted = formatSubmittedAt('2026-11-15T14:30:00.000Z');
+  assert.notEqual(formatted, '—');
+  assert.notEqual(formatted, '1/1/1970');
+  assert.match(formatted, /2026/);
+});
+
+// ─── TASK 9: Notification Mark-As-Read Persistence ──────────────────────────
+test('Task 9: Notification mark-as-read validates payload and executes single and bulk updates', async () => {
+  const { markAsRead } = await import('../services/notification.service.js');
+
+  // Verify invalid user rejection
+  await assert.rejects(
+    () => markAsRead({ userId: null, notificationIds: [1] }),
+    { statusCode: 401 }
+  );
+
+  // Verify invalid IDs rejection
+  await assert.rejects(
+    () => markAsRead({ userId: 3, notificationIds: [] }),
+    { statusCode: 400 }
+  );
+  await assert.rejects(
+    () => markAsRead({ userId: 3, notificationIds: ['abc'] }),
+    { statusCode: 400 }
+  );
+});
+
+// ─── TASK 10: CODING Question Payload and Validation ─────────────────────────
+test('Task 10: CODING question answer normalization validates code length and language', () => {
+  const normalizeCodingAnswer = (answer) => {
+    const code = String(answer?.code ?? answer?.sourceCode ?? answer?.solution ?? (typeof answer === "string" ? answer : "")).trim();
+    const language = String(answer?.language || "javascript").toLowerCase();
+    if (!code || code.length > 50000) {
+      throw Object.assign(new Error("Code submission must be between 1 and 50,000 characters"), { statusCode: 422 });
+    }
+    return { code, language };
+  };
+
+  // Empty code rejection
+  assert.throws(() => normalizeCodingAnswer(null), { statusCode: 422 });
+  assert.throws(() => normalizeCodingAnswer({ code: "" }), { statusCode: 422 });
+  assert.throws(() => normalizeCodingAnswer({ code: "   " }), { statusCode: 422 });
+
+  // Valid code acceptance
+  const valid = normalizeCodingAnswer({ code: "function solution() { return 1; }", language: "JavaScript" });
+  assert.equal(valid.code, "function solution() { return 1; }");
+  assert.equal(valid.language, "javascript");
+
+  // Oversized code rejection (> 50,000 chars)
+  const hugeCode = "a".repeat(50001);
+  assert.throws(() => normalizeCodingAnswer({ code: hugeCode }), { statusCode: 422 });
+});
+

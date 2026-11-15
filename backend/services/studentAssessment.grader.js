@@ -28,6 +28,10 @@ export const normalizeQuestionType = (value) => {
     return "MATCH";
   }
 
+  if (["CODING", "CODE", "PROGRAMMING"].includes(type)) {
+    return "CODING";
+  }
+
   return type;
 };
 
@@ -211,6 +215,21 @@ export const gradeQuestion = (question, answer, optionOrder = []) => {
         String(expected[key]).trim().toLowerCase() ===
         String(actual[key]).trim().toLowerCase()
     );
+  }
+
+  // Coding challenge grading
+  if (type === "CODING") {
+    const code = String(
+      answer?.code ?? answer?.sourceCode ?? answer?.solution ?? (typeof answer === "string" ? answer : "")
+    ).trim();
+
+    if (!code) return false;
+
+    if (correctAnswer && typeof correctAnswer === "string" && correctAnswer.trim()) {
+      return code === correctAnswer.trim();
+    }
+
+    return false;
   }
 
   return false;

@@ -11,6 +11,7 @@ import {
   saveAnswer,
   startAssessment,
   submitAssessment,
+  runQuestionCode,
 } from "../controllers/studentAssessment.controller.js";
 
 const router = express.Router();
@@ -25,6 +26,7 @@ router.post("/:assessmentId/attempt/:attemptId/submit", submitAssessment);
 router.get("/:assessmentId", getAssessment);
 router.post("/:assessmentId/start", startAssessment);
 router.put("/attempts/:attemptId/questions/:questionId/answer", saveAnswer);
+router.post("/attempts/:attemptId/questions/:questionId/run", runQuestionCode);
 router.post("/attempts/:attemptId/tab-switch", recordTabSwitch);
 router.post("/attempts/:attemptId/submit", submitAssessment);
 router.get("/attempts/:attemptId/result", getResult);

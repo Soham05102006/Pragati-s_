@@ -56,6 +56,10 @@ export const isUnanswered = (answer) => {
     );
   }
 
+  if (Object.prototype.hasOwnProperty.call(answer, "code")) {
+    return String(answer.code ?? "").trim() === "";
+  }
+
   return Object.keys(answer).length === 0;
 };
 
@@ -201,3 +205,19 @@ export const getReview = (req, res, next) =>
 
 export const getHistory = (req, res, next) =>
   handle(req, res, next, (studentId) => studentAssessmentService.getHistory(studentId));
+
+export const runQuestionCode = async (req, res, next) => {
+  try {
+    const studentId = await resolveStudentId(req.user);
+    if (!studentId) return res.status(404).json({ success: false, message: "Student profile not found" });
+    const result = await studentAssessmentService.runQuestionCode(
+      studentId,
+      req.params.attemptId,
+      req.params.questionId,
+      req.body,
+    );
+    return res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    return next(error);
+  }
+};

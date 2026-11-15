@@ -68,8 +68,84 @@ const getRunCountLastHour = async (studentUserId, challengeId) => Number((await 
 const assertChallenge = async (challengeId) => { const challenge = await getChallengeRow(challengeId); if (!challenge) throw fail('Coding challenge not found', 404); return challenge; };
 const assertWindow = (challenge) => { const now = Date.now(); if (challenge.startAt && now < new Date(challenge.startAt).getTime()) throw fail('This coding challenge has not started yet', 403); if (challenge.dueAt && now > new Date(challenge.dueAt).getTime()) throw fail('The coding challenge deadline has passed', 403); };
 const assertNoFinal = async (studentUserId, challengeId) => { if (await getFinalSubmission(studentUserId, challengeId)) throw fail('A final submission already exists for this challenge; editing is locked.', 409); };
-const runTests = async ({ tests, sourceCode, languageId, memoryLimitMb, exposeCaseData }) => { const results = []; for (const testCase of tests) { const result = await executeWithJudge0({ sourceCode, languageId, stdin: testCase.input, expectedOutput: testCase.expectedOutput, timeLimitMs: testCase.timeLimitMs || 2000, memoryLimitMb }); results.push(buildTestResult(testCase, result, exposeCaseData)); if (result.verdict !== 'Accepted') break; } return results; };
+const runTests = async ({ tests, sourceCode, languageId, memoryLimitMb, exposeCaseData, stopOnFailure = false }) => {
+  const results = [];
+  for (const testCase of tests) {
+    const result = await executeWithJudge0({ sourceCode, languageId, stdin: testCase.input, expectedOutput: testCase.expectedOutput, timeLimitMs: testCase.timeLimitMs || 2000, memoryLimitMb });
+    results.push(buildTestResult(testCase, result, exposeCaseData));
+    if (result.verdict === 'Compilation Error') break;
+    if (stopOnFailure && result.verdict !== 'Accepted') break;
+  }
+  return results;
+};
 const diagnostics = (results) => { const failure = results.find((item) => item.verdict !== 'Accepted'); return { stderr: failure?.stderr || null, compileOutput: failure?.compileOutput || null, message: failure?.message || null, memory: failure?.memory ?? null, statusId: failure?.statusId ?? null, statusDescription: failure?.statusDescription || null }; };
+
+export const evaluateCodeSubmission = async ({
+  sourceCode,
+  language,
+  tests = [],
+  memoryLimitMb = 256,
+  exposeCaseData = false,
+  stopOnFailure = false,
+}) => {
+  validateCodeLength(sourceCode);
+  const { language: normLang, languageId } = resolveLanguageId(language);
+  if (!tests.length) {
+    return {
+      verdict: 'Accepted',
+      passed: 0,
+      total: 0,
+      ratio: 0,
+      runtime: 0,
+      memory: null,
+      stderr: null,
+      compileOutput: null,
+      message: null,
+      testResults: [],
+    };
+  }
+
+  const testResults = await runTests({
+    tests,
+    sourceCode,
+    languageId,
+    memoryLimitMb,
+    exposeCaseData,
+    stopOnFailure,
+  });
+
+  const passed = testResults.filter((item) => item.verdict === 'Accepted').length;
+  const total = tests.length;
+  const ratio = total > 0 ? passed / total : 0;
+  const failure = testResults.find((item) => item.verdict !== 'Accepted');
+  const verdict = failure?.verdict || 'Accepted';
+  const info = diagnostics(testResults);
+  const runtime = testResults.reduce((max, item) => Math.max(max, Number(item.runtime || 0)), 0);
+
+  return {
+    verdict,
+    passed,
+    total,
+    ratio,
+    runtime,
+    memory: info.memory,
+    stderr: info.stderr,
+    compileOutput: info.compileOutput,
+    message: info.message,
+    statusId: info.statusId,
+    statusDescription: info.statusDescription,
+    testResults,
+  };
+};
+
+export {
+  executeWithJudge0,
+  runTests,
+  resolveLanguageId,
+  validateCodeLength,
+  diagnostics,
+  LANGUAGE_IDS,
+};
 
 export const listChallenges = async (studentUserId) => {
   const result = await pool.query(`SELECT a.id, a.title, a.difficulty, a.total_marks AS "totalMarks", a.time_limit_minutes AS "timeLimitMinutes", a.start_at AS "startAt", a.due_at AS "dueAt", q.id AS "questionId", q.problem_statement AS "problemStatement", q.language_support AS "languageSupport", q.sample_input AS "sampleInput", q.sample_output AS "sampleOutput", COALESCE(MAX(cs.total_score) FILTER (WHERE cs.submission_type = 'final'), 0) AS "bestScore", MAX(cs.submitted_at) FILTER (WHERE cs.submission_type = 'final') AS "lastSubmittedAt" , (SELECT CASE WHEN COUNT(*) = 0 THEN NULL ELSE ROUND(100.0 * COUNT(*) FILTER (WHERE cs2.judge0_verdict = 'Accepted') / COUNT(*), 1) END FROM challenge_submissions cs2 WHERE cs2.challenge_id = a.id AND cs2.submission_type = 'final') AS "acceptanceRate" FROM assessments a JOIN assessment_questions q ON q.assessment_id = a.id AND LOWER(q.type) = 'coding' LEFT JOIN challenge_submissions cs ON cs.challenge_id = a.id AND cs.student_id = $1 WHERE a.status = 'active' GROUP BY a.id, q.id ORDER BY a.id DESC`, [studentUserId]);

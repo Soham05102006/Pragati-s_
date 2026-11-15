@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { resolveStudentId } from '../utils/studentProfileIdentity.js';
+import { deriveSessionStatus } from '../src/models/liveSessionModel.js';
 
 const asNumber = (value, fallback = 0) => {
   const number = Number(value);
@@ -101,10 +102,21 @@ const getDashboard = async (user) => {
          ls.status,
          ls.session_type AS "sessionType"
        FROM live_sessions ls
-       WHERE ls.scheduled_at >= NOW()
-          OR ls.status IN ('Upcoming', 'Scheduled', 'Live')
-       ORDER BY ls.scheduled_at ASC NULLS LAST
-       LIMIT 5`,
+       WHERE ls.status NOT IN ('Completed', 'Cancelled')
+         AND (
+           ls.drive_id IS NULL
+           OR ls.drive_id = (
+             SELECT dp.drive_id
+             FROM student_drive_progress dp
+             JOIN recruitment_drives rd ON rd.id = dp.drive_id
+             WHERE dp.student_id = $1
+               AND rd.status <> 'completed'
+             ORDER BY dp.stage_updated_at DESC NULLS LAST, dp.id DESC
+             LIMIT 1
+           )
+         )
+       ORDER BY ls.scheduled_at ASC NULLS LAST`,
+      [studentId],
     ),
     pool.query(
       `SELECT id, title, due_date AS "dueAt", subject
@@ -192,7 +204,13 @@ const getDashboard = async (user) => {
       modulesCompleted: asNumber(progress.completed_modules),
       totalModules: asNumber(progress.total_modules),
     },
-    upcomingSessions: sessionsResult.rows,
+    upcomingSessions: sessionsResult.rows
+      .map((row) => ({
+        ...row,
+        status: deriveSessionStatus(row),
+      }))
+      .filter((s) => s.status === 'Upcoming' || s.status === 'Live' || s.status === 'Scheduled')
+      .slice(0, 5),
     pendingTasks: tasksResult.rows.map((task) => ({
       taskId: task.id,
       title: task.title,

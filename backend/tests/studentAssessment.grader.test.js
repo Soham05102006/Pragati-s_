@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeQuestion, gradeAssessment } from '../services/studentAssessment.grader.js';
+import { gradeQuestion, gradeAssessment, normalizeQuestionType } from '../services/studentAssessment.grader.js';
 import { isUnanswered, parsePositiveId } from '../controllers/studentAssessment.controller.js';
 
 test('MCQ grading respects randomized option order', () => {
@@ -161,4 +161,67 @@ test('parsePositiveId correctly parses prefixed and numeric IDs and rejects inva
   assert.throws(() => parsePositiveId(0, 'id'), {
     message: 'id must be a positive integer',
   });
+});
+
+test('normalizeQuestionType handles CODING question aliases', () => {
+  assert.equal(normalizeQuestionType('Coding'), 'CODING');
+  assert.equal(normalizeQuestionType('coding'), 'CODING');
+  assert.equal(normalizeQuestionType('CODE'), 'CODING');
+  assert.equal(normalizeQuestionType('PROGRAMMING'), 'CODING');
+});
+
+test('CODING question grading safely grades answers without awarding unearned marks', () => {
+  const codingQuestion = {
+    id: 6,
+    type: 'Coding',
+    marks: 100,
+    problem_statement: 'Maximum contiguous subarray',
+    correct_answer: null,
+  };
+
+  // Missing / empty code is not correct
+  assert.equal(gradeQuestion(codingQuestion, null), false);
+  assert.equal(gradeQuestion(codingQuestion, {}), false);
+  assert.equal(gradeQuestion(codingQuestion, { code: '' }), false);
+  assert.equal(gradeQuestion(codingQuestion, { code: '   ' }), false);
+
+  // Valid submitted code with no exact expected solution evaluates safely as pending/false (zero unearned marks)
+  assert.equal(gradeQuestion(codingQuestion, { code: 'function maxSubArray() { return 6; }', language: 'javascript' }), false);
+
+  // When exact solution is configured, exact match awards correct
+  const questionWithSolution = {
+    ...codingQuestion,
+    correct_answer: 'return 6;',
+  };
+  assert.equal(gradeQuestion(questionWithSolution, { code: 'return 6;' }), true);
+  assert.equal(gradeQuestion(questionWithSolution, { code: 'return 0;' }), false);
+});
+
+test('Mixed assessment aggregate grading with MCQ and CODING questions calculates score and total correctly', () => {
+  const questions = [
+    { id: 1, type: 'MCQ', options: ['A', 'B'], correct_option: 0, marks: 10, option_order: [0, 1] },
+    { id: 2, type: 'Coding', marks: 100, problem_statement: 'Write function', correct_answer: null },
+  ];
+
+  // Student answers MCQ correctly and submits code for question 2
+  const answers = new Map([
+    [1, { optionIndex: 0 }],
+    [2, { code: 'function solve() { return 42; }', language: 'javascript' }],
+  ]);
+
+  const result = gradeAssessment(questions, answers);
+  assert.equal(result.totalMarks, 110);
+  assert.equal(result.score, 10); // 10 from MCQ, 0 unearned from pending coding
+  assert.equal(result.correctAnswers, 1);
+  assert.equal(result.totalQuestions, 2);
+  assert.equal(result.results[0].isCorrect, true);
+  assert.equal(result.results[0].marksAwarded, 10);
+  assert.equal(result.results[1].isCorrect, false);
+  assert.equal(result.results[1].marksAwarded, 0);
+});
+
+test('isUnanswered correctly classifies CODING answers', () => {
+  assert.equal(isUnanswered({ code: '' }), true);
+  assert.equal(isUnanswered({ code: '   ', language: 'javascript' }), true);
+  assert.equal(isUnanswered({ code: 'console.log("hello");', language: 'javascript' }), false);
 });
