@@ -41,8 +41,11 @@ export const validateShortlist = (req, res, next) => {
 };
 
 export const validateAssignTest = (req, res, next) => {
-  if (!req.body.assessmentId) {
+  if (!req.body.assessmentId && !req.body.testId) {
     return res.status(400).json({ error: 'assessmentId is required.' });
+  }
+  if (!req.body.assessmentId && req.body.testId) {
+    req.body.assessmentId = req.body.testId;
   }
   next();
 };

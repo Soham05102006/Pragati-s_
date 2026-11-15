@@ -20,7 +20,7 @@ function MCQQuestionForm() {
 
   const [questionText, setQuestionText] =
     useState(
-      question?.questionText || ""
+      question?.questionText || question?.text || ""
     );
 
   const [optionA, setOptionA] =
@@ -45,7 +45,13 @@ function MCQQuestionForm() {
 
   const [correctAnswer, setCorrectAnswer] =
     useState(
-      question?.correctAnswer || ""
+      question?.correctAnswer !== undefined
+        ? String(question.correctAnswer)
+        : (question?.correctOption !== undefined
+            ? (typeof question.correctOption === "number"
+                ? ["A", "B", "C", "D"][question.correctOption] || String(question.correctOption)
+                : String(question.correctOption))
+            : "")
     );
 
   const [marks, setMarks] = useState(
@@ -56,9 +62,15 @@ function MCQQuestionForm() {
     e.preventDefault();
 
     try {
+      const optionLetterMap = { A: 0, B: 1, C: 2, D: 3 };
+      const numericOption = optionLetterMap[correctAnswer] !== undefined
+        ? optionLetterMap[correctAnswer]
+        : (Number(correctAnswer) || 0);
+
       const payload = {
         type: "MCQ",
         questionText,
+        text: questionText,
         options: [
           optionA,
           optionB,
@@ -66,6 +78,7 @@ function MCQQuestionForm() {
           optionD,
         ],
         correctAnswer,
+        correctOption: numericOption,
         marks: Number(marks),
       };
 

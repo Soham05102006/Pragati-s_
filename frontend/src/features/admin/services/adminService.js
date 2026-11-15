@@ -788,18 +788,44 @@ export const getDrives = async () => {
   return response.data;
 };
 
-export const assignAssessment = async (assessmentId, payload) => {
-  const response = await API.post(
-    `/api/v1/admin/assessments/${assessmentId}/assign`,
-    payload,
-    {
-      headers: {
-        Authorization: `Bearer ${getToken()}`,
-      },
-    },
-  );
+export const assignAssessment = async (assessmentId, payloadOrDriveId) => {
+  let driveId = null;
+  if (typeof payloadOrDriveId === "object" && payloadOrDriveId !== null) {
+    driveId = payloadOrDriveId.driveId || payloadOrDriveId.id;
+  } else {
+    driveId = payloadOrDriveId;
+  }
 
-  return response.data;
+  const cleanAssessmentId = typeof assessmentId === "string"
+    ? parseInt(assessmentId.replace("assess_", ""), 10) || assessmentId
+    : assessmentId;
+  const cleanDriveId = typeof driveId === "string"
+    ? parseInt(driveId.replace("drive_", ""), 10) || driveId
+    : driveId;
+
+  try {
+    const response = await API.post(
+      `/api/v1/admin/drives/${cleanDriveId}/assign-test`,
+      { testId: cleanAssessmentId, assessmentId: cleanAssessmentId },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (driveErr) {
+    const response = await API.post(
+      `/api/v1/admin/assessments/${cleanAssessmentId}/assign`,
+      { driveId: cleanDriveId },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      }
+    );
+    return response.data;
+  }
 };
 
 // Mock Mentor Data - Fallback when backend is unavailable

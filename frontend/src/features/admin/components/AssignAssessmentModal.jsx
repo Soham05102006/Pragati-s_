@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import * as adminService from "../services/adminService";
@@ -8,27 +8,21 @@ function AssignAssessment() {
   const navigate = useNavigate();
 
   const [drives, setDrives] = useState([]);
-  const [selectedDrive, setSelectedDrive] =
-    useState("");
-  const [loading, setLoading] =
-    useState(false);
+  const [selectedDrive, setSelectedDrive] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const loadDrives = useCallback(async () => {
+    try {
+      const response = await adminService.getDrives();
+      setDrives(response || []);
+    } catch (error) {
+      toast.error("Failed to load drives");
+    }
+  }, []);
 
   useEffect(() => {
     loadDrives();
-  }, []);
-
-  const loadDrives = async () => {
-    try {
-      const response =
-        await adminService.getDrives();
-
-      setDrives(response || []);
-    } catch (error) {
-      toast.error(
-        "Failed to load drives"
-      );
-    }
-  };
+  }, [loadDrives]);
 
   const handleAssign = async (e) => {
     e.preventDefault();
