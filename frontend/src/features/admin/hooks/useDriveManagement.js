@@ -98,14 +98,19 @@ export default function useDriveManagement() {
     try {
       setLoading(true);
       setError("");
-      // Map form fields to backend payload structure
+
+      const rawCompanyId =
+        typeof newDriveData.company === "object"
+          ? newDriveData.company?.id
+          : newDriveData.company;
+
       const backendPayload = {
         title: newDriveData.title,
-        companyId: Number(newDriveData.company),
+        companyId: Number(rawCompanyId),
         criteria: {
           minGpa: parseFloat(newDriveData.minGPA) || 0.0,
           requiredSkills: newDriveData.requiredSkills
-            ? newDriveData.requiredSkills.split(",").map(s => s.trim())
+            ? newDriveData.requiredSkills.split(",").map((s) => s.trim())
             : [],
           maxOpenings: parseInt(newDriveData.maxOpenings, 10) || 1,
         },
