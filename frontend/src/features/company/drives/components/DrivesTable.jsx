@@ -21,7 +21,9 @@ export const DrivesTable = ({
     { key: "driveName", label: "Drive Name", sortable: true },
     { key: "role", label: "Role", sortable: true },
     { key: "candidates", label: "Candidates", sortable: true },
-    { key: "stage", label: "Status", sortable: false },
+    { key: "workMode", label: "Work Mode", sortable: false },
+    { key: "location", label: "Location", sortable: false },
+    { key: "status", label: "Status", sortable: false },
     { key: "deadline", label: "Deadline", sortable: true },
     { key: "actions", label: "Actions", sortable: false },
   ];
@@ -63,7 +65,6 @@ export const DrivesTable = ({
         </span>
       </div>
 
-      {/* Empty state */}
       {drives.length === 0 ? (
         <div className="flex flex-col items-center px-5 py-14 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300">
@@ -80,7 +81,6 @@ export const DrivesTable = ({
         </div>
       ) : (
         <>
-          {/* MOBILE CARD LAYOUT */}
           <div className="space-y-3 p-3 md:hidden">
             {drives.map((drive) => (
               <DriveRow
@@ -96,9 +96,8 @@ export const DrivesTable = ({
             ))}
           </div>
 
-          {/* TABLET / DESKTOP TABLE */}
           <div className="hidden w-full overflow-x-auto md:block">
-            <table className="w-full min-w-[850px] border-collapse text-left">
+            <table className="w-full min-w-[1250px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-indigo-50/70 dark:border-slate-700 dark:bg-slate-800/70">
                   {columns.map((column) => (

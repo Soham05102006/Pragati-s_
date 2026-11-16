@@ -145,6 +145,7 @@ const Assessments = () => {
 
   const [showPanel, setShowPanel] = useState(false);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("");
 
@@ -207,12 +208,20 @@ const Assessments = () => {
   };
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     const loadAssessments = async () => {
       try {
         const data = await refreshAssessments({
           page: currentPage,
           limit: itemsPerPage,
-          search,
+          search: debouncedSearch,
           type: typeFilter,
           difficulty: difficultyFilter,
         });
@@ -227,7 +236,7 @@ const Assessments = () => {
   }, [
     currentPage,
     itemsPerPage,
-    search,
+    debouncedSearch,
     typeFilter,
     difficultyFilter,
     refreshAssessments,

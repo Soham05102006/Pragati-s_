@@ -10,6 +10,7 @@ import {
   UserRound,
   CalendarDays,
   BriefcaseBusiness,
+  MapPin,
 } from "lucide-react";
 import { StageBadge } from "./StageBadge";
 
@@ -31,27 +32,27 @@ export const DriveRow = ({
   const updateMenuPosition = () => {
     if (!buttonRef.current) return;
 
-      const rect = buttonRef.current.getBoundingClientRect();
-      const menuHeight = 220;
-      const menuWidth = 192;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 220;
+    const menuWidth = 192;
 
-      const top =
+    const top =
       rect.bottom + 8 + menuHeight > window.innerHeight
         ? Math.max(8, rect.top - menuHeight - 8)
         : rect.bottom + 8;
 
-      const left = Math.max(
-        8,
-        Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
-      );
+    const left = Math.max(
+      8,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+    );
 
-      setMenuPosition({ top, left });
-    };
+    setMenuPosition({ top, left });
+  };
 
-    useEffect(() => {
-      if (!isMenuOpen) return;
+  useEffect(() => {
+    if (!isMenuOpen) return;
 
-      const handleOutsideClick = (event) => {
+    const handleOutsideClick = (event) => {
       if (
         !menuRef.current?.contains(event.target) &&
         !buttonRef.current?.contains(event.target)
@@ -83,32 +84,11 @@ export const DriveRow = ({
   };
 
   const actions = [
-    {
-      label: "View Drive",
-      icon: Eye,
-      callback: onView,
-    },
-    {
-      label: "Edit Drive",
-      icon: Pencil,
-      callback: onEdit,
-    },
-    {
-      label: "View Candidates",
-      icon: Users,
-      callback: onViewCandidates,
-    },
-    {
-      label: "Change Status",
-      icon: RefreshCw,
-      callback: onChangeStage,
-    },
-    {
-      label: "Delete Drive",
-      icon: Trash2,
-      callback: onDelete,
-      danger: true,
-    },
+    { label: "View Drive", icon: Eye, callback: onView },
+    { label: "Edit Drive", icon: Pencil, callback: onEdit },
+    { label: "View Candidates", icon: Users, callback: onViewCandidates },
+    { label: "Change Status", icon: RefreshCw, callback: onChangeStage },
+    { label: "Delete Drive", icon: Trash2, callback: onDelete, danger: true },
   ];
 
   const ActionMenu = () => (
@@ -154,8 +134,8 @@ export const DriveRow = ({
                       : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
                   }`}
                 >
-                <Icon size={15} />
-                {action.label}
+                  <Icon size={15} />
+                  {action.label}
                 </button>
               );
             })}
@@ -165,11 +145,9 @@ export const DriveRow = ({
     </div>
   );
 
-  // MOBILE CARD
   if (variant === "mobile") {
     return (
       <article className="relative rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-colors dark:border-gray-700 dark:bg-gray-800/70">
-
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
@@ -180,7 +158,6 @@ export const DriveRow = ({
               <h3 className="break-words text-sm font-bold leading-5 text-gray-900 dark:text-white">
                 {drive.driveName || "Untitled Drive"}
               </h3>
-
               <p className="mt-1 break-words text-xs text-gray-500 dark:text-gray-400">
                 {drive.role || "Role not specified"}
               </p>
@@ -199,7 +176,6 @@ export const DriveRow = ({
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
               Candidates
             </p>
-
             <div className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
               <UserRound size={15} className="shrink-0 text-gray-400" />
               {drive.candidates ?? 0}
@@ -208,9 +184,27 @@ export const DriveRow = ({
 
           <div className="min-w-0">
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Work Mode
+            </p>
+            <div className="text-sm font-medium text-gray-700 dark:text-gray-200">
+              {drive.workMode || "Not specified"}
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              Location
+            </p>
+            <div className="flex items-center gap-2 break-words text-sm font-medium text-gray-700 dark:text-gray-200">
+              <MapPin size={15} className="shrink-0 text-gray-400" />
+              <span>{drive.location || "Not specified"}</span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
               Deadline
             </p>
-
             <div className="flex items-center gap-2 break-words text-sm font-medium text-gray-700 dark:text-gray-200">
               <CalendarDays size={15} className="shrink-0 text-gray-400" />
               <span>{drive.deadline || "Not specified"}</span>
@@ -219,17 +213,15 @@ export const DriveRow = ({
 
           <div className="col-span-2 min-w-0">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              Current Status
+              Drive Status
             </p>
-
-            <StageBadge stage={drive.stage} />
+            <StageBadge stage={drive.status} />
           </div>
         </div>
       </article>
     );
   }
 
-  // DESKTOP TABLE ROW
   return (
     <tr className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60">
       <td className="whitespace-nowrap px-5 py-4">
@@ -240,7 +232,7 @@ export const DriveRow = ({
 
       <td className="px-5 py-4">
         <span className="text-sm text-gray-600 dark:text-gray-300">
-          {drive.role || "—"}
+          {drive.role || "Role not specified"}
         </span>
       </td>
 
@@ -251,13 +243,26 @@ export const DriveRow = ({
         </div>
       </td>
 
+      <td className="whitespace-nowrap px-5 py-4">
+        <span className="text-sm text-gray-600 dark:text-gray-300">
+          {drive.workMode || "Not specified"}
+        </span>
+      </td>
+
       <td className="px-5 py-4">
-        <StageBadge stage={drive.stage} />
+        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <MapPin size={14} className="shrink-0 text-gray-400" />
+          {drive.location || "Not specified"}
+        </div>
+      </td>
+
+      <td className="px-5 py-4">
+        <StageBadge stage={drive.status} />
       </td>
 
       <td className="whitespace-nowrap px-5 py-4">
         <div className="text-sm text-gray-600 dark:text-gray-300">
-          {drive.deadline || "—"}
+          {drive.deadline || "Not specified"}
         </div>
       </td>
 
