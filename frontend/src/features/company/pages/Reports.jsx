@@ -1,5 +1,5 @@
-
 import { useState, useRef, useEffect, useMemo } from "react";
+import { BarChart3 } from "lucide-react";
 import { useCompanyReports } from "../hooks/useCompanyReports";
 
 // CONSTANTS
@@ -19,6 +19,77 @@ const PERIOD_OPTIONS = [
   "Year to Date",
   "Custom",
 ];
+
+// HEADER (same design as TrainingHeader)
+function ReportsHeader({ totalApplied, totalHired, selectionRatio }) {
+  const stats = [
+    { label: "Total applied", value: totalApplied },
+    { label: "Total hired", value: totalHired },
+    { label: "Selection ratio", value: `${selectionRatio}%` },
+  ];
+
+  return (
+    <div
+      className="
+        relative overflow-hidden rounded-3xl
+        bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
+        px-5 py-7 sm:px-8 sm:py-8
+        shadow-lg shadow-indigo-600/20
+        dark:border dark:border-indigo-900
+        dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
+        dark:shadow-black/30
+      "
+    >
+      {/* dotted pattern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 dark:opacity-60"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(255,255,255,0.16) 1.5px, transparent 1.5px)",
+          backgroundSize: "22px 22px",
+        }}
+      />
+
+      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: title */}
+        <div className="min-w-0">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
+            <BarChart3 size={14} className="text-white" />
+            <span className="text-xs font-semibold text-white">
+              Reports center
+            </span>
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            Reports & Analytics
+          </h1>
+
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
+            Comprehensive insights into your recruitment performance
+          </p>
+        </div>
+
+        {/* Right: stat boxes */}
+        <div className="flex shrink-0 gap-3">
+          {stats.map((item) => (
+            <div
+              key={item.label}
+              className="min-w-[110px] flex-1 rounded-2xl border border-white/25 bg-white/15 px-4 py-4 text-center sm:flex-none sm:px-5"
+            >
+              <strong className="block text-3xl font-extrabold leading-tight text-white">
+                {item.value}
+              </strong>
+              <span className="text-xs font-medium text-white/80">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ICONS
 function DownloadIcon() {
@@ -663,39 +734,32 @@ export default function ReportsAnalyticsFull() {
         rel="stylesheet"
       />
 
-      {/* PAGE HEADER */}
-      <header className="w-full bg-white border-b border-gray-200">
-        <div className="w-full px-4 sm:px-6 lg:px-9 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-              Reports & Analytics
-            </h1>
-
-            <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Comprehensive insights into your recruitment performance
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2 sm:gap-3 w-full lg:w-auto">
-            <PeriodDropdown
-              period={period}
-              setPeriod={setPeriod}
-            />
-
-            <button
-              type="button"
-              onClick={exportReport}
-              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap"
-            >
-              <DownloadIcon />
-              Export Report
-            </button>
-          </div>
-        </div>
-      </header>
-
       {/* MAIN CONTENT */}
       <main className="w-full min-w-0 px-4 sm:px-6 lg:px-9 py-5 sm:py-6 space-y-5 sm:space-y-6">
+
+        {/* HERO HEADER */}
+        <ReportsHeader
+          totalApplied={totalApplied.toLocaleString()}
+          totalHired={totalSelected.toLocaleString()}
+          selectionRatio={kpis?.selectionRatio ?? 0}
+        />
+
+        {/* PERIOD + EXPORT */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:justify-end items-center gap-2 sm:gap-3 w-full">
+          <PeriodDropdown
+            period={period}
+            setPeriod={setPeriod}
+          />
+
+          <button
+            type="button"
+            onClick={exportReport}
+            className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap"
+          >
+            <DownloadIcon />
+            Export Report
+          </button>
+        </div>
 
         {/* ERROR MESSAGE */}
         {error && (

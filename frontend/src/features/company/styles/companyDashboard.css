@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap");
 
 /* =========================================
    COMPANY DASHBOARD
@@ -13,15 +14,19 @@
   --dashboard-text: #172033;
   --dashboard-muted: #64748b;
   --dashboard-border: #e5eaf1;
-  --dashboard-soft-bg: #f8fafc;
+  --dashboard-soft-bg: #f1f5f9;
   --dashboard-row-border: #edf0f5;
-  --dashboard-shadow: 0 3px 14px rgba(15, 23, 42, 0.045);
+  --dashboard-shadow: 0 3px 14px rgba(15, 23, 42, 0.05);
+
+  /* Common card colour: stats boxes + all panels use this */
+  --dashboard-card-bg: #ffffff;
 
   width: 100%;
   max-width: 100%;
   min-width: 0;
   padding: 0 0 28px;
   color: var(--dashboard-text);
+  font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
   overflow-x: clip;
   transition: color 0.25s ease;
 }
@@ -37,43 +42,278 @@ html.dark .company-dashboard {
   --dashboard-border: #334155;
   --dashboard-soft-bg: #263449;
   --dashboard-row-border: #334155;
-  --dashboard-shadow: 0 3px 14px rgba(0, 0, 0, 0.12);
+  --dashboard-shadow: 0 3px 14px rgba(0, 0, 0, 0.15);
+
+  /* Same dark navy as the 4 stats boxes */
+  --dashboard-card-bg: #0f172a;
 }
 
 /* =========================================
-   HEADER
+   HEADER (compact hero)
 ========================================= */
 
 .dashboard-header {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 28px;
   width: 100%;
   min-width: 0;
+  margin-bottom: 22px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border-radius: 24px;
+  border: none;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(120deg, #4f46e5 0%, #6d5df0 55%, #7c3aed 100%);
+  box-shadow: 0 10px 30px -14px rgba(79, 70, 229, 0.45);
+}
+
+html.dark .dashboard-header {
+  border: 1px solid #312e81;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(120deg, #1e1b4b 0%, #2e2a7a 55%, #3b1d6e 100%);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.5);
 }
 
 .dashboard-header-content {
   min-width: 0;
 }
 
+.dashboard-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .dashboard-header h1 {
-  margin: 0;
-  color: var(--dashboard-text);
-  font-size: clamp(24px, 2.2vw, 30px);
-  font-weight: 750;
-  letter-spacing: -0.7px;
-  line-height: 1.3;
+  margin: 12px 0 0;
+  color: #ffffff;
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 .dashboard-header p {
-  margin: 7px 0 0;
-  color: var(--dashboard-muted);
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.88);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.dashboard-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+
+.dashboard-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #86efac;
+}
+
+.dashboard-date {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+}
+
+/* Small refresh icon */
+.hero-refresh {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.hero-refresh:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Where candidates are right now */
+.hero-where {
+  margin-top: 22px;
+  max-width: 540px;
+}
+
+.where-title {
+  display: block;
+  margin-bottom: 9px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.where-bar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.where-seg {
+  display: block;
+  min-width: 8px;
+  border-radius: 99px;
+}
+
+.where-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.where-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+}
+
+.where-legend b {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.where-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Snapshot card */
+.hero-snapshot {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.dashboard-gauge {
+  --p: 0;
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ffffff calc(var(--p) * 1%),
+    rgba(255, 255, 255, 0.22) 0
+  );
+}
+
+.dashboard-gauge-inner {
+  width: 90px;
+  height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #4338ca;
+}
+
+html.dark .dashboard-gauge-inner {
+  background: #1e1b4b;
+}
+
+.dashboard-gauge-inner strong {
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dashboard-gauge-inner span {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+}
+
+.snap-list {
+  list-style: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.snap-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.snap-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.snap-row > div {
+  min-width: 0;
+}
+
+.snap-label {
+  display: block;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.snap-row strong {
+  display: block;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snap-row strong em {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
 }
 
 /* =========================================
@@ -95,7 +335,7 @@ html.dark .company-dashboard {
   width: 42px;
   height: 42px;
   border: 4px solid #dbeafe;
-  border-top-color: #2563eb;
+  border-top-color: #6366f1;
   border-radius: 50%;
   animation: dashboard-spin 0.8s linear infinite;
 }
@@ -131,13 +371,14 @@ html.dark .dashboard-error {
 }
 
 /* =========================================
-   STATISTICS
+   STATISTICS (4 boxes)
+   Left lining: sabki ek hi blue (funnel jaisi)
 ========================================= */
 
 .dashboard-stats-section {
   width: 100%;
   min-width: 0;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .company-dashboard .stats-grid {
@@ -148,7 +389,31 @@ html.dark .dashboard-error {
 }
 
 .company-dashboard .stats-grid > * {
+  --hue: #3b82f6; /* funnel jaisi blue lining */
+  position: relative;
   min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--dashboard-border);
+  border-left: 5px solid var(--hue);
+  background-color: color-mix(in srgb, var(--hue) 9%, var(--dashboard-bg));
+  box-shadow: var(--dashboard-shadow);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* dark mode: stats boxes = common dark navy */
+html.dark .company-dashboard .stats-grid > * {
+  border-color: #1e293b;
+  border-left-color: var(--hue);
+  background-color: var(--dashboard-card-bg);
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.6);
+}
+
+.company-dashboard .stats-grid > *:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.25);
 }
 
 /* =========================================
@@ -179,31 +444,32 @@ html.dark .dashboard-error {
 }
 
 /* =========================================
-   PANELS
+   PANELS: Funnel, College, Activity, Quick Actions
+   = same colour as the stats boxes
 ========================================= */
 
 .dashboard-panel {
+  --hue: #3b82f6;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: 22px;
-  background: var(--dashboard-bg);
+  padding: 24px;
   color: var(--dashboard-text);
   border: 1px solid var(--dashboard-border);
-  border-radius: 16px;
+  border-left: 5px solid var(--hue);
+  border-radius: 18px;
+  background-color: color-mix(in srgb, var(--hue) 9%, var(--dashboard-bg));
   box-shadow: var(--dashboard-shadow);
-  transition:
-    background 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.2s ease;
+  transition: background 0.25s ease;
 }
 
-.dashboard-panel:hover {
-  border-color: #cbd5e1;
-}
-
-html.dark .dashboard-panel:hover {
-  border-color: #475569;
+/* dark mode: exactly the same colour as the stats boxes */
+html.dark .company-dashboard .dashboard-panel {
+  border-color: #1e293b;
+  border-left-color: var(--hue);
+  background: var(--dashboard-card-bg) !important;
+  background-image: none !important;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.6);
 }
 
 .dashboard-panel > * {
@@ -214,6 +480,8 @@ html.dark .dashboard-panel:hover {
 .dashboard-panel h2,
 .dashboard-panel h3 {
   color: var(--dashboard-text);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .dashboard-panel p {
@@ -227,7 +495,41 @@ html.dark .dashboard-panel:hover {
 }
 
 /* =========================================
-   COLLEGE TABLE
+   SCROLLBAR (same as sidebar: thin, subtle, indigo)
+   Recent Activity + College Participation
+========================================= */
+
+.dashboard-panel ul {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.35) transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar {
+  width: 4px;
+  background: transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.3);
+  border-radius: 999px;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.6);
+}
+
+.dashboard-panel ul::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* =========================================
+   COLLEGE PANEL
 ========================================= */
 
 .college-panel {
@@ -242,7 +544,8 @@ html.dark .dashboard-panel:hover {
 
 .college-panel th {
   padding: 12px;
-  background: var(--dashboard-soft-bg);
+  background: transparent;
+  border-bottom: 1px solid var(--dashboard-border);
   color: var(--dashboard-muted);
   font-size: 12px;
   font-weight: 650;
@@ -259,6 +562,19 @@ html.dark .dashboard-panel:hover {
 }
 
 .college-panel tr:last-child td {
+  border-bottom: none;
+}
+
+/* =========================================
+   ACTIVITY
+========================================= */
+
+.activity-panel li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dashboard-row-border);
+}
+
+.activity-panel li:last-child {
   border-bottom: none;
 }
 
@@ -282,6 +598,10 @@ html.dark .dashboard-panel:hover {
 ========================================= */
 
 @media (max-width: 1100px) {
+  .dashboard-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .company-dashboard .stats-grid,
   .training-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -309,12 +629,13 @@ html.dark .dashboard-panel:hover {
   }
 
   .dashboard-header {
-    margin-bottom: 20px;
-    gap: 10px;
+    padding: 22px;
+    gap: 18px;
+    border-radius: 20px;
   }
 
   .dashboard-header h1 {
-    font-size: 25px;
+    font-size: 26px;
   }
 
   .dashboard-header p {
@@ -342,7 +663,7 @@ html.dark .dashboard-panel:hover {
 
   .dashboard-panel {
     padding: 16px;
-    border-radius: 13px;
+    border-radius: 16px;
   }
 
   .college-panel {
@@ -360,12 +681,21 @@ html.dark .dashboard-panel:hover {
 ========================================= */
 
 @media (max-width: 480px) {
+  .dashboard-header {
+    padding: 18px;
+  }
+
   .dashboard-header h1 {
     font-size: 23px;
   }
 
   .dashboard-header p {
     font-size: 12px;
+  }
+
+  .hero-snapshot {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .company-dashboard .stats-grid,
@@ -376,7 +706,7 @@ html.dark .dashboard-panel:hover {
 
   .dashboard-panel {
     padding: 14px;
-    border-radius: 12px;
+    border-radius: 14px;
   }
 
   .dashboard-loading {
@@ -404,13 +734,13 @@ html.dark .dashboard-panel:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .dashboard-panel,
-  .dashboard-spinner {
+  .dashboard-spinner,
+  .hero-refresh,
+  .company-dashboard .stats-grid > * {
     animation: none;
     transition: none;
   }
 }
-
-
 
 
 /* =========================================
@@ -451,7 +781,7 @@ html.dark .dashboard-panel:hover {
 }
 
 /* =========================================
-   DARK THEME
+   MESSAGES - DARK THEME
 ========================================= */
 
 html.dark .company-messages-page {
@@ -473,7 +803,7 @@ html.dark .company-messages-page {
 }
 
 /* =========================================
-   HEADER
+   MESSAGES - HEADER
 ========================================= */
 
 .company-messages-page h1,
@@ -488,8 +818,7 @@ html.dark .company-messages-page {
 }
 
 /* =========================================
-   CARD BACKGROUNDS
-   Overrides existing Tailwind colors
+   MESSAGES - CARD BACKGROUNDS
 ========================================= */
 
 .company-messages-page .bg-white {
@@ -510,7 +839,7 @@ html.dark .company-messages-page {
 }
 
 /* =========================================
-   TEXT COLORS
+   MESSAGES - TEXT COLORS
 ========================================= */
 
 .company-messages-page .text-slate-800,
@@ -525,7 +854,7 @@ html.dark .company-messages-page {
 }
 
 /* =========================================
-   BORDERS
+   MESSAGES - BORDERS
 ========================================= */
 
 .company-messages-page .border-slate-100,
@@ -535,7 +864,7 @@ html.dark .company-messages-page {
 }
 
 /* =========================================
-   INPUTS AND SELECTS
+   MESSAGES - INPUTS AND SELECTS
 ========================================= */
 
 .company-messages-page input,
@@ -577,7 +906,7 @@ html.dark .company-messages-page textarea {
 }
 
 /* =========================================
-   MESSAGE EDITOR
+   MESSAGES - EDITOR
 ========================================= */
 
 .company-messages-page .border-slate-200.rounded-xl {
@@ -602,14 +931,13 @@ html.dark .company-messages-page .bg-slate-50.border-b {
   outline-offset: 3px;
 }
 
-/* Keep the primary send button cyan in both themes */
 .company-messages-page button.bg-\[\#06b6d4\] {
   background: #06b6d4 !important;
   color: #ffffff !important;
 }
 
 /* =========================================
-   HISTORY TABLE
+   MESSAGES - HISTORY TABLE
 ========================================= */
 
 .company-history-scroll {
@@ -654,7 +982,7 @@ html.dark .company-messages-page .bg-slate-50.border-b {
 }
 
 /* =========================================
-   STATUS BADGES
+   MESSAGES - STATUS BADGES
 ========================================= */
 
 .company-messages-page .bg-emerald-50 {
@@ -677,16 +1005,12 @@ html.dark .company-messages-page .bg-slate-50.border-b {
   color: #b45309 !important;
 }
 
-/* =========================================
-   LOADING
-========================================= */
-
 .company-messages-page .animate-spin {
   flex-shrink: 0;
 }
 
 /* =========================================
-   TABLET
+   MESSAGES - TABLET
 ========================================= */
 
 @media (max-width: 1024px) {
@@ -700,7 +1024,7 @@ html.dark .company-messages-page .bg-slate-50.border-b {
 }
 
 /* =========================================
-   MOBILE
+   MESSAGES - MOBILE
 ========================================= */
 
 @media (max-width: 768px) {
@@ -733,7 +1057,7 @@ html.dark .company-messages-page .bg-slate-50.border-b {
 }
 
 /* =========================================
-   SMALL MOBILE
+   MESSAGES - SMALL MOBILE
 ========================================= */
 
 @media (max-width: 480px) {
@@ -763,7 +1087,7 @@ html.dark .company-messages-page .bg-slate-50.border-b {
 }
 
 /* =========================================
-   EXTRA SMALL SCREENS
+   MESSAGES - EXTRA SMALL SCREENS
 ========================================= */
 
 @media (max-width: 360px) {
@@ -782,7 +1106,7 @@ html.dark .company-messages-page .bg-slate-50.border-b {
 }
 
 /* =========================================
-   ACCESSIBILITY
+   MESSAGES - ACCESSIBILITY
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {

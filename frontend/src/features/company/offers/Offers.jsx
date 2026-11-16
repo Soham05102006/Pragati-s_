@@ -20,6 +20,7 @@ import {
   X,
   Download,
   RotateCcw,
+  FileText,
 } from "lucide-react";
 
 const OFFER_STATUSES = ["Accepted", "Pending", "Sent", "Declined"];
@@ -44,7 +45,6 @@ const normalizeStatus = (status) => {
 const toDateInput = (value) => {
   if (!value) return "";
 
-  // Already in YYYY-MM-DD format
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return value;
 
   const date = new Date(value);
@@ -81,6 +81,91 @@ const normalizeOffer = (offer) => ({
   ),
   role: offer.role || offer.jobTitle || offer.position || "—",
 });
+
+/* ---------- Header (same design as TrainingHeader) ---------- */
+
+const OffersHeader = ({ total, accepted, pending, onGenerate }) => {
+  const stats = [
+    { label: "Total offers", value: total },
+    { label: "Accepted", value: accepted },
+    { label: "Pending", value: pending },
+  ].filter((item) => typeof item.value === "number");
+
+  return (
+    <div
+      className="
+        relative mb-6 overflow-hidden rounded-3xl
+        bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
+        px-5 py-7 sm:px-8 sm:py-8
+        shadow-lg shadow-indigo-600/20
+        dark:border dark:border-indigo-900
+        dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
+        dark:shadow-black/30
+      "
+    >
+      {/* dotted pattern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 dark:opacity-60"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(255,255,255,0.16) 1.5px, transparent 1.5px)",
+          backgroundSize: "22px 22px",
+        }}
+      />
+
+      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: title */}
+        <div className="min-w-0">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
+            <FileText size={14} className="text-white" />
+            <span className="text-xs font-semibold text-white">
+              Offer center
+            </span>
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            Offer Management
+          </h1>
+
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
+            Track, manage, and review candidate offers.
+          </p>
+
+          <button
+            type="button"
+            onClick={onGenerate}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/25"
+          >
+            <FileText size={16} />
+            Generate offer
+          </button>
+        </div>
+
+        {/* Right: stat boxes */}
+        {stats.length > 0 && (
+          <div className="flex shrink-0 gap-3">
+            {stats.map((item) => (
+              <div
+                key={item.label}
+                className="min-w-[110px] flex-1 rounded-2xl border border-white/25 bg-white/15 px-4 py-4 text-center sm:flex-none sm:px-5"
+              >
+                <strong className="block text-3xl font-extrabold leading-tight text-white">
+                  {item.value}
+                </strong>
+                <span className="text-xs font-medium text-white/80">
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ---------- Modal components ---------- */
 
 const Modal = ({ children, onClose, className = "" }) => {
   useEffect(() => {
@@ -146,7 +231,6 @@ const FormField = ({ label, error, children, required = false }) => (
     {error && <span className="offers-field-error">{error}</span>}
   </div>
 );
-
 
 const OfferActionsMenu = ({
   offer,
@@ -376,10 +460,7 @@ const EditOfferModal = ({ offer, onClose, onSave, saving }) => {
 
         <div className="offers-modal-body offers-form-grid">
           <FormField label="Candidate name">
-            <input
-              value={form.name}
-              readOnly
-            />
+            <input value={form.name} readOnly />
           </FormField>
 
           <FormField label="Role" required error={errors.role}>
@@ -521,11 +602,7 @@ const CreateOfferModal = ({ onClose, onSave, saving }) => {
         />
 
         <div className="offers-modal-body offers-form-grid">
-          <FormField
-            label="Candidate"
-            required
-            error={errors.candidateId}
-          >
+          <FormField label="Candidate" required error={errors.candidateId}>
             {loadingCandidates ? (
               <div className="offers-input-message">Loading candidates...</div>
             ) : candidateError ? (
@@ -644,6 +721,8 @@ const DeleteOfferModal = ({ offer, onClose, onDelete, deleting }) => (
   </Modal>
 );
 
+/* ---------- Main page ---------- */
+
 const Offers = () => {
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -684,7 +763,13 @@ const Offers = () => {
 
   const roles = useMemo(
     () =>
-      [...new Set(offers.map((offer) => offer.role).filter((role) => role && role !== "—"))].sort(),
+      [
+        ...new Set(
+          offers
+            .map((offer) => offer.role)
+            .filter((role) => role && role !== "—")
+        ),
+      ].sort(),
     [offers]
   );
 
@@ -712,7 +797,6 @@ const Offers = () => {
       total: offers.length,
       accepted: offers.filter((offer) => offer.status === "Accepted").length,
       pending: offers.filter((offer) => offer.status === "Pending").length,
-      declined: offers.filter((offer) => offer.status === "Declined").length,
     }),
     [offers]
   );
@@ -790,7 +874,6 @@ const Offers = () => {
     try {
       setSaving(true);
 
-      // Backend must support this general update endpoint.
       await api.put(`/v1/company/offers/${updatedOffer.id}`, {
         role: updatedOffer.role,
         package: updatedOffer.package,
@@ -837,63 +920,15 @@ const Offers = () => {
 
   return (
     <main className="offers-page">
-      <header className="offers-header">
-        <div className="offers-heading">
-          <span className="offers-eyebrow">COMPANY PORTAL</span>
-          <h1>Offer Management</h1>
-          <p>Track, manage, and review candidate offers.</p>
-        </div>
+      {/* ================= HERO ================= */}
+      <OffersHeader
+        total={stats.total}
+        accepted={stats.accepted}
+        pending={stats.pending}
+        onGenerate={() => setActiveModal("create")}
+      />
 
-        <button
-          type="button"
-          className="offers-generate-btn"
-          onClick={() => setActiveModal("create")}
-        >
-          <FiFileText size={17} />
-          Generate offer
-        </button>
-      </header>
-
-      <section className="offers-stats" aria-label="Offer statistics">
-        <div className="offers-stat-card">
-          <div className="offers-stat-top">
-            <span>Total offers</span>
-            <span className="offers-stat-icon total-icon">
-              <FiFileText />
-            </span>
-          </div>
-          <strong>{stats.total}</strong>
-          <small>All candidate offers</small>
-        </div>
-
-        <div className="offers-stat-card">
-          <div className="offers-stat-top">
-            <span>Accepted</span>
-            <span className="offers-stat-icon accepted-icon">✓</span>
-          </div>
-          <strong>{stats.accepted}</strong>
-          <small>Offers accepted</small>
-        </div>
-
-        <div className="offers-stat-card">
-          <div className="offers-stat-top">
-            <span>Pending</span>
-            <span className="offers-stat-icon pending-icon">◷</span>
-          </div>
-          <strong>{stats.pending}</strong>
-          <small>Awaiting response</small>
-        </div>
-
-        <div className="offers-stat-card">
-          <div className="offers-stat-top">
-            <span>Declined</span>
-            <span className="offers-stat-icon declined-icon">×</span>
-          </div>
-          <strong>{stats.declined}</strong>
-          <small>Offers declined</small>
-        </div>
-      </section>
-
+      {/* ================= TABLE CARD ================= */}
       <section className="offers-table-card">
         <div className="offers-section-heading">
           <div>
@@ -1013,7 +1048,10 @@ const Offers = () => {
                   : "Generate an offer to get started."}
               </p>
               {offers.length > 0 ? (
-                <button className="offers-btn offers-btn-secondary" onClick={resetFilters}>
+                <button
+                  className="offers-btn offers-btn-secondary"
+                  onClick={resetFilters}
+                >
                   Clear filters
                 </button>
               ) : (
@@ -1053,7 +1091,9 @@ const Offers = () => {
                     <td>{offer.role}</td>
                     <td className="offers-package">{offer.package || "—"}</td>
                     <td>
-                      <span className={`status-badge ${offer.status.toLowerCase()}`}>
+                      <span
+                        className={`status-badge ${offer.status.toLowerCase()}`}
+                      >
                         <span className="status-dot" />
                         {offer.status}
                       </span>
@@ -1128,5 +1168,3 @@ const Offers = () => {
 };
 
 export default Offers;
-
-

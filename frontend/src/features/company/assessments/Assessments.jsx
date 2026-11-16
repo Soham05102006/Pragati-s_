@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import "./Assessments.css";
 import { createPortal } from "react-dom";
 
-import { FiSearch } from "react-icons/fi";
+import { FiSearch, FiClipboard, FiPlus } from "react-icons/fi";
 import { useCompanyAssessments } from '../hooks/useCompanyAssessments';
 import { useCompanyDrives } from '../hooks/useCompanyDrives';
 import { assessmentsService } from '../services/assessmentsService';
@@ -344,14 +344,18 @@ const Assessments = () => {
 
   if (loadingAssessments) {
     return (
-      <div className="flex items-center justify-center min-h-100">
+      <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full animate-spin inline-block"></div>
+          <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-500 rounded-full animate-spin inline-block"></div>
           <p className="text-gray-600 mt-4 font-semibold">Loading assessments...</p>
         </div>
       </div>
     );
   }
+
+  // Hero stats (existing data se)
+  const totalAssessments = pagination.totalItems || assessments.length;
+  const totalDrives = drives?.length ?? 0;
 
   return (
     <div className="assessments-wrapper">
@@ -370,17 +374,32 @@ const Assessments = () => {
 
       <div className="assessments-layout">
         <div className="assessments-left">
+          {/* HERO HEADER */}
           <div className="assessments-header">
-            <div>
+            <div className="hero-left">
+              <span className="hero-badge">
+                <FiClipboard size={14} /> Assessment center
+              </span>
               <h1>Assessments</h1>
               <p>Create and manage technical assessments</p>
+              <button
+                className="create-btn"
+                onClick={() => setShowPanel(true)}
+              >
+                <FiPlus size={17} /> Create Test
+              </button>
             </div>
-            <button
-              className="create-btn"
-              onClick={() => setShowPanel(true)}
-            >
-              + Create Test
-            </button>
+
+            <div className="hero-stats">
+              <div className="hero-stat">
+                <strong>{totalAssessments}</strong>
+                <span>Total assessments</span>
+              </div>
+              <div className="hero-stat">
+                <strong>{totalDrives}</strong>
+                <span>Drives available</span>
+              </div>
+            </div>
           </div>
 
           <div className="table-card">

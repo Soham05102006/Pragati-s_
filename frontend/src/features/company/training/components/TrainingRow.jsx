@@ -75,18 +75,18 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
   const renderProgressBar = (percentage, type = 'completion') => {
     const numValue = parseInt(percentage) || 0;
-    const barColor = type === 'completion' ? 'bg-cyan-500' : 'bg-blue-500';
+    const barColor = type === 'completion' ? 'bg-indigo-500' : 'bg-violet-500';
 
     return (
       <div className="flex items-center gap-2">
-        <div className="flex-1 max-w-xs h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div className="flex-1 max-w-xs h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
           <div
             className={`h-full ${barColor} rounded-full transition-all`}
             style={{ width: `${numValue}%` }}
           />
         </div>
 
-        <span className="text-sm font-medium text-gray-700 min-w-12 text-right">
+        <span className="text-sm font-semibold text-gray-700 dark:text-slate-200 min-w-12 text-right">
           {percentage}
         </span>
       </div>
@@ -99,29 +99,29 @@ export const TrainingRow = ({ program, onMenuClick }) => {
   };
 
   return (
-    <tr className="border-b border-slate-200 hover:bg-gray-50 transition-colors">
+    <tr className="border-b border-slate-200 dark:border-slate-700 hover:bg-indigo-50/60 dark:hover:bg-indigo-500/10 transition-colors">
       <td className="px-6 py-4">
-        <div className="font-semibold text-gray-900 text-sm">
+        <div className="font-semibold text-gray-900 dark:text-white text-sm">
           {program.program}
         </div>
       </td>
 
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-semibold">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center text-xs font-semibold">
             {program.mentorInitials}
           </div>
 
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-gray-600 dark:text-slate-300">
             {program.mentor}
           </span>
         </div>
       </td>
 
       <td className="px-6 py-4">
-        <div className="flex items-center gap-2 text-sm text-gray-600">
+        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
           <svg
-            className="w-4 h-4 text-gray-400"
+            className="w-4 h-4 text-indigo-400"
             fill="currentColor"
             viewBox="0 0 20 20"
           >
@@ -149,12 +149,12 @@ export const TrainingRow = ({ program, onMenuClick }) => {
           <button
             ref={buttonRef}
             onClick={handleDropdownToggle}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors focus:outline-none"
+            className="p-2 hover:bg-indigo-100 dark:hover:bg-slate-700 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             aria-label="Training actions"
             aria-haspopup="true"
             aria-expanded={isDropdownOpen}
           >
-            <MoreVertical className="w-4 h-4 text-gray-400" />
+            <MoreVertical className="w-4 h-4 text-gray-400 dark:text-slate-400" />
           </button>
 
           {isDropdownOpen &&
@@ -168,12 +168,12 @@ export const TrainingRow = ({ program, onMenuClick }) => {
                   left: `${dropdownCoords.left}px`,
                   zIndex: 9999,
                 }}
-                className="w-52 bg-black border border-gray-700 rounded-xl shadow-xl py-1.5 animate-in fade-in zoom-in-95 duration-100"
+                className="w-52 bg-[#1e1b4b] border border-indigo-700 rounded-xl shadow-xl py-1.5 animate-in fade-in zoom-in-95 duration-100"
                 role="menu"
               >
                 <button
                   onClick={() => handleMenuItemClick('view')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition"
                   role="menuitem"
                 >
                   View Program
@@ -181,7 +181,7 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('edit')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition"
                   role="menuitem"
                 >
                   Edit Program
@@ -189,7 +189,7 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('manage')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition"
                   role="menuitem"
                 >
                   Manage Students
@@ -197,17 +197,17 @@ export const TrainingRow = ({ program, onMenuClick }) => {
 
                 <button
                   onClick={() => handleMenuItemClick('complete')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-800 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition"
                   role="menuitem"
                 >
                   Mark Complete
                 </button>
 
-                <div className="my-1 border-t border-gray-700" />
+                <div className="my-1 border-t border-indigo-800" />
 
                 <button
                   onClick={() => handleMenuItemClick('delete')}
-                  className="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition"
+                  className="block w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition"
                   role="menuitem"
                 >
                   Delete Program

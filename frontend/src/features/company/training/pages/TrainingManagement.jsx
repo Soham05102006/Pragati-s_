@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { X, Loader2, Award, Calendar, CheckCircle2, BookOpen, User, Users, AlertCircle, Edit, Star, Clock } from 'lucide-react';
+import { X, Loader2, Award, Calendar, BookOpen, User, Users, AlertCircle, Edit, Star, Clock } from 'lucide-react';
 import { TrainingHeader } from '../components/TrainingHeader';
 import { TrainingAnalyticsCards } from '../components/TrainingAnalyticsCards';
 import { TrainingFilters } from '../components/TrainingFilters';
@@ -167,9 +167,9 @@ export const TrainingManagement = () => {
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
-        <div className="flex flex-col items-center gap-3 text-gray-400">
+        <div className="flex flex-col items-center gap-3 text-indigo-400">
           <Loader2 className="w-8 h-8 animate-spin" />
-          <p className="text-sm">Loading training programs...</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400">Loading training programs...</p>
         </div>
       </div>
     );
@@ -183,7 +183,7 @@ export const TrainingManagement = () => {
           <p className="text-red-500 font-medium mb-3">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-gray-900 text-white text-sm rounded-xl hover:bg-gray-800 transition"
+            className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition"
           >
             Retry
           </button>
@@ -192,10 +192,19 @@ export const TrainingManagement = () => {
     );
   }
 
+  // Hero stats (existing data se)
+  const totalPrograms = trainingData.length;
+  const activePrograms = trainingData.filter(p => p.status === 'Active').length;
+  const totalStudents = trainingData.reduce((sum, p) => sum + (Number(p.students) || 0), 0);
+
   return (
     <div className="flex-1 overflow-auto">
       <div>
-        <TrainingHeader />
+        <TrainingHeader
+          totalPrograms={totalPrograms}
+          activePrograms={activePrograms}
+          totalStudents={totalStudents}
+        />
         <TrainingAnalyticsCards stats={stats} />
         <TrainingFilters
           filters={filters}
@@ -236,22 +245,52 @@ export const TrainingManagement = () => {
   );
 };
 
+/* ─── Shared styles ───────────────────────────────────────────────────────── */
+const labelCls = 'block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2';
+const inputBase =
+  'w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-500';
+const inputOk = 'border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800';
+const inputErr = 'border-red-400 bg-red-50 dark:bg-red-950/30';
+const btnCancel =
+  'px-5 py-2.5 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium rounded-xl hover:bg-gray-100 dark:hover:bg-slate-700 transition';
+const btnPrimary =
+  'px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition';
+
 /* ─── Shared modal shell ──────────────────────────────────────────────────── */
 const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'max-w-2xl', darkTheme = false }) => (
-  <div className={`responsive-modal-overlay fixed inset-0 ${darkTheme ? 'bg-black/70' : 'bg-black/40'} backdrop-blur-sm z-50 flex items-center justify-center`}>
-    <div className={`responsive-modal-panel relative ${darkTheme ? 'bg-[#0f172a] text-slate-100 border border-[#263244] mx-3 sm:mx-4 max-h-[90vh] sm:max-h-[85vh]' : 'bg-white mx-4 max-h-[85vh]'} rounded-2xl shadow-xl w-full ${maxWidth} overflow-y-auto`}>
-      <div className={`${darkTheme ? 'px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-6 border-[#263244]' : 'px-8 pt-8 pb-6 border-gray-100'} border-b flex items-start justify-between`}>
-        <div>
-          <h3 className={`text-2xl font-bold ${darkTheme ? 'text-slate-100' : 'text-gray-900'}`}>{title}</h3>
-          {subtitle && <p className={`text-sm mt-1 ${darkTheme ? 'text-slate-400' : 'text-gray-500'}`}>{subtitle}</p>}
+  <div className="responsive-modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+    <div
+      className={`responsive-modal-panel relative flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-3xl border shadow-2xl ${
+        darkTheme
+          ? 'bg-[#0f172a] text-slate-100 border-[#263244]'
+          : 'bg-white dark:bg-[#1e293b] text-gray-900 dark:text-slate-100 border-gray-200 dark:border-slate-700'
+      }`}
+    >
+      {/* Gradient header */}
+      <div className="flex shrink-0 items-start justify-between bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600 px-5 py-5 sm:px-8 sm:py-6 dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]">
+        <div className="min-w-0">
+          <h3 className="text-xl sm:text-2xl font-extrabold text-white">{title}</h3>
+          {subtitle && <p className="text-sm mt-1 text-white/80">{subtitle}</p>}
         </div>
-        <button onClick={onClose} className={`transition mt-1 ${darkTheme ? 'text-slate-400 hover:text-white' : 'text-gray-400 hover:text-gray-600'}`}>
+        <button
+          onClick={onClose}
+          className="ml-3 mt-1 shrink-0 text-white/80 hover:text-white transition"
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
       </div>
-      <div className={darkTheme ? 'p-5 sm:p-8' : 'p-8'}>{children}</div>
+
+      <div className="flex-1 overflow-y-auto p-5 sm:p-8">{children}</div>
+
       {footer && (
-        <div className={`responsive-modal-footer ${darkTheme ? 'px-5 py-5 sm:px-8 sm:py-6 bg-[#111827] border-[#263244]' : 'px-8 py-6 bg-gray-50 border-gray-100'} border-t flex justify-end gap-3`}>
+        <div
+          className={`responsive-modal-footer shrink-0 flex justify-end gap-3 border-t px-5 py-5 sm:px-8 sm:py-6 ${
+            darkTheme
+              ? 'bg-[#111827] border-[#263244]'
+              : 'bg-indigo-50/60 dark:bg-slate-800/60 border-gray-100 dark:border-slate-700'
+          }`}
+        >
           {footer}
         </div>
       )}
@@ -307,14 +346,14 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
       });
       const selectedMentor = mentorsList.find(m => String(m.mentorId) === String(selectedMentorId));
       const mentorName = selectedMentor ? selectedMentor.name : "—";
-      
+
       setDetail(prev => ({
         ...prev,
-        mentor: selectedMentor 
+        mentor: selectedMentor
           ? { mentorId: selectedMentor.mentorId, name: selectedMentor.name, email: selectedMentor.email }
           : null
       }));
-      
+
       onMentorAssigned(program.id, mentorName);
       toast.success("Mentor assigned successfully");
       setShowMentorDropdown(false);
@@ -343,25 +382,25 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
       maxWidth="max-w-4xl"
       darkTheme
       footer={
-        <button onClick={onClose} className="px-6 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-500 transition">
+        <button onClick={onClose} className="px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-500 transition">
           Close
         </button>
       }
     >
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="w-10 h-10 animate-spin text-slate-400" />
+          <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
           {/* Left Column: Basic Details & Mentor Assignment */}
           <div className="space-y-6">
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-4">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-indigo-500 space-y-4">
               <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider mb-2 flex items-center gap-2">
-                <BookOpen size={16} className="text-blue-500" />
+                <BookOpen size={16} className="text-indigo-400" />
                 Program Information
               </h4>
-              
+
               <div>
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Program Title</p>
                 <p className="text-slate-100 font-semibold text-[15px]">{detail?.title ?? program.program}</p>
@@ -409,16 +448,16 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
             </div>
 
             {/* Mentor Coordination Section */}
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-4">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-violet-500 space-y-4">
               <div className="flex justify-between items-center">
                 <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                  <User size={16} className="text-blue-500" />
+                  <User size={16} className="text-violet-400" />
                   Mentor Alignment
                 </h4>
                 {!showMentorDropdown && (
                   <button
                     onClick={() => setShowMentorDropdown(true)}
-                    className="text-xs text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+                    className="text-xs text-indigo-300 hover:text-indigo-200 font-bold flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     <Edit size={12} />
                     Change Mentor
@@ -433,7 +472,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                     <select
                       value={selectedMentorId}
                       onChange={(e) => setSelectedMentorId(e.target.value)}
-                      className="w-full px-3 py-2 border border-[#334155] rounded-xl text-sm bg-[#0f172a] text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-3 py-2 border border-[#334155] rounded-xl text-sm bg-[#0f172a] text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     >
                       <option value="">-- Choose Mentor --</option>
                       {mentorsList.map((m) => (
@@ -453,7 +492,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                     <button
                       onClick={handleAssignMentor}
                       disabled={assigning}
-                      className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
+                      className="px-3.5 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700 transition flex items-center gap-1 disabled:opacity-60"
                     >
                       {assigning && <Loader2 size={12} className="animate-spin" />}
                       Save Assignment
@@ -462,7 +501,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-sm">
                     {detail?.mentor?.name
                       ? detail.mentor.name.split(" ").slice(0, 2).map(w => w[0]?.toUpperCase()).join("")
                       : "—"}
@@ -480,9 +519,9 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
 
           {/* Right Column: Performance Analytics & Progress */}
           <div className="space-y-6">
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] space-y-5">
+            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-cyan-500 space-y-5">
               <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <Users size={16} className="text-blue-500" />
+                <Users size={16} className="text-cyan-400" />
                 Candidate Analytics
               </h4>
 
@@ -490,11 +529,11 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Completion Rate</span>
-                  <span className="text-blue-400 font-bold">{analytics?.completionPercentage ?? 0}%</span>
+                  <span className="text-indigo-300 font-bold">{analytics?.completionPercentage ?? 0}%</span>
                 </div>
                 <div className="w-full bg-slate-700 rounded-full h-2">
-                  <div 
-                    className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
+                  <div
+                    className="bg-indigo-500 h-2 rounded-full transition-all duration-500"
                     style={{ width: `${analytics?.completionPercentage ?? 0}%` }}
                   ></div>
                 </div>
@@ -504,11 +543,11 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Attendance Rate</span>
-                  <span className="text-indigo-300 font-bold">{analytics?.attendanceRate ?? 0}%</span>
+                  <span className="text-violet-300 font-bold">{analytics?.attendanceRate ?? 0}%</span>
                 </div>
                 <div className="w-full bg-slate-700 rounded-full h-2">
-                  <div 
-                    className="bg-indigo-500 h-2 rounded-full transition-all duration-500" 
+                  <div
+                    className="bg-violet-500 h-2 rounded-full transition-all duration-500"
                     style={{ width: `${analytics?.attendanceRate ?? 0}%` }}
                   ></div>
                 </div>
@@ -518,19 +557,19 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Assignment Submissions</span>
-                  <span className="text-purple-300 font-bold">
+                  <span className="text-cyan-300 font-bold">
                     {analytics?.assignmentSubmissions?.completed ?? 0} Completed
                   </span>
                 </div>
                 <div className="flex h-2 w-full bg-slate-700 rounded-full overflow-hidden">
                   {((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0)) > 0 ? (
                     <>
-                      <div 
-                        className="bg-purple-500 h-full" 
+                      <div
+                        className="bg-cyan-500 h-full"
                         style={{ width: `${((analytics?.assignmentSubmissions?.completed ?? 0) / ((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0))) * 100}%` }}
                       ></div>
-                      <div 
-                        className="bg-amber-400 h-full" 
+                      <div
+                        className="bg-amber-400 h-full"
                         style={{ width: `${((analytics?.assignmentSubmissions?.pending ?? 0) / ((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0))) * 100}%` }}
                       ></div>
                     </>
@@ -539,7 +578,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400 font-medium">
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500 inline-block"></span>Completed ({analytics?.assignmentSubmissions?.completed ?? 0})</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500 inline-block"></span>Completed ({analytics?.assignmentSubmissions?.completed ?? 0})</span>
                   <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Pending ({analytics?.assignmentSubmissions?.pending ?? 0})</span>
                 </div>
               </div>
@@ -552,11 +591,11 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                     <span className="text-xl font-bold text-slate-100">{analytics?.engagementScore ?? "0.0"}</span>
                     <div className="flex text-amber-400">
                       {Array.from({ length: 5 }, (_, i) => (
-                        <Star 
-                          key={i} 
-                          size={13} 
-                          fill={i < Math.round(analytics?.engagementScore ?? 0) ? "currentColor" : "none"} 
-                          stroke="currentColor" 
+                        <Star
+                          key={i}
+                          size={13}
+                          fill={i < Math.round(analytics?.engagementScore ?? 0) ? "currentColor" : "none"}
+                          stroke="currentColor"
                         />
                       ))}
                     </div>
@@ -569,7 +608,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                     <span className="text-xl font-bold text-slate-100">{analytics?.performanceMetrics?.average ?? 0}</span>
                     <div className="text-[9px] text-slate-400 flex gap-2 font-bold uppercase">
                       <div>
-                        <span className="text-green-600 block">{analytics?.performanceMetrics?.highest ?? 0}</span>
+                        <span className="text-green-500 block">{analytics?.performanceMetrics?.highest ?? 0}</span>
                         <span>High</span>
                       </div>
                       <div>
@@ -666,10 +705,10 @@ const EditProgramModal = ({ program, onClose, onSave }) => {
       onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={onClose} className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition">
+          <button type="button" onClick={onClose} className={btnCancel}>
             Cancel
           </button>
-          <button form="edit-program-form" type="submit" className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition">
+          <button form="edit-program-form" type="submit" className={btnPrimary}>
             Save Changes
           </button>
         </>
@@ -677,38 +716,38 @@ const EditProgramModal = ({ program, onClose, onSave }) => {
     >
       <form id="edit-program-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Program Name <span className="text-red-500">*</span></label>
+          <label className={labelCls}>Program Name <span className="text-red-500">*</span></label>
           <input type="text" value={form.program} onChange={e => handleChange('program', e.target.value)}
-            className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.program ? 'border-red-400 bg-red-50' : 'border-gray-200'}`} />
+            className={`${inputBase} ${errors.program ? inputErr : inputOk}`} />
           {errors.program && <p className="text-red-500 text-xs mt-1">{errors.program}</p>}
         </div>
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Mentor <span className="text-red-500">*</span></label>
+          <label className={labelCls}>Mentor <span className="text-red-500">*</span></label>
           <input type="text" value={form.mentor} onChange={e => handleChange('mentor', e.target.value)}
-            className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.mentor ? 'border-red-400 bg-red-50' : 'border-gray-200'}`} />
+            className={`${inputBase} ${errors.mentor ? inputErr : inputOk}`} />
           {errors.mentor && <p className="text-red-500 text-xs mt-1">{errors.mentor}</p>}
         </div>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Students</label>
+            <label className={labelCls}>Students</label>
             <input type="number" min="0" value={form.students} onChange={e => handleChange('students', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm" />
+              className={`${inputBase} ${inputOk}`} />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Completion %</label>
+            <label className={labelCls}>Completion %</label>
             <input type="number" min="0" max="100" value={form.completion} onChange={e => handleChange('completion', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm" />
+              className={`${inputBase} ${inputOk}`} />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Attendance %</label>
+            <label className={labelCls}>Attendance %</label>
             <input type="number" min="0" max="100" value={form.attendance} onChange={e => handleChange('attendance', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm" />
+              className={`${inputBase} ${inputOk}`} />
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+          <label className={labelCls}>Status</label>
           <select value={form.status} onChange={e => handleChange('status', e.target.value)}
-            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white">
+            className={`${inputBase} ${inputOk}`}>
             {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
@@ -773,76 +812,72 @@ const ManageStudentsModal = ({ program, onClose, onUpdate }) => {
   };
 
   return (
-    <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center">
-      <div className="responsive-modal-panel relative bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 max-h-[85vh] overflow-y-auto">
-        <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
-          <div>
-            <h3 className="text-2xl font-bold text-gray-900">Manage Students</h3>
-            <p className="text-sm text-gray-500 mt-1">{program.program} · <span className="font-semibold text-gray-700">{students.length} students</span></p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition mt-1"><X size={20} /></button>
-        </div>
-        <div className="px-8 pt-6 flex gap-3">
-          <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && !submitting && addStudent()}
-            placeholder="Enter student name..."
-            disabled={submitting}
-            className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm" />
-          <button onClick={addStudent} disabled={submitting} className="px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition flex items-center gap-1.5">
-            {submitting && <Loader2 size={14} className="animate-spin" />}
-            Add
-          </button>
-        </div>
-        <div className="p-8 max-h-[320px] overflow-y-auto space-y-2">
-          {loadingStudents ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-            </div>
-          ) : students.length === 0 ? (
-            <p className="text-gray-400 text-sm text-center py-6">No students enrolled</p>
-          ) : (
-            students.map(s => (
-              <div key={s.id} className="flex items-center justify-between px-4 py-3 bg-gray-50 rounded-xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
-                    {s.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium text-gray-800 block">{s.name}</span>
-                    {s.email && <span className="text-xs text-gray-400">{s.email}</span>}
-                  </div>
-                </div>
-                <button onClick={() => removeStudent(s.id)} className="text-red-400 hover:text-red-600 text-xs font-medium transition cursor-pointer">Remove</button>
-              </div>
-            ))
-          )}
-        </div>
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end">
-          <button onClick={onClose} className="px-6 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition">Done</button>
-        </div>
+    <ModalShell
+      title="Manage Students"
+      subtitle={`${program.program} · ${students.length} students`}
+      onClose={onClose}
+      footer={
+        <button onClick={onClose} className={btnPrimary}>Done</button>
+      }
+    >
+      <div className="flex gap-3 mb-5">
+        <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && !submitting && addStudent()}
+          placeholder="Enter student name..."
+          disabled={submitting}
+          className={`flex-1 ${inputBase} ${inputOk} !py-2.5`} />
+        <button onClick={addStudent} disabled={submitting} className="px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition flex items-center gap-1.5 disabled:opacity-60">
+          {submitting && <Loader2 size={14} className="animate-spin" />}
+          Add
+        </button>
       </div>
-    </div>
+
+      <div className="max-h-[320px] overflow-y-auto space-y-2">
+        {loadingStudents ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
+          </div>
+        ) : students.length === 0 ? (
+          <p className="text-gray-400 dark:text-slate-500 text-sm text-center py-6">No students enrolled</p>
+        ) : (
+          students.map(s => (
+            <div key={s.id} className="flex items-center justify-between px-4 py-3 bg-indigo-50/60 dark:bg-slate-800 border border-transparent dark:border-slate-700 rounded-xl">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center text-xs font-bold">
+                  {s.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <span className="text-sm font-medium text-gray-800 dark:text-slate-100 block">{s.name}</span>
+                  {s.email && <span className="text-xs text-gray-400 dark:text-slate-400">{s.email}</span>}
+                </div>
+              </div>
+              <button onClick={() => removeStudent(s.id)} className="text-red-400 hover:text-red-600 text-xs font-medium transition cursor-pointer">Remove</button>
+            </div>
+          ))
+        )}
+      </div>
+    </ModalShell>
   );
 };
 
 /* ─── Delete Confirmation Modal (local state only) ───────────────────────── */
 const DeleteConfirmModal = ({ program, onClose, onDelete }) => (
-  <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center">
-    <div className="responsive-modal-panel relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[85vh] overflow-y-auto">
+  <div className="responsive-modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+    <div className="responsive-modal-panel relative bg-white dark:bg-[#1e293b] border border-t-4 border-gray-200 dark:border-slate-700 border-t-red-500 rounded-3xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto">
       <div className="p-8">
-        <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-6">
+        <div className="w-12 h-12 bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400 rounded-full flex items-center justify-center mb-6">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
         </div>
-        <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Training Program</h3>
-        <p className="text-sm text-gray-500">
-          Are you sure you want to delete <span className="font-semibold text-gray-700">"{program.program}"</span>? This action cannot be undone.
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Delete Training Program</h3>
+        <p className="text-sm text-gray-500 dark:text-slate-400">
+          Are you sure you want to delete <span className="font-semibold text-gray-700 dark:text-slate-200">"{program.program}"</span>? This action cannot be undone.
         </p>
       </div>
-      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-        <button onClick={onClose} className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition">Cancel</button>
-        <button onClick={onDelete} className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition">Delete</button>
+      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3">
+        <button onClick={onClose} className={btnCancel}>Cancel</button>
+        <button onClick={onDelete} className="px-5 py-2.5 bg-red-600 text-white text-sm font-semibold rounded-xl hover:bg-red-700 transition">Delete</button>
       </div>
     </div>
   </div>

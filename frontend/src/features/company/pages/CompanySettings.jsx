@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,6 +24,7 @@ import {
   Edit2,
   Trash2,
   Users,
+  Settings as SettingsIcon,
 } from "lucide-react";
 
 import "./../styles/companySettings.css";
@@ -43,6 +43,52 @@ import {
   updateCompanyTeamMember,
   deleteCompanyTeamMember,
 } from "../services/companyService";
+
+// =========================================
+// HEADER (same design as TrainingHeader)
+// =========================================
+
+const SettingsHeader = () => (
+  <div
+    className="
+      relative mb-6 overflow-hidden rounded-3xl
+      bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
+      px-5 py-7 sm:px-8 sm:py-8
+      shadow-lg shadow-indigo-600/20
+      dark:border dark:border-indigo-900
+      dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
+      dark:shadow-black/30
+    "
+  >
+    {/* dotted pattern */}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 dark:opacity-60"
+      style={{
+        backgroundImage:
+          "radial-gradient(rgba(255,255,255,0.16) 1.5px, transparent 1.5px)",
+        backgroundSize: "22px 22px",
+      }}
+    />
+
+    <div className="relative min-w-0">
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
+        <SettingsIcon size={14} className="text-white" />
+        <span className="text-xs font-semibold text-white">
+          Settings center
+        </span>
+      </div>
+
+      <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+        Company Settings
+      </h1>
+
+      <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
+        Manage your company profile and preferences.
+      </p>
+    </div>
+  </div>
+);
 
 // =========================================
 // DEFAULT COMPANY SETTINGS
@@ -495,10 +541,7 @@ const CompanySettings = () => {
     <div className="company-settings">
 
       {/* HEADER */}
-      <div className="settings-header">
-        <h1>Company Settings</h1>
-        <p>Manage your company profile and preferences.</p>
-      </div>
+      <SettingsHeader />
 
       {/* ERROR BANNER */}
       {errorBanner && (

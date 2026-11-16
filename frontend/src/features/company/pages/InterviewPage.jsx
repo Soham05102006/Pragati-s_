@@ -1226,7 +1226,6 @@ const ActionsCell = ({
               left: `${menuPosition.left}px`,
               width: "190px",
               zIndex: 9999,
-              background: "#000000",
             }}
           >
             <button
@@ -1760,6 +1759,14 @@ const InterviewPage = () => {
   /* =======================================================
      PAGE UI
   ======================================================= */
+  // Hero stats (existing data se)
+  const totalInterviews = interviews.length;
+  const scheduledCount = interviews.filter(
+    (item) => item.status === "Scheduled"
+  ).length;
+  const completedCount = interviews.filter(
+    (item) => item.status === "Completed"
+  ).length;
 
   return (
     <div className="interviews-page">
@@ -1769,22 +1776,42 @@ const InterviewPage = () => {
         </div>
       )}
 
+      {/* HERO HEADER */}
       <div className="interviews-header">
         <div className="interviews-header-text">
+          <span className="hero-badge">
+            <FiCalendar size={14} /> Interview center
+          </span>
           <h1>Interviews</h1>
           <p>
             Schedule and manage candidate interviews
           </p>
+         
+
+          <button
+            type="button"
+            className="btn-schedule"
+            onClick={() => setShowModal(true)}
+          >
+            <FiPlus size={16} />
+            Schedule Interview
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="btn-schedule"
-          onClick={() => setShowModal(true)}
-        >
-          <FiPlus size={16} />
-          Schedule Interview
-        </button>
+        <div className="hero-stats">
+          <div className="hero-stat">
+            <strong>{totalInterviews}</strong>
+            <span>Total interviews</span>
+          </div>
+          <div className="hero-stat">
+            <strong>{scheduledCount}</strong>
+            <span>Scheduled</span>
+          </div>
+          <div className="hero-stat">
+            <strong>{completedCount}</strong>
+            <span>Completed</span>
+          </div>
+        </div>
       </div>
 
       <div className="interviews-card">
