@@ -256,20 +256,24 @@ const btnCancel =
 const btnPrimary =
   'px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition';
 
-/* ─── Shared modal shell ──────────────────────────────────────────────────── */
-const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'max-w-2xl', darkTheme = false }) => (
+/* ─── Shared modal shell ────────────────────────────────────────────────────
+   FIX: `wide` modals ab `responsive-modal-panel` class use nahi karte, kyunki
+   companyDashboard.css me us class ka max-width modal ko ~650px tak daba raha tha.
+   Width ab inline style se control hoti hai (CSS override nahi kar sakta).      */
+const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'max-w-2xl', darkTheme = false, wide = false }) => (
   <div className="responsive-modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
     <div
-      className={`responsive-modal-panel relative flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-3xl border shadow-2xl ${
+      style={wide ? { width: '100%', maxWidth: '560px' } : undefined}
+      className={`${wide ? '' : 'responsive-modal-panel'} relative flex w-full ${wide ? '' : maxWidth} max-h-[80vh] flex-col overflow-hidden rounded-3xl border shadow-2xl ${
         darkTheme
           ? 'bg-[#0f172a] text-slate-100 border-[#263244]'
           : 'bg-white dark:bg-[#1e293b] text-gray-900 dark:text-slate-100 border-gray-200 dark:border-slate-700'
       }`}
     >
       {/* Gradient header */}
-      <div className="flex shrink-0 items-start justify-between bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600 px-5 py-5 sm:px-8 sm:py-6 dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]">
+      <div className="flex shrink-0 items-start justify-between bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600 px-5 py-4 sm:px-6 sm:py-4 dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]">
         <div className="min-w-0">
-          <h3 className="text-xl sm:text-2xl font-extrabold text-white">{title}</h3>
+          <h3 className="text-lg sm:text-xl font-extrabold text-white">{title}</h3>
           {subtitle && <p className="text-sm mt-1 text-white/80">{subtitle}</p>}
         </div>
         <button
@@ -281,11 +285,11 @@ const ModalShell = ({ title, subtitle, onClose, children, footer, maxWidth = 'ma
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 sm:p-8">{children}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">{children}</div>
 
       {footer && (
         <div
-          className={`responsive-modal-footer shrink-0 flex justify-end gap-3 border-t px-5 py-5 sm:px-8 sm:py-6 ${
+          className={`shrink-0 flex justify-end gap-3 border-t px-5 py-4 sm:px-8 sm:py-5 ${wide ? '' : 'responsive-modal-footer'} ${
             darkTheme
               ? 'bg-[#111827] border-[#263244]'
               : 'bg-indigo-50/60 dark:bg-slate-800/60 border-gray-100 dark:border-slate-700'
@@ -374,13 +378,27 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
     });
   };
 
+  // ── Derived values (safe numbers) ──
+  const completionPct = Number(analytics?.completionPercentage) || 0;
+  const attendancePct = Number(analytics?.attendanceRate) || 0;
+  const doneCount     = analytics?.assignmentSubmissions?.completed ?? 0;
+  const pendingCount  = analytics?.assignmentSubmissions?.pending ?? 0;
+  const totalSubs     = doneCount + pendingCount;
+
+  // Engagement score: agar 5 se bada hai (e.g. 8.6) to out of 10 maan ke 5 stars me convert karo
+  const engagementRaw   = Number(analytics?.engagementScore) || 0;
+  const engagementMax   = engagementRaw > 5 ? 10 : 5;
+  const engagementStars = (engagementRaw / engagementMax) * 5;
+
+  const labelCls11 = "text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5";
+
   return (
     <ModalShell
       title="Program Coordination Dashboard"
       subtitle={`${detail?.title ?? program.program} · Training Analytics & Mentor Sync`}
       onClose={onClose}
-      maxWidth="max-w-4xl"
       darkTheme
+      wide
       footer={
         <button onClick={onClose} className="px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-500 transition">
           Close
@@ -392,37 +410,37 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
           <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
+        <div className="grid grid-cols-1 gap-3 items-start">
           {/* Left Column: Basic Details & Mentor Assignment */}
-          <div className="space-y-6">
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-indigo-500 space-y-4">
-              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider mb-2 flex items-center gap-2">
-                <BookOpen size={16} className="text-indigo-400" />
+          <div className="space-y-4 min-w-0">
+            <div className="bg-[#162033] p-4 rounded-2xl border border-[#263244] border-t-4 border-t-indigo-500 space-y-3">
+              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider mb-2 flex items-center gap-2 whitespace-nowrap">
+                <BookOpen size={16} className="text-indigo-400 shrink-0" />
                 Program Information
               </h4>
 
               <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Program Title</p>
+                <p className={labelCls11}>Program Title</p>
                 <p className="text-slate-100 font-semibold text-[15px]">{detail?.title ?? program.program}</p>
               </div>
 
               {detail?.description && (
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Description</p>
-                  <p className="text-slate-300 text-sm">{detail.description}</p>
+                  <p className={labelCls11}>Description</p>
+                  <p className="text-slate-300 text-sm leading-relaxed">{detail.description}</p>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Duration</p>
-                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
-                    <Clock size={14} className="text-slate-400" />
+                  <p className={labelCls11}>Duration</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5 whitespace-nowrap">
+                    <Clock size={14} className="text-slate-400 shrink-0" />
                     {detail?.duration ? `${detail.duration} weeks` : "—"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Status</p>
+                  <p className={labelCls11}>Status</p>
                   <div className="mt-1">
                     <TrainingStatusBadge status={detail?.status ?? program.status} dark />
                   </div>
@@ -431,16 +449,16 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Start Date</p>
-                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
-                    <Calendar size={14} className="text-slate-400" />
+                  <p className={labelCls11}>Start Date</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5 whitespace-nowrap">
+                    <Calendar size={14} className="text-slate-400 shrink-0" />
                     {formatDate(detail?.startDate)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">End Date</p>
-                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5">
-                    <Calendar size={14} className="text-slate-400" />
+                  <p className={labelCls11}>End Date</p>
+                  <p className="text-slate-200 font-medium text-sm flex items-center gap-1.5 whitespace-nowrap">
+                    <Calendar size={14} className="text-slate-400 shrink-0" />
                     {formatDate(detail?.endDate)}
                   </p>
                 </div>
@@ -448,16 +466,16 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
             </div>
 
             {/* Mentor Coordination Section */}
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-violet-500 space-y-4">
-              <div className="flex justify-between items-center">
-                <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                  <User size={16} className="text-violet-400" />
+            <div className="bg-[#162033] p-4 rounded-2xl border border-[#263244] border-t-4 border-t-violet-500 space-y-4">
+              <div className="flex justify-between items-center gap-3">
+                <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2 whitespace-nowrap">
+                  <User size={16} className="text-violet-400 shrink-0" />
                   Mentor Alignment
                 </h4>
                 {!showMentorDropdown && (
                   <button
                     onClick={() => setShowMentorDropdown(true)}
-                    className="text-xs text-indigo-300 hover:text-indigo-200 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+                    className="shrink-0 whitespace-nowrap text-xs text-indigo-300 hover:text-indigo-200 font-bold flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     <Edit size={12} />
                     Change Mentor
@@ -501,15 +519,15 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-sm">
+                  <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-sm">
                     {detail?.mentor?.name
                       ? detail.mentor.name.split(" ").slice(0, 2).map(w => w[0]?.toUpperCase()).join("")
                       : "—"}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-100">{detail?.mentor?.name ?? "No mentor assigned yet"}</p>
                     {detail?.mentor?.email && (
-                      <p className="text-xs text-slate-400">{detail.mentor.email}</p>
+                      <p className="text-xs text-slate-400 break-all">{detail.mentor.email}</p>
                     )}
                   </div>
                 </div>
@@ -518,130 +536,124 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
           </div>
 
           {/* Right Column: Performance Analytics & Progress */}
-          <div className="space-y-6">
-            <div className="bg-[#162033] p-5 sm:p-6 rounded-2xl border border-[#263244] border-t-4 border-t-cyan-500 space-y-5">
-              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <Users size={16} className="text-cyan-400" />
+          <div className="space-y-4 min-w-0">
+            <div className="bg-[#162033] p-4 rounded-2xl border border-[#263244] border-t-4 border-t-cyan-500 space-y-5">
+              <h4 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2 whitespace-nowrap">
+                <Users size={16} className="text-cyan-400 shrink-0" />
                 Candidate Analytics
               </h4>
 
               {/* Completion Progress */}
               <div className="space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
+                <div className="flex justify-between items-center gap-3 text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Completion Rate</span>
-                  <span className="text-indigo-300 font-bold">{analytics?.completionPercentage ?? 0}%</span>
+                  <span className="text-indigo-300 font-bold">{completionPct}%</span>
                 </div>
                 <div className="w-full bg-slate-700 rounded-full h-2">
                   <div
                     className="bg-indigo-500 h-2 rounded-full transition-all duration-500"
-                    style={{ width: `${analytics?.completionPercentage ?? 0}%` }}
+                    style={{ width: `${Math.min(completionPct, 100)}%` }}
                   ></div>
                 </div>
               </div>
 
               {/* Attendance Progress */}
               <div className="space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
+                <div className="flex justify-between items-center gap-3 text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Attendance Rate</span>
-                  <span className="text-violet-300 font-bold">{analytics?.attendanceRate ?? 0}%</span>
+                  <span className="text-violet-300 font-bold">{attendancePct}%</span>
                 </div>
                 <div className="w-full bg-slate-700 rounded-full h-2">
                   <div
                     className="bg-violet-500 h-2 rounded-full transition-all duration-500"
-                    style={{ width: `${analytics?.attendanceRate ?? 0}%` }}
+                    style={{ width: `${Math.min(attendancePct, 100)}%` }}
                   ></div>
                 </div>
               </div>
 
               {/* Assignment Submissions */}
               <div className="space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
+                <div className="flex justify-between items-center gap-3 text-xs font-semibold">
                   <span className="text-slate-400 uppercase tracking-wider">Assignment Submissions</span>
-                  <span className="text-cyan-300 font-bold">
-                    {analytics?.assignmentSubmissions?.completed ?? 0} Completed
+                  <span className="text-cyan-300 font-bold whitespace-nowrap">
+                    {doneCount} Completed
                   </span>
                 </div>
                 <div className="flex h-2 w-full bg-slate-700 rounded-full overflow-hidden">
-                  {((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0)) > 0 ? (
+                  {totalSubs > 0 ? (
                     <>
-                      <div
-                        className="bg-cyan-500 h-full"
-                        style={{ width: `${((analytics?.assignmentSubmissions?.completed ?? 0) / ((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0))) * 100}%` }}
-                      ></div>
-                      <div
-                        className="bg-amber-400 h-full"
-                        style={{ width: `${((analytics?.assignmentSubmissions?.pending ?? 0) / ((analytics?.assignmentSubmissions?.completed ?? 0) + (analytics?.assignmentSubmissions?.pending ?? 0))) * 100}%` }}
-                      ></div>
+                      <div className="bg-cyan-500 h-full" style={{ width: `${(doneCount / totalSubs) * 100}%` }}></div>
+                      <div className="bg-amber-400 h-full" style={{ width: `${(pendingCount / totalSubs) * 100}%` }}></div>
                     </>
                   ) : (
                     <div className="bg-slate-600 w-full h-full"></div>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400 font-medium">
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500 inline-block"></span>Completed ({analytics?.assignmentSubmissions?.completed ?? 0})</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Pending ({analytics?.assignmentSubmissions?.pending ?? 0})</span>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400 font-medium">
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-cyan-500 inline-block"></span>Completed ({doneCount})</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Pending ({pendingCount})</span>
                 </div>
               </div>
 
-              {/* Engagement & Performance Ratings */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-[#111827] rounded-xl border border-[#263244] space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Engagement Rating</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xl font-bold text-slate-100">{analytics?.engagementScore ?? "0.0"}</span>
-                    <div className="flex text-amber-400">
-                      {Array.from({ length: 5 }, (_, i) => (
-                        <Star
-                          key={i}
-                          size={13}
-                          fill={i < Math.round(analytics?.engagementScore ?? 0) ? "currentColor" : "none"}
-                          stroke="currentColor"
-                        />
-                      ))}
-                    </div>
+              {/* Engagement & Performance Ratings (FIXED: no overlap, cards ab properly stack hote hain) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="p-3 bg-[#111827] rounded-xl border border-[#263244] space-y-2 min-w-0">
+                  <span className="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Engagement Rating</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-bold text-slate-100 leading-none">{engagementRaw ? engagementRaw : "0.0"}</span>
+                    <span className="text-xs text-slate-500 font-medium">/ {engagementMax}</span>
+                  </div>
+                  <div className="flex gap-0.5 text-amber-400">
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Star
+                        key={i}
+                        size={14}
+                        fill={i < Math.round(engagementStars) ? "currentColor" : "none"}
+                        stroke="currentColor"
+                      />
+                    ))}
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#111827] rounded-xl border border-[#263244] space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Perf Rating (Avg)</span>
-                  <div className="flex items-center gap-4">
-                    <span className="text-xl font-bold text-slate-100">{analytics?.performanceMetrics?.average ?? 0}</span>
-                    <div className="text-[9px] text-slate-400 flex gap-2 font-bold uppercase">
-                      <div>
-                        <span className="text-green-500 block">{analytics?.performanceMetrics?.highest ?? 0}</span>
-                        <span>High</span>
-                      </div>
-                      <div>
-                        <span className="text-red-500 block">{analytics?.performanceMetrics?.lowest ?? 0}</span>
-                        <span>Low</span>
-                      </div>
-                    </div>
+                <div className="p-3 bg-[#111827] rounded-xl border border-[#263244] space-y-2 min-w-0">
+                  <span className="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Performance (Avg)</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-bold text-slate-100 leading-none">{analytics?.performanceMetrics?.average ?? 0}</span>
+                    <span className="text-xs text-slate-500 font-medium">/ 100</span>
+                  </div>
+                  <div className="flex gap-4 text-[10px] font-bold uppercase tracking-wide">
+                    <span className="text-slate-400">
+                      High <span className="text-green-500 text-xs ml-0.5">{analytics?.performanceMetrics?.highest ?? 0}</span>
+                    </span>
+                    <span className="text-slate-400">
+                      Low <span className="text-red-500 text-xs ml-0.5">{analytics?.performanceMetrics?.lowest ?? 0}</span>
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Readiness Evaluation indicator */}
-              {analytics?.completionPercentage >= 75 ? (
-                <div className="p-4 bg-emerald-500/10 text-emerald-200 rounded-xl flex items-center gap-3 border border-emerald-500/25">
-                  <Award className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <div>
+              {completionPct >= 75 ? (
+                <div className="p-3 bg-emerald-500/10 text-emerald-200 rounded-xl flex items-start gap-3 border border-emerald-500/25">
+                  <Award className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold">High Hiring Readiness</p>
                     <p className="text-xs text-emerald-300">Students have achieved a readiness evaluation score &gt; 75%.</p>
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-amber-500/10 text-amber-200 rounded-xl flex items-center gap-3 border border-amber-500/25">
-                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
-                  <div>
+                <div className="p-3 bg-amber-500/10 text-amber-200 rounded-xl flex items-start gap-3 border border-amber-500/25">
+                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold">Training In Progress</p>
-                    <p className="text-xs text-amber-300">Completion score is {analytics?.completionPercentage ?? 0}%. Target is 75% before final interviews.</p>
+                    <p className="text-xs text-amber-300">Completion score is {completionPct}%. Target is 75% before final interviews.</p>
                   </div>
                 </div>
               )}
 
               {/* Mentor feedback */}
-              <div className="p-4 bg-[#111827] border border-dashed border-[#334155] rounded-xl space-y-1.5">
-                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Latest Mentor Feedback</span>
+              <div className="p-3 bg-[#111827] border border-dashed border-[#334155] rounded-xl space-y-1.5">
+                <span className="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Latest Mentor Feedback</span>
                 <p className="text-sm text-slate-300 italic">
                   {analytics?.mentorFeedback ? `"${analytics.mentorFeedback}"` : "No qualitative feedback submitted by mentor yet."}
                 </p>
