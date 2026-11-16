@@ -336,8 +336,35 @@ const normalizeProjectRow = (row) => {
   };
 };
 
+const inMemoryProjects = INITIAL_SEED_PROJECTS.map((p) => ({ ...p }));
+
+const isConnectionError = (error) => {
+  if (!error) return false;
+  if (
+    error.code === "ECONNREFUSED" ||
+    error.code === "ENOTFOUND" ||
+    error.code === "ETIMEDOUT" ||
+    error.code === "EHOSTUNREACH" ||
+    error.code === "ENETUNREACH" ||
+    error.code === "ECONNRESET"
+  ) {
+    return true;
+  }
+  if (
+    typeof error.message === "string" &&
+    (error.message.startsWith("connect ECONNREFUSED") ||
+      error.message.startsWith("connect ETIMEDOUT") ||
+      error.message.includes("getaddrinfo ENOTFOUND") ||
+      error.message.includes("Connection terminated unexpectedly"))
+  ) {
+    return true;
+  }
+  return false;
+};
+
 export const ensureMentorProjectsSchema = async () => {
-  await pool.query(`
+  try {
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS mentor_projects (
         id VARCHAR(100) PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
@@ -364,34 +391,68 @@ export const ensureMentorProjectsSchema = async () => {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      return;
+    }
+    throw error;
+  }
 };
 
 export const listMentorProjectsFromDb = async ({ userId, isAdmin = false } = {}) => {
-  const res = await pool.query(
-    `SELECT *
-     FROM mentor_projects
-     WHERE ($1::boolean OR created_by = $2)
-       AND status <> 'archived'
-     ORDER BY created_at DESC`,
-    [isAdmin, userId === undefined || userId === null ? null : String(userId)],
-  );
-  return res.rows.map(normalizeProjectRow);
+  try {
+    const res = await pool.query(
+      `SELECT *
+       FROM mentor_projects
+       WHERE ($1::boolean OR created_by = $2)
+         AND status <> 'archived'
+       ORDER BY created_at DESC`,
+      [isAdmin, userId === undefined || userId === null ? null : String(userId)],
+    );
+    return res.rows.map(normalizeProjectRow);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      if (process.env.NODE_ENV === "production") {
+        throw error;
+      }
+      const creator = userId === undefined || userId === null ? null : String(userId);
+      return inMemoryProjects.filter(
+        (p) => (isAdmin || (creator && p.createdBy === creator)) && p.status !== "archived"
+      );
+    }
+    throw error;
+  }
 };
 
-export const getMentorProjectByIdFromDb = async (id, { userId, isAdmin = false }) => {
-  const res = await pool.query(
-    `SELECT *
-     FROM mentor_projects
-     WHERE id = $1
-       AND ($2::boolean OR created_by = $3)
-     LIMIT 1`,
-    [id, isAdmin, userId === undefined || userId === null ? null : String(userId)],
-  );
-  return res.rows.length > 0 ? normalizeProjectRow(res.rows[0]) : null;
+export const getMentorProjectByIdFromDb = async (id, { userId, isAdmin = false } = {}) => {
+  try {
+    const res = await pool.query(
+      `SELECT *
+       FROM mentor_projects
+       WHERE id = $1
+         AND ($2::boolean OR created_by = $3)
+       LIMIT 1`,
+      [id, isAdmin, userId === undefined || userId === null ? null : String(userId)],
+    );
+    return res.rows.length > 0 ? normalizeProjectRow(res.rows[0]) : null;
+  } catch (error) {
+    if (isConnectionError(error)) {
+      if (process.env.NODE_ENV === "production") {
+        throw error;
+      }
+      const creator = userId === undefined || userId === null ? null : String(userId);
+      const found = inMemoryProjects.find(
+        (p) => String(p.id) === String(id) && (isAdmin || (creator && p.createdBy === creator))
+      );
+      return found ? { ...found } : null;
+    }
+    throw error;
+  }
 };
 
 export const insertMentorProjectToDb = async (project) => {
-  const res = await pool.query(
+  try {
+    const res = await pool.query(
       `INSERT INTO mentor_projects (
         id, title, status, progress, students, tasks, deadline, category, skills,
         type, description, problem_statement, deliverables, rubrics, settings,
@@ -426,19 +487,46 @@ export const insertMentorProjectToDb = async (project) => {
         project.createdAt ? new Date(project.createdAt) : new Date(),
       ]
     );
-  return normalizeProjectRow(res.rows[0]);
+    return normalizeProjectRow(res.rows[0]);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      if (process.env.NODE_ENV === "production") {
+        throw error;
+      }
+      const normalized = {
+        ...project,
+        id: project.id || `proj_${Date.now()}`,
+        status: project.status || "active",
+        progress: Number(project.progress || 0),
+        students: Number(project.students || 0),
+        tasks: Number(project.tasks || 0),
+        skills: project.skills || [],
+        techStack: project.techStack || project.skills || [],
+        createdBy:
+          project.createdBy === undefined || project.createdBy === null
+            ? null
+            : String(project.createdBy),
+        createdAt: project.createdAt || new Date().toISOString(),
+        updatedAt: project.updatedAt || "Just now",
+      };
+      inMemoryProjects.push(normalized);
+      return normalized;
+    }
+    throw error;
+  }
 };
 
 export const updateMentorProjectInDb = async (
   id,
   updates = {},
-  { userId, isAdmin = false },
+  { userId, isAdmin = false } = {},
 ) => {
   const current = await getMentorProjectByIdFromDb(id, { userId, isAdmin });
   if (!current) return null;
 
   const merged = { ...current, ...updates };
-  const res = await pool.query(
+  try {
+    const res = await pool.query(
       `UPDATE mentor_projects SET
         title = $1, status = $2, progress = $3, students = $4, tasks = $5,
         deadline = $6, category = $7, skills = $8, type = $9, description = $10,
@@ -474,7 +562,21 @@ export const updateMentorProjectInDb = async (
         userId === undefined || userId === null ? null : String(userId),
       ]
     );
-  return res.rows[0] ? normalizeProjectRow(res.rows[0]) : null;
+    return res.rows[0] ? normalizeProjectRow(res.rows[0]) : null;
+  } catch (error) {
+    if (isConnectionError(error)) {
+      if (process.env.NODE_ENV === "production") {
+        throw error;
+      }
+      const idx = inMemoryProjects.findIndex((p) => String(p.id) === String(id));
+      if (idx !== -1) {
+        inMemoryProjects[idx] = { ...inMemoryProjects[idx], ...updates, updatedAt: "Just now" };
+        return inMemoryProjects[idx];
+      }
+      return null;
+    }
+    throw error;
+  }
 };
 
 export const resolveIssueInDb = async (
