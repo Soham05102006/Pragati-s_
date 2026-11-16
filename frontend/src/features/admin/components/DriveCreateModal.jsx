@@ -48,27 +48,43 @@ export default function DriveCreateModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const selectedCompany = companies.find(c => String(c.id) === String(formData.company));
+    const newDrive = {
+      id: `drive_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      title: formData.title,
+      company: selectedCompany ? { id: selectedCompany.id, name: selectedCompany.name } : { name: "" },
+      status: "active",
+      currentStage: "screening",
+      candidates: Number(formData.maxOpenings) || 0,
+      minGPA: parseFloat(formData.minGPA) || 0,
+      requiredSkills: formData.requiredSkills,
+      maxOpenings: parseInt(formData.maxOpenings, 10) || 0,
+      deadline: formData.deadline,
+    };
+
     const saveFn = onSave || addDrive;
     if (saveFn) {
-      saveFn(formData);
+      saveFn(newDrive);
     }
     if (onClose) {
       onClose();
     }
   };
 
-  const inputClasses = `w-full border p-2.5 rounded-xl text-xs outline-none transition ${darkMode
+  const inputClasses = `w-full border p-2.5 rounded-xl text-xs outline-none transition ${
+    darkMode
       ? "bg-[#1E1E1E] border-[#383838] text-white placeholder:text-gray-500 focus:border-orange-500"
       : "bg-white border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-orange-500"
-    }`;
+  }`;
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
       <div
-        className={`p-6 rounded-2xl border shadow-2xl w-full max-w-lg ${darkMode
+        className={`p-6 rounded-2xl border shadow-2xl w-full max-w-lg ${
+          darkMode
             ? "bg-[#242424] border-[#383838] text-white"
             : "bg-white border-gray-200 text-gray-900"
-          }`}
+        }`}
       >
         <h2 className="text-xl font-bold mb-4">Create Recruitment Drive</h2>
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -80,6 +96,7 @@ export default function DriveCreateModal({
               type="text"
               name="title"
               placeholder="e.g. Graduate Software Engineer 2026"
+              value={formData.title}
               className={inputClasses}
               onChange={handleChange}
               required
@@ -116,6 +133,7 @@ export default function DriveCreateModal({
                 step="0.1"
                 name="minGPA"
                 placeholder="e.g. 7.0"
+                value={formData.minGPA}
                 className={inputClasses}
                 onChange={handleChange}
               />
@@ -129,6 +147,7 @@ export default function DriveCreateModal({
                 type="number"
                 name="maxOpenings"
                 placeholder="e.g. 25"
+                value={formData.maxOpenings}
                 className={inputClasses}
                 onChange={handleChange}
               />
@@ -143,6 +162,7 @@ export default function DriveCreateModal({
               type="text"
               name="requiredSkills"
               placeholder="React, Node.js, SQL"
+              value={formData.requiredSkills}
               className={inputClasses}
               onChange={handleChange}
             />
@@ -155,6 +175,7 @@ export default function DriveCreateModal({
             <input
               type="date"
               name="deadline"
+              value={formData.deadline}
               className={inputClasses}
               onChange={handleChange}
             />
@@ -164,10 +185,11 @@ export default function DriveCreateModal({
             <button
               type="button"
               onClick={onClose}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${darkMode
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                darkMode
                   ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]"
                   : "border-gray-200 text-gray-700 hover:bg-gray-100"
-                }`}
+              }`}
             >
               Cancel
             </button>

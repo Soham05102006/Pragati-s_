@@ -178,9 +178,11 @@ export default function DriveManagement() {
         </select>
       </div>
 
-      {/* Main Table */}
+      {/* Main Table with proper pagination connection */}
       <DriveTable
         drives={currentDrives}
+        loading={loading}
+        darkMode={darkMode}
         totalDrives={filteredDrives.length}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
@@ -191,11 +193,14 @@ export default function DriveManagement() {
       />
 
       {/* Create Modal */}
-      <DriveCreateModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        onSave={addDrive}
-      />
+      {showModal && (
+        <DriveCreateModal
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          onSave={addDrive}
+          darkMode={darkMode}
+        />
+      )}
     </div>
   );
 }
