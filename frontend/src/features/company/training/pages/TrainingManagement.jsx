@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { X, Loader2, Award, Calendar, BookOpen, User, Users, AlertCircle, Edit, Star, Clock } from 'lucide-react';
+import {
+  X, Loader2, Award, Calendar, BookOpen, User, Users, AlertCircle, Edit, Star, Clock,
+  Eye, Pencil, Trash2, CheckCircle2
+} from 'lucide-react';
 import { TrainingHeader } from '../components/TrainingHeader';
 import { TrainingAnalyticsCards } from '../components/TrainingAnalyticsCards';
 import { TrainingFilters } from '../components/TrainingFilters';
@@ -29,6 +32,124 @@ const normalize = (p) => {
     attendance:     p.attendancePercentage  != null ? `${p.attendancePercentage}%`  : '—',
     status:         p.status ? toTitleCase(p.status) : 'Active',
   };
+};
+
+/* ─── Mobile Card List (sirf phone view me dikhega) ──────────────────────── */
+const TrainingMobileCards = ({ programs, onMenuClick }) => {
+  if (!programs || programs.length === 0) {
+    return (
+      <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+        No training programs found
+      </div>
+    );
+  }
+
+  const actionBtn =
+    'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition';
+
+  return (
+    <div className="space-y-3">
+      {programs.map((p) => (
+        <div
+          key={p.id}
+          className="rounded-2xl border border-gray-200 dark:border-slate-700 border-t-4 border-t-indigo-500 bg-white dark:bg-[#162033] p-4 shadow-sm"
+        >
+          {/* Title + status */}
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 text-[15px] font-semibold text-gray-900 dark:text-slate-100 break-words">
+              {p.program}
+            </p>
+            <div className="shrink-0">
+              <TrainingStatusBadge status={p.status} />
+            </div>
+          </div>
+
+          {/* Mentor */}
+          <div className="mt-3 flex items-center gap-3">
+            <div className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center text-xs font-bold">
+              {p.mentorInitials}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                Mentor
+              </p>
+              <p className="text-sm font-medium text-gray-800 dark:text-slate-200 break-words">
+                {p.mentor}
+              </p>
+            </div>
+          </div>
+
+          {/* Stats */}
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                Students
+              </p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-slate-200">
+                <Users size={14} className="shrink-0 text-gray-400" />
+                {p.students}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                Completion
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-indigo-600 dark:text-indigo-300">
+                {p.completion}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                Attendance
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-violet-600 dark:text-violet-300">
+                {p.attendance}
+              </p>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onMenuClick(p, 'view')}
+              className={`${actionBtn} bg-indigo-600 hover:bg-indigo-700 text-white`}
+            >
+              <Eye size={14} /> View
+            </button>
+            <button
+              type="button"
+              onClick={() => onMenuClick(p, 'edit')}
+              className={`${actionBtn} border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700`}
+            >
+              <Pencil size={14} /> Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => onMenuClick(p, 'manage')}
+              className={`${actionBtn} border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700`}
+            >
+              <Users size={14} /> Students
+            </button>
+            <button
+              type="button"
+              onClick={() => onMenuClick(p, 'complete')}
+              className={`${actionBtn} border border-emerald-500/40 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/10`}
+            >
+              <CheckCircle2 size={14} /> Complete
+            </button>
+            <button
+              type="button"
+              onClick={() => onMenuClick(p, 'delete')}
+              className={`${actionBtn} col-span-2 border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10`}
+            >
+              <Trash2 size={14} /> Delete
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export const TrainingManagement = () => {
@@ -211,10 +332,22 @@ export const TrainingManagement = () => {
           updateFilter={updateFilter}
           getUniqueValues={getUniqueValues}
         />
-        <TrainingTable
-          programs={filteredPrograms}
-          onMenuClick={handleMenuClick}
-        />
+
+        {/* Desktop / Tablet: Table */}
+        <div className="hidden md:block">
+          <TrainingTable
+            programs={filteredPrograms}
+            onMenuClick={handleMenuClick}
+          />
+        </div>
+
+        {/* Phone: Cards */}
+        <div className="block md:hidden">
+          <TrainingMobileCards
+            programs={filteredPrograms}
+            onMenuClick={handleMenuClick}
+          />
+        </div>
       </div>
 
       {activeModal === 'view' && selectedProgram && (
@@ -595,7 +728,7 @@ const ViewProgramModal = ({ program, onClose, onMentorAssigned }) => {
                 </div>
               </div>
 
-              {/* Engagement & Performance Ratings (FIXED: no overlap, cards ab properly stack hote hain) */}
+              {/* Engagement & Performance Ratings */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="p-3 bg-[#111827] rounded-xl border border-[#263244] space-y-2 min-w-0">
                   <span className="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Engagement Rating</span>

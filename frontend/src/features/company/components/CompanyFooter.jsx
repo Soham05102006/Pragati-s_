@@ -3,19 +3,21 @@ import React from "react";
 function CompanyFooter({ darkMode }) {
   const currentYear = new Date().getFullYear();
   return (
-    <footer className={`border-t py-6 px-8 transition-colors duration-300 mt-auto ${
-      darkMode 
-        ? "bg-gray-900 border-gray-800 text-gray-400" 
-        : "bg-white border-gray-200 text-gray-500"
-    }`}>
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto w-full">
-        <div className="text-sm text-center md:text-left">
+    <footer
+      className={`mt-auto w-full border-t px-4 py-5 transition-colors duration-300 sm:px-8 sm:py-6 ${
+        darkMode
+          ? "bg-gray-900 border-gray-800 text-gray-400"
+          : "bg-white border-gray-200 text-gray-500"
+      }`}
+    >
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 md:flex-row md:gap-4">
+        <div className="text-center text-xs sm:text-sm md:text-left">
           &copy; {currentYear} <span className="font-semibold text-blue-600">Pragati</span> Company Portal. All rights reserved.
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
-          <a href="#support" className="hover:text-blue-600 transition-colors">Support</a>
-          <a href="#privacy" className="hover:text-blue-600 transition-colors">Privacy Policy</a>
-          <a href="#terms" className="hover:text-blue-600 transition-colors">Terms of Service</a>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:gap-x-6 sm:text-sm">
+          <a href="#support" className="transition-colors hover:text-blue-600">Support</a>
+          <a href="#privacy" className="transition-colors hover:text-blue-600">Privacy Policy</a>
+          <a href="#terms" className="transition-colors hover:text-blue-600">Terms of Service</a>
         </div>
       </div>
     </footer>

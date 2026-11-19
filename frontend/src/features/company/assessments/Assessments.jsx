@@ -3,13 +3,21 @@ import toast from 'react-hot-toast';
 import "./Assessments.css";
 import { createPortal } from "react-dom";
 
-import { FiSearch, FiClipboard, FiPlus } from "react-icons/fi";
+import { FiSearch, FiClipboard, FiPlus, FiClock, FiUsers } from "react-icons/fi";
 import { useCompanyAssessments } from '../hooks/useCompanyAssessments';
 import { useCompanyDrives } from '../hooks/useCompanyDrives';
 import { assessmentsService } from '../services/assessmentsService';
 
 const TYPE_FILTERS = ["Technical", "Aptitude", "Design"];
 const DIFFICULTY_FILTERS = ["Easy", "Medium", "Hard"];
+
+/* ─── Mobile card styles (sirf phone view me use honge) ─────────────────── */
+
+const DIFFICULTY_STYLES = {
+  easy: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
+  medium: "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30",
+  hard: "bg-red-500/15 text-red-600 dark:text-red-300 border-red-500/30",
+};
 
 
 const AssessmentActionsMenu = ({
@@ -123,6 +131,117 @@ const AssessmentActionsMenu = ({
           </div>,
           document.body
         )}
+    </div>
+  );
+};
+
+/* ─── Mobile Card List (sirf phone view me dikhega) ─────────────────────── */
+
+const MobileAssessmentCards = ({
+  assessments,
+  onView,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}) => {
+  if (!assessments || assessments.length === 0) {
+    return (
+      <div className="p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+        No assessments found
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-3 space-y-3">
+      {assessments.map((item) => {
+        const difficultyKey = String(item.difficulty || "").toLowerCase();
+        const difficultyCls =
+          DIFFICULTY_STYLES[difficultyKey] ||
+          "bg-gray-500/15 text-gray-600 dark:text-gray-300 border-gray-500/30";
+
+        return (
+          <div
+            key={item.id}
+            className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#162033] p-4"
+          >
+            {/* Top: title + actions menu */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 flex-1 text-[15px] font-semibold text-gray-900 dark:text-slate-100 break-words">
+                {item.title}
+              </p>
+
+              <AssessmentActionsMenu
+                assessment={item}
+                onView={onView}
+                onEdit={onEdit}
+                onDuplicate={onDuplicate}
+                onDelete={onDelete}
+              />
+            </div>
+
+            {/* Badges: type + difficulty */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {item.type && (
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30">
+                  {item.type}
+                </span>
+              )}
+
+              {item.difficulty && (
+                <span
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${difficultyCls}`}
+                >
+                  {item.difficulty}
+                </span>
+              )}
+            </div>
+
+            {/* Details grid */}
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                  Duration
+                </p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
+                  <FiClock size={14} className="shrink-0 text-gray-400" />
+                  <span className="break-words min-w-0">
+                    {item.duration || "—"}
+                  </span>
+                </p>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                  Candidates
+                </p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
+                  <FiUsers size={14} className="shrink-0 text-gray-400" />
+                  {item.candidates ?? 0}
+                </p>
+              </div>
+            </div>
+
+            {/* Quick actions */}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => onView(item)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+              >
+                View
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition"
+              >
+                Edit
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -450,59 +569,73 @@ const Assessments = () => {
               </select>
             </div>
 
-            <div className="table-wrapper">
-              <table className="assessment-table">
-                <thead>
-                  <tr>
-                    <th>ASSESSMENT TITLE</th>
-                    <th>TYPE</th>
-                    <th>DIFFICULTY</th>
-                    <th>DURATION</th>
-                    <th>CANDIDATES</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {assessments.length > 0 ? (
-                    assessments.map((item) => (
-                      <tr key={item.id}>
-                        <td>{item.title}</td>
-                        <td>
-                          <span className="type-badge">
-                            {item.type}
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`difficulty-badge ${item.difficulty.toLowerCase()}`}
-                          >
-                            {item.difficulty}
-                          </span>
-                        </td>
-                        <td>{item.duration}</td>
-                        <td>{item.candidates}</td>
-                        <td>
-                          <AssessmentActionsMenu
-                            assessment={item}
-                            onView={handleViewAssessment}
-                            onEdit={handleEditAssessment}
-                            onDuplicate={handleDuplicateAssessment}
-                            onDelete={handleDeleteRequest}
-                          />
+            {/* Desktop / Tablet: Table */}
+            <div className="hidden md:block">
+              <div className="table-wrapper">
+                <table className="assessment-table">
+                  <thead>
+                    <tr>
+                      <th>ASSESSMENT TITLE</th>
+                      <th>TYPE</th>
+                      <th>DIFFICULTY</th>
+                      <th>DURATION</th>
+                      <th>CANDIDATES</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {assessments.length > 0 ? (
+                      assessments.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.title}</td>
+                          <td>
+                            <span className="type-badge">
+                              {item.type}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`difficulty-badge ${item.difficulty.toLowerCase()}`}
+                            >
+                              {item.difficulty}
+                            </span>
+                          </td>
+                          <td>{item.duration}</td>
+                          <td>{item.candidates}</td>
+                          <td>
+                            <AssessmentActionsMenu
+                              assessment={item}
+                              onView={handleViewAssessment}
+                              onEdit={handleEditAssessment}
+                              onDuplicate={handleDuplicateAssessment}
+                              onDelete={handleDeleteRequest}
+                            />
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6">
+                          <div className="assessments-empty-state">
+                            No assessments found
+                          </div>
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6">
-                        <div className="assessments-empty-state">
-                          No assessments found
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Phone: Cards */}
+            <div className="block md:hidden">
+              <MobileAssessmentCards
+                assessments={assessments}
+                onView={handleViewAssessment}
+                onEdit={handleEditAssessment}
+                onDuplicate={handleDuplicateAssessment}
+                onDelete={handleDeleteRequest}
+              />
             </div>
 
             <div className="pagination">

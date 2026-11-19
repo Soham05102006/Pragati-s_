@@ -1,11 +1,182 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { X } from 'lucide-react';
+import { X, Eye, Pencil, GraduationCap, Briefcase, Star } from 'lucide-react';
 import { CandidateHeader } from '../components/CandidateHeader';
 import { CandidateFilters } from '../components/CandidateFilters';
 import { CandidateTable } from '../components/CandidateTable';
 import { CandidateDrawer } from '../components/CandidateDrawer';
 import { useCandidates } from '../hooks/useCandidates';
+
+/* ─── Mobile Card List (sirf phone view me dikhega) ─────────────────────── */
+
+const STATUS_STYLES = {
+  Shortlisted: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+  Assessment:  'bg-blue-500/15 text-blue-600 dark:text-blue-300 border-blue-500/30',
+  Interview:   'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30',
+  Training:    'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30',
+  Selection:   'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+  Offered:     'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
+  Rejected:    'bg-red-500/15 text-red-600 dark:text-red-300 border-red-500/30',
+};
+
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || '—';
+
+const MobileCandidateCards = ({
+  candidates,
+  loading,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
+  onView,
+  onEdit,
+}) => {
+  if (loading) {
+    return (
+      <div className="p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+        Loading candidates...
+      </div>
+    );
+  }
+
+  if (!candidates || candidates.length === 0) {
+    return (
+      <div className="p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+        No candidates found
+      </div>
+    );
+  }
+
+  const allSelected =
+    candidates.length > 0 && candidates.every((c) => selectedIds.includes(c.id));
+
+  return (
+    <div className="p-3 space-y-3">
+      {/* Select all */}
+      <label className="flex items-center gap-2 px-1 text-xs font-semibold text-gray-600 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={allSelected}
+          onChange={onToggleSelectAll}
+          className="w-4 h-4 accent-indigo-500"
+        />
+        Select all on this page
+      </label>
+
+      {candidates.map((c) => {
+        const checked = selectedIds.includes(c.id);
+        const statusCls =
+          STATUS_STYLES[c.status] ||
+          'bg-gray-500/15 text-gray-600 dark:text-gray-300 border-gray-500/30';
+
+        return (
+          <div
+            key={c.id}
+            className={`rounded-2xl border p-4 transition ${
+              checked
+                ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30'
+                : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-[#162033]'
+            }`}
+          >
+            {/* Top: checkbox + avatar + name + status */}
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => onToggleSelect(c.id)}
+                className="mt-3 w-4 h-4 shrink-0 accent-indigo-500"
+                aria-label={`Select ${c.name}`}
+              />
+
+              <div className="w-11 h-11 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center text-sm font-bold">
+                {getInitials(c.name)}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-gray-900 dark:text-slate-100 break-words">
+                  {c.name || '—'}
+                </p>
+                {c.role && (
+                  <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 break-words">
+                    {c.role}
+                  </p>
+                )}
+              </div>
+
+              {c.status && (
+                <span
+                  className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${statusCls}`}
+                >
+                  {c.status}
+                </span>
+              )}
+            </div>
+
+            {/* Details grid */}
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                  College
+                </p>
+                <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
+                  <GraduationCap size={14} className="mt-0.5 shrink-0 text-gray-400" />
+                  <span className="break-words min-w-0">{c.college || '—'}</span>
+                </p>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                  Score
+                </p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
+                  <Star size={14} className="shrink-0 text-amber-400" />
+                  {c.score != null && c.score !== '' ? `${c.score}%` : '—'}
+                </p>
+              </div>
+
+              {c.role && (
+                <div className="col-span-2 min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                    Role
+                  </p>
+                  <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
+                    <Briefcase size={14} className="mt-0.5 shrink-0 text-gray-400" />
+                    <span className="break-words min-w-0">{c.role}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => onView(c)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+              >
+                <Eye size={14} /> View
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(c)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition"
+              >
+                <Pencil size={14} /> Edit
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ─── Main Page ─────────────────────────────────────────────────────────── */
 
 const CandidateManagement = () => {
   const {
@@ -189,21 +360,37 @@ const CandidateManagement = () => {
               </div>
             )}
 
-            {/* Table */}
+            {/* Table / Cards */}
             <div className="bg-white dark:bg-[#1e293b] rounded-2xl border border-t-4 border-gray-200 dark:border-slate-700 border-t-indigo-500 dark:border-t-indigo-500 shadow-sm overflow-hidden">
-              <CandidateTable
-                candidates={candidates}
-                loading={loading}
-                onSelectCandidate={handleSelectCandidate}
-                onMenuClick={handleSelectCandidate}
-                onEdit={handleOpenEdit}
-                selectedIds={selectedIds}
-                onToggleSelect={handleToggleSelect}
-                onToggleSelectAll={handleToggleSelectAll}
-              />
+              {/* Desktop / Tablet: Table */}
+              <div className="hidden md:block">
+                <CandidateTable
+                  candidates={candidates}
+                  loading={loading}
+                  onSelectCandidate={handleSelectCandidate}
+                  onMenuClick={handleSelectCandidate}
+                  onEdit={handleOpenEdit}
+                  selectedIds={selectedIds}
+                  onToggleSelect={handleToggleSelect}
+                  onToggleSelectAll={handleToggleSelectAll}
+                />
+              </div>
+
+              {/* Phone: Cards */}
+              <div className="block md:hidden">
+                <MobileCandidateCards
+                  candidates={candidates}
+                  loading={loading}
+                  selectedIds={selectedIds}
+                  onToggleSelect={handleToggleSelect}
+                  onToggleSelectAll={handleToggleSelectAll}
+                  onView={handleSelectCandidate}
+                  onEdit={handleOpenEdit}
+                />
+              </div>
 
               {/* Pagination */}
-              <div className="border-t border-gray-200 dark:border-slate-700 bg-indigo-50/50 dark:bg-slate-800/50 px-6 py-5 flex items-center justify-center gap-6">
+              <div className="border-t border-gray-200 dark:border-slate-700 bg-indigo-50/50 dark:bg-slate-800/50 px-4 sm:px-6 py-5 flex items-center justify-center gap-3 sm:gap-6">
                 <button
                   type="button"
                   onClick={() => setCurrentPage(prev => prev - 1)}
@@ -213,7 +400,7 @@ const CandidateManagement = () => {
                   Previous
                 </button>
 
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                <span className="text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
 
@@ -229,9 +416,37 @@ const CandidateManagement = () => {
             </div>
           </div>
 
-          {/* Inline Candidate Profile Details card (Desktop - lg and above) */}
+          {/* Candidate Profile panel (Desktop - lg and above) */}
           {isDrawerOpen && selectedCandidate && (
-            <div className="hidden lg:block w-[420px] shrink-0 bg-white dark:bg-[#1e293b] border border-t-4 border-gray-200 dark:border-slate-700 border-t-violet-500 dark:border-t-violet-500 rounded-2xl shadow-sm overflow-hidden sticky top-[90px]">
+            <>
+              {/* Placeholder: table ki width same rakhne ke liye */}
+              <div className="hidden lg:block w-[420px] shrink-0" aria-hidden="true" />
+
+              <div className="hidden lg:flex flex-col fixed right-6 top-[100px] bottom-6 w-[420px] z-30 bg-white dark:bg-[#1e293b] border border-t-4 border-gray-200 dark:border-slate-700 border-t-violet-500 dark:border-t-violet-500 rounded-2xl shadow-xl overflow-hidden">
+                <CandidateDrawer
+                  isOpen={isDrawerOpen}
+                  candidate={selectedCandidate}
+                  onClose={handleCloseDrawer}
+                  onShortlist={handleShortlist}
+                  onReject={handleReject}
+                  isUpdating={isUpdating}
+                  inline={true}
+                />
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Centered Candidate Profile popup (Mobile / Tablet only) */}
+        {isDrawerOpen && selectedCandidate && (
+          <div
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 lg:hidden"
+            onClick={handleCloseDrawer}
+          >
+            <div
+              className="w-full max-w-md h-[min(85vh,700px)] overflow-hidden rounded-2xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
               <CandidateDrawer
                 isOpen={isDrawerOpen}
                 candidate={selectedCandidate}
@@ -242,21 +457,8 @@ const CandidateManagement = () => {
                 inline={true}
               />
             </div>
-          )}
-        </div>
-
-        {/* Floating Backdrop drawer fallback (Mobile / Tablet - under lg size) */}
-        <div className="block lg:hidden">
-          <CandidateDrawer
-            isOpen={isDrawerOpen}
-            candidate={selectedCandidate}
-            onClose={handleCloseDrawer}
-            onShortlist={handleShortlist}
-            onReject={handleReject}
-            isUpdating={isUpdating}
-            inline={false}
-          />
-        </div>
+          </div>
+        )}
 
         {/* Edit Candidate Modal */}
         {editingCandidate && (
@@ -269,30 +471,30 @@ const CandidateManagement = () => {
 
         {/* Bulk Action Sticky Bar */}
         {selectedIds.length > 0 && (
-          <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#1e1b4b] border border-indigo-800 text-white rounded-2xl px-6 py-4 shadow-2xl z-50 flex items-center gap-6 animate-slideUp">
+          <div className="fixed bottom-4 sm:bottom-6 left-1/2 transform -translate-x-1/2 w-[calc(100%-1.5rem)] sm:w-auto max-w-full bg-[#1e1b4b] border border-indigo-800 text-white rounded-2xl px-4 sm:px-6 py-3 sm:py-4 shadow-2xl z-50 flex flex-wrap items-center justify-center gap-3 sm:gap-6 animate-slideUp">
             <span className="text-sm font-semibold tracking-wide text-indigo-100">
               {selectedIds.length} candidate(s) selected
             </span>
-            <div className="h-6 w-px bg-indigo-800"></div>
-            <div className="flex items-center gap-3">
+            <div className="hidden sm:block h-6 w-px bg-indigo-800"></div>
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleBulkShortlist}
                 disabled={isUpdating}
-                className="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-md"
+                className="px-3 sm:px-4 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-md"
               >
                 Shortlist
               </button>
               <button
                 onClick={handleBulkReject}
                 disabled={isUpdating}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-md"
+                className="px-3 sm:px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-md"
               >
                 Reject
               </button>
               <div className="relative group">
                 <button
                   disabled={isUpdating}
-                  className="px-4 py-2 bg-indigo-900 hover:bg-indigo-800 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition border border-indigo-700"
+                  className="px-3 sm:px-4 py-2 bg-indigo-900 hover:bg-indigo-800 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition border border-indigo-700"
                 >
                   Move Stage ▾
                 </button>
@@ -451,7 +653,7 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
               type="number"
               min="0"
               max="100"
-              value={form.score || ''}
+              value={form.score ?? ''}
               onChange={(e) => handleChange('score', e.target.value)}
               className={`${inputBase} border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800`}
               placeholder="e.g. 92"
