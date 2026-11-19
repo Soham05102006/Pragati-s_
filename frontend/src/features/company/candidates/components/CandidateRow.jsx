@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiMoreVertical } from 'react-icons/fi';
@@ -160,33 +159,38 @@ export const CandidateRow = ({
             createPortal(
               <div
                 ref={menuRef}
-                className="fixed w-48 bg-black text-white border border-gray-700 rounded-xl shadow-xl py-1.5 z-[9999]"
+                role="menu"
+                className="fixed w-48 bg-[#1e1b4b] border border-indigo-700 rounded-xl shadow-xl py-1.5 z-[9999]"
                 style={{
                   top: menuPosition.top,
                   left: menuPosition.left
                 }}
               >
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMenuOpen(false);
                     onSelect(candidate);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white font-medium hover:bg-gray-50 transition text-left"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition text-left"
                 >
-                  <Eye size={15} className="text-gray-400" />
+                  <Eye size={15} className="text-indigo-200" />
                   View Profile
                 </button>
 
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMenuOpen(false);
                     onEdit(candidate);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 font-medium hover:bg-gray-800 transition text-left"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition text-left"
                 >
-                  <Pencil size={15} className="text-gray-300" />
+                  <Pencil size={15} className="text-indigo-200" />
                   Edit Candidate
                 </button>
               </div>,

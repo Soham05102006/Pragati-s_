@@ -41,7 +41,6 @@
   color: #ffffff;
 }
 
-
 .interviews-page {
   --iv-card: #ffffff;
   --iv-card-secondary: #eef2ff;
@@ -834,6 +833,8 @@ html.dark .interviews-error {
   backdrop-filter: blur(3px);
 }
 
+/* FIX: modal is a flex column so header + footer stay visible
+   and only the body scrolls. */
 .modal-box {
   --iv-card: #ffffff;
   --iv-card-secondary: #eef2ff;
@@ -846,6 +847,8 @@ html.dark .interviews-error {
   --iv-primary: #6366f1;
   --iv-primary-hover: #4f46e5;
 
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 570px;
   max-height: calc(100dvh - 50px);
@@ -886,6 +889,7 @@ body.dark .modal-box {
 
 .modal-header {
   display: flex;
+  flex-shrink: 0;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
@@ -939,14 +943,18 @@ html.dark .modal-header {
    MODAL FORM
 ========================================= */
 
+/* FIX: the form fills the remaining height (no max-height: inherit). */
 .modal-box form {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  max-height: inherit;
+  max-height: none;
 }
 
 .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 21px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1194,6 +1202,7 @@ html.dark .modal-header {
 
 .modal-footer {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
@@ -1400,7 +1409,6 @@ html.dark .modal-header {
     border-bottom: none;
   }
 
-  /* Mobile labels: exactly 8 columns */
   /* Column labels on mobile (8 columns) */
   .interviews-table td::before {
     content: "";
@@ -1413,37 +1421,6 @@ html.dark .modal-header {
     text-transform: uppercase;
   }
 
-  .interviews-table td:nth-child(1)::before {
-    content: "Candidate";
-  }
-
-  .interviews-table td:nth-child(2)::before {
-    content: "Interviewer";
-  }
-
-  .interviews-table td:nth-child(3)::before {
-    content: "Date";
-  }
-
-  .interviews-table td:nth-child(4)::before {
-    content: "Time";
-  }
-
-  .interviews-table td:nth-child(5)::before {
-    content: "Round";
-  }
-
-  .interviews-table td:nth-child(6)::before {
-    content: "Status";
-  }
-
-  .interviews-table td:nth-child(7)::before {
-    content: "Result";
-  }
-
-  .interviews-table td:nth-child(8)::before {
-    content: "Actions";
-  }
   .interviews-table td:nth-child(1)::before { content: "Candidate"; }
   .interviews-table td:nth-child(2)::before { content: "Interviewer"; }
   .interviews-table td:nth-child(3)::before { content: "Date"; }
@@ -1766,12 +1743,9 @@ html.dark .modal-header {
   color: #fcd77a;
 }
 
-
 /* =========================================================
    FINAL RESPONSIVE OVERRIDES
    Mobile: render each interview row as a readable card.
-   These rules intentionally come last to override legacy
-   min-width: 900px / 1000px table declarations.
 ========================================================= */
 
 .interviews-page {
@@ -1983,8 +1957,9 @@ html.dark .modal-header {
     overflow: hidden !important;
   }
 
+  /* FIX: removed the fixed calc(100dvh - 90px) max-height on the form */
   .interviews-page .modal-box form {
-    max-height: calc(100dvh - 90px) !important;
+    max-height: none !important;
   }
 
   .interviews-page .modal-body {
@@ -2044,32 +2019,13 @@ html.dark .modal-header {
   }
 }
 
-
-/* Feedback modal layout */
-.feedback-modal {
-  display: flex;
-  flex-direction: column;
-  max-height: 85vh;
-  overflow: hidden;
-}
-
-.feedback-modal form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.feedback-modal .modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
+/* Feedback modal: footer follows the theme variables */
 .feedback-modal .modal-footer {
-  flex-shrink: 0;
-  background: var(--card-bg, #1f2937);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--iv-card-secondary);
+  border-top: 1px solid var(--iv-border);
+}
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .btn-schedule,
   .modal-box,
@@ -2077,5 +2033,4 @@ html.dark .modal-header {
     animation: none;
     transition: none;
   }
-}
 }
