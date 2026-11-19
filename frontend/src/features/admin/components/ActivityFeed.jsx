@@ -141,7 +141,7 @@ const ActivityFeed = ({
                 duration-200
                 ${
                   darkMode
-                    ? "border-gray-700 bg-gray-800 hover:bg-gray-700"
+                    ? "border-[#383838] bg-gray-800 hover:bg-gray-700"
                     : "border-gray-100 bg-white hover:bg-gray-50"
                 }
               `}

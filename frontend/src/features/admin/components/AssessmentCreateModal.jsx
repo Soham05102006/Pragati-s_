@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 
 const AssessmentCreateModal = ({
   isOpen,
@@ -26,17 +27,17 @@ const AssessmentCreateModal = ({
     e.preventDefault();
 
     if (!formData.title.trim()) {
-      alert("Title is required");
+      toast.error("Title is required");
       return;
     }
 
     if (!formData.type) {
-      alert("Type is required");
+      toast.error("Type is required");
       return;
     }
 
     if (!formData.difficulty) {
-      alert("Difficulty is required");
+      toast.error("Difficulty is required");
       return;
     }
 
@@ -44,7 +45,7 @@ const AssessmentCreateModal = ({
       !formData.timeLimit ||
       Number(formData.timeLimit) <= 0
     ) {
-      alert(
+      toast.error(
         "Time Limit must be greater than 0"
       );
       return;
@@ -54,22 +55,19 @@ const AssessmentCreateModal = ({
       !formData.totalMarks ||
       Number(formData.totalMarks) <= 0
     ) {
-      alert(
+      toast.error(
         "Total Marks must be greater than 0"
       );
       return;
     }
 
     const newAssessment = {
-      id: `assess_${Date.now()}`,
-      title: formData.title,
-      type: formData.type,
-      difficulty: formData.difficulty,
-      timeLimitMinutes: Number(
-        formData.timeLimit
-      ),
-      status: "Draft",
-      questionsCount: 0,
+      title: formData.title.trim(),
+      type: formData.type || "MCQ",
+      difficulty: formData.difficulty || "Medium",
+      timeLimitMinutes: Number(formData.timeLimit),
+      totalMarks: Number(formData.totalMarks),
+      description: "",
     };
 
     onCreate(newAssessment);
@@ -184,7 +182,7 @@ const AssessmentCreateModal = ({
 
             <button
               type="submit"
-              className="px-3 py-2 text-sm md:px-4 md:text-base bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="px-3 py-2 text-sm md:px-4 md:text-base bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition cursor-pointer"
             >
               Create Assessment
             </button>

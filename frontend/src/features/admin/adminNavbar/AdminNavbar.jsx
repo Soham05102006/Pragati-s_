@@ -1,262 +1,82 @@
-// // import {
-// //   FaBell,
-// //   FaCog,
-// //   FaSearch,
-// //   FaBars,
-// // } from "react-icons/fa";
-// // import logo from "../../../assets/logo.png";
-// // function Navbar({ openSidebar, setOpenSidebar })  {
-// //   return (
-// //     <header className="fixed top-0 left-0 md:left-64 right-0 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 z-50">
-
-// //       {/* LEFT SECTION */}
-// //       <div className="flex items-center gap-3">
-
-// //         {/* Hamburger */}
-// //         <button
-// //           onClick={() => setOpenSidebar(!openSidebar)}
-// //           className="md:hidden text-gray-700 text-2xl"
-// //         >
-// //           <FaBars />
-// //         </button>
-
-    
-// //       </div>
-
-// //       {/* SEARCH BAR */}
-// //       <div className="hidden md:flex items-center bg-gray-100 px-4 py-2 rounded-full w-[350px] border border-gray-200">
-        
-// //         <FaSearch className="text-gray-400 mr-2" />
-
-// //         <input
-// //           type="text"
-// //           placeholder="Search..."
-// //           className="bg-transparent outline-none text-sm w-full"
-// //         />
-// //       </div>
-
-// //       {/* RIGHT SECTION */}
-// //       <div className="flex items-center gap-3 md:gap-5">
-
-// //         {/* Notification */}
-// //         <button className="relative text-gray-600 hover:text-sky-500 text-lg">
-// //           <FaBell />
-
-// //           <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-// //         </button>
-
-// //         {/* Settings */}
-// //         <button className="text-gray-600 hover:text-sky-500 text-lg hidden sm:block">
-// //           <FaCog />
-// //         </button>
-
-// //         {/* Enterprise Button */}
-// //         <button className="hidden lg:block bg-orange-500 hover:bg-orange-600 text-white text-sm px-4 py-2 rounded-full font-medium transition">
-// //           For Enterprise
-// //         </button>
-
-// //         {/* Profile */}
-// //         <div className="w-10 h-10 rounded-full bg-sky-500 flex items-center justify-center text-white font-bold cursor-pointer">
-// //           AD
-// //         </div>
-// //       </div>
-// //     </header>
-// //   );
-// // }
-
-
-// // export default Navbar;4
-// import {
-//   FaBell,
-//   FaCog,
-//   FaSearch,
-//   FaBars,
-// } from "react-icons/fa";
-
-// function Navbar({ openSidebar, setOpenSidebar }) {
-
-//   return (
-//     <header className="fixed top-0 md:left-64 left-0 right-0 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 z-40">
-
-//       {/* Left */}
-//       <div className="flex items-center gap-3">
-
-//         <button
-//           onClick={() => setOpenSidebar(!openSidebar)}
-//           className="md:hidden text-gray-700 text-2xl"
-//         >
-//           <FaBars />
-//         </button>
-
-//       </div>
-
-//       {/* Search */}
-//       <div className="hidden md:flex items-center bg-gray-100 px-4 py-2 rounded-full w-[350px] border border-gray-200">
-
-//         <FaSearch className="text-gray-400 mr-2" />
-
-//         <input
-//           type="text"
-//           placeholder="Search..."
-//           className="bg-transparent outline-none text-sm w-full"
-//         />
-//       </div>
-
-//       {/* Right */}
-//       <div className="flex items-center gap-4">
-
-//         <button className="relative text-gray-600 hover:text-sky-500">
-//           <FaBell />
-
-//           <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-//         </button>
-
-//         <button className="text-gray-600 hover:text-sky-500 hidden sm:block">
-//           <FaCog />
-//         </button>
-
-//         <button className="hidden lg:block bg-orange-500 hover:bg-orange-600 text-white text-sm px-4 py-2 rounded-full">
-//           For Enterprise
-//         </button>
-
-//         <div className="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold">
-//           AD
-//         </div>
-
-//       </div>
-//     </header>
-//   );
-// }
-
-// export default Navbar;
-
+import React from "react";
+import { FaBell, FaBars } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import {
-  FaBell,
-  FaSearch,
-  FaBars,
-} from "react-icons/fa";
 import ThemeToggle from "../../../components/common/ThemeToggle";
+import AdminGlobalSearch from "../components/AdminGlobalSearch";
 
-
-function AdminNavbar({
+export default function AdminNavbar({
   openSidebar,
   setOpenSidebar,
   darkMode,
-  setDarkMode,
-  profile
+  profile,
 }) {
   const navigate = useNavigate();
-  const initials =
-    profile?.fullName
-      ?.split(" ")
-      .map((word) => word[0])
-      .join("")
-      .toUpperCase() || "AD";
+  const initials = profile?.fullName
+    ? profile.fullName
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "AD";
+
   return (
     <header
-      className={`
-        fixed top-0 md:left-[270px] left-0 right-0 h-16
-        flex items-center justify-between
-        px-4 md:px-6 z-50 border-b transition-all duration-300
-
-        ${
-          darkMode
-            ? "bg-[#111827] border-gray-800 text-white"
-            : "bg-white border-gray-200 text-gray-900"
-        }
-      `}
+      className={`fixed top-0 left-0 md:left-[270px] right-0 h-16 border-b flex items-center justify-between px-3 sm:px-6 z-40 transition-colors ${
+        darkMode
+          ? "bg-[#242424] border-[#333333] text-white"
+          : "bg-white border-gray-200 text-gray-900"
+      }`}
     >
-
-      {/* LEFT */}
-      <div className="flex items-center gap-3">
-
-        {/* Hamburger */}
+      {/* Left / Mobile toggle + Global Search */}
+      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 mr-2 sm:mr-4">
         <button
           onClick={() => setOpenSidebar(!openSidebar)}
-          className={`
-            md:hidden text-2xl transition
-            ${darkMode ? "text-white" : "text-gray-700"}
-          `}
+          className={`md:hidden p-2 rounded-xl text-lg transition shrink-0 ${
+            darkMode ? "text-gray-300 hover:bg-[#2A2A2A]" : "text-gray-700 hover:bg-gray-100"
+          }`}
+          title="Toggle Navigation Menu"
         >
           <FaBars />
         </button>
 
+        {/* Global Directory Search */}
+        <AdminGlobalSearch darkMode={darkMode} />
       </div>
 
-      {/* SEARCH */}
-      <div
-        className={`
-          hidden md:flex items-center px-4 py-2 rounded-full
-          w-[350px] border transition-all duration-300
-
-          ${
-            darkMode
-              ? "bg-gray-800 border-gray-700"
-              : "bg-gray-100 border-gray-200"
-          }
-        `}
-      >
-
-        <FaSearch
-          className={darkMode ? "text-gray-400 mr-2" : "text-gray-400 mr-2"}
-        />
-
-        <input
-          type="text"
-          placeholder="Search..."
-          className={`
-            bg-transparent outline-none text-sm w-full
-
-            ${
-              darkMode
-                ? "text-white placeholder:text-gray-400"
-                : "text-black"
-            }
-          `}
-        />
-      </div>
-
-      {/* RIGHT */}
-      <div className="flex items-center gap-4">
-
-        {/* Dark Mode Toggle */}
+      {/* Right Controls */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <ThemeToggle />
-          
 
-        {/* Notification */}
-        <button 
-        className={`
-            relative transition
-
-            ${
-              darkMode
-                ? "text-gray-300 hover:text-white"
-                : "text-gray-600 hover:text-sky-500"
-            }
-          `}
+        {/* Notifications Button */}
+        <button
+          onClick={() => navigate("/admin/notification")}
+          className={`relative p-2 rounded-xl transition cursor-pointer ${
+            darkMode
+              ? "text-gray-300 hover:text-orange-400 hover:bg-[#2A2A2A]"
+              : "text-gray-600 hover:text-orange-500 hover:bg-orange-50"
+          }`}
+          title="Notification Center"
         >
-          <FaBell />
-
-          <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+          <FaBell className="text-base" />
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
         </button>
 
-        {/* Enterprise */}
-        <button className="hidden lg:block bg-orange-500 hover:bg-orange-600 text-white text-sm px-4 py-2 rounded-full">
-          For Enterprise
-        </button>
+        {/* Enterprise Badge */}
+        <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/20">
+          <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+          Enterprise Admin
+        </span>
 
-        {/* Profile */}
-         <div
-  onClick={() => navigate("/admin/profile")}
-  className="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold cursor-pointer"
->
-  {initials}
-</div>
-
+        {/* User Profile avatar */}
+        <div
+          onClick={() => navigate("/admin/profile")}
+          className="w-9 h-9 rounded-xl bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center font-bold text-xs cursor-pointer shadow-sm shadow-orange-500/20 transition active:scale-95"
+          title={profile?.fullName || "Admin Profile & Security"}
+        >
+          {initials}
+        </div>
       </div>
     </header>
   );
 }
-
-export default AdminNavbar;

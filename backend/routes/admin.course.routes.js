@@ -1,8 +1,14 @@
 // admin.course.routes.js — CommonJS compatible
 
 import express from 'express';
-const router = express.Router();
+import authMiddleware from '../middleware/authMiddleware.js';
+import roleMiddleware from '../middleware/roleMiddleware.js';
 import * as AdminCourseController from '../controllers/admin.course.controller.js';
+
+const router = express.Router();
+
+// Protect all admin course routes with admin authentication & authorization
+router.use(authMiddleware, roleMiddleware('admin'));
 
 // GET /api/v1/admin/courses          - list all courses
 router.get('/', AdminCourseController.listCourses);
@@ -30,9 +36,11 @@ router.put('/:id/status', AdminCourseController.updateCourseStatus);
 
 // PATCH /api/v1/admin/courses/:id/assign-mentor
 router.patch('/:id/assign-mentor', AdminCourseController.assignMentor);
+router.put('/:id/mentor', AdminCourseController.assignMentor);
 
 // DELETE /api/v1/admin/courses/:id   - archive/delete course
 router.delete('/:id', AdminCourseController.archiveCourse);
+router.patch('/:id/archive', AdminCourseController.archiveCourse);
 
 // Modules
 router.post('/:id/modules', AdminCourseController.addModule);

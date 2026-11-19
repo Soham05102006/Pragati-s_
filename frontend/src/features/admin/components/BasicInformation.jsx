@@ -34,7 +34,7 @@ const BasicInformation = ({ register, errors, setValue, avatarUrl, fullName }) =
             type="text"
             placeholder="e.g. Alex Rivera"
             {...register("fullName")}
-            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white transition-all shadow-sm"
+            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 bg-white transition-all shadow-sm"
           />
           {errors.fullName && (
             <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.fullName.message}</p>
@@ -49,7 +49,7 @@ const BasicInformation = ({ register, errors, setValue, avatarUrl, fullName }) =
             type="text"
             placeholder="e.g. Senior Software Arch"
             {...register("displayTitle")}
-            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white transition-all shadow-sm"
+            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 bg-white transition-all shadow-sm"
           />
           {errors.displayTitle && (
             <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.displayTitle.message}</p>
@@ -83,7 +83,7 @@ const BasicInformation = ({ register, errors, setValue, avatarUrl, fullName }) =
             type="email"
             placeholder="alex@company.com"
             {...register("email")}
-            className="w-full border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white transition-all shadow-sm"
+            className="w-full border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 bg-white transition-all shadow-sm"
           />
         </div>
         {errors.email && (
@@ -100,7 +100,7 @@ const BasicInformation = ({ register, errors, setValue, avatarUrl, fullName }) =
           rows={4}
           placeholder="Briefly describe your mentorship style and professional background..."
           {...register("bio")}
-          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white transition-all shadow-sm resize-y"
+          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 bg-white transition-all shadow-sm resize-y"
         />
         {errors.bio && (
           <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.bio.message}</p>

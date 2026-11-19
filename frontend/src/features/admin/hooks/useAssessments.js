@@ -1,190 +1,107 @@
-import { useState, useEffect } from "react";
-
-const mockAssessments = [
-  {
-    id: "assess_401",
-    title: "Python Basics Q1",
-    type: "MCQ",
-    difficulty: "Easy",
-    timeLimitMinutes: 30,
-    status: "Active",
-    questionsCount: 25,
-  },
-  {
-    id: "assess_402",
-    title: "MERN Stack Test",
-    type: "Coding",
-    difficulty: "Hard",
-    timeLimitMinutes: 90,
-    status: "Active",
-    questionsCount: 5,
-  },
-  {
-    id: "assess_403",
-    title: "Java Advanced Assessment",
-    type: "MCQ",
-    difficulty: "Medium",
-    timeLimitMinutes: 45,
-    status: "Archived",
-    questionsCount: 15,
-  },
-];
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { getAssessments, createAssessment as apiCreateAssessment } from "../services/adminService";
+import toast from "react-hot-toast";
 
 const useAssessments = () => {
-  /* =========================
-     DATA
-  ========================= */
+  const [assessments, setAssessments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
 
-  const [assessments, setAssessments] =
-    useState(mockAssessments);
-
-  /* =========================
-     LOADING
-  ========================= */
-
-  const [loading, setLoading] =
-    useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  const fetchAssessments = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await getAssessments();
+      const list = Array.isArray(data) ? data : data?.assessments || [];
+      const normalized = list.map((a) => ({
+        id: a.id,
+        title: a.title || "Assessment",
+        type: a.type || "MCQ",
+        difficulty: a.difficulty || "Medium",
+        timeLimitMinutes: a.time_limit_minutes ?? a.timeLimitMinutes ?? 30,
+        status: (a.status || "active").charAt(0).toUpperCase() + (a.status || "active").slice(1).toLowerCase(),
+        questionsCount: a.questionsCount ?? (Array.isArray(a.questions) ? a.questions.length : 0),
+        totalMarks: a.total_marks ?? a.totalMarks ?? 100,
+        createdAt: a.created_at,
+        createdByName: a.created_by_name || "Admin"
+      }));
+      setAssessments(normalized);
+    } catch (err) {
+      console.error("Failed to fetch assessments:", err);
+      setError(err?.message || "Failed to load assessments");
+    } finally {
       setLoading(false);
-    }, 1000);
-
-    return () => clearTimeout(timer);
+    }
   }, []);
 
-  /* =========================
-     TABS
-  ========================= */
-
-  const [activeTab, setActiveTab] =
-    useState("MCQ Tests");
-
-  /* =========================
-     SEARCH
-  ========================= */
-
-  const [search, setSearch] =
-    useState("");
-
-  const [
-    debouncedSearch,
-    setDebouncedSearch,
-  ] = useState("");
+  useEffect(() => {
+    fetchAssessments();
+  }, [fetchAssessments]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 300);
-
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
   }, [search]);
 
-  /* =========================
-     FILTERS
-  ========================= */
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, activeTab]);
 
-  const [type, setType] =
-    useState("All");
+  const addAssessment = async (payload) => {
+    try {
+      await apiCreateAssessment(payload);
+      toast.success("Assessment created successfully");
+      await fetchAssessments();
+    } catch (err) {
+      toast.error(err?.message || "Failed to create assessment");
+      throw err;
+    }
+  };
 
-  const [difficulty, setDifficulty] =
-    useState("All");
+  const filteredAssessments = useMemo(() => {
+    const normTab = (activeTab || "").toLowerCase().trim();
+    return assessments.filter((a) => {
+      const matchSearch = (a.title || "").toLowerCase().includes(debouncedSearch.toLowerCase());
+      const typeLower = (a.type || "").toLowerCase();
+      const statusLower = (a.status || "").toLowerCase();
 
-  const [status, setStatus] =
-    useState("All");
+      const matchTab =
+        normTab === "all" ||
+        ((normTab === "mcq" || normTab === "mcq tests") && typeLower.includes("mcq")) ||
+        ((normTab === "coding" || normTab === "coding tests") && typeLower.includes("coding")) ||
+        ((normTab === "archived" || normTab === "archives") && statusLower === "archived") ||
+        (normTab === "active" && statusLower === "active");
 
-  /* =========================
-     FILTERED DATA
-  ========================= */
-
-  const filteredAssessments =
-    assessments.filter((assessment) => {
-      const matchesSearch =
-        assessment.title
-          .toLowerCase()
-          .includes(
-            debouncedSearch.toLowerCase()
-          );
-
-      const matchesType =
-        type === "All"
-          ? true
-          : assessment.type === type;
-
-      const matchesDifficulty =
-        difficulty === "All"
-          ? true
-          : assessment.difficulty ===
-            difficulty;
-
-      const matchesStatus =
-        status === "All"
-          ? true
-          : assessment.status ===
-            status;
-
-      let matchesTab = true;
-
-      if (
-        activeTab === "MCQ Tests"
-      ) {
-        matchesTab =
-          assessment.type === "MCQ";
-      }
-
-      if (
-        activeTab ===
-        "Coding Tests"
-      ) {
-        matchesTab =
-          assessment.type ===
-          "Coding";
-      }
-
-      if (
-        activeTab === "Archives"
-      ) {
-        matchesTab =
-          assessment.status ===
-          "Archived";
-      }
-
-      return (
-        matchesSearch &&
-        matchesType &&
-        matchesDifficulty &&
-        matchesStatus &&
-        matchesTab
-      );
+      return matchSearch && matchTab;
     });
+  }, [assessments, debouncedSearch, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAssessments.length / itemsPerPage));
+  const currentAssessments = filteredAssessments.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   return {
-    /* Loading */
-    loading,
-
-    /* Data */
     assessments,
-    setAssessments,
     filteredAssessments,
-
-    /* Tabs */
+    currentAssessments,
+    loading,
+    error,
     activeTab,
     setActiveTab,
-
-    /* Search */
     search,
     setSearch,
-    debouncedSearch,
-
-    /* Filters */
-    type,
-    setType,
-
-    difficulty,
-    setDifficulty,
-
-    status,
-    setStatus,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    refreshAssessments: fetchAssessments,
+    addAssessment
   };
 };
 

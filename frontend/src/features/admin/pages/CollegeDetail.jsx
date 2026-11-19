@@ -6,7 +6,7 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 
 function CollegeDetail() {
     const { college, darkMode } = useOutletContext();
-    const { college: collegeFromHook } = useCollegeDetail();
+    const { college: collegeFromHook, loading, error, refreshCollege } = useCollegeDetail();
     const pageCollege = collegeFromHook || college;
     const navigate = useNavigate();
 
@@ -33,11 +33,11 @@ function CollegeDetail() {
                     <CollegeActionButtons
                         status={pageCollege.status}
                         collegeName={pageCollege.name}
-                        collegeId={pageCollege.collegeId}
+                        collegeId={pageCollege.collegeId || pageCollege.id} refreshColleges={refreshCollege}
                     />
                 </div>
 
-                <div className={`rounded-lg shadow p-6 space-y-4 transition ${darkMode ? "bg-slate-900 shadow-black/30" : "bg-white shadow-slate-200"}`}>
+                <div className={`rounded-2xl border shadow-sm p-6 space-y-4 transition ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
                     <p className={darkMode ? "text-slate-300" : "text-slate-700"}>
                         <strong>Email:</strong>
                         {" "}
@@ -82,7 +82,7 @@ function CollegeDetail() {
                                     (dept, index) => (
                                         <span
                                             key={`${pageCollege.collegeId}-${index}`}
-                                            className={`px-3 py-1 rounded transition ${darkMode ? "bg-slate-800 text-slate-200" : "bg-gray-100 text-slate-700"}`}
+                                            className={`px-3 py-1 rounded-full text-xs font-semibold border ${darkMode ? "bg-orange-500/10 text-orange-400 border-orange-500/20" : "bg-orange-50 text-orange-700 border-orange-200"}`}
                                         >
                                             {dept}
                                         </span>
@@ -123,7 +123,7 @@ function CollegeDetail() {
                     darkMode={darkMode}
                 />
             </div>
-            <div className={`rounded-lg shadow p-6 mt-6 space-y-6 transition ${darkMode ? "bg-slate-900 shadow-black/30" : "bg-white shadow-slate-200"}`}>
+            <div className={`rounded-2xl border shadow-sm p-6 mt-6 space-y-6 transition ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
                 {/* Participation */}
                 <div>
                     <div className="flex justify-between mb-2">
@@ -134,8 +134,8 @@ function CollegeDetail() {
                             {pageCollege.stats.participationRate}%
                         </span>
                     </div>
-                    <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-slate-700" : "bg-gray-200"}`}>
-                        <div className="bg-blue-500 h-4 rounded-full"
+                    <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-[#1E1E1E]" : "bg-gray-200"}`}>
+                        <div className="bg-orange-500 h-4 rounded-full"
                             style={{
                                 width:
                                     `${pageCollege.stats.participationRate}%`
@@ -154,7 +154,7 @@ function CollegeDetail() {
                             {pageCollege?.stats?.selectionRate ?? 0}%
                         </span>
                     </div>
-                    <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-slate-700" : "bg-gray-200"}`}>
+                    <div className={`w-full rounded-full h-4 transition ${darkMode ? "bg-[#1E1E1E]" : "bg-gray-200"}`}>
                         <div
                             className="bg-green-500 h-4 rounded-full"
                             style={{
@@ -202,7 +202,7 @@ function CollegeDetail() {
             }
             <div className="mt-6 flex">
             <button onClick={() => navigate("/admin/colleges")}
-                className="mt-6 px-5 py-2 rounded-lg bg-blue-700 text-white hover:bg-black transition cursor-pointer"
+                className="hidden"
             >
                 Back
             </button>

@@ -1,13 +1,13 @@
 import { useSearchParams } from "react-router-dom";
-import MCQQuestionForm from "../components/MCQQuestionForm";
-import CodingQuestionForm from "../components/CodingQuestionForm";
+import MCQQuestionForm from "./MCQQuestionForm";
+import CodingQuestionForm from "./CodingQuestionForm";
 
 function QuestionFormPage() {
   const [searchParams] = useSearchParams();
 
   const type = searchParams.get("type");
 
-  if (type === "Coding") {
+  if (type && type.toLowerCase() === "coding") {
     return <CodingQuestionForm />;
   }
 

@@ -93,11 +93,26 @@ export const getCompanyById = async (id) => {
 
 export const updateCompanyStatus = async (companyId, payload) => {
   try {
-    const response = await api.patch(`/v1/admin/company/${companyId}`, payload);
+    const id = Number(companyId);
+    const targetStatus = String(payload.status || "").toLowerCase();
+    let response;
+
+    if (targetStatus === "approved" || targetStatus === "active") {
+      response = await api.put(`/v1/admin/company/${id}/approve`);
+    } else if (targetStatus === "rejected") {
+      response = await api.put(`/v1/admin/company/${id}/reject`, { reason: payload.reason || "Rejected by admin" });
+    } else if (targetStatus === "suspended") {
+      response = await api.put(`/v1/admin/company/${id}/suspend`, { reason: payload.reason || "Suspended by admin" });
+    } else if (targetStatus === "reinstate" || targetStatus === "reinstated") {
+      response = await api.put(`/v1/admin/company/${id}/reinstate`);
+    } else {
+      response = await api.put(`/v1/admin/company/${id}/approve`);
+    }
+
     const company = response.data?.company ?? response.data;
     return normalizeCompany(company) ?? applyMockStatusUpdate(companyId, payload);
   } catch (error) {
-    console.warn("Company status API unavailable, using mock update", error?.message);
+    console.warn("Company status API error:", error?.message);
     return applyMockStatusUpdate(companyId, payload);
   }
 };

@@ -20,11 +20,11 @@ export default function MentorDetail() {
 
   if (loading) {
     return (
-      <div className={`p-6 transition ${darkMode ? "text-white" : "text-slate-900"}`}>
-        <div className={`rounded-lg p-6 ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white"}`}>
+      <div className={`p-6 transition ${darkMode ? "text-white" : "text-gray-900"}`}>
+        <div className={`rounded-lg p-6 ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white"}`}>
           <div className="space-y-4">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className={`animate-pulse h-12 rounded ${darkMode ? "bg-slate-800" : "bg-gray-200"}`}></div>
+              <div key={i} className={`animate-pulse h-12 rounded ${darkMode ? "bg-[#282828]" : "bg-gray-200"}`}></div>
             ))}
           </div>
         </div>
@@ -34,14 +34,14 @@ export default function MentorDetail() {
 
   if (error || !performance) {
     return (
-      <div className={`p-6 transition ${darkMode ? "text-white" : "text-slate-900"}`}>
+      <div className={`p-6 transition ${darkMode ? "text-white" : "text-gray-900"}`}>
         <div className={`rounded-lg p-6 border ${darkMode ? "bg-red-950 border-red-700" : "bg-red-50 border-red-200"}`}>
           <p className={`text-lg font-semibold ${darkMode ? "text-red-200" : "text-red-700"}`}>
             ❌ {error || "Mentor not found"}
           </p>
           <button
             onClick={() => navigate("/admin/mentors")}
-            className={`mt-4 px-4 py-2 rounded transition ${darkMode ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-200 hover:bg-slate-300"}`}
+            className={`mt-4 px-4 py-2 rounded transition ${darkMode ? "bg-[#282828] hover:bg-slate-700" : "bg-slate-200 hover:bg-slate-300"}`}
           >
             ← Back to Mentors
           </button>
@@ -52,7 +52,7 @@ export default function MentorDetail() {
 
   return (
 
-    <div className={`p-6 transition ${darkMode ? "text-white" : "text-slate-900"}`}>
+    <div className={`p-6 transition ${darkMode ? "text-white" : "text-gray-900"}`}>
 
       <h1 className="text-3xl font-bold mb-2">
         {performance.mentor.name}
@@ -75,7 +75,7 @@ export default function MentorDetail() {
       <div
         className={`rounded-lg shadow p-6 mt-6 ${
           darkMode
-            ? "bg-slate-950 border border-slate-700"
+            ? "bg-[#242424] border border-[#383838]"
             : "bg-white"
         }`}
       >
@@ -89,16 +89,20 @@ export default function MentorDetail() {
             performance.recentFeedback.map((feedback) => (
 
               <div
-                key={feedback.studentId}
+                key={feedback.id || `${feedback.studentId}-${feedback.submittedAt}`}
                 className="border-b py-4"
               >
+                <div className="flex items-center justify-between">
+                  <p className="font-medium text-sm">
+                    {feedback.studentName || `Student #${feedback.studentId}`}
+                  </p>
+                  <p className="font-semibold text-amber-500">
+                    ⭐ {feedback.rating}/5
+                  </p>
+                </div>
 
-                <p className="font-medium">
-                  ⭐ {feedback.rating}/5
-                </p>
-
-                <p className="text-gray-600 mt-1">
-                  {feedback.comment}
+                <p className="text-gray-600 dark:text-gray-300 mt-1 text-sm">
+                  {feedback.comment || "No written review provided."}
                 </p>
 
               </div>
