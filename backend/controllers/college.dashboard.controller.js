@@ -2,6 +2,7 @@ import {
   getDashboardOverview as getDashboardOverviewservices,
   getDashboardStats as getDashboardStatsservices,
   getDashboardActivities as getDashboardActivitiesservices,
+  getDashboardUpdates as getDashboardUpdatesservices,
   getPlacementAnalytics as getPlacementAnalyticsservices,
   getRevenueAnalytics as getRevenueAnalyticsservices,
   getAdmissionsAnalytics as getAdmissionsAnalyticsservices
@@ -17,6 +18,7 @@ export const getDashboardData = async (req, res, next) => {
       overview,
       stats,
       activities,
+      updates,
       placementAnalytics,
       revenueAnalytics,
       admissionsAnalytics
@@ -24,6 +26,7 @@ export const getDashboardData = async (req, res, next) => {
       getDashboardOverviewservices(intUserId),
       getDashboardStatsservices(intUserId),
       getDashboardActivitiesservices(intUserId),
+      getDashboardUpdatesservices(intUserId),
       getPlacementAnalyticsservices(intUserId),
       getRevenueAnalyticsservices(intUserId),
       getAdmissionsAnalyticsservices(intUserId)
@@ -39,6 +42,7 @@ export const getDashboardData = async (req, res, next) => {
         overview: overview.data,
         stats: stats.data,
         activities: activities.data,
+        updates: updates.data,
         placementAnalytics: placementAnalytics.data,
         revenueAnalytics: revenueAnalytics.data,
         admissionsAnalytics: admissionsAnalytics.data,

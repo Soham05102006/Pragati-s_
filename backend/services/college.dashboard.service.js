@@ -467,7 +467,7 @@ export const getDashboardActivities = async (userId) => {
 
     return {
       success: true,
-      data: activities,
+      data: mergeByTimestamp(activities, ACTIVITY_LIMIT),
     };
   } catch (error) {
     console.error(error);
@@ -475,7 +475,176 @@ export const getDashboardActivities = async (userId) => {
   }
 };
 
+
 // PLACEMENT ANALYTICS
+
+/**
+ * Important recent updates for the college dashboard (drives, shortlists, approvals, reports).
+ */
+export const getDashboardUpdates = async (userId) => {
+  try {
+    const college = await getCollegeByUser(userId);
+    if (!college) return { success: true, data: [] };
+
+    const collegeId = college.id;
+
+    const [
+      upcomingDrives,
+      openedDrives,
+      shortlistGroups,
+      approvedCompanies,
+      reports,
+      driveStatusChanges,
+    ] = await Promise.all([
+      pool.query(
+        `SELECT id, company, role, status, drive_date, deadline, created_at, updated_at
+         FROM placement_drives
+         WHERE status IN ('Upcoming', 'Open', 'Active')
+           AND drive_date >= CURRENT_DATE
+         ORDER BY drive_date ASC, COALESCE(updated_at, created_at) DESC
+         LIMIT $1`,
+        [SOURCE_FETCH_LIMIT]
+      ),
+      pool.query(
+        `SELECT id, company, role, status, drive_date, created_at, updated_at
+         FROM placement_drives
+         WHERE status IN ('Open', 'Active')
+         ORDER BY COALESCE(updated_at, created_at) DESC
+         LIMIT $1`,
+        [SOURCE_FETCH_LIMIT]
+      ),
+      pool.query(
+        `SELECT ss.company_name,
+                COUNT(*)::int AS student_count,
+                MAX(COALESCE(ss.shortlist_date, ss.created_at)) AS latest_at
+         FROM shortlisted_students ss
+         LEFT JOIN students s ON s.id = ss.student_id
+         WHERE ss.college_id = $1
+            OR (ss.college_id IS NULL AND s.college_id = $1)
+         GROUP BY ss.company_name
+         ORDER BY latest_at DESC
+         LIMIT $2`,
+        [collegeId, SOURCE_FETCH_LIMIT]
+      ),
+      pool.query(
+        `SELECT id, name, status, verified_at, updated_at, created_at
+         FROM companies
+         WHERE LOWER(status) = 'approved'
+         ORDER BY COALESCE(verified_at, updated_at, created_at) DESC
+         LIMIT $1`,
+        [SOURCE_FETCH_LIMIT]
+      ),
+      pool.query(
+        `SELECT id, report_month, total_placed, placement_rate, created_at, updated_at
+         FROM monthly_reports
+         WHERE college_id = $1
+         ORDER BY COALESCE(updated_at, created_at) DESC
+         LIMIT $2`,
+        [collegeId, SOURCE_FETCH_LIMIT]
+      ),
+      pool.query(
+        `SELECT id, company, role, status, created_at, updated_at
+         FROM placement_drives
+         WHERE updated_at > created_at + INTERVAL '1 minute'
+         ORDER BY updated_at DESC
+         LIMIT $1`,
+        [SOURCE_FETCH_LIMIT]
+      ),
+    ]);
+
+    const updates = [];
+
+    const seenDriveUpdateIds = new Set();
+
+    for (const row of openedDrives.rows) {
+      const key = `drive-${row.id}`;
+      if (seenDriveUpdateIds.has(key)) continue;
+      seenDriveUpdateIds.add(key);
+      updates.push({
+        id: `opened-drive-${row.id}`,
+        type: 'drive_opened',
+        title: 'Placement Drive Open',
+        description: `${row.company} — ${row.role} is now open for nominations.`,
+        timestamp: toIso(row.updated_at || row.created_at),
+      });
+    }
+
+    for (const row of upcomingDrives.rows) {
+      const key = `drive-${row.id}`;
+      if (seenDriveUpdateIds.has(key)) continue;
+      seenDriveUpdateIds.add(key);
+      const driveDate = row.drive_date
+        ? new Date(row.drive_date).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          })
+        : 'TBA';
+      updates.push({
+        id: `upcoming-drive-${row.id}`,
+        type: 'upcoming_drive',
+        title: 'Upcoming Placement Drive',
+        description: `${row.company} — ${row.role} starts on ${driveDate}.`,
+        // Sort by when the drive record changed, not the future drive_date.
+        timestamp: toIso(row.updated_at || row.created_at || row.drive_date),
+      });
+    }
+
+    for (const row of driveStatusChanges.rows) {
+      const key = `drive-${row.id}`;
+      if (seenDriveUpdateIds.has(key)) continue;
+      seenDriveUpdateIds.add(key);
+      updates.push({
+        id: `drive-status-${row.id}-${new Date(row.updated_at).getTime()}`,
+        type: 'drive_status_changed',
+        title: 'Drive Status Updated',
+        description: `${row.company} — ${row.role} status changed to ${row.status}.`,
+        timestamp: toIso(row.updated_at),
+      });
+    }
+
+    for (const row of shortlistGroups.rows) {
+      const count = row.student_count;
+      updates.push({
+        id: `shortlist-group-${row.company_name}-${new Date(row.latest_at).getTime()}`,
+        type: 'students_shortlisted',
+        title: 'Students Shortlisted',
+        description: `${row.company_name} shortlisted ${count} student${count === 1 ? '' : 's'}.`,
+        timestamp: toIso(row.latest_at),
+      });
+    }
+
+    for (const row of approvedCompanies.rows) {
+      updates.push({
+        id: `company-approved-${row.id}`,
+        type: 'company_approved',
+        title: 'Company Registration Approved',
+        description: `${row.name} was approved as a recruiting company.`,
+        timestamp: toIso(row.verified_at || row.updated_at || row.created_at),
+      });
+    }
+
+    for (const row of reports.rows) {
+      updates.push({
+        id: `monthly-report-${row.id}`,
+        type: 'placement_report',
+        title: 'Placement Report Uploaded',
+        description: `Report for ${row.report_month}: ${row.total_placed ?? 0} placed (${row.placement_rate ?? 0}% rate).`,
+        timestamp: toIso(row.updated_at || row.created_at),
+      });
+    }
+
+    return {
+      success: true,
+      data: mergeByTimestamp(updates, UPDATE_LIMIT),
+    };
+  } catch (error) {
+    console.error(error);
+    throw new Error("Failed to fetch dashboard updates");
+  }
+};
+
+origin/college-soham
 export const getPlacementAnalytics = async (userId) => {
   try {
     const college = await getCollegeByUser(userId);

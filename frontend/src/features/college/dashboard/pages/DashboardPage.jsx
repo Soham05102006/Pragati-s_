@@ -13,10 +13,12 @@ const DashboardPage = () => {
   const { 
     dashboardStats, 
     dashboardActivities,
+    dashboardUpdates,
     placementAnalytics,
     revenueAnalytics,
     admissionsAnalytics,
-    isLoading 
+    isLoading,
+    error,
   } = useDashboardData();
 
   return (
@@ -56,8 +58,18 @@ const DashboardPage = () => {
 
 {/* Recent Activity Section */}
 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-  <ActivityFeed darkMode={darkMode} activities={dashboardActivities} />
-  <RecentUpdates darkMode={darkMode} />
+  <ActivityFeed
+    darkMode={darkMode}
+    activities={dashboardActivities}
+    loading={isLoading}
+    error={error}
+  />
+  <RecentUpdates
+    darkMode={darkMode}
+    updates={dashboardUpdates}
+    loading={isLoading}
+    error={error}
+  />
 </div>
       </div>
     </div>

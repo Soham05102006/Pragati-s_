@@ -1,6 +1,6 @@
 import ActivityCard from "./ActivityCard";
 
-const ActivityFeed = ({ darkMode, activities = [] }) => {
+const ActivityFeed = ({ darkMode, activities = [], loading = false, error = null }) => {
   return (
     <div className={`rounded-xl border p-5 ${
       darkMode
@@ -13,7 +13,22 @@ const ActivityFeed = ({ darkMode, activities = [] }) => {
         Recent Activities
       </h2>
 
-      {activities.length ? (
+      {loading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((key) => (
+            <div
+              key={key}
+              className={`h-16 rounded-xl animate-pulse ${
+                darkMode ? "bg-[#1A1A1A]" : "bg-gray-100"
+              }`}
+            />
+          ))}
+        </div>
+      ) : error ? (
+        <p className={`text-sm ${darkMode ? "text-red-400" : "text-red-500"}`}>
+          {error}
+        </p>
+      ) : activities.length ? (
         <div className="space-y-4">
           {activities.map((item) => (
             <ActivityCard key={item.id} darkMode={darkMode} {...item} />
@@ -21,7 +36,7 @@ const ActivityFeed = ({ darkMode, activities = [] }) => {
         </div>
       ) : (
         <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-          No recent student activity is available.
+          No recent activities yet. New student, nomination, and drive events will appear here.
         </p>
       )}
     </div>

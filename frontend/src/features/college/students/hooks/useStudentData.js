@@ -60,8 +60,12 @@ const useStudentData = () => {
   const editStudent = async (id, data) => {
     try {
       const res = await updateStudent(id, data)
-      if (res.success)
-        setStudents((prev) => prev.map((s) => (s.id === id ? res.data : s)))
+      if (res.success) {
+        const updatedId = res.data?.id ?? id
+        setStudents((prev) =>
+          prev.map((s) => (String(s.id) === String(updatedId) ? res.data : s))
+        )
+      }
       return res
     } catch (err) {
       const serverErrors = err.response?.data?.errors
@@ -77,7 +81,9 @@ const useStudentData = () => {
 
   const removeStudent = async (id) => {
     const res = await deleteStudent(id)
-    if (res.success) setStudents((prev) => prev.filter((s) => s.id !== id))
+    if (res.success) {
+      setStudents((prev) => prev.filter((s) => String(s.id) !== String(id)))
+    }
     return res
   }
 

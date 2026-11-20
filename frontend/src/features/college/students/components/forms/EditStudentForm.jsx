@@ -70,42 +70,46 @@ const EditStudentForm = ({ student, onSubmit, onCancel, loading, darkMode }) => 
 
           <div>
             <label className={lbl(darkMode)}>Department *</label>
-            <select className={sel(darkMode)} value={form.department} onChange={set("department")}>
+            <select className={sel(darkMode)} value={form.department || ""} onChange={set("department")}>
+              <option value="">Select Department</option>
               {DEPARTMENTS.filter((d) => d !== "All").map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Course *</label>
-            <select className={sel(darkMode)} value={form.course} onChange={set("course")}>
+            <select className={sel(darkMode)} value={form.course || ""} onChange={set("course")}>
+              <option value="">Select Course</option>
               {COURSES.filter((c) => c !== "All").map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Batch *</label>
-            <select className={sel(darkMode)} value={form.batch} onChange={set("batch")}>
+            <select className={sel(darkMode)} value={form.batch || ""} onChange={set("batch")}>
+              <option value="">Select Batch</option>
               {BATCHES.filter((b) => b !== "All").map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Semester *</label>
-            <select className={sel(darkMode)} value={form.semester} onChange={set("semester")}>
+            <select className={sel(darkMode)} value={form.semester != null ? String(form.semester) : ""} onChange={set("semester")}>
+              <option value="">Select Semester</option>
               {SEMESTERS.filter((s) => s !== "All").map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Placement Status *</label>
-            <select className={sel(darkMode)} value={form.placementStatus} onChange={set("placementStatus")}>
+            <select className={sel(darkMode)} value={form.placementStatus || ""} onChange={set("placementStatus")}>
               {PLACEMENT_STATUSES.filter((s) => s !== "All").map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Resume Status</label>
-            <select className={sel(darkMode)} value={form.resumeStatus} onChange={set("resumeStatus")}>
+            <select className={sel(darkMode)} value={form.resumeStatus || ""} onChange={set("resumeStatus")}>
               {RESUME_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
