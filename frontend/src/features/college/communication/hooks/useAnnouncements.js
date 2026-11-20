@@ -49,7 +49,7 @@ export const useAnnouncements = (initialParams = {}) => {
         setAnnouncements([]);
         setError(
           err.response?.data?.message ||
-            err.response?.data?.error ||
+            err.response?.data?.message || err.response?.data?.error ||
             err.message ||
             "Failed to fetch announcements."
         );
@@ -73,7 +73,7 @@ export const useAnnouncements = (initialParams = {}) => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.error ||
+          err.response?.data?.message || err.response?.data?.error ||
           err.message ||
           "Failed to create announcement."
       );
@@ -92,7 +92,7 @@ export const useAnnouncements = (initialParams = {}) => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.error ||
+          err.response?.data?.message || err.response?.data?.error ||
           err.message ||
           "Failed to update announcement."
       );
@@ -111,7 +111,7 @@ export const useAnnouncements = (initialParams = {}) => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.error ||
+          err.response?.data?.message || err.response?.data?.error ||
           err.message ||
           "Failed to delete announcement."
       );
@@ -129,7 +129,7 @@ export const useAnnouncements = (initialParams = {}) => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.error ||
+          err.response?.data?.message || err.response?.data?.error ||
           err.message ||
           "Failed to publish announcement."
       );
@@ -145,7 +145,7 @@ export const useAnnouncements = (initialParams = {}) => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.error ||
+          err.response?.data?.message || err.response?.data?.error ||
           err.message ||
           "Failed to unpublish announcement."
       );
