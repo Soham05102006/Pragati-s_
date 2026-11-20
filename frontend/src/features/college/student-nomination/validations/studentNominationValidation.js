@@ -82,24 +82,46 @@ export const validateNomination = (formData) => {
 ===================================== */
 
 export const validateEditNomination = (formData, originalData = {}) => {
-  const validation = validateNomination(formData);
+  const errors = {};
+
+  if (formData.company !== undefined && !formData.company?.trim()) {
+    errors.company = "Company is required.";
+  }
+
+  if (formData.role !== undefined && formData.role.trim().length > 0 && formData.role.trim().length < 2) {
+    errors.role = "Role should contain at least 2 characters.";
+  }
+
+  if (formData.package !== undefined && formData.package !== null && formData.package !== "") {
+    const numericPkg = Number(String(formData.package).replace(/[^0-9.]/g, ""));
+    if (isNaN(numericPkg) || numericPkg <= 0) {
+      errors.package = "Package must be greater than 0.";
+    }
+  }
+
+  if (formData.remarks && formData.remarks.trim().length > 500) {
+    errors.remarks = "Remarks cannot exceed 500 characters.";
+  }
+
+  const origPkg = (originalData.package || "").toString().replace(/[^0-9.]/g, "").trim();
+  const formPkg = (formData.package || "").toString().replace(/[^0-9.]/g, "").trim();
 
   const hasChanges =
-    (formData.companyId || formData.company || "").toString().trim() !==
-      (originalData.companyId || originalData.company || "").toString().trim() ||
+    (formData.company || formData.company_name || "").toString().trim() !==
+      (originalData.company || originalData.company_name || "").toString().trim() ||
     (formData.role || "").trim() !== (originalData.role || "").trim() ||
-    (formData.package || "").toString().trim() !==
-      (originalData.package || "").toString().trim() ||
+    formPkg !== origPkg ||
     (formData.remarks || "").trim() !== (originalData.remarks || "").trim() ||
     (formData.status || "").trim() !== (originalData.status || "").trim();
 
   if (!hasChanges) {
-    validation.errors.form = "No changes detected.";
+    errors.form = "No changes detected.";
   }
 
-  validation.isValid = Object.keys(validation.errors).length === 0;
-
-  return validation;
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  };
 };
 
 /* =====================================

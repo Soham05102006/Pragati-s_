@@ -2,7 +2,10 @@
  * Location: backend/models/collegeAnalytics.model.js
  */
 import { pool } from "../config/db.js";
-import { getCollegeActiveDrivesCount, getCollegeCompaniesCount } from "../services/college.dashboard.service.js";
+import {
+  getActivePlacementDrivesCount,
+  getCompanyDirectoryCount,
+} from "../services/college.dashboard.service.js";
 
 /**
  * Helper to parse package numeric values in SQL
@@ -81,9 +84,9 @@ export const getDashboardAnalytics = async (collegeId, filters = {}) => {
   );
   const topRecruiter = recRes.rows[0]?.top_recruiter || null;
 
-  // Active drives and total companies match dashboard single source of truth with tenant scoping
-  const activeDrives = await getCollegeActiveDrivesCount(collegeId);
-  const totalCompanies = await getCollegeCompaniesCount(collegeId);
+  // These shared directory counts match the records exposed by the College pages.
+  const activeDrives = await getActivePlacementDrivesCount();
+  const totalCompanies = await getCompanyDirectoryCount();
 
   return {
     college_id: collegeId,

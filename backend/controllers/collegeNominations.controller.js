@@ -23,17 +23,24 @@ export const getNominations = async (req, res, next) => {
 export const nominateStudent = async (req, res, next) => {
   try {
     const collegeId = await requireCollegeId(req.user);
-    const { isValid, errors } = validateNomination(req.body)
-    if (!isValid) return errorResponse(res, 'Validation failed', 400, errors)
+    const body = {
+      ...req.body,
+      student_id: req.body.student_id || req.body.studentId,
+      company_id: req.body.company_id || req.body.companyId,
+      company_name: req.body.company_name || req.body.companyName || req.body.company,
+      drive_id: req.body.drive_id || req.body.driveId,
+    };
+    const { isValid, errors } = validateNomination(body);
+    if (!isValid) return errorResponse(res, 'Validation failed', 400, errors);
 
     const nomination = await nominateStudentService({
-      ...req.body,
+      ...body,
       college_id: collegeId,
       nominated_by: req.user?.authUserId || req.user?.id || 1,
-    })
-    return successResponse(res, nomination, 'Student nominated successfully', 201)
+    });
+    return successResponse(res, nomination, 'Student nominated successfully', 201);
   } catch (err) {
-    next(err)
+    next(err);
   }
 }
 export const updateNomination = async (req, res, next) => {
@@ -71,7 +78,19 @@ export const getNominatedStudents = async (req, res, next) => {
 
 export const bulkNominateStudents = async (req, res, next) => {
   try {
-    const { studentIds, student_ids, companyId, company_id, companyName, company_name, role, package: pkg, remarks } = req.body || {};
+    const {
+      studentIds,
+      student_ids,
+      companyId,
+      company_id,
+      companyName,
+      company_name,
+      driveId,
+      drive_id,
+      role,
+      package: pkg,
+      remarks,
+    } = req.body || {};
     const finalStudentIds = studentIds || student_ids || [];
 
     if (!Array.isArray(finalStudentIds) || finalStudentIds.length === 0) {
@@ -85,6 +104,8 @@ export const bulkNominateStudents = async (req, res, next) => {
       college_id: collegeId,
       company_id: companyId || company_id,
       company_name: companyName || company_name,
+      drive_id: driveId || drive_id,
+      driveId: driveId || drive_id,
       role,
       package: pkg,
       nominated_by: req.user?.authUserId || req.user?.id || 1,

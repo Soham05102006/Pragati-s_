@@ -38,20 +38,22 @@ const StatsCard = ({ darkMode, title, value, change, trend = "up", icon: Icon, i
         )}
       </div>
 
-      <div className="mt-5 flex items-center gap-2">
-        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${trendClass}`}>
-          {isUp && <TrendingUp className="w-3 h-3" />}
-          {isDown && <TrendingDown className="w-3 h-3" />}
-          {!isUp && !isDown && <Minus className="w-3 h-3" />}
-          {change}
-        </span>
+      {change !== null && change !== undefined && (
+        <div className="mt-5 flex items-center gap-2">
+          <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${trendClass}`}>
+            {isUp && <TrendingUp className="w-3 h-3" />}
+            {isDown && <TrendingDown className="w-3 h-3" />}
+            {!isUp && !isDown && <Minus className="w-3 h-3" />}
+            {change}
+          </span>
 
-        <span className={`text-xs font-medium ${
-          darkMode ? "text-gray-500" : "text-gray-400"
-        }`}>
-          from last month
-        </span>
-      </div>
+          <span className={`text-xs font-medium ${
+            darkMode ? "text-gray-500" : "text-gray-400"
+          }`}>
+            from last month
+          </span>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Plus, Table, Grid, Building2, Calendar, CheckCircle2, Award } from "lucide-react";
 
@@ -237,6 +237,7 @@ const PlacementDrivesPage = () => {
       {/* Edit Drive Modal */}
       {selectedEditDrive && (
         <EditPlacementDriveForm
+          key={selectedEditDrive.id}
           isOpen={!!selectedEditDrive}
           onClose={() => setSelectedEditDrive(null)}
           onSubmit={(updatedData) => editDrive(selectedEditDrive.id, updatedData)}

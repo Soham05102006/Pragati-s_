@@ -12,7 +12,7 @@ const resolveClient = async (db = pool) => {
 // ─── Get all nominations (paginated, filterable) ──────────────────────────────
 // eligible_students is a VIEW over students, so the JOIN works automatically.
 // collegeId scopes results to a specific college's students.
-export const getAllNominations = async ({ status, company_id, college_id, limit, offset }, executor = pool) => {
+export const getAllNominations = async ({ status, company_id, drive_id, college_id, limit, offset }, executor = pool) => {
   if (!college_id) {
     const error = new Error('College tenant context is required to query nominations');
     error.statusCode = 403;
@@ -33,6 +33,12 @@ export const getAllNominations = async ({ status, company_id, college_id, limit,
     idx++;
     conditions.push(`n.company_id = $${idx}`);
     params.push(company_id);
+  }
+
+    if (drive_id) {
+    idx++;
+    params.push(Number(drive_id));
+    conditions.push(`n.drive_id = $${idx}`);
   }
 
   const whereClause = `WHERE ${conditions.join(' AND ')}`;
@@ -156,6 +162,7 @@ export const createNomination = async ({
   nominated_by,
   remarks,
   college_id,
+  drive_id,
 }, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'createNomination');
 
@@ -178,12 +185,18 @@ export const createNomination = async ({
   // Database-level scoped insertion: confirms student ownership in the query itself
   const result = await executor.query(
     `INSERT INTO student_nominations
-       (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
-     SELECT s.id, $2, $3, $4, $5, $6, $7, $8
+       (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id, drive_id)
+     SELECT s.id, $2, $3, $4, $5, $6, $7, $8, $9
      FROM students s
      WHERE s.id = $1 AND s.college_id = $8
+     ON CONFLICT (student_id, company_id) DO UPDATE
+     SET role = EXCLUDED.role,
+         package = EXCLUDED.package,
+         remarks = COALESCE(EXCLUDED.remarks, student_nominations.remarks),
+         drive_id = COALESCE(EXCLUDED.drive_id, student_nominations.drive_id),
+         updated_at = CURRENT_TIMESTAMP
      RETURNING *`,
-    [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId]
+    [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId, drive_id ? Number(drive_id) : null]
   );
 
   if (result.rows.length === 0) {
@@ -195,50 +208,83 @@ export const createNomination = async ({
   return result.rows[0];
 };
 
-// ─── Update nomination status / remarks (atomic tenant ownership) ──────────────
-export const updateNomination = async (id, { status, remarks } = {}, college_id, executor = pool) => {
-  const validCollegeId = validateCollegeId(college_id, 'updateNomination');
-
-  const result = await executor.query(
-    `UPDATE student_nominations
-     SET status = COALESCE($1, status),
-         remarks = COALESCE($2, remarks),
-         updated_at = CURRENT_TIMESTAMP
-     WHERE id = $3
-       AND (
-         college_id = $4
-         OR (college_id IS NULL AND EXISTS (
-           SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $4
-         ))
-       )
-     RETURNING *`,
-    [status ?? null, remarks ?? null, id, validCollegeId]
-  );
-  return result.rows[0] || null;
+// ─── Update nomination (atomic tenant ownership, supporting all editable fields) ──────────────
+export const updateNomination = async (id, updateData = {}, college_id, executor = pool) => {
+  return await updateNominationWithShortlist(id, updateData, college_id, executor);
 };
 
-// ─── Update nomination and create shortlist within a single transaction ──────
-export const updateNominationWithShortlist = async (id, { status, remarks } = {}, college_id, executor = pool) => {
+// ─── Update nomination and manage shortlist within a single transaction ──────
+export const updateNominationWithShortlist = async (id, updateData = {}, college_id, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'updateNominationWithShortlist');
 
   const { client, release } = await resolveClient(executor);
   try {
     await client.query('BEGIN');
 
+    // 1. Fetch current nomination scoped to college
+    const currentRes = await client.query(
+      `SELECT n.*
+       FROM student_nominations n
+       JOIN eligible_students e ON e.id = n.student_id
+       WHERE n.id = $1
+         AND (
+           n.college_id = $2
+           OR (n.college_id IS NULL AND e.college_id = $2)
+         )`,
+      [id, validCollegeId]
+    );
+
+    const current = currentRes.rows[0];
+    if (!current) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const {
+      company_name,
+      company_id,
+      role,
+      package: pkg,
+      status,
+      remarks,
+    } = updateData;
+
+    // 2. If company_id changed, guard against unique conflict
+    const targetCompanyId = company_id !== undefined ? company_id : current.company_id;
+    if (targetCompanyId && targetCompanyId !== current.company_id) {
+      const conflictRes = await client.query(
+        `SELECT id FROM student_nominations
+         WHERE student_id = $1 AND company_id = $2 AND id != $3`,
+        [current.student_id, targetCompanyId, id]
+      );
+      if (conflictRes.rows.length > 0) {
+        const err = new Error('Student is already nominated for this company');
+        err.statusCode = 409;
+        throw err;
+      }
+    }
+
+    // 3. Update all editable fields
     const result = await client.query(
       `UPDATE student_nominations
-       SET status = COALESCE($1, status),
-           remarks = COALESCE($2, remarks),
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3
-         AND (
-           college_id = $4
-           OR (college_id IS NULL AND EXISTS (
-             SELECT 1 FROM students s WHERE s.id = student_nominations.student_id AND s.college_id = $4
-           ))
-         )
+       SET company_name = COALESCE($1, company_name),
+           company_id   = COALESCE($2, company_id),
+           role         = COALESCE($3, role),
+           package      = COALESCE($4, package),
+           status       = COALESCE($5, status),
+           remarks      = COALESCE($6, remarks),
+           updated_at   = CURRENT_TIMESTAMP
+       WHERE id = $7
        RETURNING *`,
-      [status ?? null, remarks ?? null, id, validCollegeId]
+      [
+        company_name ?? null,
+        company_id ?? null,
+        role ?? null,
+        pkg !== undefined && pkg !== null ? pkg : null,
+        status ?? null,
+        remarks !== undefined ? remarks : null,
+        id,
+      ]
     );
     const updated = result.rows[0];
 
@@ -247,14 +293,22 @@ export const updateNominationWithShortlist = async (id, { status, remarks } = {}
       return null;
     }
 
-    if (status === 'Approved') {
-      await client.query(
-        `INSERT INTO shortlisted_students
-           (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [id, updated.student_id, updated.company_id, updated.company_name, 'Initial', remarks, validCollegeId]
+    // 4. If status is Shortlisted or Approved, ensure shortlisted_students is synced
+    if (status === 'Shortlisted' || status === 'Approved') {
+      const existingShortlist = await client.query(
+        `SELECT id FROM shortlisted_students WHERE nomination_id = $1`,
+        [id]
       );
+      if (existingShortlist.rows.length === 0) {
+        await client.query(
+          `INSERT INTO shortlisted_students
+             (nomination_id, student_id, company_id, company_name, round, remarks, college_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [id, updated.student_id, updated.company_id, updated.company_name, 'Initial', updated.remarks, validCollegeId]
+        );
+      }
     }
+
     await client.query('COMMIT');
     return updated;
   } catch (err) {
@@ -348,6 +402,7 @@ export const bulkCreateNominations = async ({
   nominated_by,
   remarks,
   college_id,
+  drive_id,
 }, executor = pool) => {
   const validCollegeId = validateCollegeId(college_id, 'bulkCreateNominations');
 
@@ -387,22 +442,30 @@ export const bulkCreateNominations = async ({
     // 2. Perform insertions
     const results = [];
     for (const student_id of student_ids) {
-      const existing = await client.query(
-        `SELECT id FROM student_nominations WHERE student_id = $1 AND (company_id = $2 OR $2 IS NULL) AND college_id = $3`,
-        [student_id, company_id || null, validCollegeId]
+      const res = await client.query(
+        `INSERT INTO student_nominations
+           (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id, drive_id)
+         SELECT s.id, $2, $3, $4, $5, $6, $7, $8, $9
+         FROM students s
+         WHERE s.id = $1 AND s.college_id = $8
+         ON CONFLICT (student_id, company_id) DO UPDATE
+         SET role = EXCLUDED.role,
+             package = EXCLUDED.package,
+             remarks = COALESCE(EXCLUDED.remarks, student_nominations.remarks),
+             drive_id = COALESCE(EXCLUDED.drive_id, student_nominations.drive_id),
+             updated_at = CURRENT_TIMESTAMP
+         RETURNING *`,
+        [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId, drive_id ? Number(drive_id) : null]
       );
-      if (existing.rows.length === 0) {
-        const res = await client.query(
-          `INSERT INTO student_nominations
-             (student_id, company_id, company_name, role, package, nominated_by, remarks, college_id)
-           SELECT s.id, $2, $3, $4, $5, $6, $7, $8
-           FROM students s
-           WHERE s.id = $1 AND s.college_id = $8
-           RETURNING *`,
-          [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId]
+      if (res.rows[0]) {
+        results.push(res.rows[0]);
+      } else {
+        const existing = await client.query(
+          `SELECT * FROM student_nominations WHERE student_id = $1 AND company_id = $2 AND college_id = $3`,
+          [student_id, company_id, validCollegeId]
         );
-        if (res.rows[0]) {
-          results.push(res.rows[0]);
+        if (existing.rows[0]) {
+          results.push(existing.rows[0]);
         }
       }
     }

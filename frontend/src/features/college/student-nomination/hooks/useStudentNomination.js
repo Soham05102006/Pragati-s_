@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getEligibleStudents,
   getNominations,
@@ -97,7 +97,6 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
         pagination: res.pagination || null,
       };
     },
-    placeholderData: keepPreviousData,
   });
 
   // ─── 2. Fetch Nominated Students Query ────────────────────────────────────
@@ -110,7 +109,6 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
         pagination: res.pagination || null,
       };
     },
-    placeholderData: keepPreviousData,
   });
 
   // ─── 3. Single / Bulk Nominate Mutation ──────────────────────────────────
@@ -118,8 +116,15 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     mutationFn: async (studentData) => {
       const payload = {
         studentId: Number(studentData.student_id || studentData.studentId),
+        student_id: Number(studentData.student_id || studentData.studentId),
         companyId: Number(studentData.company_id || studentData.companyId),
-        driveId: Number(selectedDriveId || studentData.driveId || studentData.drive_id),
+        company_id: Number(studentData.company_id || studentData.companyId),
+        companyName: studentData.company_name || studentData.companyName || studentData.company,
+        company_name: studentData.company_name || studentData.companyName || studentData.company,
+        role: studentData.role,
+        package: studentData.package,
+        driveId: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
+        drive_id: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
         minCgpa: studentData.minCgpa ? Number(studentData.minCgpa) : undefined,
         remarks: studentData.remarks || "",
       };
@@ -211,7 +216,9 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     try {
       const res = await bulkNominateService({
         studentIds,
+        student_ids: studentIds,
         driveId: selectedDriveId,
+        drive_id: selectedDriveId,
         ...additionalData,
       });
       invalidateNominationQueries();
@@ -245,6 +252,8 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
   const loading =
     eligibleQuery.isLoading ||
     nominatedQuery.isLoading ||
+    (eligibleQuery.isFetching && !eligibleQuery.data) ||
+    (nominatedQuery.isFetching && !nominatedQuery.data) ||
     nominateStudentMutation.isPending ||
     updateNominationMutation.isPending ||
     removeNominationMutation.isPending;

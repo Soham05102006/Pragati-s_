@@ -16,7 +16,7 @@ const CourseEligibility = ({ selectedCourses = [], onChange, isEditable = true, 
       <label className={`block text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
         Eligible Courses <span className="text-red-500">*</span>
       </label>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {COURSES.map((course) => {
           const isChecked = selectedCourses.includes(course);
           return (

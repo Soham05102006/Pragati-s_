@@ -1,21 +1,18 @@
 import { pool } from '../config/db.js';
+import { getNominationStatistics } from '../models/collegeNominationStatistics.model.js';
+import { SQL_DRIVE_STATUS_CASE } from '../models/placementDriveModel.js';
 
 // Helper to get college details by user_id
 const getCollegeByUser = async (userId) => {
-  try {
-    const parsedId = parseInt(userId, 10);
-    if (isNaN(parsedId)) return null;
-    const result = await pool.query(
-      `SELECT * FROM colleges 
-       WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
-       LIMIT 1`,
-      [parsedId]
-    );
-    return result.rows[0];
-  } catch (err) {
-    console.error("getCollegeByUser error:", err.message);
-    return null;
-  }
+  const parsedId = parseInt(userId, 10);
+  if (isNaN(parsedId)) return null;
+  const result = await pool.query(
+    `SELECT * FROM colleges 
+     WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
+     LIMIT 1`,
+    [parsedId]
+  );
+  return result.rows[0] || null;
 };
 
 // Helper to get college-scoped department count with strict tenant isolation
@@ -133,10 +130,41 @@ export const getCollegeCompaniesCount = async (collegeId) => {
   return parseInt(compResult.rows[0]?.count || 0, 10);
 };
 
+// These shared directory counts mirror the records exposed by the College pages.
+export const getCompanyDirectoryCount = async () => {
+  const result = await pool.query('SELECT COUNT(*)::int AS count FROM companies');
+  return result.rows[0].count;
+};
+
+export const getJobPostingsCount = async () => {
+  const result = await pool.query('SELECT COUNT(*)::int AS count FROM job_postings');
+  return result.rows[0].count;
+};
+
+export const getActivePlacementDrivesCount = async () => {
+  const result = await pool.query(`
+    SELECT COUNT(DISTINCT pd.id)::int AS count
+    FROM placement_drives pd
+    WHERE (${SQL_DRIVE_STATUS_CASE}) IN ('Active', 'Open', 'Upcoming')
+  `);
+  return result.rows[0].count;
+};
+
 export const getDashboardOverview = async (userId) => {
   try {
     const college = await getCollegeByUser(userId);
-    if (!college) return { success: true, data: { totalStudents: 0, activeDrives: 0, departments: 0, placementRate: "0%" } };
+    if (!college) {
+      return {
+        success: true,
+        data: {
+          totalStudents: null,
+          activeDrives: null,
+          departments: null,
+          placementRate: null,
+          unavailable: true,
+        },
+      };
+    }
 
     const studentsResult = await pool.query('SELECT count(*) as count FROM students WHERE college_id = $1', [college.id]);
     const totalStudents = parseInt(studentsResult.rows[0].count, 10);
@@ -144,8 +172,8 @@ export const getDashboardOverview = async (userId) => {
     // College-scoped department count
     const departmentsCount = await getCollegeDepartmentsCount(college);
     
-    // College-scoped active drives count
-    const activeDrives = await getCollegeActiveDrivesCount(college.id);
+    // The College Placement Drives page lists the shared drive directory.
+    const activeDrives = await getActivePlacementDrivesCount();
 
     // Placement Rate: number of students placed / total students
     const placedResult = await pool.query("SELECT count(*) as count FROM students WHERE college_id = $1 AND placement_status = 'Placed'", [college.id]);
@@ -178,14 +206,23 @@ export const getDashboardStats = async (userId) => {
     // College-scoped department count
     const departmentsCount = await getCollegeDepartmentsCount(college);
 
-    // College-scoped active drives count
-    const activeDrives = await getCollegeActiveDrivesCount(college.id);
-
-    // College-scoped recruiting companies count
-    const totalCompanies = await getCollegeCompaniesCount(college.id);
-
-    const placedResult = await pool.query("SELECT count(*) as count FROM students WHERE college_id = $1 AND placement_status = 'Placed'", [college.id]);
-    const placements = parseInt(placedResult.rows[0].count, 10);
+    const [
+      activeDrives,
+      totalCompanies,
+      jobPostings,
+      placedResult,
+      nominationStatistics,
+    ] = await Promise.all([
+      getActivePlacementDrivesCount(),
+      getCompanyDirectoryCount(),
+      getJobPostingsCount(),
+      pool.query(
+        "SELECT count(*)::int as count FROM students WHERE college_id = $1 AND placement_status = 'Placed'",
+        [college.id]
+      ),
+      getNominationStatistics(college.id),
+    ]);
+    const placements = placedResult.rows[0].count;
     const placementRate = totalStudents > 0 ? Math.round((placements / totalStudents) * 100) + "%" : "0%";
 
     // Real month-over-month student registration change
@@ -199,37 +236,24 @@ export const getDashboardStats = async (userId) => {
     );
     const curCount = curMonthStudents.rows[0]?.count || 0;
     const prevCount = prevMonthStudents.rows[0]?.count || 0;
-    let studentsChange = "0%";
-    let studentsTrend = "neutral";
+    let studentsChange = null;
+    let studentsTrend = null;
     if (prevCount > 0) {
       const diff = Math.round(((curCount - prevCount) / prevCount) * 100);
       studentsChange = (diff >= 0 ? "+" : "") + diff + "%";
       studentsTrend = diff > 0 ? "up" : diff < 0 ? "down" : "neutral";
     }
 
-    // Faculty: real count of HODs/instructors for the college's departments
-    const facultyCountRes = await pool.query(
-      `SELECT COUNT(DISTINCT d.hod)::int as count 
-       FROM departments d
-       WHERE d.hod IS NOT NULL AND d.hod <> ''
-         AND (
-           d.college_id = $1
-           OR d.id IN (SELECT DISTINCT department_id FROM students WHERE college_id = $1 AND department_id IS NOT NULL)
-           OR d.name IN (SELECT DISTINCT department FROM students WHERE college_id = $1 AND department IS NOT NULL)
-         )`,
-      [college.id]
-    );
-    const facultyCount = facultyCountRes.rows[0]?.count || 0;
-
     const stats = [
       { id: 1, title: "Total Students", value: totalStudents.toLocaleString(), change: studentsChange, trend: studentsTrend },
-      { id: 2, title: "Active Drives", value: activeDrives.toString(), change: "0%", trend: "neutral" },
-      { id: 3, title: "Companies", value: totalCompanies.toString(), change: "0%", trend: "neutral" },
-      { id: 4, title: "Placements", value: placements.toLocaleString(), change: "0%", trend: "neutral" },
-      { id: 5, title: "Faculty", value: facultyCount.toString(), change: "0%", trend: "neutral" },
-      { id: 6, title: "Departments", value: departmentsCount, change: "0%", trend: "neutral" },
-      { id: 7, title: "Internships", value: "0", change: "0%", trend: "neutral" },
-      { id: 8, title: "Placement Rate", value: placementRate, change: "0%", trend: "neutral" }
+      { id: 2, title: "Placements", value: placements.toLocaleString() },
+      { id: 3, title: "Placement Rate", value: placementRate },
+      { id: 4, title: "Departments", value: String(departmentsCount) },
+      { id: 5, title: "Active Drives", value: String(activeDrives) },
+      { id: 6, title: "Companies", value: String(totalCompanies) },
+      { id: 7, title: "Job Postings", value: String(jobPostings) },
+      { id: 8, title: "Nominations", value: String(nominationStatistics.total_nominated) },
+      { id: 9, title: "Shortlisted", value: String(nominationStatistics.total_shortlisted) },
     ];
 
     return {
@@ -249,12 +273,12 @@ export const getDashboardActivities = async (userId) => {
     
     // Fetch recently added students
     const recentStudents = await pool.query(
-      'SELECT name, created_at FROM students WHERE college_id = $1 ORDER BY created_at DESC LIMIT 5',
+      'SELECT id, name, created_at FROM students WHERE college_id = $1 ORDER BY created_at DESC LIMIT 5',
       [college.id]
     );
 
     const activities = recentStudents.rows.map(student => ({
-      id: Math.random().toString(36).substr(2, 9),
+      id: `student-${student.id}`,
       type: 'student_added',
       title: 'New Student Registration',
       description: `${student.name} has registered.`,
@@ -335,9 +359,7 @@ export const getRevenueAnalytics = async (userId) => {
     // Institutional billing/revenue tracking is not enabled for college tenants in the current platform schema.
     // Return explicit empty/unavailable state rather than simulated or hardcoded financial metrics.
     const revenueData = {
-      totalRevenue: 0,
       monthlyRevenue: [],
-      revenueGrowth: 0,
       unavailable: true,
       message: "Revenue metrics are not tracked for this institution.",
     };
@@ -379,7 +401,6 @@ export const getAdmissionsAnalytics = async (userId) => {
     const admissionsData = {
       totalAdmissions,
       admissionsTrend,
-      conversionRate: totalAdmissions > 0 ? 85 : 0,
     };
     return {
       success: true,

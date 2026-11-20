@@ -97,7 +97,9 @@ export const migrationFiles = [
   "063_fix_disputes_admin_module.sql",
   "063_link_student_departments.sql",
   "064_fix_student_department_tenant_scoping.sql",
-  "065_create_support_tickets.sql"
+  "065_create_support_tickets.sql",
+  "066_persist_placement_drive_form_fields.sql",
+  "067_preserve_legacy_placement_drive_locations.sql"
 ];
 
 export async function runMigrationsFresh(options = {}) {

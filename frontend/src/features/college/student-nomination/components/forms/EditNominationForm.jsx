@@ -20,6 +20,8 @@ const EditNominationForm = ({ student, onClose, onSave }) => {
   });
 
   const [confirmationText, setConfirmationText] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const companyChanged = formData.company.trim() !== (student?.company || "").trim();
   const roleChanged = formData.role.trim() !== (student?.role || "").trim();
@@ -30,29 +32,42 @@ const EditNominationForm = ({ student, onClose, onSave }) => {
   const resultingStatus = isNewNomination ? "Nominated" : student?.status;
 
   const confirmationKeyword = isNewNomination ? "NEW NOMINATION" : "EDIT";
-  const confirmationValid = confirmationText.trim() === confirmationKeyword;
+  const confirmationValid = confirmationText.trim().toLowerCase() === confirmationKeyword.toLowerCase();
   const hasChanges = companyChanged || roleChanged || packageChanged || remarksChanged;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!confirmationValid) return;
 
-    const formattedPackage = formData.package.trim() === "" 
-      ? "" 
-      : `₹${formData.package} LPA`;
+    if (!formData.company?.trim()) {
+      setErrorMessage("Company is required.");
+      return;
+    }
+    if (!formData.role?.trim()) {
+      setErrorMessage("Role is required.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage("");
 
     const updatedNomination = {
       ...student,
-      company: formData.company,
-      role: formData.role,
-      package: formattedPackage,
-      remarks: formData.remarks,
+      id: student?.id,
+      company: formData.company.trim(),
+      company_name: formData.company.trim(),
+      role: formData.role.trim(),
+      package: formData.package ? Number(formData.package) : 0,
+      remarks: formData.remarks ? formData.remarks.trim() : "",
       status: resultingStatus,
     };
 
     if (onSave) {
-      onSave(updatedNomination);
+      const res = await onSave(updatedNomination, student);
+      if (res && res.success === false) {
+        setErrorMessage(res.message || "Failed to update nomination.");
+      }
     }
-    onClose();
+    setIsSubmitting(false);
   };
 
   return (
@@ -253,11 +268,19 @@ const EditNominationForm = ({ student, onClose, onSave }) => {
           />
         </div>
 
+        {/* ERROR MESSAGE DISPLAY */}
+        {errorMessage && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-500">
+            {errorMessage}
+          </div>
+        )}
+
         {/* FOOTER ACTIONS */}
         <div className={`flex items-center justify-end gap-4 border-t pt-6 ${darkMode ? "border-[#3D3D3D]" : "border-slate-200"}`}>
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             className={`rounded-xl border px-6 py-3 font-medium transition cursor-pointer ${
               darkMode ? "border-[#3D3D3D] hover:bg-[#1A1A1A]" : "border-slate-300 hover:bg-slate-100"
             }`}
@@ -266,13 +289,13 @@ const EditNominationForm = ({ student, onClose, onSave }) => {
           </button>
           <button
             type="button"
-            disabled={!hasChanges || !confirmationValid}
+            disabled={!hasChanges || !confirmationValid || isSubmitting}
             onClick={handleSave}
             className={`rounded-xl px-6 py-3 font-medium text-white transition ${
-              confirmationValid ? "bg-[#ff7a00] hover:bg-[#e06b00] cursor-pointer" : "cursor-not-allowed bg-slate-400 opacity-60"
+              confirmationValid && !isSubmitting ? "bg-[#ff7a00] hover:bg-[#e06b00] cursor-pointer" : "cursor-not-allowed bg-slate-400 opacity-60"
             }`}
           >
-            Save Changes
+            {isSubmitting ? "Saving Changes…" : "Save Changes"}
           </button>
         </div>
       </div>

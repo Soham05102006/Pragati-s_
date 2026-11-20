@@ -97,6 +97,8 @@ const StudentNominationContent = () => {
     setSelectedDriveId(driveId);
     setSelectedDrive(allDrives.find((d) => d.id === driveId) || null);
     setSelectedStudentIds([]);
+    setSelectedStudent(null);
+    setIsDetailOpen(false);
     setCurrentPage(1);
   }, [allDrives]);
 
@@ -109,6 +111,7 @@ const StudentNominationContent = () => {
     bulkNominate,
     bulkShortlist,
     nominateStudent,
+    updateNomination,
     refreshData,
   } = useStudentNomination(selectedDriveId);
 
@@ -193,7 +196,16 @@ const StudentNominationContent = () => {
     }
     setBulkLoading(true);
     try {
-      const res = await bulkNominate(selectedStudentIds);
+      const res = await bulkNominate(selectedStudentIds, {
+        driveId: selectedDriveId,
+        drive_id: selectedDriveId,
+        companyId: selectedDrive?.id,
+        company_id: selectedDrive?.id,
+        companyName: selectedDrive?.company,
+        company_name: selectedDrive?.company,
+        role: selectedDrive?.role,
+        package: selectedDrive?.package,
+      });
       if (res?.success) {
         toast.success(res.message || `${selectedStudentIds.length} candidate(s) nominated.`);
         setSelectedStudentIds([]);
@@ -245,13 +257,14 @@ const StudentNominationContent = () => {
         const matchesEnrollment = s.enrollmentNo?.toLowerCase().includes(q);
         if (!matchesName && !matchesEnrollment) return false;
       }
+      if (selectedDriveId && s.drive_id && Number(s.drive_id) !== Number(selectedDriveId)) return false;
       if (selectedCompany && s.company !== selectedCompany) return false;
       if (selectedDepartment && s.department !== selectedDepartment) return false;
       if (selectedBatch && String(s.batch) !== String(selectedBatch)) return false;
       if (activeTab === "nominated" && selectedStatus && s.status !== selectedStatus) return false;
       return true;
     });
-  }, [students, searchQuery, selectedCompany, selectedDepartment, selectedBatch, selectedStatus, activeTab]);
+  }, [students, searchQuery, selectedCompany, selectedDepartment, selectedBatch, selectedStatus, activeTab, selectedDriveId]);
 
   /* ── Pagination calculations ───────────────────────────────────── */
   const totalStudents = filteredStudents.length;
@@ -563,10 +576,33 @@ const StudentNominationContent = () => {
             setShowEditForm(false);
             setEditingStudent(null);
           }}
-          onSave={async () => {
-            await refreshData();
-            setShowEditForm(false);
-            setEditingStudent(null);
+          onSave={async (updatedData, originalData) => {
+            try {
+              const nominationId = updatedData?.id || editingStudent?.id;
+              const res = await updateNomination(nominationId, updatedData, originalData || editingStudent);
+              if (res?.isValid) {
+                toast.success(res.message || "Nomination updated successfully.");
+                setShowEditForm(false);
+                setEditingStudent(null);
+                await refreshData();
+                return { success: true };
+              } else {
+                const msg =
+                  res?.errors?.service ||
+                  res?.errors?.form ||
+                  res?.errors?.role ||
+                  res?.errors?.package ||
+                  res?.errors?.company ||
+                  res?.errors?.student ||
+                  "Failed to update nomination.";
+                toast.error(msg);
+                return { success: false, message: msg };
+              }
+            } catch (err) {
+              const msg = err.message || "An error occurred while updating nomination.";
+              toast.error(msg);
+              return { success: false, message: msg };
+            }
           }}
         />
       ) : showRemoveModal ? (
