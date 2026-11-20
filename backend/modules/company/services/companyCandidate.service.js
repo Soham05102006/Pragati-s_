@@ -251,11 +251,115 @@ const rejectCandidate = async (candidateId, companyId) => {
   return result.rows[0] || null;
 };
 
-const moveCandidateStage = async (candidateId, companyId, currentStage, stage, notes) => {
-  let query = `UPDATE student_drive_progress SET updated_at = NOW(), stage = $1 WHERE id = $2 AND company_id = $3 RETURNING *`;
-  const result = await pool.query(query, [stage || currentStage, candidateId, companyId]);
-  return result.rows[0] || null;
+// const moveCandidateStage = async (candidateId, companyId, currentStage, stage, notes) => {
+//   let query = `UPDATE student_drive_progress SET updated_at = NOW(), stage = $1 WHERE id = $2 AND company_id = $3 RETURNING *`;
+//   const result = await pool.query(query, [stage || currentStage, candidateId, companyId]);
+//   return result.rows[0] || null;
+// };
+
+const moveCandidateStage = async (
+  candidateId,
+  companyId,
+  currentStage,
+  stage,
+  notes
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // 1. Get candidate and recruitment drive details
+    const candidateResult = await client.query(
+      `
+        SELECT
+          sdp.id,
+          sdp.student_id,
+          sdp.drive_id,
+          COALESCE(rd.job_title, rd.title, 'Software Engineer') AS job_title
+        FROM student_drive_progress sdp
+        JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+        WHERE sdp.id = $1
+          AND sdp.company_id = $2
+        FOR UPDATE OF sdp
+      `,
+      [candidateId, companyId]
+    );
+
+    if (!candidateResult.rows.length) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const candidate = candidateResult.rows[0];
+
+    const newStage = String(stage || currentStage || '').trim();
+
+    if (!newStage) {
+      throw new Error('Candidate stage is required');
+    }
+
+    // 2. Update candidate status
+    const updateResult = await client.query(
+      `
+        UPDATE student_drive_progress
+        SET stage = $1,
+            updated_at = NOW()
+        WHERE id = $2 AND company_id = $3
+        RETURNING *
+      `,
+      [newStage, candidateId, companyId]
+    );
+
+    // 3. If candidate status is Offered, create an offer
+    if (newStage.toLowerCase() === 'offered') {
+      const offerLetterNumber =
+        `OFF-${candidate.drive_id}-${candidate.student_id}`;
+
+      await client.query(
+        `
+          INSERT INTO offers (
+            company_id,
+            drive_id,
+            student_id,
+            job_title,
+            salary,
+            package,
+            offer_letter_number,
+            status,
+            offer_status,
+            created_at,
+            updated_at
+          )
+          VALUES (
+            $1, $2, $3, $4, $5, $5, $6,
+            'pending', 'PENDING', NOW(), NOW()
+          )
+          ON CONFLICT (drive_id, student_id) DO NOTHING
+        `,
+        [
+          companyId,
+          candidate.drive_id,
+          candidate.student_id,
+          candidate.job_title,
+          'TBD',
+          offerLetterNumber
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    return updateResult.rows[0];
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
+
 
 const bulkShortlistCandidates = async (ids, companyId) => {
   const query = `

@@ -1,5 +1,13 @@
 import * as offerRepository from '../repositories/companyOffer.repository.js';
 
+// export const createOffer = async (companyId, payload) => {
+//   return await offerRepository.createOffer(companyId, payload);
+// };
+
+// export const getOffers = async (companyId) => {
+//   return await offerRepository.getAllOffers(companyId);
+// };
+
 export const createOffer = async (companyId, payload) => {
   return await offerRepository.createOffer(companyId, payload);
 };

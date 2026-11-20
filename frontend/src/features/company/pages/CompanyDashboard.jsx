@@ -528,7 +528,7 @@ const DashboardContent = () => {
                   {bars.map((bar) => (
                     <div
                       key={bar.label}
-                      className="flex h-full w-full max-w-[84px] flex-col items-center justify-end"
+                      className="flex h-full w-full max-w-21 flex-col items-center justify-end"
                       title={`${bar.label}: ${bar.count}`}
                     >
                       <span className="mb-1 text-xs font-bold">{bar.count}</span>
@@ -550,7 +550,7 @@ const DashboardContent = () => {
                 {bars.map((bar) => (
                   <span
                     key={bar.label}
-                    className="w-full max-w-[84px] truncate text-center text-xs text-slate-500 dark:text-slate-400"
+                    className="w-full max-w-21 truncate text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     {bar.label}
                   </span>
@@ -568,7 +568,7 @@ const DashboardContent = () => {
           {colleges.length === 0 ? (
             <p className="mt-6 text-sm">No candidates yet.</p>
           ) : (
-            <ul className="mt-5 max-h-[340px] space-y-4 overflow-y-auto pr-1">
+            <ul className="mt-5 max-h-85 space-y-4 overflow-y-auto pr-1">
               {colleges.map((college) => (
                 <li key={college.name}>
                   <div className="flex items-center justify-between gap-3 text-sm">
@@ -577,7 +577,7 @@ const DashboardContent = () => {
                   </div>
                   <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600"
+                      className="h-full rounded-full bg-linear-to-r from-blue-400 to-blue-600"
                       style={{ width: `${(college.count / maxCollege) * 100}%` }}
                     />
                   </div>
@@ -597,7 +597,7 @@ const DashboardContent = () => {
           {feed.length === 0 ? (
             <p className="mt-6 text-sm">No candidates yet.</p>
           ) : (
-            <ul className="mt-4 max-h-[340px] overflow-y-auto">
+            <ul className="mt-4 max-h-85 overflow-y-auto">
               {feed.map((candidate) => {
                 const stage = ALL_STAGES.find(
                   (s) => s.key === stageKeyOf(candidate)
@@ -606,7 +606,7 @@ const DashboardContent = () => {
 
                 return (
                   <li key={keyOf(candidate)} className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
                       {initialsOf(candidate.name)}
                     </span>
 
