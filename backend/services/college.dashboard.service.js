@@ -644,7 +644,7 @@ export const getDashboardUpdates = async (userId) => {
   }
 };
 
-origin/college-soham
+
 export const getPlacementAnalytics = async (userId) => {
   try {
     const college = await getCollegeByUser(userId);
