@@ -3,8 +3,15 @@ const StudentStatisticsCard = ({ students = [], darkMode }) => {
   const placed = students.filter((s) => s.placementStatus === "Placed").length
   const eligible = students.filter((s) => s.placementStatus === "Eligible").length
   const notEligible = students.filter((s) => s.placementStatus === "Not Eligible").length
-  const avgCgpa = total > 0
-    ? (students.reduce((sum, s) => sum + parseFloat(s.cgpa), 0) / total).toFixed(2)
+  const validCgpas = students
+    .map((s) => {
+      if (s.cgpa === null || s.cgpa === undefined || s.cgpa === "") return null
+      const n = typeof s.cgpa === "number" ? s.cgpa : parseFloat(s.cgpa)
+      return Number.isFinite(n) ? n : null
+    })
+    .filter((n) => n !== null)
+  const avgCgpa = validCgpas.length > 0
+    ? (validCgpas.reduce((sum, n) => sum + n, 0) / validCgpas.length).toFixed(2)
     : "0.00"
 
   const stats = [

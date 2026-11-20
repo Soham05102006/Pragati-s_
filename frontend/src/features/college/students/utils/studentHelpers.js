@@ -24,7 +24,11 @@ export const getCgpaColor = (cgpa) => {
   return "text-red-500"
 }
 
-export const formatCgpa = (cgpa) => Number(cgpa).toFixed(2)
+export const formatCgpa = (cgpa) => {
+  if (cgpa === null || cgpa === undefined || cgpa === "") return "—"
+  const n = typeof cgpa === "number" ? cgpa : parseFloat(cgpa)
+  return Number.isFinite(n) ? n.toFixed(2) : "—"
+}
 
 export const getResumeColor = (status) => {
   return status === "Uploaded"

@@ -146,31 +146,74 @@ export const checkDuplicate = async (enrollmentNo, email, excludeId = null) => {
   return result.rows[0] || null;
 };
 
+// ─── Resolve department_id from department name/code (text param only) ────────
+const resolveDepartmentId = async (clientOrPool, department, collegeId = null) => {
+  if (department == null || String(department).trim() === '') return null;
+
+  const dept = String(department).trim();
+  // Use a dedicated text-typed parameter so Postgres never mixes $N across
+  // VARCHAR department columns and INTEGER department_id expressions.
+  if (collegeId != null) {
+    const result = await clientOrPool.query(
+      `SELECT id FROM departments
+       WHERE college_id = $2
+         AND (LOWER(TRIM(name)) = LOWER(TRIM($1::text)) OR code = $1::text)
+       ORDER BY id
+       LIMIT 1`,
+      [dept, collegeId]
+    );
+    if (result.rows[0]) return result.rows[0].id;
+  }
+
+  const result = await clientOrPool.query(
+    `SELECT id FROM departments
+     WHERE LOWER(TRIM(name)) = LOWER(TRIM($1::text)) OR code = $1::text
+     ORDER BY id
+     LIMIT 1`,
+    [dept]
+  );
+  return result.rows[0]?.id ?? null;
+};
+
+const toNullableFloat = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+const toNullableInt = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  const n = parseInt(value, 10);
+  return Number.isFinite(n) ? n : null;
+};
+
 // ─── Create student + skills ──────────────────────────────────────────────────
 export const createStudent = async (data, skills = []) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
+    const department = data.department || null;
+    const departmentId = await resolveDepartmentId(client, department, data.collegeId || null);
+
     const insertResult = await client.query(
       `INSERT INTO students
         (enrollment_no, name, email, phone, department, department_id, course, semester, batch,
          cgpa, placement_status, address, resume_status, linkedin, github,
          placed_at, package, college, college_id)
-       VALUES ($1,$2,$3,$4,$5,
-         (SELECT id FROM departments WHERE LOWER(TRIM(name)) = LOWER(TRIM($5)) OR code = $5 LIMIT 1),
-         $6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
        RETURNING *`,
       [
         data.enrollmentNo,
         data.name,
         data.email,
         data.phone || null,
-        data.department || null,
+        department,
+        departmentId,
         data.course || null,
-        data.semester ? parseInt(data.semester) : null,
+        toNullableInt(data.semester),
         data.batch || null,
-        data.cgpa ? parseFloat(data.cgpa) : null,
+        toNullableFloat(data.cgpa),
         data.placementStatus || 'Not Eligible',
         data.address || null,
         data.resumeStatus || 'Not Uploaded',
@@ -211,6 +254,17 @@ export const updateStudent = async (id, data, skills) => {
   try {
     await client.query('BEGIN');
 
+    const department =
+      data.department !== undefined ? data.department : null;
+    let departmentId = undefined;
+    if (data.department !== undefined) {
+      departmentId = await resolveDepartmentId(
+        client,
+        department,
+        data.collegeId !== undefined ? data.collegeId : null
+      );
+    }
+
     const updateResult = await client.query(
       `UPDATE students SET
         enrollment_no    = COALESCE($1, enrollment_no),
@@ -218,36 +272,34 @@ export const updateStudent = async (id, data, skills) => {
         email            = COALESCE($3, email),
         phone            = COALESCE($4, phone),
         department       = COALESCE($5, department),
-        department_id    = CASE 
-                             WHEN $5::text IS NOT NULL THEN (SELECT id FROM departments WHERE LOWER(TRIM(name)) = LOWER(TRIM($5)) OR code = $5 LIMIT 1)
-                             ELSE department_id
-                           END,
-        course           = COALESCE($6, course),
-        semester         = COALESCE($7, semester),
-        batch            = COALESCE($8, batch),
-        cgpa             = COALESCE($9, cgpa),
-        placement_status = COALESCE($10, placement_status),
-        address          = COALESCE($11, address),
-        resume_status    = COALESCE($12, resume_status),
-        linkedin         = COALESCE($13, linkedin),
-        github           = COALESCE($14, github),
-        placed_at        = COALESCE($15, placed_at),
-        package          = COALESCE($16, package),
-        college          = COALESCE($17, college),
-        college_id       = COALESCE($18, college_id),
+        department_id    = COALESCE($6, department_id),
+        course           = COALESCE($7, course),
+        semester         = COALESCE($8, semester),
+        batch            = COALESCE($9, batch),
+        cgpa             = COALESCE($10, cgpa),
+        placement_status = COALESCE($11, placement_status),
+        address          = COALESCE($12, address),
+        resume_status    = COALESCE($13, resume_status),
+        linkedin         = COALESCE($14, linkedin),
+        github           = COALESCE($15, github),
+        placed_at        = COALESCE($16, placed_at),
+        package          = COALESCE($17, package),
+        college          = COALESCE($18, college),
+        college_id       = COALESCE($19, college_id),
         updated_at       = CURRENT_TIMESTAMP
-       WHERE id = $19
+       WHERE id = $20
        RETURNING *`,
       [
         data.enrollmentNo || null,
         data.name || null,
         data.email || null,
         data.phone !== undefined ? data.phone : null,
-        data.department !== undefined ? data.department : null,
+        department,
+        departmentId !== undefined ? departmentId : null,
         data.course !== undefined ? data.course : null,
-        data.semester !== undefined ? parseInt(data.semester) : null,
+        data.semester !== undefined ? toNullableInt(data.semester) : null,
         data.batch !== undefined ? data.batch : null,
-        data.cgpa !== undefined ? parseFloat(data.cgpa) : null,
+        data.cgpa !== undefined ? toNullableFloat(data.cgpa) : null,
         data.placementStatus !== undefined ? data.placementStatus : null,
         data.address !== undefined ? data.address : null,
         data.resumeStatus !== undefined ? data.resumeStatus : null,
