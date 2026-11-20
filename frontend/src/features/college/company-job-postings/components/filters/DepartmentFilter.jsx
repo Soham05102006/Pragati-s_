@@ -1,10 +1,28 @@
-import { DEPARTMENTS } from "../../constants/companyJobPostingConstants";
+import { useEffect, useState } from "react";
+import { getDepartments } from "../../services/companyJobPostingService";
 
 const DepartmentFilter = ({
   value = "",
   onChange,
   darkMode,
 }) => {
+  const [departments, setDepartments] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getDepartments()
+      .then((items) => {
+        if (active) setDepartments(items);
+      })
+      .catch((error) => {
+        console.error("Unable to load department filters:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <select
       value={value}
@@ -19,13 +37,13 @@ const DepartmentFilter = ({
         Department
       </option>
 
-      {DEPARTMENTS.map((department) => (
+      {departments.map((department) => (
         <option
-          key={department}
-          value={department}
+          key={department.id}
+          value={department.name}
           className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
         >
-          {department}
+          {department.name}
         </option>
       ))}
     </select>

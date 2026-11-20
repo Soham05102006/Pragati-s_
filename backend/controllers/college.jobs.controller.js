@@ -211,9 +211,6 @@ const getJobPostingById = async (req, res) => {
 
 const createJobPosting = async (req, res) => {
     try {
-
-        console.log("CREATE JOB BODY:", req.body);
-
         const job = await service.addJobPosting(req.body);
 
         res.status(201).json({
@@ -223,10 +220,7 @@ const createJobPosting = async (req, res) => {
         });
 
     } catch (err) {
-
-        console.error("CREATE JOB ERROR:", err);
-
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -259,8 +253,11 @@ const updateJobPosting = async (req, res) => {
                 req.body.role ?? existingJob.role,
 
 
+            department_ids:
+                req.body.department_ids ?? existingJob.department_ids,
+
             department:
-                req.body.department ?? existingJob.department,
+                req.body.department,
 
 
             location:
@@ -310,12 +307,6 @@ const updateJobPosting = async (req, res) => {
         };
 
 
-        console.log(
-            "FINAL UPDATE DATA:",
-            updatedJob
-        );
-
-
         const job =
             await service.editJobPosting(
                 req.params.id,
@@ -323,21 +314,26 @@ const updateJobPosting = async (req, res) => {
             );
 
 
+        if (!job) {
+            return res.status(404).json({
+                success: false,
+                message: "Job posting not found",
+            });
+        }
+
         res.status(200).json({
             success:true,
             message:"Job updated successfully",
             data:job
         });
-
-
     } catch(err){
-
-        console.log(
-            "UPDATE JOB ERROR:",
-            err
-        );
-
-        res.status(500).json({
+        console.error("Update job posting failed:", {
+            jobPostingId: req.params.id,
+            code: err.code,
+            message: err.message,
+            detail: err.detail,
+        });
+        res.status(err.statusCode || 500).json({
             success:false,
             message:err.message
         });
@@ -353,7 +349,7 @@ const deleteJobPosting = async (req, res) => {
             message: "Job deleted successfully",
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -364,13 +360,20 @@ const publishJobPosting = async (req, res) => {
     try {
         const job = await service.publishJobPosting(req.params.id);
 
+        if (!job) {
+            return res.status(404).json({
+                success: false,
+                message: "Job posting not found",
+            });
+        }
+
         res.status(200).json({
             success: true,
             message: "Job published successfully",
             data: job,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -381,13 +384,20 @@ const closeJobPosting = async (req, res) => {
     try {
         const job = await service.closeJobPosting(req.params.id);
 
+        if (!job) {
+            return res.status(404).json({
+                success: false,
+                message: "Job posting not found",
+            });
+        }
+
         res.status(200).json({
             success: true,
             message: "Job closed successfully",
             data: job,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });

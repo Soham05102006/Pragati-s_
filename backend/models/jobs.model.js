@@ -161,85 +161,51 @@ const searchCompanies = async (keyword) => {
    Job Posting Model
 ========================================== */
 
-const SQL_JOB_STATUS_CASE = `
-CASE 
-    WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
-    THEN 'Closed' 
-    ELSE jp.status 
-END`;
+const SQL_JOB_STATUS_CASE = "jp.status";
+
+const JOB_POSTING_SELECT = `
+    SELECT
+        jp.id,
+        jp.company_id,
+        c.name AS company,
+        jp.role,
+        COALESCE(dept.department_names, jp.department) AS department,
+        COALESCE(dept.department_ids, ARRAY[]::INTEGER[]) AS department_ids,
+        COALESCE(dept.departments, '[]'::json) AS departments,
+        jp.location,
+        jp.package,
+        jp.cgpa_limit AS cgpa,
+        jp.batch,
+        jp.application_deadline AS deadline,
+        jp.job_description AS "jobDescription",
+        jp.hiring_process AS "hiringProcess",
+        jp.status,
+        jp.created_at
+    FROM job_postings jp
+    LEFT JOIN companies c ON jp.company_id = c.id
+    LEFT JOIN LATERAL (
+        SELECT
+            ARRAY_AGG(d.id ORDER BY d.name) AS department_ids,
+            STRING_AGG(d.name, ', ' ORDER BY d.name) AS department_names,
+            JSON_AGG(
+                JSON_BUILD_OBJECT('id', d.id, 'name', d.name, 'code', d.code)
+                ORDER BY d.name
+            ) AS departments
+        FROM job_posting_departments jpd
+        JOIN departments d ON d.id = jpd.department_id
+        WHERE jpd.job_posting_id = jp.id
+    ) dept ON TRUE
+`;
 
 const getAllJobPostings = async () => {
 
-    const result = await pool.query(
-        `
-        SELECT
-            jp.id,
-            jp.company_id,
-
-            c.name AS company,
-
-            jp.role,
-            jp.department,
-            jp.location,
-            jp.package,
-
-            jp.cgpa_limit AS cgpa,
-
-            jp.batch,
-
-            jp.application_deadline AS deadline,
-
-            jp.job_description AS "jobDescription",
-
-            jp.hiring_process AS "hiringProcess",
-
-            CASE 
-                WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
-                THEN 'Closed' 
-                ELSE jp.status 
-            END AS status,
-
-            jp.created_at
-
-        FROM job_postings jp
-
-        LEFT JOIN companies c
-        ON jp.company_id = c.id
-
-        ORDER BY jp.id DESC
-        `
-    );
-
-
+    const result = await pool.query(`${JOB_POSTING_SELECT} ORDER BY jp.id DESC`);
     return result.rows;
 };
 
-const getJobPostingById = async (id) => {
-    const result = await pool.query(
-        `
-        SELECT
-            jp.id,
-            jp.company_id,
-            c.name AS company,
-            jp.role,
-            jp.department,
-            jp.location,
-            jp.package,
-            jp.cgpa_limit AS cgpa,
-            jp.batch,
-            jp.application_deadline AS deadline,
-            jp.job_description AS "jobDescription",
-            jp.hiring_process AS "hiringProcess",
-            CASE 
-                WHEN jp.application_deadline < CURRENT_DATE AND jp.status = 'Open' 
-                THEN 'Closed' 
-                ELSE jp.status 
-            END AS status,
-            jp.created_at
-        FROM job_postings jp
-        LEFT JOIN companies c ON jp.company_id = c.id
-        WHERE jp.id = $1
-        `,
+const getJobPostingById = async (id, queryRunner = pool) => {
+    const result = await queryRunner.query(
+        `${JOB_POSTING_SELECT} WHERE jp.id = $1`,
         [id]
     );
 
@@ -247,151 +213,133 @@ const getJobPostingById = async (id) => {
 };
 
 const createJobPosting = async (job) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const inserted = await client.query(
+            `INSERT INTO job_postings
+                (company_id, title, role, location, package, cgpa_limit, batch,
+                 application_deadline, job_description, hiring_process, status)
+             VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             RETURNING id`,
+            [
+                job.company_id,
+                job.role,
+                job.location,
+                job.package,
+                job.cgpa_limit,
+                job.batch,
+                job.application_deadline,
+                job.job_description,
+                job.hiring_process,
+                job.status || "Open",
+            ]
+        );
+        const jobId = inserted.rows[0].id;
+        await replaceJobPostingDepartments(client, jobId, job.department_ids);
+        const created = await getJobPostingById(jobId, client);
+        await client.query("COMMIT");
+        return created;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
 
-    const result = await pool.query(
-        `
-        INSERT INTO job_postings
-        (
-            company_id,
-            title,
-            role,
-            department,
-            location,
-            package,
-            cgpa_limit,
-            batch,
-            application_deadline,
-            job_description,
-            hiring_process,
-            status
-        )
-        VALUES
-        (
-            $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12
-        )
-        RETURNING *
-        `,
-        [
-            job.company_id,
-            job.role,          // mirror role → title to satisfy NOT NULL
-            job.role,
-            job.department,
-            job.location,
-            job.package,
-            job.cgpa_limit,
-            job.batch,
-            job.application_deadline,
-            job.job_description,
-            job.hiring_process,
-            job.status || "Open"
-        ]
+const replaceJobPostingDepartments = async (client, jobId, departmentIds) => {
+    const ids = [...new Set((departmentIds || []).map(Number))];
+    if (ids.length === 0 || ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+        const error = new Error("At least one valid department is required");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    const existing = await client.query(
+        "SELECT COUNT(*)::int AS count FROM departments WHERE id = ANY($1::INTEGER[])",
+        [ids]
     );
+    if (existing.rows[0].count !== ids.length) {
+        const error = new Error("One or more selected departments do not exist");
+        error.statusCode = 400;
+        throw error;
+    }
 
-    return result.rows[0];
+    await client.query(
+        "DELETE FROM job_posting_departments WHERE job_posting_id = $1",
+        [jobId]
+    );
+    await client.query(
+        `INSERT INTO job_posting_departments (job_posting_id, department_id)
+         SELECT $1, selected.department_id
+         FROM UNNEST($2::INTEGER[]) AS selected(department_id)`,
+        [jobId, ids]
+    );
 };
 const updateJobPosting = async (id, job) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const updated = await client.query(
+            `UPDATE job_postings
+             SET company_id = $1,
+                 title = $2,
+                 role = $3,
+                 location = $4,
+                 package = $5,
+                 cgpa_limit = $6,
+                 batch = $7,
+                 application_deadline = $8,
+                 job_description = $9,
+                 hiring_process = $10,
+                 status = COALESCE($11, status),
+                 updated_at = NOW()
+             WHERE id = $12
+             RETURNING id`,
+            [
+                job.company_id,
+                job.role,
+                job.role,
+                job.location,
+                job.package,
+                job.cgpa_limit,
+                job.batch,
+                job.application_deadline,
+                job.job_description,
+                job.hiring_process,
+                job.status || null,
+                id,
+            ]
+        );
+        if (!updated.rows[0]) {
+            const error = new Error("Job posting not found");
+            error.statusCode = 404;
+            throw error;
+        }
 
-    console.log("MODEL RECEIVED UPDATE JOB:", job);
-    console.log("MODEL UPDATE ARRAY:", [
-        job.company_id,
-        job.role,
-        job.department,
-        job.location,
-        job.package,
-        job.cgpa_limit,
-        job.batch,
-        job.application_deadline,
-        job.job_description,
-        job.hiring_process,
-        job.status || "Open",
-        id
-    ]);
-
-    await pool.query(
-        `
-        UPDATE job_postings
-        SET
-            company_id = COALESCE($1, company_id),
-            role = COALESCE($2, role),
-            department = COALESCE($3, department),
-            location = COALESCE($4, location),
-            package = COALESCE($5, package),
-            cgpa_limit = COALESCE($6, cgpa_limit),
-            batch = COALESCE($7, batch),
-            application_deadline = COALESCE($8, application_deadline),
-            job_description = COALESCE($9, job_description),
-            hiring_process = COALESCE($10, hiring_process),
-            status = COALESCE($11, status),
-            updated_at = NOW()
-
-        WHERE id = $12
-        `,
-        [
-            job.company_id || null,
-            job.role || null,
-            job.department || null,
-            job.location || null,
-            job.package || null,
-            job.cgpa_limit != null ? Number(job.cgpa_limit) : null,
-            job.batch || null,
-            job.application_deadline || null,
-            job.job_description || null,
-            job.hiring_process || null,
-            job.status || null,
-            id
-        ]
-    );
-
-
-    const result = await pool.query(
-        `
-        SELECT
-            jp.id,
-            jp.company_id,
-            c.name AS company,
-
-            jp.role,
-            jp.department,
-            jp.location,
-            jp.package,
-
-            jp.cgpa_limit AS cgpa,
-
-            jp.batch,
-
-            jp.application_deadline AS deadline,
-
-            jp.job_description AS "jobDescription",
-
-            jp.hiring_process AS "hiringProcess",
-
-            jp.status,
-            jp.created_at
-
-        FROM job_postings jp
-
-        LEFT JOIN companies c
-        ON jp.company_id = c.id
-
-        WHERE jp.id = $1
-        `,
-        [id]
-    );
-
-
-    return result.rows[0];
+        await replaceJobPostingDepartments(client, id, job.department_ids);
+        const result = await getJobPostingById(id, client);
+        await client.query("COMMIT");
+        return result;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
 };
 
 const deleteJobPosting = async (id) => {
-
-    await pool.query(
-        `
-        DELETE FROM job_postings
-        WHERE id=$1
-        `,
+    const result = await pool.query(
+        "DELETE FROM job_postings WHERE id = $1 RETURNING id",
         [id]
     );
-
+    if (!result.rows[0]) {
+        const error = new Error("Job posting not found");
+        error.statusCode = 404;
+        throw error;
+    }
     return true;
 };
 
@@ -401,7 +349,6 @@ const getOpenJobs = async () => {
         SELECT *
         FROM job_postings
         WHERE status = 'Open'
-          AND (application_deadline IS NULL OR application_deadline >= CURRENT_DATE)
         ORDER BY id DESC
     `);
 
@@ -414,7 +361,6 @@ const getClosedJobs = async () => {
         SELECT *
         FROM job_postings
         WHERE status = 'Closed'
-           OR (status = 'Open' AND application_deadline < CURRENT_DATE)
         ORDER BY id DESC
     `);
 
@@ -427,7 +373,7 @@ const updateJobStatus = async (id, status) => {
         UPDATE job_postings
         SET status = $1, updated_at = NOW()
         WHERE id = $2
-        RETURNING *
+        RETURNING id
         `,
         [status, id]
     );

@@ -59,6 +59,7 @@ const CompanyJobPostingsPage = () => {
   const [batch, setBatch] = useState("");
   const [status, setStatus] = useState("");
 
+  const [jobFormMode, setJobFormMode] = useState("create");
   const [editingJob, setEditingJob] = useState(null);
   const [editingCompany, setEditingCompany] = useState(null);
   const [viewCompany, setViewCompany] = useState(null);
@@ -145,19 +146,22 @@ const CompanyJobPostingsPage = () => {
 
   const handleEditJob = (job) => {
     setEditingJob(job);
+    setJobFormMode("edit");
+  };
+
+  const handleCancelEditJob = () => {
+    setEditingJob(null);
+    setJobFormMode("create");
   };
 
   const handleSubmitJob = async (data) => {
-    try {
-      if (editingJob) {
-        await editJob(editingJob.id, data);
-        setEditingJob(null);
-      } else {
-        await addJob(data);
-      }
-    } catch {
-      // Handled by timed error state
+    if (jobFormMode === "edit" && editingJob) {
+      await editJob(editingJob.id, data);
+      handleCancelEditJob();
+      return;
     }
+
+    await addJob(data);
   };
 
   const handleDeleteJobClick = (id) => {
@@ -166,8 +170,12 @@ const CompanyJobPostingsPage = () => {
 
   const handleConfirmDeleteJob = async () => {
     if (jobToDelete) {
-      await removeJob(jobToDelete);
-      setJobToDelete(null);
+      try {
+        await removeJob(jobToDelete);
+        setJobToDelete(null);
+      } catch {
+        // Keep the confirmation open so the user can retry after an error.
+      }
     }
   };
 
@@ -359,7 +367,9 @@ const CompanyJobPostingsPage = () => {
         <div>
 
           <JobPostingForm
+            key={`${jobFormMode}-${editingJob?.id ?? "new"}`}
             editingJob={editingJob}
+            onCancelEdit={handleCancelEditJob}
             onSubmit={handleSubmitJob}
             jobs={jobs}
             darkMode={darkMode}

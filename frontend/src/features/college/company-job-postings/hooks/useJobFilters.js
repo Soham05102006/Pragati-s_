@@ -29,8 +29,11 @@ const useJobFilters = ({
       const matchesCompany =
         !company || jobCompanyName.toLowerCase() === company.toLowerCase();
 
+      const jobDepartments = Array.isArray(job.departments)
+        ? job.departments.map((item) => typeof item === "string" ? item : item.name)
+        : [job.department];
       const matchesDepartment =
-        !department || job.department === department;
+        !department || jobDepartments.includes(department);
 
       const matchesBatch =
         !batch || job.batch === batch;

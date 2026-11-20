@@ -49,6 +49,10 @@ export const migrationFiles = [
   "021_update_interviews_table.sql",
   "022_seed_college_modules.sql",
   "015_upgrade_announcements_saas_fields.sql",
+  "016_upgrade_companies_job_postings.sql",
+  "017_create_job_posting_departments.sql",
+  "018_add_job_postings_updated_at.sql",
+
   "024_create_student_profile_foundation.sql",
   "025_create_student_assessment_engine.sql",
   "026_seed_student_assessment_demo.sql",

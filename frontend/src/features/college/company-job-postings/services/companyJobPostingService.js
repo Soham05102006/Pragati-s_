@@ -14,6 +14,27 @@ export const getCompanyById = async (id) => {
   return res.data.data;
 };
 
+export const getDepartments = async () => {
+  const firstPage = await api.get("/departments", {
+    params: { page: 1, pageSize: 100 },
+  });
+  const departments = firstPage.data.data;
+  const totalPages = firstPage.data.meta?.totalPages || 1;
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) =>
+      api.get("/departments", {
+        params: { page: index + 2, pageSize: 100 },
+      })
+    )
+  );
+  return [
+    ...(Array.isArray(departments) ? departments : []),
+    ...remainingPages.flatMap((response) =>
+      Array.isArray(response.data.data) ? response.data.data : []
+    ),
+  ];
+};
+
 export const createCompany = async (company) => {
   const res = await api.post("/college/companies", company);
   return res.data.data;
@@ -50,6 +71,7 @@ export const updateJobPosting = async (id, job) => {
     company: job.company,
     role: job.role,
     department: job.department,
+    department_ids: job.department_ids,
     location: job.location,
     package: job.package,
 

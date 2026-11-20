@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useState } from "react";
 import { Plus } from "lucide-react";
 import { validateJobPosting } from "../../validations/companyJobPostingValidation";
-import { DEPARTMENTS, BATCHES } from "../../constants/companyJobPostingConstants";
-import { getCompanies } from "../../services/companyJobPostingService";
+import { BATCHES } from "../../constants/companyJobPostingConstants";
+import { getCompanies, getDepartments } from "../../services/companyJobPostingService";
 const getInitialFormData = (job) => ({
   company_id: job?.company_id || "",
   role: job?.role || "",
@@ -14,7 +14,7 @@ const getInitialFormData = (job) => ({
   ? job.deadline.substring(0, 10)
   : "",
   status: job?.status || "Open",
-  department: job?.department || "",
+  department_ids: job?.department_ids || job?.departments?.map((department) => department.id) || [],
   package: job?.package || "",
   jobDescription: job?.jobDescription || "",
   hiringProcess: job?.hiringProcess || "",
@@ -36,8 +36,12 @@ const formReducer = (state, action) => {
   }
 };
 
-const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
+const JobPostingForm = ({ onSubmit, editingJob, onCancelEdit, jobs = [], darkMode }) => {
   const [companies, setCompanies] = useState([]);
+  const [companiesError, setCompaniesError] = useState("");
+  const [departments, setDepartments] = useState([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
+  const [departmentsError, setDepartmentsError] = useState("");
   
   const [formData, dispatch] = useReducer(
     formReducer,
@@ -46,17 +50,30 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
   );
 
   useEffect(() => {
-  const fetchCompanies = async () => {
-    try {
-      const data = await getCompanies();
-      setCompanies(data);
-    } catch (error) {
-      console.error("Error fetching companies:", error);
-    }
-  };
+    const fetchFormOptions = async () => {
+      const [companyResult, departmentResult] = await Promise.allSettled([
+        getCompanies(),
+        getDepartments(),
+      ]);
 
-  fetchCompanies();
-}, []);
+      if (companyResult.status === "fulfilled") {
+        setCompanies(companyResult.value);
+      } else {
+        console.error("Error fetching companies:", companyResult.reason);
+        setCompaniesError("Unable to load companies. Please try again.");
+      }
+
+      if (departmentResult.status === "fulfilled") {
+        setDepartments(departmentResult.value);
+      } else {
+        console.error("Error fetching departments:", departmentResult.reason);
+        setDepartmentsError("Unable to load departments. Please try again.");
+      }
+      setDepartmentsLoading(false);
+    };
+
+    fetchFormOptions();
+  }, []);
 
 
   const [errors, setErrors] = useState({
@@ -66,7 +83,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
     cgpa: "",
     batch: "",
     deadline: "",
-    department: "",
+    department_ids: "",
     package: "",
     jobDescription: "",
     hiringProcess: "",
@@ -75,26 +92,39 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // Update form data when editingJob changes
-    dispatch({
-      type: "reset",
-      payload: getInitialFormData(editingJob),
-    });
-    
-    // Reset errors synchronously to avoid asynchronous setState issues
-    setErrors({
-      role: "",
-      company: "",
-      location: "",
-      cgpa: "",
-      batch: "",
-      deadline: "",
-      department: "",
-      package: "",
-      jobDescription: "",
-      hiringProcess: "",
-    });
-  }, [editingJob]);
+    if (!editingJob || departments.length === 0) return;
+
+    const existingIds = editingJob.department_ids ||
+      editingJob.departments?.map((department) => department.id) ||
+      [];
+    if (existingIds.length > 0) {
+      dispatch({
+        type: "change",
+        name: "department_ids",
+        value: existingIds.map(Number),
+      });
+      return;
+    }
+
+    const legacyDepartmentNames = String(editingJob.department || "")
+      .split(",")
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean);
+    const matchingIds = departments
+      .filter((department) =>
+        legacyDepartmentNames.includes(department.name.toLowerCase()) ||
+        legacyDepartmentNames.includes(department.code.toLowerCase())
+      )
+      .map((department) => Number(department.id));
+
+    if (matchingIds.length > 0) {
+      dispatch({
+        type: "change",
+        name: "department_ids",
+        value: matchingIds,
+      });
+    }
+  }, [editingJob, departments]);
 
   const handleChange = (e) => {
     dispatch({
@@ -114,7 +144,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
   const companyId = Number(e.target.value);
 
   const selectedCompany = companies.find(
-    (company) => company.id === companyId
+    (company) => String(company.id) === String(companyId)
   );
 
   dispatch({
@@ -140,6 +170,19 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
 
 };
 
+const handleDepartmentChange = (departmentId) => {
+  const id = Number(departmentId);
+  const selected = formData.department_ids.includes(id);
+  dispatch({
+    type: "change",
+    name: "department_ids",
+    value: selected
+      ? formData.department_ids.filter((selectedId) => selectedId !== id)
+      : [...formData.department_ids, id],
+  });
+  setErrors((prev) => ({ ...prev, department_ids: "" }));
+};
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -154,7 +197,26 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
 
     try {
       setIsSubmitting(true);
-      await onSubmit(formData);
+      // Map UI state to API payload expected by the backend
+    const payload = {
+      company_id: formData.company_id,
+      role: formData.role,
+      // title is set to the same value as role in the backend
+      title: formData.role,
+      department_ids: formData.department_ids,
+      // keep legacy single department field for backward compatibility (optional)
+      department: undefined,
+      location: formData.location,
+      package: formData.package,
+      cgpa_limit: Number(formData.cgpa),
+      batch: formData.batch,
+      application_deadline: formData.deadline,
+      job_description: formData.jobDescription,
+      hiring_process: formData.hiringProcess,
+      status: formData.status,
+    };
+    await onSubmit(payload);
+
 
       dispatch({
         type: "reset",
@@ -168,7 +230,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
         cgpa: "",
         batch: "",
         deadline: "",
-        department: "",
+        department_ids: "",
         package: "",
         jobDescription: "",
         hiringProcess: "",
@@ -178,6 +240,14 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCancel = () => {
+    if (onCancelEdit) {
+      onCancelEdit();
+    }
+    // Reset form to initial state (empty)
+    dispatch({ type: "reset", payload: getInitialFormData() });
   };
 
   return (
@@ -213,11 +283,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
         <div>
           <select
   name="company"
-  value={
-    companies.find(
-      (company)=>company.name === formData.company
-    )?.id || ""
-  }
+  value={formData.company_id}
   onChange={handleCompanyChange}
   className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
     darkMode
@@ -244,6 +310,9 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
 
 </select>
 
+          {companiesError && (
+            <p className="text-red-500 text-sm mt-1">{companiesError}</p>
+          )}
           {errors.company && (
             <p className="text-red-500 text-sm mt-1">
               {errors.company}
@@ -251,35 +320,48 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
           )}
         </div>
 
-       {/* Department select dropdown */}
-<div>
-  <select
-    name="department"
-    value={formData.department}
-    onChange={handleChange}
-    className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
-      darkMode
-        ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white'
-        : 'bg-white border'
-    } ${errors.department ? "border-red-500" : darkMode ? '' : "border"}`}
-  >
-    <option value="">
-      Select Department
-    </option>
-
-    {DEPARTMENTS.map((dept) => (
-      <option key={dept} value={dept}>
-        {dept}
-      </option>
-    ))}
-  </select>
-
-  {errors.department && (
-    <p className="text-red-500 text-sm mt-1">
-      {errors.department}
-    </p>
-  )}
-</div>
+        {/* Departments */}
+        <fieldset>
+          <legend className={`mb-2 text-sm font-medium ${darkMode ? "text-gray-300" : "text-slate-700"}`}>
+            Departments
+          </legend>
+          <div className={`max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3 ${
+            darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "bg-white"
+          } ${errors.department_ids ? "border-red-500" : ""}`}>
+            {departmentsLoading && (
+              <p className={darkMode ? "text-gray-400" : "text-slate-500"}>Loading departments...</p>
+            )}
+            {!departmentsLoading && departments.length === 0 && (
+              <p className={darkMode ? "text-gray-400" : "text-slate-500"}>
+                {departmentsError || "No active departments are available."}
+              </p>
+            )}
+            {departments.map((department) => (
+              <label key={department.id} className={`flex items-center gap-2 ${
+                darkMode ? "text-gray-200" : "text-slate-700"
+              }`}>
+                <input
+                  type="checkbox"
+                  checked={formData.department_ids.includes(Number(department.id))}
+                  onChange={() => handleDepartmentChange(department.id)}
+                  disabled={departmentsLoading}
+                />
+                <span>{department.name} ({department.code})</span>
+              </label>
+            ))}
+          </div>
+          {formData.department_ids.length > 0 && (
+            <p className={`mt-2 text-sm ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
+              Selected: {departments
+                .filter((department) => formData.department_ids.includes(Number(department.id)))
+                .map((department) => department.name)
+                .join(", ")}
+            </p>
+          )}
+          {errors.department_ids && (
+            <p className="text-red-500 text-sm mt-1">{errors.department_ids}</p>
+          )}
+        </fieldset>
 
 
 {/* Location */}
@@ -444,7 +526,7 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || departmentsLoading || departments.length === 0}
           className={`w-full bg-[#00bea3] hover:bg-[#00bea3]/90 text-white rounded-lg py-3 flex justify-center items-center gap-2 ${
             isSubmitting ? "opacity-75 cursor-not-allowed" : ""
           }`}
@@ -459,7 +541,17 @@ const JobPostingForm = ({ onSubmit, editingJob, jobs = [], darkMode }) => {
           )}
         </button>
 
-      </form>
+      {editingJob && (
+  <button
+    type="button"
+    onClick={handleCancel}
+    disabled={isSubmitting}
+    className={`w-full bg-gray-400 hover:bg-gray-500 text-white rounded-lg py-3 mt-2 flex justify-center items-center ${isSubmitting ? "opacity-75 cursor-not-allowed" : ""}`}
+  >
+    Cancel
+  </button>
+)}
+</form>
     </div>
   );
 };
