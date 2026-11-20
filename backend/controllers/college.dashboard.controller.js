@@ -29,6 +29,10 @@ export const getDashboardData = async (req, res, next) => {
       getAdmissionsAnalyticsservices(intUserId)
     ]);
 
+    //fake
+    console.log("Dashboard userId:", userId);
+     console.log("Dashboard intUserId:", intUserId);
+
     return res.status(200).json({
       success: true,
       data: {
