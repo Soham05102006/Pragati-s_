@@ -4,6 +4,32 @@ import { countDepartments } from '../models/college.department.models.js';
 import { getNominationStatistics } from '../models/collegeNominationStatistics.model.js';
 import { SQL_DRIVE_STATUS_CASE } from '../models/placementDriveModel.js';
 
+
+
+// =======================
+// DASHBOARD ACTIVITY HELPERS
+// =======================
+
+const ACTIVITY_LIMIT = 5;
+const UPDATE_LIMIT = 5;
+const SOURCE_FETCH_LIMIT = 5;
+
+const toIso = (value) => {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+const mergeByTimestamp = (items, limit) =>
+  items
+    .filter((item) => item && item.timestamp)
+    .sort(
+      (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+    )
+    .slice(0, limit);
+
 // Get college details using logged-in user ID.
 const getCollegeByUser = async (userId) => {
   const parsedId = parseInt(userId, 10);
