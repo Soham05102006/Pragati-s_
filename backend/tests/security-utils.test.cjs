@@ -1,26 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
 
 const loadModule = (relativePath) => {
-  const absolutePath = path.join(__dirname, relativePath);
-  const code = fs.readFileSync(absolutePath, "utf8");
-  const module = { exports: {} };
-  const context = {
-    module,
-    exports: module.exports,
-    require,
-    __dirname: path.dirname(absolutePath),
-    __filename: absolutePath,
-    process,
-    console,
-    Buffer,
-  };
-
-  vm.runInNewContext(code, context, { filename: absolutePath });
-  return module.exports;
+  const absolutePath = path.resolve(__dirname, relativePath);
+  return require(absolutePath);
 };
 
 const { verifyCourseAccess, validateLessonAccess, validateResourceAccess } = loadModule("../src/utils/learningSecurity.js");

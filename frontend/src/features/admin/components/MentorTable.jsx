@@ -194,6 +194,8 @@ export default function MentorTable({
                         onRemove={handleMentorRemove}
                         onAssign={handleMentorAssign}
                         onReplace={handleMentorReplace}
+                        onToggleStatus={handleStatusToggle}
+                        onStatusToggle={handleStatusToggle}
                         darkMode={darkMode}
                       />
                     </div>

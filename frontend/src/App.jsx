@@ -1,5 +1,3 @@
-import { Toaster } from "react-hot-toast";
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import ToastContainer from "./features/mentor/components/ToastContainer";
@@ -26,7 +24,6 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-      <Toaster />
       <ToastContainer />
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />

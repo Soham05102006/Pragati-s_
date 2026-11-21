@@ -15,7 +15,8 @@ import {
 const router = express.Router();
 const forumAccess = [authMiddleware, roleMiddleware("mentor", "student", "admin")];
 
-router.get("/threads", ...forumAccess, getThreads);
+// GET /threads is publicly accessible without token (preserves public read design)
+router.get("/threads", getThreads);
 router.post("/threads", ...forumAccess, createThread);
 router.put("/threads/:threadId", ...forumAccess, updateThread);
 router.delete("/threads/:threadId", ...forumAccess, deleteThread);

@@ -71,3 +71,15 @@ export const getOfferForDownload = async (id, companyId) => {
 
   return { filename, content };
 };
+
+const offerService = {
+  createOffer,
+  getOffers,
+  getOfferById,
+  updateOfferStatus,
+  deleteOffer,
+  generateOfferLetterText,
+  getOfferForDownload,
+};
+
+export default offerService;
