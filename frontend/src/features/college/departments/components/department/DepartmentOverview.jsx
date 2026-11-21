@@ -1,83 +1,23 @@
-// import React from "react";
-
-// const DepartmentOverview = ({ departments = [], darkMode }) => {
-//   const totalDepartments = departments.length;
-
-//   const totalStudents = departments.reduce(
-//   (sum, department) => sum + Number(department.totalStudents),
-//   0
-// );
-
-//   const totalCourses = departments.reduce(
-//   (sum, department) => sum + Number(department.totalCourses),
-//   0
-// );
-
-//   const cards = [
-//     {
-//       title: "Departments",
-//       value: totalDepartments,
-//       color: darkMode ? "bg-[#ff6d34]/20 text-[#ff6d34]" : "bg-orange-100 text-orange-600",
-//     },
-//     {
-//       title: "Students",
-//       value: totalStudents,
-//       color: darkMode ? "bg-[#00bea3]/20 text-[#00bea3]" : "bg-teal-100 text-teal-600",
-//     },
-//     {
-//       title: "Courses",
-//       value: totalCourses,
-//       color: darkMode ? "bg-[#00bea3]/20 text-[#00bea3]" : "bg-teal-100 text-teal-600",
-//     },
-//   ];
-
-//   return (
-//     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-//       {cards.map((card) => (
-//         <div
-//           key={card.title}
-//           className={`rounded-xl shadow-sm p-6 hover:shadow-md transition ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-gray-100'}`}
-//         >
-//           <div className="flex justify-between items-start">
-//             <div>
-//               <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-//                 {card.title}
-//               </p>
-
-//               <h2 className={`text-3xl font-bold mt-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-//                 {card.value}
-//               </h2>
-//             </div>
-
-//             <div
-//               className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold ${card.color}`}
-//             >
-//               {card.value}
-//             </div>
-//           </div>
-//         </div>
-//       ))}
-//     </div>
-//   );
-// };
-
-// export default DepartmentOverview;
-
-
-
 import React from "react";
 
 const DepartmentOverview = ({
   departments = [],
   totalStudents = null,
+  totalCourses,
   darkMode,
 }) => {
   const totalDepartments = departments.length;
 
-  const totalCourses = departments.reduce(
-    (sum, department) => sum + Number(department.totalCourses || 0),
+  const departmentCourseCount = departments.reduce(
+    (sum, department) =>
+      sum + Number(department.totalCourses || 0),
     0
   );
+
+  const courseCount =
+    totalCourses !== undefined && totalCourses !== null
+      ? Number(totalCourses)
+      : departmentCourseCount;
 
   const studentCount =
     totalStudents !== null && totalStudents !== undefined
@@ -88,60 +28,63 @@ const DepartmentOverview = ({
     {
       title: "Departments",
       value: totalDepartments,
+      icon: "🏢",
       color: darkMode
-        ? "bg-[#ff6d34]/20 text-[#ff6d34]"
+        ? "bg-orange-500/20 text-orange-400"
         : "bg-orange-100 text-orange-600",
     },
     {
       title: "Students",
       value: studentCount === null ? "—" : studentCount,
+      icon: "👨‍🎓",
       color: darkMode
-        ? "bg-[#00bea3]/20 text-[#00bea3]"
-        : "bg-teal-100 text-teal-600",
+        ? "bg-blue-500/20 text-blue-400"
+        : "bg-blue-100 text-blue-600",
     },
     {
       title: "Courses",
-      value: totalCourses,
+      value: courseCount,
+      icon: "📚",
       color: darkMode
-        ? "bg-[#00bea3]/20 text-[#00bea3]"
-        : "bg-teal-100 text-teal-600",
+        ? "bg-purple-500/20 text-purple-400"
+        : "bg-purple-100 text-purple-600",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
       {cards.map((card) => (
         <div
           key={card.title}
-          className={`rounded-xl shadow-sm p-6 hover:shadow-md transition ${
+          className={`rounded-xl border p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 ${
             darkMode
-              ? "bg-[#2D2D2D] border border-[#3D3D3D]"
-              : "bg-white border border-gray-100"
+              ? "bg-[#242424] border-[#3D3D3D]"
+              : "bg-white border-gray-200"
           }`}
         >
-          <div className="flex justify-between items-start">
+          <div className="flex items-center justify-between">
             <div>
               <p
-                className={`text-sm ${
+                className={`text-sm font-medium ${
                   darkMode ? "text-gray-400" : "text-gray-500"
                 }`}
               >
                 {card.title}
               </p>
 
-              <h2
-                className={`text-3xl font-bold mt-2 ${
+              <h3
+                className={`text-3xl font-bold mt-3 ${
                   darkMode ? "text-white" : "text-gray-900"
                 }`}
               >
                 {card.value}
-              </h2>
+              </h3>
             </div>
 
             <div
-              className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold ${card.color}`}
+              className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${card.color}`}
             >
-              {card.value}
+              {card.icon}
             </div>
           </div>
         </div>

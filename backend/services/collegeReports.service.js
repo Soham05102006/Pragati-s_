@@ -1,32 +1,198 @@
+
 import * as model from '../models/collegeReports.model.js';
-import { buildReportPayload, buildReportSummary, buildDynamicReportContent } from '../utils/reportGenerator.js';
-import { convertToCSV, convertToHTMLReport } from '../utils/exportHelper.js';
+import {
+  buildReportPayload,
+  buildReportSummary,
+  buildDynamicReportContent
+} from '../utils/reportGenerator.js';
+import { convertToCSV } from '../utils/exportHelper.js';
 import { generateReportPdf } from '../utils/pdfGenerator.js';
 import { exportReport } from './collegeReportExports.service.js';
+
+const normalizeFilters = (content = {}) => {
+  const filters = content.filtersApplied || content;
+
+  const normalize = (value) => {
+    if (!value || String(value).toLowerCase().includes('all')) {
+      return 'All';
+    }
+    return value;
+  };
+
+  return {
+    department: normalize(filters.department),
+    company: normalize(filters.company),
+    batch: normalize(filters.batch),
+    startDate: filters.startDate || null,
+    endDate: filters.endDate || null,
+  };
+};
+
+const normalizeReportType = (type) => {
+  const value = String(type || 'dashboard').toLowerCase();
+
+  const aliases = {
+    placement: 'placements',
+    placements: 'placements',
+    company: 'companies',
+    companies: 'companies',
+    department: 'departments',
+    departments: 'departments',
+    student: 'students',
+    students: 'students',
+    analytics: 'dashboard',
+    dashboard: 'dashboard',
+    drive: 'drives',
+    drives: 'drives',
+  };
+
+  return aliases[value] || 'dashboard';
+};
+
+const buildSummary = (type, records) => {
+  if (!records.length) return {};
+
+  if (type === 'dashboard') {
+    const row = records[0];
+
+    return {
+      totalStudents: row.total_students || 0,
+      totalPlaced: row.total_placed || 0,
+      placementRate: `${row.placement_rate || 0}%`,
+      averagePackage: `${row.average_package || 0} LPA`,
+      activeDrives: row.active_drives || 0,
+      totalCompanies: row.total_companies || 0,
+    };
+  }
+
+  if (type === 'students') {
+    const placed = records.filter(
+      (r) => String(r.placement_status).toLowerCase() === 'placed'
+    ).length;
+
+    return {
+      totalStudents: records.length,
+      totalPlaced: placed,
+      placementRate: `${((placed / records.length) * 100).toFixed(2)}%`,
+    };
+  }
+
+  if (type === 'placements') {
+    const totalStudents = records.reduce(
+      (sum, r) => sum + Number(r.total_students || 0), 0
+    );
+    const totalPlaced = records.reduce(
+      (sum, r) => sum + Number(r.total_placed || 0), 0
+    );
+
+    return {
+      totalStudents,
+      totalPlaced,
+      placementRate: totalStudents
+        ? `${((totalPlaced / totalStudents) * 100).toFixed(2)}%`
+        : '0%',
+      batches: records.length,
+    };
+  }
+
+  if (type === 'companies') {
+    return {
+      totalCompanies: records.length,
+      totalHired: records.reduce(
+        (sum, r) => sum + Number(r.total_hired || 0), 0
+      ),
+    };
+  }
+
+  if (type === 'departments') {
+    return {
+      totalDepartments: records.length,
+      totalStudents: records.reduce(
+        (sum, r) => sum + Number(r.total_students || 0), 0
+      ),
+      totalPlaced: records.reduce(
+        (sum, r) => sum + Number(r.total_placed || 0), 0
+      ),
+    };
+  }
+
+  return { totalRecords: records.length };
+};
 
 const listReports = async (filters = {}) => {
   const page = Number.parseInt(filters.page, 10) || 1;
   const limit = Number.parseInt(filters.limit, 10) || 20;
   const offset = (page - 1) * limit;
+
   const [reports, total] = await Promise.all([
     model.getReports({ ...filters, limit, offset }),
     model.countReports(filters),
   ]);
+
   return { reports, page, limit, total };
 };
 
-const generateReport = async (payload = {}, userId = null) => {
+const generateReport = async (payload = {}, userId = null, collegeId = null) => {
+  if (!collegeId) {
+    throw new Error('College profile not found for this user.');
+  }
+
+  const reportType = normalizeReportType(payload.type);
+  const incomingContent = payload.content || {};
+  const filters = normalizeFilters(incomingContent);
+
+  let records = [];
+
+  if (reportType !== 'drives') {
+    records = await model.exportAnalyticsReport(
+      collegeId,
+      reportType,
+      filters
+    );
+  }
+
+  const summary = buildSummary(reportType, records);
+
+  const content = {
+    ...incomingContent,
+    department: filters.department,
+    company: filters.company,
+    batch: filters.batch,
+    filtersApplied: filters,
+    records,
+    summary,
+    generatedBy: incomingContent.generatedBy || 'College Administrator',
+    description: records.length
+      ? `${reportType} report containing ${records.length} actual database record(s).`
+      : `No matching database records were found for the selected filters.`,
+  };
+
   const report = await model.createReport(
-    buildReportPayload({ ...payload, createdBy: userId, status: 'completed' })
+    buildReportPayload({
+      ...payload,
+      type: reportType,
+      content,
+      createdBy: userId,
+      status: 'completed',
+    })
   );
-  await model.createHistoryEntry({ reportId: report.id, action: 'generated' });
+
+  await model.createHistoryEntry({
+    reportId: report.id,
+    action: 'generated',
+  });
+
   return report;
 };
 
 const getReportById = (id) => model.getReportById(id);
 
 const deleteReport = async (id) => {
-  await model.createHistoryEntry({ reportId: Number(id), action: 'deleted' });
+  await model.createHistoryEntry({
+    reportId: Number(id),
+    action: 'deleted',
+  });
+
   return model.deleteReport(id);
 };
 
@@ -34,15 +200,25 @@ const previewReport = async (id) => {
   const report = await model.getReportById(id);
   if (!report) return null;
 
-  const rawContent = typeof report.content === 'string' ? JSON.parse(report.content || '{}') : (report.content || {});
-  const enriched = buildDynamicReportContent(rawContent, report.type, report.title);
+  const rawContent =
+    typeof report.content === 'string'
+      ? JSON.parse(report.content || '{}')
+      : (report.content || {});
+
+  const enriched = buildDynamicReportContent(
+    rawContent,
+    report.type,
+    report.title
+  );
 
   return {
     ...buildReportSummary(report),
     preview: true,
     title: report.title || 'Generated Report',
-    type: report.type ? (report.type.charAt(0).toUpperCase() + report.type.slice(1)) : 'Placement',
-    generatedOn: report.createdAt ? (typeof report.createdAt === 'string' ? report.createdAt.split('T')[0] : new Date(report.createdAt).toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
+    type: report.type,
+    generatedOn: report.createdAt
+      ? String(report.createdAt).split('T')[0]
+      : new Date().toISOString().split('T')[0],
     generatedBy: enriched.generatedBy,
     description: enriched.description,
     filtersApplied: enriched.filtersApplied,
@@ -53,17 +229,16 @@ const previewReport = async (id) => {
   };
 };
 
-/**
- * Downloads a report file buffer and logs 'downloaded' action to report_history.
- */
 const downloadReport = async (id) => {
   const report = await model.getReportById(id);
   if (!report) return null;
 
-  const result = await exportReport(id, report.format || 'csv');
+  const result = await exportReport(id, 'pdf');
 
-  // Log downloaded event to history
-  await model.createHistoryEntry({ reportId: Number(id), action: 'downloaded' });
+  await model.createHistoryEntry({
+    reportId: Number(id),
+    action: 'downloaded',
+  });
 
   return result;
 };
@@ -101,13 +276,15 @@ const reportColumns = {
   ],
 };
 
-const exportAnalytics = async (collegeId, format = 'pdf', reportType = 'dashboard') => {
-  const type = reportColumns[reportType?.toLowerCase()] ? reportType.toLowerCase() : 'dashboard';
-  const data = await model.exportAnalyticsReport(collegeId, type);
-  const [headers, labels] = reportColumns[type];
-  const isExcel = format.toLowerCase() === 'excel' || format.toLowerCase() === 'csv';
+const exportAnalytics = async (collegeId, format = 'pdf', reportType = 'dashboard', query = {}) => {
+  const type = reportColumns[reportType?.toLowerCase()]
+    ? reportType.toLowerCase()
+    : 'dashboard';
 
-  if (isExcel) {
+  const data = await model.exportAnalyticsReport(collegeId, type, query);
+  const [headers, labels] = reportColumns[type];
+
+  if (format.toLowerCase() === 'excel' || format.toLowerCase() === 'csv') {
     return {
       content: convertToCSV(data, headers, labels),
       contentType: 'text/csv',
@@ -115,11 +292,10 @@ const exportAnalytics = async (collegeId, format = 'pdf', reportType = 'dashboar
     };
   }
 
-  // Generate real PDF document
   const pdfBuffer = await generateReportPdf({
     title: `${type[0].toUpperCase()}${type.slice(1)} Analytics Report`,
-    type: type,
-    content: { records: data, summary: { totalRecords: data.length } },
+    type,
+    content: { records: data, summary: buildSummary(type, data) },
   });
 
   return {
@@ -140,6 +316,7 @@ export {
   getYearlyReport,
   exportAnalytics,
 };
+
 export default {
   listReports,
   generateReport,
