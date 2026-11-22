@@ -190,7 +190,7 @@ const CompanyJobPostingsPage = () => {
   }
 
   return (
-    <div className={`min-h-screen p-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
+    <div className={`min-h-screen p-4 sm:p-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
 
       {/* Error Notification Banner with Go Back & 5s Auto-Close */}
       {currentError && (
@@ -209,7 +209,7 @@ const CompanyJobPostingsPage = () => {
       {/* Header */}
 
       <div className="mb-8">
-        <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : ''}`}>
+        <h1 className={`text-2xl sm:text-3xl font-bold ${darkMode ? 'text-white' : ''}`}>
           Company Job Postings
         </h1>
 
@@ -282,7 +282,7 @@ const CompanyJobPostingsPage = () => {
 
       {/* Filters */}
 
-      <div className={`rounded-xl shadow-md p-6 mb-8 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+      <div className={`rounded-xl shadow-md p-4 sm:p-6 mb-8 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
 
         <h2 className={`text-xl font-semibold mb-5 ${darkMode ? 'text-white' : ''}`}>
           Search & Filters
@@ -329,7 +329,7 @@ const CompanyJobPostingsPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8 mb-10">
 
-        <div>
+        <div className="min-w-0">
           <CompanyForm
             editingCompany={editingCompany}
             onSubmit={handleSubmitCompany}
@@ -338,7 +338,7 @@ const CompanyJobPostingsPage = () => {
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
           {filteredCompanies.length ? (
             <CompanyTable
               companies={filteredCompanies}
@@ -364,7 +364,7 @@ const CompanyJobPostingsPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
 
-        <div>
+        <div className="min-w-0">
 
           <JobPostingForm
             key={`${jobFormMode}-${editingJob?.id ?? "new"}`}
@@ -377,7 +377,7 @@ const CompanyJobPostingsPage = () => {
 
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
 
           {filteredJobs.length ? (
             <JobPostingTable

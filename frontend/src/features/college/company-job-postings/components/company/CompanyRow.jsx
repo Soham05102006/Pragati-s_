@@ -21,16 +21,16 @@ const CompanyRow = ({
       }`}
     >
       <td
-        className={`px-6 py-4 font-medium ${
+        className={`px-4 sm:px-6 py-4 font-medium whitespace-nowrap ${
           darkMode ? "text-white" : ""
         }`}
       >
         {company.name || company.company || "-"}
       </td>
 
-      <td className="px-6 py-4">
+      <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
         <div className="flex items-center gap-2">
-          <MapPin size={16} className="text-red-500" />
+          <MapPin size={16} className="text-red-500 shrink-0" />
           <span className={darkMode ? "text-gray-300" : ""}>
             {company.location || "-"}
           </span>
@@ -38,15 +38,15 @@ const CompanyRow = ({
       </td>
 
       <td
-        className={`px-6 py-4 font-semibold ${
+        className={`px-4 sm:px-6 py-4 font-semibold whitespace-nowrap ${
           darkMode ? "text-[#00bea3]" : "text-green-600"
         }`}
       >
         {company.package || "-"}
       </td>
 
-      <td className="px-6 py-4">
-        <div className="flex justify-center gap-3">
+      <td className="px-4 sm:px-6 py-4">
+        <div className="flex justify-center gap-2 sm:gap-3">
           <button
             onClick={() => onView(company)}
             className={

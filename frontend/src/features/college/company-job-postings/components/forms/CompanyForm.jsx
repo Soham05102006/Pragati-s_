@@ -208,7 +208,7 @@ const CompanyForm = ({
   return (
 
     <div
-      className={`rounded-xl shadow-md p-6 ${darkMode
+      className={`w-full min-w-0 rounded-xl shadow-md p-4 sm:p-6 ${darkMode
           ? "bg-[#2D2D2D] border border-[#3D3D3D]"
           : "bg-white"
         }`}
