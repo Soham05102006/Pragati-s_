@@ -10,6 +10,8 @@ const getConfig = () => ({
   },
 });
 
+
+
 export const getAdminProfile = async () => {
   const response = await API.get("/api/v1/admin/profile", getConfig());
   return response.data?.profile || response.data;
