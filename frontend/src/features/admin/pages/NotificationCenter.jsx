@@ -12,6 +12,8 @@ export default function NotificationCenter() {
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const {
     notifications,
+    counts,
+    refresh,
     loading,
     error,
     search,
@@ -64,6 +66,7 @@ export default function NotificationCenter() {
         <NotificationTabs
           activeTab={activeTab}
           setActiveTab={setActiveTab}
+          counts={counts}
           darkMode={darkMode}
         />
 
@@ -144,7 +147,10 @@ export default function NotificationCenter() {
       {isComposeOpen && (
         <NotificationCompose
           isOpen={isComposeOpen}
-          onClose={() => setIsComposeOpen(false)}
+          onClose={() => {
+            setIsComposeOpen(false);
+            refresh();
+          }}
           darkMode={darkMode}
         />
       )}

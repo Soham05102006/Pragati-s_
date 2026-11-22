@@ -52,24 +52,24 @@ const ConversionFunnelChart = ({ funnel = [], darkMode = false }) => {
               key={item.stage}
               onClick={() => navigate("/admin/students")}
               title="Click to view candidate records"
-              className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer hover:border-orange-500/50 ${
+              className={`p-2 sm:p-2.5 rounded-xl border box-border min-w-0 overflow-hidden transition-all duration-200 cursor-pointer hover:border-orange-500/50 ${
                 darkMode
                   ? "bg-[#1E1E1E] border-[#383838]"
                   : "bg-gray-50 border-gray-100 hover:bg-orange-50/30"
               } ${isSelectedStage ? "ring-1 ring-emerald-500/50" : ""}`}
             >
-              <div className="flex items-center justify-between text-[11px] font-medium text-gray-400">
-                <span className="truncate">{item.stage}</span>
+              <div className="flex items-center justify-between text-[11px] font-medium text-gray-400 min-w-0">
+                <span className="truncate min-w-0">{item.stage}</span>
                 {isSelectedStage ? (
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0 ml-1" />
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-gray-500 shrink-0 ml-1" />
                 )}
               </div>
 
-              <div className="mt-1 flex items-baseline justify-between gap-1">
+              <div className="mt-1 flex items-center justify-between gap-1 min-w-0">
                 <span
-                  className={`text-base sm:text-lg font-bold ${
+                  className={`text-base sm:text-lg font-bold truncate min-w-0 ${
                     isSelectedStage
                       ? "text-emerald-400"
                       : darkMode
@@ -81,7 +81,7 @@ const ConversionFunnelChart = ({ funnel = [], darkMode = false }) => {
                 </span>
 
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                  className={`text-[9px] sm:text-[10px] font-bold px-1 py-0.5 rounded shrink-0 leading-tight ${
                     isSelectedStage
                       ? "bg-emerald-500/10 text-emerald-400"
                       : "bg-orange-500/10 text-orange-400"
