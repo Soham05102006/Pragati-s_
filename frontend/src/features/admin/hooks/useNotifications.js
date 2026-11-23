@@ -1,3 +1,4 @@
+import { getNotifications } from '../services/adminService';
 import { useEffect, useMemo, useState } from "react";
 
 /*
@@ -65,6 +66,7 @@ export default function useNotifications() {
   */
 
   const [notifications, setNotifications] = useState([]);
+  const [counts, setCounts] = useState({ inbox: 0, sent: 0, scheduled: 0, templates: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -102,19 +104,47 @@ export default function useNotifications() {
   |--------------------------------------------------------------------------
   */
 
-  useEffect(() => {
+    const fetchNotifications = async () => {
     try {
       setLoading(true);
-
-      setTimeout(() => {
-        setNotifications(mockNotifications);
-        setLoading(false);
-      }, 500);
+      setError("");
+      const response = await getNotifications({
+        tab: activeTab.toLowerCase(),
+        search: search.trim() || undefined,
+        limit: 50,
+      });
+      const list = response?.notifications || (Array.isArray(response) ? response : []);
+      if (response?.counts) {
+        setCounts(response.counts);
+      }
+      const normalized = list.map((n) => ({
+        id: String(n.id),
+        subject: n.subject || n.title || "Notification",
+        recipientGroup: n.recipientGroup || n.recipient_group || n.recipient_role || "All",
+        channels: Array.isArray(n.channels) ? n.channels : ["In-App"],
+        recipientCount: n.recipientCount ?? n.recipient_count ?? 1,
+        status: (n.status || "Sent").charAt(0).toUpperCase() + (n.status || "Sent").slice(1).toLowerCase(),
+        sentAt: n.sent_at || n.sentAt || n.created_at || "Recent",
+        message: n.message || n.body || n.content || "",
+        deliveryStats: n.deliveryStats || {
+          emailDelivered: n.recipient_count || 0,
+          emailFailed: 0,
+          inAppDelivered: n.recipient_count || 0
+        }
+      }));
+      setNotifications(normalized);
     } catch (err) {
+      console.error("Failed to load notifications:", err);
       setError("Unable to load notifications.");
+    } finally {
       setLoading(false);
     }
-  }, []);
+  };
+
+  useEffect(() => {
+    setCurrentPage(1);
+    fetchNotifications();
+  }, [activeTab, search]);
 
   /*
   |--------------------------------------------------------------------------
@@ -123,44 +153,18 @@ export default function useNotifications() {
   */
 
   const filteredNotifications = useMemo(() => {
-  let filtered = [...notifications];
+    let filtered = [...notifications];
 
-  // Search
-  if (search.trim()) {
-    filtered = filtered.filter((notification) =>
-      notification.subject
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    );
-  }
-
-  // Tabs
-  switch (activeTab) {
-    case "Sent":
-      filtered = filtered.filter(
-        (notification) => notification.status === "Sent"
+    if (search.trim()) {
+      const term = search.toLowerCase();
+      filtered = filtered.filter((notification) =>
+        (notification.subject || "").toLowerCase().includes(term) ||
+        (notification.message || "").toLowerCase().includes(term)
       );
-      break;
+    }
 
-    case "Scheduled":
-      filtered = filtered.filter(
-        (notification) => notification.status === "Scheduled"
-      );
-      break;
-
-    case "Templates":
-      // Your teammate will implement this.
-      filtered = [];
-      break;
-
-    case "Inbox":
-    default:
-      // Show all notifications
-      break;
-  }
-
-  return filtered;
-}, [notifications, search, activeTab]);
+    return filtered;
+  }, [notifications, search]);
 
   /*
   |--------------------------------------------------------------------------
@@ -272,6 +276,8 @@ export default function useNotifications() {
 
   return {
     notifications: paginatedNotifications,
+    counts,
+    refresh: fetchNotifications,
 
     loading,
     error,

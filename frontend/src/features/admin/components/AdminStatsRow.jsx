@@ -1,127 +1,98 @@
-import {
-  Rocket,
-  UserRound,
-  GraduationCap,
-  Building,
-} from "lucide-react";
+import React from "react";
+import CountUp from "../../../components/common/CountUpNumber";
+import { Rocket, UserRound, GraduationCap, Building, TrendingUp, CheckCircle2 } from "lucide-react";
 
-const AdminStatsRow = ({ stats, darkMode }) => {
-  const safeStats = {
-    totalDrives: Math.max(0, stats?.totalDrives || 0),
-    totalStudents: Math.max(0, stats?.totalStudents || 0),
-    totalCompanies: Math.max(0, stats?.totalCompanies || 0),
-    totalColleges: Math.max(0, stats?.totalColleges || 0),
-  };
-
-  const statCards = [
+const AdminStatsRow = ({ stats, darkMode = false }) => {
+  const cards = [
     {
       id: 1,
-      label: "Total Drives",
-      value: safeStats.totalDrives,
-      bgColor: "bg-orange-100",
-      darkBgColor: "bg-orange-900/20",
-      textColor: "text-orange-600",
-      darkTextColor: "text-orange-400",
-      borderColor: "border-orange-300",
-      darkBorderColor: "border-orange-700",
+      title: "Active Drives",
+      value: stats?.totalDrives || 0,
       icon: Rocket,
+      badgeText: "Campus Recruitment",
+      subtitle: "Enterprise hiring campaigns",
     },
     {
       id: 2,
-      label: "Total Students",
-      value: safeStats.totalStudents,
-      bgColor: "bg-green-100",
-      darkBgColor: "bg-green-900/20",
-      textColor: "text-green-600",
-      darkTextColor: "text-green-400",
-      borderColor: "border-green-300",
-      darkBorderColor: "border-green-700",
+      title: "Total Candidates",
+      value: stats?.totalStudents || 0,
       icon: UserRound,
+      badgeText: "Talent Directory",
+      subtitle: "Registered student pool",
     },
     {
       id: 3,
-      label: "Total Companies",
-      value: safeStats.totalCompanies,
-      bgColor: "bg-blue-100",
-      darkBgColor: "bg-blue-900/20",
-      textColor: "text-blue-600",
-      darkTextColor: "text-blue-400",
-      borderColor: "border-blue-300",
-      darkBorderColor: "border-blue-700",
+      title: "Partner Companies",
+      value: stats?.totalCompanies || 0,
       icon: Building,
+      badgeText: "Hiring Partners",
+      subtitle: "Actively hiring corporations",
     },
     {
       id: 4,
-      label: "Total Colleges",
-      value: safeStats.totalColleges,
-      bgColor: "bg-purple-100",
-      darkBgColor: "bg-purple-900/20",
-      textColor: "text-purple-600",
-      darkTextColor: "text-purple-400",
-      borderColor: "border-purple-300",
-      darkBorderColor: "border-purple-700",
+      title: "Associated Colleges",
+      value: stats?.totalColleges || 0,
       icon: GraduationCap,
+      badgeText: "Campus Partners",
+      subtitle: "Accredited institutions",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      {statCards.map((card) => (
-        <div
-          key={card.id}
-          className={`
-            ${
-              darkMode
-                ? `${card.darkBgColor} ${card.darkBorderColor}`
-                : `${card.bgColor} ${card.borderColor}`
-            }
-            border
-            rounded-2xl
-            p-5
-            shadow-sm
-            hover:shadow-md
-            transition-all
-            duration-300
-          `}
-        >
-          {/* Top Section */}
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h3
-                className={`text-3xl font-bold ${
-                  darkMode
-                    ? card.darkTextColor
-                    : card.textColor
-                }`}
-              >
-                {card.value}
-              </h3>
-            </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+      {cards.map((card) => {
+        const Icon = card.icon;
+        const numVal = typeof card.value === "number" ? card.value : parseInt(card.value) || 0;
 
-            {/* Icon */}
-            <div
-              className={`${
-                darkMode
-                  ? card.darkTextColor
-                  : card.textColor
-              }`}
-            >
-              <card.icon size={30} />
-            </div>
-          </div>
-
-          {/* Label */}
-          <p
-            className={`text-sm font-medium ${
+        return (
+          <div
+            key={card.id}
+            className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg flex flex-col justify-between ${
               darkMode
-                ? "text-gray-300"
-                : "text-gray-700"
+                ? "bg-[#242424] border-[#383838] shadow-black/20"
+                : "bg-white border-gray-100 shadow-sm"
             }`}
           >
-            {card.label}
-          </p>
-        </div>
-      ))}
+            <div className="flex justify-between items-start">
+              <div>
+                <p className={`text-xs font-bold tracking-wider uppercase ${
+                  darkMode ? "text-gray-400" : "text-gray-500"
+                }`}>
+                  {card.title}
+                </p>
+                <h3
+                  className={`text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight ${
+                    darkMode ? "text-white" : "text-[#2D3436]"
+                  }`}
+                >
+                  <CountUp
+                    end={numVal}
+                    duration={1.4}
+                    separator=","
+                    preserveValue
+                  />
+                </h3>
+              </div>
+
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-orange-500/10 text-orange-500 border border-orange-500/20 shadow-sm">
+                <Icon className="w-6 h-6" />
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center gap-2 pt-3 border-t border-[#383838]/30">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                <TrendingUp className="w-3 h-3" />
+                {card.badgeText}
+              </span>
+              <span className={`text-xs font-medium truncate ${
+                darkMode ? "text-gray-400" : "text-gray-500"
+              }`}>
+                {card.subtitle}
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };

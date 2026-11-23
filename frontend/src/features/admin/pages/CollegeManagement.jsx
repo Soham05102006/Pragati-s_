@@ -1,124 +1,221 @@
+import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { mockColleges } from "../mockCollegeData";
 import CollegeTable from "../components/CollegeTable";
 import useCollegeManagement from "../hooks/useCollegeManagement";
 import CollegeRankingTable from "../components/CollegeRankingsTable";
-import { mockRankings } from "../mockCollegeData";
 import NeedsRecruitmentList from "../components/NeedsRecruitmentList";
-import { mockNeedsRecruitment } from "../mockCollegeData";
-
-
+import { Search, GraduationCap, Users, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
+import CountUp from "../../../components/common/CountUpNumber";
 
 export default function CollegeManagement() {
-    const { darkMode } = useOutletContext();
-    const {
-        currentColleges,
-        currentPage,
-        setCurrentPage,
-        totalPages,
-        search,
-        setSearch,
-        status,
-        setStatus,
-        department,
-        setDepartment,
-        filteredColleges,
-        needsRecruitment,
-        rankings,
-        loading,
-        fetchColleges,
-    } = useCollegeManagement();
+  const { darkMode } = useOutletContext();
+  const [activeTab, setActiveTab] = useState("directory");
+  const {
+    currentColleges,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    search,
+    setSearch,
+    status,
+    setStatus,
+    department,
+    setDepartment,
+    filteredColleges,
+    needsRecruitment,
+    rankings,
+    loading,
+    fetchColleges,
+  } = useCollegeManagement();
 
-    return (
-        <div className={`p-4 transition ${darkMode ? "text-white" : "text-slate-900"}`}>
-            <h1 className={`text-2xl font-bold mb-2 ${darkMode ? "text-white" : "text-slate-900"}`}>College Management</h1>
-            <p className={`${darkMode ? "text-slate-300" : "text-gray-500"} mb-6`}>
-                Approve institutions, monitor placement performance
-            </p>
-            {/* Search + Filters */}
-            <div className={`p-4 rounded-lg shadow flex flex-col md:flex-row gap-4 transition ${darkMode ? "bg-slate-950 shadow-black/30 border border-slate-700" : "bg-white shadow-slate-200"}`}>
-                {/* Search */}
-                <input
-                    type="text"
-                    placeholder="Search college..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className={`w-full rounded border px-3 py-2 transition ${darkMode ? "bg-slate-900 border-slate-700 text-white placeholder:text-slate-400" : "bg-white border-slate-300 text-slate-900 placeholder:text-slate-500"}`}
-                />
-                {/* Status */}
-                <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className={`rounded border px-3 py-2 cursor-pointer transition ${darkMode ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-900"}`}
-                >
-                    <option value="all">All</option>
-                    <option value="pending">Pending</option>
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
-                    <option value="suspended">Suspended</option>
-                </select>
-                {/* Department */}
-                <input
-                    type="text"
-                    placeholder="Department"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className={`rounded border px-3 py-2 transition ${darkMode ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-900"}`}
-                />
-            </div>
-            <div className="mt-6">
-                <p className="font-semibold">
-                    {
-                        filteredColleges.length === 0
-                            ? "No colleges found"
-                            : `Showing ${filteredColleges.length} colleges`
-                    }
-                </p>
-                {
-                    loading ?
-                        <div className="bg-white dark:bg-gray-200 shadow rounded-lg p-6 animate-pulse">
-                            <div className="space-y-4">
-                                <div className="h-12 bg-gray-100 dark:bg-gray-300 rounded"></div>
-                                <div className="h-12 bg-gray-100 dark:bg-gray-300 rounded"></div>
-                                <div className="h-12 bg-gray-100 dark:bg-gray-300 rounded"></div>
-                            </div>
-                        </div>
-                    :
-                        <CollegeTable colleges={currentColleges} refreshColleges={fetchColleges} darkMode={darkMode} />
-                }
+  // Contextual calculations
+  const totalColleges = filteredColleges.length;
+  const verifiedColleges = filteredColleges.filter((c) => (c.status || "").toLowerCase() === "approved").length;
+  const totalStudents = filteredColleges.reduce((acc, curr) => acc + (parseInt(curr.studentStrength) || 0), 0);
 
-                {
-                    filteredColleges.length > 0 && (
-                        <div className="flex justify-center gap-4 mt-6">
-                            <button
-                                onClick={() => setCurrentPage(prev => prev - 1)}
-                                disabled={currentPage === 1}
-                                className="px-4 py-2 border rounded cursor-pointer"
-                            >
-                                Prev
-                            </button>
-                            <span>
-                                {currentPage} / {totalPages}
-                            </span>
-                            <button
-                                onClick={() => setCurrentPage(prev => prev + 1)}
-                                disabled={currentPage === totalPages}
-                                className="px-4 py-2 border rounded cursor-pointer"
-                            >
-                                Next
-                            </button>
-                        </div>
-                    )
-                }
-                <NeedsRecruitmentList
-                    colleges={needsRecruitment && needsRecruitment.length > 0 ? needsRecruitment : mockNeedsRecruitment}
-                    darkMode={darkMode}
-                />
-                <CollegeRankingTable
-                    rankings={rankings && rankings.length > 0 ? rankings : mockRankings}
-                    darkMode={darkMode}
-                />
-            </div>
+  return (
+    <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
+      {/* Header */}
+      <div>
+        <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${darkMode ? "text-white" : "text-[#2D3436]"}`}>
+          College Management
+        </h1>
+        <p className="mt-1 text-xs text-gray-400">
+          Verify academic institutions, monitor campus placement drives, and track partner performance.
+        </p>
+      </div>
+
+      {/* Contextual Metric Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className={`p-4 rounded-2xl border shadow-sm flex items-center justify-between cursor-pointer transition hover:border-orange-500/40 ${
+          darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+        }`} onClick={() => setActiveTab("directory")}>
+          <div>
+            <p className="text-xs uppercase font-bold text-gray-400">Partner Colleges</p>
+            <h3 className={`text-2xl font-extrabold mt-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
+              <CountUp end={totalColleges} duration={1.2} />
+            </h3>
+            <span className="text-[11px] font-semibold text-orange-400 mt-1 inline-block">
+              Affiliated campus network
+            </span>
+          </div>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-500/10 text-orange-500 border border-orange-500/20">
+            <GraduationCap className="w-5 h-5" />
+          </div>
         </div>
-    );
+
+        <div className={`p-4 rounded-2xl border shadow-sm flex items-center justify-between cursor-pointer transition hover:border-emerald-500/40 ${
+          darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+        }`} onClick={() => setActiveTab("directory")}>
+          <div>
+            <p className="text-xs uppercase font-bold text-gray-400">Verified Campuses</p>
+            <h3 className="text-2xl font-extrabold mt-1 text-emerald-400">
+              <CountUp end={verifiedColleges} duration={1.2} /> / {totalColleges}
+            </h3>
+            <span className="text-[11px] font-semibold text-emerald-400 mt-1 inline-block">
+              ✓ Institutional Accreditation
+            </span>
+          </div>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className={`p-4 rounded-2xl border shadow-sm flex items-center justify-between cursor-pointer transition hover:border-yellow-500/40 ${
+          darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+        }`} onClick={() => setActiveTab("recruitment")}>
+          <div>
+            <p className="text-xs uppercase font-bold text-gray-400">Needs Drives</p>
+            <h3 className={`text-2xl font-extrabold mt-1 ${needsRecruitment.length > 0 ? "text-yellow-400" : (darkMode ? "text-white" : "text-gray-900")}`}>
+              <CountUp end={needsRecruitment.length} duration={1.2} /> Campuses
+            </h3>
+            <span className="text-[11px] font-semibold text-gray-400 mt-1 inline-block">
+              {needsRecruitment.length > 0 ? "Pending placement drive scheduling" : "All colleges have active drives"}
+            </span>
+          </div>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* View Switcher Tabs */}
+      <div className={`flex border-b text-xs font-semibold ${darkMode ? "border-[#383838]" : "border-gray-200"}`}>
+        <button
+          onClick={() => setActiveTab("directory")}
+          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
+            activeTab === "directory"
+              ? "border-orange-500 text-orange-500"
+              : "border-transparent text-gray-400 hover:text-gray-300"
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          <span>Institutional Directory</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+            activeTab === "directory"
+              ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
+              : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
+          }`}>
+            {totalColleges}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("rankings")}
+          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
+            activeTab === "rankings"
+              ? "border-orange-500 text-orange-500"
+              : "border-transparent text-gray-400 hover:text-gray-300"
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>Performance Rankings</span>
+          {rankings.length > 0 && (
+            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+              activeTab === "rankings"
+                ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
+                : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
+            }`}>
+              {rankings.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("recruitment")}
+          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
+            activeTab === "recruitment"
+              ? "border-orange-500 text-orange-500"
+              : "border-transparent text-gray-400 hover:text-gray-300"
+          }`}
+        >
+          <AlertTriangle className="w-4 h-4" />
+          <span>Needs Recruitment</span>
+          {needsRecruitment.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-yellow-500/20 text-yellow-400 font-bold">
+              {needsRecruitment.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === "directory" && (
+        <div className="space-y-6">
+          {/* Filter / Search Bar */}
+          <div
+            className={`p-4 rounded-2xl border shadow-sm flex flex-col md:flex-row gap-3 items-center ${
+              darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+            }`}
+          >
+            <div className="relative flex-1 w-full">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500" />
+              <input
+                type="text"
+                placeholder="Search colleges by name, email, or location..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={`w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border outline-none transition ${
+                  darkMode
+                    ? "bg-[#1E1E1E] border-[#383838] text-white placeholder:text-gray-500 focus:border-orange-500"
+                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-orange-500"
+                }`}
+              />
+            </div>
+
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className={`text-xs px-3 py-2.5 rounded-xl border outline-none cursor-pointer w-full md:w-auto ${
+                darkMode
+                  ? "bg-[#1E1E1E] border-[#383838] text-white"
+                  : "bg-gray-50 border-gray-200 text-gray-800"
+              }`}
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+
+          {/* Main Table */}
+          <CollegeTable
+            colleges={currentColleges}
+            loading={loading}
+            refreshColleges={fetchColleges}
+          />
+        </div>
+      )}
+
+      {activeTab === "rankings" && (
+        <CollegeRankingTable rankings={rankings} darkMode={darkMode} />
+      )}
+
+      {activeTab === "recruitment" && (
+        <NeedsRecruitmentList colleges={needsRecruitment} darkMode={darkMode} />
+      )}
+    </div>
+  );
 }

@@ -58,7 +58,7 @@ export default function CompanyActionBar({ company, onStatusChange, actionLoadin
                 <button
                     onClick={() => setModalType("reinstate")}
                     disabled={actionLoading}
-                    className={`px-2 py-1 text-sm rounded transition ${darkMode ? "bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed" : "bg-blue-100 text-blue-700 hover:bg-blue-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}`}
+                    className={`px-2 py-1 text-sm rounded transition ${darkMode ? "bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed" : "bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}`}
                 >
                     {actionLoading ? "Loading..." : "Reinstate"}
                 </button>

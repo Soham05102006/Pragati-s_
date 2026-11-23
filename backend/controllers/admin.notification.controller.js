@@ -11,7 +11,10 @@ export const listNotificationsController = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
-    const data = await listNotifications({ page, limit });
+    const tab = (req.query.tab || 'all').toLowerCase();
+    const search = req.query.search || '';
+    const userId = req.user?.id || 13;
+    const data = await listNotifications({ page, limit, tab, search, userId });
     return res.status(200).json(data);
   } catch (err) {
     console.error('listNotifications error:', err.message);

@@ -1,121 +1,104 @@
-import { useCallback, useEffect, useState } from "react";
-// Uncomment when backend is ready
-// import { getDisputeById } from "../services/adminService";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { getDisputeById } from "../services/adminService";
 
 export default function useDisputeDetail(id) {
+  // Normalize id to valid numeric value or null
+  const numericId =
+    id !== undefined &&
+      id !== null &&
+      id !== "undefined" &&
+      id !== "" &&
+      !Number.isNaN(Number(id))
+      ? Number(id)
+      : null;
+
   const [dispute, setDispute] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(Boolean(numericId));
+  const [error, setError] = useState(
+    id && !numericId ? "Invalid dispute ID." : ""
+  );
 
-  const mockDispute = {
-    id: id || "disp_001",
-
-    filedBy: {
-      name: "Rahul Sharma",
-      role: "Student",
-      email: "rahul@gmail.com",
-    },
-
-    against: {
-      name: "ABC College",
-      role: "College",
-      email: "support@abccollege.edu",
-    },
-
-    type: "Mentor Issue",
-
-    status: "Open",
-
-    priority: "High",
-
-    createdAt: "2026-06-20T10:30:00Z",
-
-    description:
-      "The assigned mentor repeatedly missed scheduled sessions and provided delayed feedback, affecting the completion of the training program. The student requested intervention from the admin team.",
-
-    evidence: [
-      {
-        id: 1,
-        fileName: "Screenshot_of_Chat.png",
-        type: "Image",
-        uploadedAt: "20 Jun 2026",
-        url: "#",
-      },
-      {
-        id: 2,
-        fileName: "Attendance_Report.pdf",
-        type: "PDF",
-        uploadedAt: "21 Jun 2026",
-        url: "#",
-      },
-    ],
-
-    timeline: [
-      {
-        title: "Dispute Raised",
-        description: "Student submitted the dispute.",
-        date: "20 Jun 2026",
-      },
-      {
-        title: "Assigned to Admin",
-        description: "Admin started reviewing the dispute.",
-        date: "21 Jun 2026",
-      },
-      {
-        title: "Evidence Verified",
-        description: "Supporting evidence was reviewed by the admin.",
-        date: "22 Jun 2026",
-      },
-      {
-        title: "Waiting for Resolution",
-        description: "Pending final admin decision.",
-        date: "23 Jun 2026",
-      },
-    ],
-
-    notes: [
-      {
-        id: 1,
-        author: "Admin",
-        note: "Need additional clarification from the mentor.",
-        createdAt: "21 Jun 2026",
-      },
-      {
-        id: 2,
-        author: "Senior Admin",
-        note: "Evidence looks valid. Awaiting mentor response.",
-        createdAt: "22 Jun 2026",
-      },
-    ],
-
-    resolution: "",
-
-    resolvedBy: "",
-
-    resolvedAt: "",
-  };
+  const isFetchingRef = useRef(false);
 
   const fetchDispute = useCallback(async () => {
+    // Guard clause: do not run API query if id is invalid or missing
+    if (!numericId) {
+      setLoading(false);
+      if (id && id !== "undefined") {
+        setError("Invalid dispute ID.");
+      }
+      return;
+    }
+
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+
     try {
       setLoading(true);
       setError("");
 
-      // Uncomment when backend is ready
-      // const data = await getDisputeById(id);
-      // setDispute(data);
+      const response = await getDisputeById(numericId);
+      const data = response?.data || response;
 
-      setDispute(mockDispute);
+      if (!data) {
+        setError("Dispute not found.");
+        setDispute(null);
+        return;
+      }
+
+      const formattedDispute = {
+        ...data,
+        id: data.id,
+        type: data.dispute_type || data.type,
+        status: data.status,
+        priority: data.priority,
+        createdAt: data.created_at || data.createdAt,
+        description: data.description,
+        evidence: Array.isArray(data.evidence_files)
+          ? data.evidence_files.map((file, idx) => ({
+            id: idx + 1,
+            fileName:
+              typeof file === "string"
+                ? file.split("/").pop()
+                : `Evidence_${idx + 1}`,
+            url: typeof file === "string" ? file : "#",
+            type:
+              typeof file === "string" && file.toLowerCase().endsWith(".pdf")
+                ? "PDF"
+                : "Image",
+            uploadedAt: data.created_at,
+          }))
+          : data.evidence || [],
+        timeline: data.timeline || [],
+        notes: data.notes || data.adminNotes || [],
+        filedBy: data.filedBy || {
+          name: data.filed_by_name || `User #${data.filed_by_id}`,
+          role: data.filed_by_role || "User",
+          email: data.filed_by_email || "",
+        },
+        against: data.against || {
+          name: data.against_name || `User #${data.against_id}`,
+          role: data.against_role || "Party",
+          email: data.against_email || "",
+        },
+        resolution: data.resolution || "",
+        resolvedBy: data.resolved_by_name || data.resolved_by || "",
+        resolvedAt: data.resolved_at || "",
+      };
+
+      setDispute(formattedDispute);
     } catch (err) {
-      console.error(err);
-
+      console.error("Failed to load dispute details:", err);
       setError(
         err?.response?.data?.message ||
-          "Failed to load dispute."
+        err?.response?.data?.error ||
+        "Failed to load dispute."
       );
     } finally {
       setLoading(false);
+      isFetchingRef.current = false;
     }
-  }, [id]);
+  }, [numericId, id]);
 
   useEffect(() => {
     fetchDispute();

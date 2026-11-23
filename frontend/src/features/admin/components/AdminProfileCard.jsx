@@ -1,24 +1,24 @@
 // AdminProfileCard.jsx
 // Sidebar component — has its OWN background colors, no logo
 
+const StatBox = ({ icon, label, value, bg, color }) => (
+  <div style={{
+    background: bg, borderRadius: 14, padding: "14px 16px",
+    display: "flex", alignItems: "center", gap: 12,
+  }}>
+    <div style={{
+      width: 38, height: 38, borderRadius: 10, background: color + "22",
+      display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0,
+    }}>{icon}</div>
+    <div>
+      <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 600, textTransform: "uppercase", letterSpacing: .5 }}>{label}</div>
+      <div style={{ fontSize: 13, color: "#1e293b", fontWeight: 700, marginTop: 2 }}>{value || "—"}</div>
+    </div>
+  </div>
+);
+
 const AdminProfileCard = ({ profile, onEditClick }) => {
   const initial = profile?.fullName?.charAt(0)?.toUpperCase() || "A";
-
-  const StatBox = ({ icon, label, value, bg, color }) => (
-    <div style={{
-      background: bg, borderRadius: 14, padding: "14px 16px",
-      display: "flex", alignItems: "center", gap: 12,
-    }}>
-      <div style={{
-        width: 38, height: 38, borderRadius: 10, background: color + "22",
-        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0,
-      }}>{icon}</div>
-      <div>
-        <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 600, textTransform: "uppercase", letterSpacing: .5 }}>{label}</div>
-        <div style={{ fontSize: 13, color: "#1e293b", fontWeight: 700, marginTop: 2 }}>{value || "—"}</div>
-      </div>
-    </div>
-  );
 
   return (
     <div style={{

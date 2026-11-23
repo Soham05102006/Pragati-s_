@@ -59,18 +59,42 @@ END $$;
 -- Compatibility seed data from the legacy minimal migration. Values are
 -- normalized to the canonical schema while preserving the original records.
 INSERT INTO assessments (title, type, difficulty, time_limit_minutes, total_marks)
-VALUES
-  ('MERN Stack Screening Test', 'MCQ', 'Medium', 45, 100),
-  ('DSA Coding Round', 'Coding', 'Hard', 60, 100)
-ON CONFLICT DO NOTHING;
+SELECT 'MERN Stack Screening Test', 'MCQ', 'Medium', 45, 100
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM assessments existing
+  WHERE existing.title = 'MERN Stack Screening Test'
+    AND existing.type = 'MCQ'
+    AND existing.difficulty = 'Medium'
+    AND existing.time_limit_minutes = 45
+    AND existing.total_marks = 100
+);
+
+INSERT INTO assessments (title, type, difficulty, time_limit_minutes, total_marks)
+SELECT 'DSA Coding Round', 'Coding', 'Hard', 60, 100
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM assessments existing
+  WHERE existing.title = 'DSA Coding Round'
+    AND existing.type = 'Coding'
+    AND existing.difficulty = 'Hard'
+    AND existing.time_limit_minutes = 60
+    AND existing.total_marks = 100
+);
 
 -- Dummy course data retained from the legacy migration so assign-course has a
 -- usable success-path record on a fresh database.
 INSERT INTO courses (title, description, mentor_id)
 SELECT 'MERN Full Stack Development', 'Covers MongoDB, Express, React, Node end to end.', m.id
 FROM mentors m
-LIMIT 1
-ON CONFLICT DO NOTHING;
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM courses existing
+  WHERE existing.title = 'MERN Full Stack Development'
+    AND existing.description = 'Covers MongoDB, Express, React, Node end to end.'
+)
+ORDER BY m.id ASC
+LIMIT 1;
 
 -- INDEXES
 CREATE INDEX IF NOT EXISTS idx_assessments_type ON assessments(type);

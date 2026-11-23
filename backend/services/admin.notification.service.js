@@ -1,20 +1,219 @@
 import { pool } from '../config/db.js';
 import notificationService from './notification.service.js';
 
-export const listNotifications = async ({ page, limit }) => {
+export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', search = '', userId = null }) => {
   const offset = (page - 1) * limit;
-  const notifications = await pool.query(
-    `SELECT id, subject, recipient_group, channels, recipient_count, status, sent_at, created_at
-     FROM admin_notifications ORDER BY created_at DESC LIMIT $1 OFFSET $2`,
-    [limit, offset]
-  );
-  const total = await pool.query(`SELECT COUNT(*) FROM admin_notifications`);
+
+  // Calculate live dynamic counts for all 4 tabs
+  const [inboxCountRes, sentCountRes, scheduledCountRes, templateCountRes] = await Promise.all([
+    pool.query(
+      `SELECT COUNT(*)::int as count FROM (
+        SELECT an.id FROM admin_notifications an
+        JOIN notification_deliveries nd ON nd.notification_id = an.id
+        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
+        UNION
+        SELECT n.id FROM notifications n
+        WHERE ($1::int IS NOT NULL AND n.user_id = $1::int)
+      ) inbox_items`,
+      [userId || null]
+    ),
+    pool.query(`SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'sent'`),
+    pool.query(`SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'scheduled'`),
+    pool.query(`SELECT COUNT(*)::int as count FROM notification_templates`),
+  ]);
+
+  const counts = {
+    inbox: inboxCountRes.rows[0]?.count || 0,
+    sent: sentCountRes.rows[0]?.count || 0,
+    scheduled: scheduledCountRes.rows[0]?.count || 0,
+    templates: templateCountRes.rows[0]?.count || 0,
+  };
+
+  let rows = [];
+  let total = 0;
+
+  const searchPattern = search ? `%${search}%` : null;
+
+  if (tab === 'inbox') {
+    const whereSearch = searchPattern
+      ? `AND (subject ILIKE $2 OR message ILIKE $2)`
+      : '';
+    const queryParams = searchPattern ? [userId || null, searchPattern, limit, offset] : [userId || null, limit, offset];
+    const limitOffsetClauses = searchPattern ? `LIMIT $3 OFFSET $4` : `LIMIT $2 OFFSET $3`;
+
+    const res = await pool.query(
+      `WITH inbox_data AS (
+        SELECT
+          an.id,
+          an.subject,
+          'Admin' AS recipient_group,
+          an.channels,
+          1 AS recipient_count,
+          'Delivered' AS status,
+          COALESCE(nd.delivered_at, an.sent_at, an.created_at) AS sent_at,
+          an.message,
+          an.created_at
+        FROM admin_notifications an
+        JOIN notification_deliveries nd ON nd.notification_id = an.id
+        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
+        UNION ALL
+        SELECT
+          n.id,
+          n.title AS subject,
+          'System' AS recipient_group,
+          ARRAY['in-app']::text[] AS channels,
+          1 AS recipient_count,
+          CASE WHEN n.is_read THEN 'Read' ELSE 'Unread' END AS status,
+          n.created_at AS sent_at,
+          n.message,
+          n.created_at
+        FROM notifications n
+        WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+      )
+      SELECT * FROM inbox_data
+      WHERE 1=1 ${whereSearch}
+      ORDER BY created_at DESC
+      ${limitOffsetClauses}`,
+      queryParams
+    );
+
+    const countRes = await pool.query(
+      `WITH inbox_data AS (
+        SELECT
+          an.id,
+          an.subject,
+          an.message
+        FROM admin_notifications an
+        JOIN notification_deliveries nd ON nd.notification_id = an.id
+        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
+        UNION ALL
+        SELECT
+          n.id,
+          n.title AS subject,
+          n.message
+        FROM notifications n
+        WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+      )
+      SELECT COUNT(*)::int as count FROM inbox_data
+      WHERE 1=1 ${whereSearch}`,
+      searchPattern ? [userId || null, searchPattern] : [userId || null]
+    );
+
+    rows = res.rows;
+    total = countRes.rows[0]?.count || 0;
+  } else if (tab === 'sent') {
+    const whereSearch = searchPattern
+      ? `AND (subject ILIKE $1 OR message ILIKE $1)`
+      : '';
+    const queryParams = searchPattern ? [searchPattern, limit, offset] : [limit, offset];
+    const limitOffsetClauses = searchPattern ? `LIMIT $2 OFFSET $3` : `LIMIT $1 OFFSET $2`;
+
+    const res = await pool.query(
+      `SELECT id, subject, recipient_group, channels, recipient_count, status, sent_at, message, created_at
+       FROM admin_notifications
+       WHERE status = 'sent' ${whereSearch}
+       ORDER BY created_at DESC
+       ${limitOffsetClauses}`,
+      queryParams
+    );
+
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'sent' ${whereSearch}`,
+      searchPattern ? [searchPattern] : []
+    );
+
+    rows = res.rows;
+    total = countRes.rows[0]?.count || 0;
+  } else if (tab === 'scheduled') {
+    const whereSearch = searchPattern
+      ? `AND (subject ILIKE $1 OR message ILIKE $1)`
+      : '';
+    const queryParams = searchPattern ? [searchPattern, limit, offset] : [limit, offset];
+    const limitOffsetClauses = searchPattern ? `LIMIT $2 OFFSET $3` : `LIMIT $1 OFFSET $2`;
+
+    const res = await pool.query(
+      `SELECT id, subject, recipient_group, channels, recipient_count, status, scheduled_at as sent_at, message, created_at
+       FROM admin_notifications
+       WHERE status = 'scheduled' ${whereSearch}
+       ORDER BY created_at DESC
+       ${limitOffsetClauses}`,
+      queryParams
+    );
+
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'scheduled' ${whereSearch}`,
+      searchPattern ? [searchPattern] : []
+    );
+
+    rows = res.rows;
+    total = countRes.rows[0]?.count || 0;
+  } else if (tab === 'templates') {
+    const whereSearch = searchPattern
+      ? `WHERE (name ILIKE $1 OR subject ILIKE $1 OR body ILIKE $1)`
+      : '';
+    const queryParams = searchPattern ? [searchPattern, limit, offset] : [limit, offset];
+    const limitOffsetClauses = searchPattern ? `LIMIT $2 OFFSET $3` : `LIMIT $1 OFFSET $2`;
+
+    const res = await pool.query(
+      `SELECT id, name as subject, 'Template' as recipient_group, ARRAY['email', 'in-app']::text[] as channels,
+              0 as recipient_count, 'Draft' as status, created_at as sent_at, body as message, created_at
+       FROM notification_templates
+       ${whereSearch}
+       ORDER BY created_at DESC
+       ${limitOffsetClauses}`,
+      queryParams
+    );
+
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int as count FROM notification_templates ${whereSearch}`,
+      searchPattern ? [searchPattern] : []
+    );
+
+    rows = res.rows;
+    total = countRes.rows[0]?.count || 0;
+  } else {
+    // tab === 'all' or default
+    const whereSearch = searchPattern
+      ? `WHERE (subject ILIKE $1 OR message ILIKE $1)`
+      : '';
+    const queryParams = searchPattern ? [searchPattern, limit, offset] : [limit, offset];
+    const limitOffsetClauses = searchPattern ? `LIMIT $2 OFFSET $3` : `LIMIT $1 OFFSET $2`;
+
+    const res = await pool.query(
+      `SELECT id, subject, recipient_group, channels, recipient_count, status, sent_at, message, created_at
+       FROM admin_notifications
+       ${whereSearch}
+       ORDER BY created_at DESC
+       ${limitOffsetClauses}`,
+      queryParams
+    );
+
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int as count FROM admin_notifications ${whereSearch}`,
+      searchPattern ? [searchPattern] : []
+    );
+
+    rows = res.rows;
+    total = countRes.rows[0]?.count || 0;
+  }
+
   return {
-    notifications: notifications.rows.map((n) => ({
-      id: `notif_${n.id}`, subject: n.subject, to: { group: n.recipient_group }, channel: n.channels,
-      recipientCount: n.recipient_count, status: n.status, sentAt: n.sent_at,
+    notifications: rows.map((n) => ({
+      id: `notif_${n.id}`,
+      subject: n.subject,
+      to: { group: n.recipient_group },
+      recipientGroup: n.recipient_group,
+      channel: n.channels,
+      channels: n.channels,
+      recipientCount: n.recipient_count,
+      status: n.status,
+      sentAt: n.sent_at,
+      message: n.message,
     })),
-    total: parseInt(total.rows[0].count, 10), page, limit,
+    total,
+    page,
+    limit,
+    counts,
   };
 };
 

@@ -63,7 +63,7 @@ const AssessmentEditModal = ({
                   title: e.target.value,
                 })
               }
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 placeholder:text-gray-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 placeholder:text-gray-400 transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400"
             />
           </div>
 
@@ -82,7 +82,7 @@ const AssessmentEditModal = ({
                     e.target.value,
                 })
               }
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <option value="Easy">
                 Easy
@@ -116,7 +116,7 @@ const AssessmentEditModal = ({
                     e.target.value,
                 })
               }
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"/>
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm md:p-3 md:text-base text-gray-900 transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"/>
           </div>
 
           {/* Buttons */}
@@ -131,7 +131,7 @@ const AssessmentEditModal = ({
 
             <button
               type="submit"
-              className="rounded-lg bg-blue-600 px-3 py-2 text-sm md:px-4 md:text-base font-medium text-white transition hover:bg-blue-700"
+              className="rounded-lg bg-orange-500 px-3 py-2 text-sm md:px-4 md:text-base font-medium text-white transition hover:bg-orange-600 cursor-pointer"
             >
               Save Changes
             </button>

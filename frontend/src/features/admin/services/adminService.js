@@ -1,46 +1,25 @@
-import axios from "axios";
+import api from "../../../services/api";
 import { mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 
-const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
-});
-
-API.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
-API.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error?.response?.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/login";
-    }
-    return Promise.reject(error);
-  },
-);
+// Use the shared axios client from src/services/api.js
+const API = api;
 
 const getConfig = () => ({
   headers: {
-    Authorization: `Bearer ${localStorage.getItem("token")}`,
+    Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
   },
 });
 
+
+
 export const getAdminProfile = async () => {
-  const response = await API.get("/profile");
-  return response.data;
+  const response = await API.get("/api/v1/admin/profile", getConfig());
+  return response.data?.profile || response.data;
 };
 
 export const updateAdminProfile = async (profileData) => {
-  const response = await API.put("/profile", profileData);
-  return response.data;
+  const response = await API.put("/api/v1/admin/profile", profileData, getConfig());
+  return response.data?.profile || response.data;
 };
 
 export const getStudentById = async (id) => {
@@ -160,9 +139,18 @@ export const adminService = {
     return response.data;
   },
 
-  async getMentors() {
+  _mentorsCache: null,
+  _mentorsCacheTime: 0,
+  async getMentors(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && this._mentorsCache && (now - this._mentorsCacheTime < 60000)) {
+      return this._mentorsCache;
+    }
     const response = await API.get("/api/v1/admin/courses/mentors", getConfig());
-    return response.data?.data || [];
+    const data = response.data?.data || [];
+    this._mentorsCache = data;
+    this._mentorsCacheTime = now;
+    return data;
   },
 
   async getTrainingProgramById(programId) {
@@ -336,6 +324,16 @@ export const fetchCollegePerformance = async () => {
   } catch (error) {
     console.warn("fetchCollegePerformance error:", error?.message || error);
     return { colleges: [] };
+  }
+};
+
+export const fetchExtendedAnalytics = async (range = 'all') => {
+  try {
+    const response = await API.get(`/api/v1/admin/dashboard/analytics?range=${range}`, getConfig());
+    return response.data;
+  } catch (error) {
+    console.warn('fetchExtendedAnalytics error:', error?.message || error);
+    return null;
   }
 };
 
@@ -769,18 +767,44 @@ export const getDrives = async () => {
   return response.data;
 };
 
-export const assignAssessment = async (assessmentId, payload) => {
-  const response = await API.post(
-    `/api/v1/admin/assessments/${assessmentId}/assign`,
-    payload,
-    {
-      headers: {
-        Authorization: `Bearer ${getToken()}`,
-      },
-    },
-  );
+export const assignAssessment = async (assessmentId, payloadOrDriveId) => {
+  let driveId = null;
+  if (typeof payloadOrDriveId === "object" && payloadOrDriveId !== null) {
+    driveId = payloadOrDriveId.driveId || payloadOrDriveId.id;
+  } else {
+    driveId = payloadOrDriveId;
+  }
 
-  return response.data;
+  const cleanAssessmentId = typeof assessmentId === "string"
+    ? parseInt(assessmentId.replace("assess_", ""), 10) || assessmentId
+    : assessmentId;
+  const cleanDriveId = typeof driveId === "string"
+    ? parseInt(driveId.replace("drive_", ""), 10) || driveId
+    : driveId;
+
+  try {
+    const response = await API.post(
+      `/api/v1/admin/drives/${cleanDriveId}/assign-test`,
+      { testId: cleanAssessmentId, assessmentId: cleanAssessmentId },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (driveErr) {
+    const response = await API.post(
+      `/api/v1/admin/assessments/${cleanAssessmentId}/assign`,
+      { driveId: cleanDriveId },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      }
+    );
+    return response.data;
+  }
 };
 
 // Mock Mentor Data - Fallback when backend is unavailable
@@ -853,118 +877,54 @@ const mockMentorPerformance = {
 
 // Mentor Management APIs
 
-export const getMentors = async () => {
-  if (USE_MOCK_DATA) {
-    return mockMentors;
-  }
-
-  try {
-    const response = await API.get("/api/v1/admin/mentors");
-    return response.data?.mentors ?? (Array.isArray(response.data) ? response.data : mockMentors);
-  } catch {
-    return mockMentors;
-  }
+export const getMentors = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/mentors", { params });
+  return response.data;
 };
 
 export const getMentorById = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    const mentor = mockMentors.find((m) => m.id === mentorId);
-    return mentor || mockMentors[0];
-  }
-
-  try {
-    const response = await API.get(`/api/v1/admin/mentors/${mentorId}`);
-    return response.data;
-  } catch (error) {
-    const mentor = mockMentors.find((m) => m.id === mentorId);
-    return mentor || mockMentors[0];
-  }
+  const response = await API.get(`/api/v1/admin/mentors/${mentorId}`);
+  return response.data;
 };
 
 export const getMentorPerformance = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    return {
-      ...mockMentorPerformance,
-      mentor: {
-        ...mockMentorPerformance.mentor,
-        id: mentorId,
-      },
-    };
-  }
-
-  try {
-    const response = await API.get(
-      `/api/v1/admin/mentors/${mentorId}/performance`,
-    );
-    return response.data;
-  } catch (error) {
-    return {
-      ...mockMentorPerformance,
-      mentor: {
-        ...mockMentorPerformance.mentor,
-        id: mentorId,
-      },
-    };
-  }
+  const response = await API.get(`/api/v1/admin/mentors/${mentorId}/performance`);
+  return response.data;
 };
 
 export const createMentor = async (mentorData) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, data: mentorData };
-  }
-
-  try {
-    const response = await API.post("/api/v1/admin/mentors", mentorData);
-    return response.data;
-  } catch (error) {
-    return { success: true, data: mentorData };
-  }
+  const response = await API.post("/api/v1/admin/mentors", mentorData);
+  return response.data;
 };
 
-export const assignMentor = async (mentorId, batchId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId, batchId };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/mentors/${mentorId}/assign`,
-      { batchId },
-    );
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId, batchId };
-  }
+export const assignMentorToBatch = async (mentorId, assignmentData) => {
+  const payload = typeof assignmentData === "object" ? assignmentData : { batchId: assignmentData };
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/assign`, payload);
+  return response.data;
 };
 
-export const replaceMentor = async (mentorId, newMentorId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId, newMentorId };
-  }
+export const assignMentor = assignMentorToBatch;
 
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/mentors/${mentorId}/replace`,
-      { newMentorId },
-    );
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId, newMentorId };
-  }
+export const replaceMentorAssignment = async (mentorId, replaceData) => {
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/replace`, replaceData);
+  return response.data;
 };
 
-export const deleteMentor = async (mentorId) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, mentorId };
-  }
+export const replaceMentor = replaceMentorAssignment;
 
-  try {
-    const response = await API.delete(`/api/v1/admin/mentors/${mentorId}`);
-    return response.data;
-  } catch (error) {
-    return { success: true, mentorId };
-  }
+export const toggleMentorStatus = async (mentorId, isActive) => {
+  const response = await API.patch(`/api/v1/admin/mentors/${mentorId}/status`, {
+    isActive,
+  });
+  return response.data;
 };
+
+export const removeMentor = async (mentorId) => {
+  const response = await API.delete(`/api/v1/admin/mentors/${mentorId}`);
+  return response.data;
+};
+
+export const deleteMentor = removeMentor;
 /* ===========================================
    Disputes
 =========================================== */
@@ -1153,4 +1113,54 @@ export const createNotificationTemplate = async (payload) => {
     console.log(error);
     throw error;
   }
+};
+
+
+export const getColleges = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/colleges", {
+    ...getConfig(),
+    params,
+  });
+  return response.data;
+};
+
+export const getCollegeById = async (id) => {
+  const response = await API.get(`/api/v1/admin/colleges/${id}`, getConfig());
+  return response.data;
+};
+
+export const getCollegeStats = async (id) => {
+  const response = await API.get(`/api/v1/admin/colleges/${id}/stats`, getConfig());
+  return response.data;
+};
+
+export const getAssessments = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/assessments", {
+    ...getConfig(),
+    params,
+  });
+  return response.data?.assessments || response.data || [];
+};
+
+export const updateAssessment = async (assessmentId, payload) => {
+  const response = await API.put(`/api/v1/admin/assessments/${assessmentId}`, payload, getConfig());
+  return response.data;
+};
+
+export const archiveAssessment = async (assessmentId) => {
+  const response = await API.patch(`/api/v1/admin/assessments/${assessmentId}/archive`, {}, getConfig());
+  return response.data;
+};
+
+export const createAssessment = async (payload) => {
+  const response = await API.post("/api/v1/admin/assessments", payload, getConfig());
+  return response.data;
+};
+
+export const getNotifications = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/notifications", {
+    ...getConfig(),
+    params,
+  });
+  return response.data;
 };

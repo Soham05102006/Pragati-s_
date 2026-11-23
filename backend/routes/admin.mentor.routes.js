@@ -14,6 +14,7 @@ router.get('/:id',             c.getMentorById);
 router.get('/:id/performance', c.getMentorPerformance);
 router.patch('/:id/assign',    v.validateAssignBody,    c.assignMentor);
 router.patch('/:id/replace',   v.validateReplaceBody,   c.replaceMentor);
+router.patch('/:id/status',    c.toggleMentorStatus);
 router.delete('/:id',          c.removeMentor);
 
 export default router;

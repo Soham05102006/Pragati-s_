@@ -1,26 +1,18 @@
 const AssessmentStatusBadge = ({ status }) => {
-  const styles = {
-    Draft:
-      "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+  const normalized = status?.toLowerCase() || "";
+  let badgeStyle = "bg-gray-500/10 text-gray-400 border-gray-500/20";
 
-    Active:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-
-    Archived:
-      "bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300",
-  };
+  if (normalized === "active" || normalized === "published") {
+    badgeStyle = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+  } else if (normalized === "draft" || normalized === "pending") {
+    badgeStyle = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+  } else if (normalized === "archived") {
+    badgeStyle = "bg-rose-500/10 text-rose-400 border-rose-500/20";
+  }
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full
-        px-2 py-1 md:px-3
-        text-xs md:text-sm
-        font-semibold
-        transition-colors duration-300
-        ${
-          styles[status] ||
-          "bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300"
-        }`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeStyle}`}
     >
       {status}
     </span>

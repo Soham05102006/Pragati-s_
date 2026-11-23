@@ -72,7 +72,7 @@ export const getOfferForDownload = async (id, companyId) => {
   return { filename, content };
 };
 
-export default {
+const offerService = {
   createOffer,
   getOffers,
   getOfferById,
@@ -81,3 +81,5 @@ export default {
   generateOfferLetterText,
   getOfferForDownload,
 };
+
+export default offerService;

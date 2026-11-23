@@ -14,11 +14,11 @@ const useTrainingProgramDetail = (programId) => {
           Fetch Training Program
   ===================================== */
 
-  const fetchProgram = useCallback(async () => {
+  const fetchProgram = useCallback(async (silent = false) => {
     if (!programId) return;
 
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
 
       const [programData, analyticsData] = await Promise.all([
@@ -32,7 +32,7 @@ const useTrainingProgramDetail = (programId) => {
       console.error("Failed to fetch training program:", err);
       setError(err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [programId]);
 
@@ -50,6 +50,7 @@ const useTrainingProgramDetail = (programId) => {
 
   return {
     program,
+    setProgram,
     analytics,
     loading,
     error,

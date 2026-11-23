@@ -1,119 +1,119 @@
+import React from "react";
 import CompanyStatusBadge from "./CompanyStatusBadge";
 import CompanyActionBar from "./CompanyActionBar";
+import AdminTableEmptyState from "./AdminTableEmptyState";
 
-export default function CompanyTable(props) {
-  console.log("CompanyTable props:", props);
-
-  const {
-    companies,
-    darkMode,
-    onStatusChange,
-    actionLoading,
-  } = props; 
-  console.table(companies);
+export default function CompanyTable({
+  companies = [],
+  loading = false,
+  darkMode = false,
+  onStatusChange,
+  actionLoading,
+}) {
   return (
     <div
-      className={`overflow-x-auto rounded-lg shadow mt-6 ${
-        darkMode
-          ? "bg-slate-950 border border-slate-700"
-          : "bg-white"
-      }`}
+      className={`overflow-x-auto rounded-2xl border shadow-sm ${darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
+        }`}
     >
-      <table className="w-full">
+      <table className="w-full text-xs text-left">
         <thead>
           <tr
-            className={`border-b ${
-              darkMode
-                ? "border-slate-700 text-slate-300"
-                : "border-slate-200 text-slate-600"
-            }`}
+            className={`border-b ${darkMode
+                ? "bg-[#222222] border-[#333333] text-gray-400"
+                : "bg-gray-50 border-gray-200 text-gray-500"
+              }`}
           >
-            <th className="text-left p-4">Company</th>
-            <th className="text-left p-4">Industry</th>
-            <th className="text-left p-4">Location</th>
-            <th className="text-left p-4">Size</th>
-            <th className="text-left p-4">Package</th>
-            <th className="text-left p-4">Status</th>
-            <th className="text-left p-4">Score</th>
-            <th className="text-left p-4">Actions</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Company</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Industry</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Location</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Size</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Package</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Status</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider">Score</th>
+            <th className="py-3.5 px-4 font-bold uppercase tracking-wider text-right">Actions</th>
           </tr>
         </thead>
 
-        <tbody>
-          {companies.length > 0 ? (
+        <tbody className="divide-y divide-gray-100 dark:divide-[#333333]">
+          {loading ? (
+            <tr>
+              <td colSpan={8} className="py-12 px-4 text-center">
+                <div className="flex justify-center items-center gap-3">
+                  <div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                  <span className={`text-sm font-medium ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                    Loading companies...
+                  </span>
+                </div>
+              </td>
+            </tr>
+          ) : companies.length > 0 ? (
             companies.map((company) => {
               const companyName =
-                company.name ||
-                company.company ||
-                company.companyName ||
-                "-";
+                company.name || company.company || company.companyName || "-";
 
               return (
                 <tr
                   key={company.id}
-                  className={`border-b ${
-                    darkMode
-                      ? "border-slate-800"
-                      : "border-slate-100"
-                  }`}
+                  className={`transition-colors duration-150 ${darkMode ? "hover:bg-[#2E2E2E]" : "hover:bg-orange-500/[0.02]"
+                    }`}
                 >
-                  <td className="p-4">
+                  <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-semibold text-sm">
+                      <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-500 border border-orange-500/20 flex items-center justify-center font-bold text-xs shrink-0">
                         {companyName.charAt(0).toUpperCase()}
                       </div>
-                      <span className={`font-medium ${darkMode ? "text-white" : "text-slate-900"}`}>
+                      <span className={`font-semibold ${darkMode ? "text-white" : "text-gray-900"}`}>
                         {companyName}
                       </span>
                     </div>
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4 text-gray-400 font-medium">
                     {company.industry || "-"}
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4 text-gray-400 font-medium">
                     {company.location || "-"}
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4 text-gray-400 font-medium">
                     {company.size || "-"}
                   </td>
 
-                  <td className="p-4">
-                    {company.package ||
-                      company.packageOffered ||
-                      "-"}
+                  <td className="py-4 px-4 text-gray-400 font-medium">
+                    {company.package || company.packageOffered || "-"}
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4">
                     <CompanyStatusBadge
                       status={company.status || "pending"}
                       darkMode={darkMode}
                     />
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4 font-semibold text-orange-500">
                     {company.engagementScore ?? "-"}
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-4 px-4 text-right whitespace-nowrap">
                     <CompanyActionBar
                       company={company}
                       onStatusChange={onStatusChange}
                       actionLoading={actionLoading}
                       showViewButton={true}
+                      darkMode={darkMode}
                     />
                   </td>
                 </tr>
               );
             })
           ) : (
-            <tr>
-              <td colSpan={8} className="text-center p-6">
-                No companies found
-              </td>
-            </tr>
+            <AdminTableEmptyState
+              colSpan={8}
+              title="No companies found"
+              description="No partner employers match your current search and filter settings."
+              darkMode={darkMode}
+            />
           )}
         </tbody>
       </table>
