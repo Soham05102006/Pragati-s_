@@ -1,4 +1,28 @@
-import React from "react";
+const formatTimeSpent = (result) => {
+  const seconds =
+    result?.timeTakenSeconds ??
+    (result?.timeSpentMinutes != null ? Number(result.timeSpentMinutes) * 60 : null);
+
+  if (seconds === null || seconds === undefined || isNaN(seconds)) {
+    return "0 mins";
+  }
+
+  const total = Math.max(0, Math.floor(Number(seconds)));
+  if (total === 0) {
+    return "0 mins";
+  }
+
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+
+  if (mins === 0) {
+    return `${secs} sec${secs === 1 ? "" : "s"}`;
+  }
+  if (secs === 0) {
+    return `${mins} min${mins === 1 ? "" : "s"}`;
+  }
+  return `${mins}m ${secs}s`;
+};
 
 export default function ResultSummary({ result }) {
   if (!result) return null;
@@ -31,7 +55,7 @@ export default function ResultSummary({ result }) {
         <div className="rounded-xl bg-gray-50 p-3">
           <p className="text-xs text-gray-500">Time Spent</p>
           <p className="text-xl font-bold text-gray-800">
-            {result.timeSpentMinutes || 0} mins
+            {formatTimeSpent(result)}
           </p>
         </div>
       </div>

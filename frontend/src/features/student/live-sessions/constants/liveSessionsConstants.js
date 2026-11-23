@@ -19,12 +19,14 @@ export const SESSION_STATUS = {
   UPCOMING: "Upcoming",
   LIVE: "Live",
   COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
 };
 
 export const SESSION_STATUS_COLORS = {
   [SESSION_STATUS.UPCOMING]:  { bg: "bg-blue-50",   text: "text-blue-600",   border: "border-blue-200" },
   [SESSION_STATUS.LIVE]:      { bg: "bg-red-50",    text: "text-red-600",    border: "border-red-200" },
   [SESSION_STATUS.COMPLETED]: { bg: "bg-green-50",  text: "text-green-600",  border: "border-green-200" },
+  [SESSION_STATUS.CANCELLED]: { bg: "bg-rose-50",   text: "text-rose-600",   border: "border-rose-200" },
 };
 
 export const ATTENDANCE_STATUS = {

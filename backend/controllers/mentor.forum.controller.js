@@ -21,7 +21,7 @@ let inMemoryThreads = [
         time: "2 hours ago",
         content: "Could someone clarify if Question 5 requires using dynamic programming or if a greedy approach is acceptable? The constraints aren't explicit.",
         votes: 3,
-        voted: null
+        voted: null,
       },
       {
         id: "post-2",
@@ -31,9 +31,9 @@ let inMemoryThreads = [
         time: "1 hour ago",
         content: "Both approaches are acceptable, but dynamic programming ensures optimal time complexity O(N*W). Make sure to write down your recurrence relation clearly.",
         votes: 8,
-        voted: null
-      }
-    ]
+        voted: null,
+      },
+    ],
   },
   {
     id: "thread-2",
@@ -53,9 +53,9 @@ let inMemoryThreads = [
         time: "Yesterday",
         content: "Find the sample project files at github.com/pragati-lms/microservices-demo. Please review before next week's workshop.",
         votes: 12,
-        voted: null
-      }
-    ]
+        voted: null,
+      },
+    ],
   },
   {
     id: "thread-3",
@@ -75,11 +75,37 @@ let inMemoryThreads = [
         time: "2 days ago",
         content: "Does anyone know what topics TechCorp typically emphasizes in their technical assessment round?",
         votes: 5,
-        voted: null
-      }
-    ]
-  }
+        voted: null,
+      },
+    ],
+  },
 ];
+
+const mockThreads = inMemoryThreads;
+
+const isConnectionError = (error) => {
+  if (!error) return false;
+  if (
+    error.code === "ECONNREFUSED" ||
+    error.code === "ENOTFOUND" ||
+    error.code === "ETIMEDOUT" ||
+    error.code === "EHOSTUNREACH" ||
+    error.code === "ENETUNREACH" ||
+    error.code === "ECONNRESET"
+  ) {
+    return true;
+  }
+  if (
+    typeof error.message === "string" &&
+    (error.message.startsWith("connect ECONNREFUSED") ||
+      error.message.startsWith("connect ETIMEDOUT") ||
+      error.message.includes("getaddrinfo ENOTFOUND") ||
+      error.message.includes("Connection terminated unexpectedly"))
+  ) {
+    return true;
+  }
+  return false;
+};
 
 const getIdentity = async (req, res) => {
   const rawUserId = req.user?.userId || req.user?.id || req.user?.uid;
@@ -87,14 +113,31 @@ const getIdentity = async (req, res) => {
     res.status(401).json({ success: false, message: "Unauthorized" });
     return null;
   }
-  const resolvedId = await resolveUserIntId(rawUserId);
-  const userId = resolvedId || rawUserId;
-  return {
-    userId,
-    rawUserId,
-    name: req.user?.name,
-    role: String(req.user?.role || "").toLowerCase()
-  };
+  try {
+    const resolvedId = await resolveUserIntId(rawUserId);
+    if (!resolvedId && process.env.NODE_ENV === "production") {
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return null;
+    }
+    const userId = resolvedId || rawUserId;
+    return {
+      userId,
+      rawUserId,
+      name: req.user?.name,
+      role: String(req.user?.role || "").toLowerCase(),
+    };
+  } catch (error) {
+    if (process.env.NODE_ENV !== "production" && isConnectionError(error)) {
+      return {
+        userId: rawUserId,
+        rawUserId,
+        name: req.user?.name,
+        role: String(req.user?.role || "").toLowerCase(),
+      };
+    }
+    res.status(500).json({ success: false, message: "Authentication service unavailable" });
+    return null;
+  }
 };
 
 const parseId = (value) => {
@@ -120,17 +163,21 @@ export const getThreads = async (req, res) => {
       userId = await resolveUserIntId(rawUserId);
     }
 
-    if (isStage2MockEnabled()) {
+    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
       try {
         const threads = await forumService.listThreads(userId, req.query.category);
         if (threads && threads.length > 0) {
           return res.status(200).json(threads);
         }
-      } catch (dbErr) { }
+      } catch (dbErr) {
+        if (process.env.NODE_ENV === "production" || !isConnectionError(dbErr)) {
+          throw dbErr;
+        }
+      }
 
       const { category } = req.query;
       if (category && category !== "All") {
-        const filtered = inMemoryThreads.filter(t => t.category.toLowerCase() === String(category).toLowerCase());
+        const filtered = inMemoryThreads.filter((t) => t.category.toLowerCase() === String(category).toLowerCase());
         return res.status(200).json(filtered);
       }
       return res.status(200).json(inMemoryThreads);
@@ -157,26 +204,32 @@ export const createThread = async (req, res) => {
     // Derive author exclusively from server-verified req.user (do NOT trust req.body.startedBy)
     const verifiedAuthor = req.user?.name || (isMentor ? "Mentor User" : "Student User");
 
-    if (!isStage2MockEnabled() || Number.isInteger(Number(identity.rawUserId))) {
-      if (Number.isInteger(identity.userId)) {
-        try {
-          const thread = await forumService.createThread(identity.userId, {
-            ...req.body,
-            startedBy: verifiedAuthor
-          });
-          if (thread) {
-            return res.status(201).json({ ...thread, startedBy: verifiedAuthor });
-          }
-        } catch (dbErr) {
+    if (Number.isInteger(identity.userId)) {
+      try {
+        const thread = await forumService.createThread(identity.userId, {
+          ...req.body,
+          startedBy: verifiedAuthor,
+        });
+        if (thread) {
+          return res.status(201).json({ ...thread, startedBy: verifiedAuthor });
+        }
+      } catch (dbErr) {
+        if (dbErr.statusCode) {
+          return res.status(dbErr.statusCode).json({ success: false, message: dbErr.message });
+        }
+        if (process.env.NODE_ENV === "production" || !isConnectionError(dbErr)) {
           console.error("createThread database error:", dbErr);
           return res.status(500).json({ success: false, message: "Failed to create discussion" });
         }
       }
+    }
+
+    if (process.env.NODE_ENV === "production") {
       return res.status(403).json({ success: false, message: "User profile not found in database" });
     }
 
     // Explicit test-only mock fallback for synthetic test identities (e.g. "u-1")
-    if (isStage2MockEnabled()) {
+    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
       const { title, category, description } = req.body || {};
       const newThread = {
         id: `thread-${Date.now()}`,
@@ -196,15 +249,14 @@ export const createThread = async (req, res) => {
             time: "Just now",
             content: description.trim(),
             votes: 0,
-            voted: null
-          }
-        ]
+            voted: null,
+          },
+        ],
       };
       inMemoryThreads.unshift(newThread);
       return res.status(201).json(newThread);
     }
 
-    // In production, unresolvable user ID cannot create threads
     return res.status(403).json({ success: false, message: "User profile not found in database" });
   } catch (error) {
     console.error("createThread error:", error);
@@ -274,14 +326,19 @@ export const addReply = async (req, res) => {
         }
         return res.status(404).json({ success: false, message: "Discussion or parent post not found" });
       } catch (dbErr) {
-        console.error("addReply database error:", dbErr);
-        return res.status(500).json({ success: false, message: "Failed to post reply" });
+        if (dbErr.statusCode) {
+          return res.status(dbErr.statusCode).json({ success: false, message: dbErr.message });
+        }
+        if (process.env.NODE_ENV === "production" || !isConnectionError(dbErr)) {
+          console.error("addReply database error:", dbErr);
+          return res.status(500).json({ success: false, message: "Failed to post reply" });
+        }
       }
     }
 
     // Explicit test-only mock fallback
-    if (isStage2MockEnabled()) {
-      const thread = inMemoryThreads.find(t => String(t.id) === String(threadIdParam));
+    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
+      const thread = inMemoryThreads.find((t) => String(t.id) === String(threadIdParam));
       if (!thread) {
         return res.status(404).json({ success: false, message: "Discussion or parent post not found" });
       }
@@ -303,6 +360,7 @@ export const addReply = async (req, res) => {
 
     return res.status(404).json({ success: false, message: "Discussion or parent post not found" });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     console.error("addReply error:", error);
     return res.status(500).json({ success: false, message: "Failed to post reply" });
   }
@@ -312,16 +370,22 @@ export const updatePost = async (req, res) => {
   try {
     const identity = await getIdentity(req, res);
     if (!identity) return;
+    const threadId = parseId(req.params.threadId);
     const postId = parseId(req.params.postId);
-    if (!postId || typeof req.body?.content !== "string" || !req.body.content.trim()) {
-      return res.status(400).json({ success: false, message: "A valid post ID and content are required" });
+    if (!threadId || !postId) return res.status(400).json({ success: false, message: "Invalid discussion or post ID" });
+    if (typeof req.body?.content !== "string" || !req.body.content.trim()) {
+      return res.status(400).json({ success: false, message: "Post content is required" });
     }
-    const post = await forumService.updatePost(identity.userId, identity.role, postId, req.body.content);
-    if (!post) return res.status(403).json({ success: false, message: "You cannot edit this post" });
-    return res.status(200).json({ success: true });
+    const updated = await forumService.updatePost(identity.userId, identity.role, threadId, postId, req.body.content);
+    if (!updated) {
+      return res.status(404).json({ success: false, message: "Discussion post not found or unauthorized" });
+    }
+    const serialized = await forumService.serializePost(updated, identity.userId);
+    return res.status(200).json(serialized);
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     console.error("updatePost error:", error);
-    return res.status(500).json({ success: false, message: "Failed to update post" });
+    return res.status(500).json({ success: false, message: "Failed to update reply" });
   }
 };
 
@@ -329,14 +393,18 @@ export const deletePost = async (req, res) => {
   try {
     const identity = await getIdentity(req, res);
     if (!identity) return;
+    const threadId = parseId(req.params.threadId);
     const postId = parseId(req.params.postId);
-    if (!postId) return res.status(400).json({ success: false, message: "Invalid post ID" });
-    const deleted = await forumService.deletePost(identity.userId, identity.role, postId);
-    if (!deleted) return res.status(403).json({ success: false, message: "You cannot delete this post" });
+    if (!threadId || !postId) return res.status(400).json({ success: false, message: "Invalid discussion or post ID" });
+    const deleted = await forumService.deletePost(identity.userId, identity.role, threadId, postId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Discussion post not found or unauthorized" });
+    }
     return res.status(200).json({ success: true });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     console.error("deletePost error:", error);
-    return res.status(500).json({ success: false, message: "Failed to delete post" });
+    return res.status(500).json({ success: false, message: "Failed to delete reply" });
   }
 };
 
@@ -346,15 +414,29 @@ export const voteOnPost = async (req, res) => {
     if (!identity) return;
     const threadId = parseId(req.params.threadId);
     const postId = parseId(req.params.postId);
-    const { direction } = req.body || {};
-    if (!threadId || !postId || !["up", "down", "none"].includes(direction)) {
-      return res.status(400).json({ success: false, message: "Invalid vote request" });
+    if (!threadId || !postId) return res.status(400).json({ success: false, message: "Invalid discussion or post ID" });
+
+    let direction = req.body?.direction;
+    if (direction === undefined && req.body?.value !== undefined) {
+      if (req.body.value === 1) direction = "up";
+      else if (req.body.value === -1) direction = "down";
+      else if (req.body.value === 0) direction = "none";
+      else {
+        return res.status(400).json({ success: false, message: "Invalid vote direction. Must be 'up', 'down', or 'none'" });
+      }
     }
-    const post = await forumService.voteOnPost(identity.userId, threadId, postId, direction);
-    return res.status(200).json(post);
+    if (typeof direction === "string") {
+      direction = direction.toLowerCase().trim();
+    }
+    if (!["up", "down", "none"].includes(direction)) {
+      return res.status(400).json({ success: false, message: "Invalid vote direction. Must be 'up', 'down', or 'none'" });
+    }
+
+    const result = await forumService.voteOnPost(identity.userId, threadId, postId, direction);
+    return res.status(200).json(result);
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     console.error("voteOnPost error:", error);
-    return res.status(500).json({ success: false, message: "Failed to save vote" });
+    return res.status(500).json({ success: false, message: "Failed to register vote" });
   }
 };

@@ -10,7 +10,7 @@ const JoinSessionButton = ({ session }) => {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
 
-  if (!session || session.status === "Completed") return null;
+  if (!session || session.status === "Completed" || session.status === "Cancelled") return null;
 
   const joinable = canJoinSession(session);
 

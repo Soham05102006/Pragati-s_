@@ -20,7 +20,7 @@ router.get("/threads", getThreads);
 router.post("/threads", ...forumAccess, createThread);
 router.put("/threads/:threadId", ...forumAccess, updateThread);
 router.delete("/threads/:threadId", ...forumAccess, deleteThread);
-router.post("/threads/:threadId/reply", ...forumAccess, addReply);
+router.post("/threads/:threadId/reply", authMiddleware, roleMiddleware("mentor", "student", "admin"), addReply);
 router.put("/threads/:threadId/posts/:postId", ...forumAccess, updatePost);
 router.delete("/threads/:threadId/posts/:postId", ...forumAccess, deletePost);
 router.post("/threads/:threadId/posts/:postId/vote", ...forumAccess, voteOnPost);

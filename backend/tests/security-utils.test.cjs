@@ -1,14 +1,26 @@
-const test = require("node:test");
+const { test, before } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
-const loadModule = (relativePath) => {
+const loadModule = async (relativePath) => {
   const absolutePath = path.resolve(__dirname, relativePath);
-  return require(absolutePath);
+  return await import(pathToFileURL(absolutePath).href);
 };
 
-const { verifyCourseAccess, validateLessonAccess, validateResourceAccess } = loadModule("../src/utils/learningSecurity.js");
-const { generateSecureResourceUrl, verifySecureResourceToken } = loadModule("../src/utils/resourceUtils.js");
+let verifyCourseAccess, validateLessonAccess, validateResourceAccess;
+let generateSecureResourceUrl, verifySecureResourceToken;
+
+before(async () => {
+  const learning = await loadModule("../src/utils/learningSecurity.js");
+  verifyCourseAccess = learning.verifyCourseAccess;
+  validateLessonAccess = learning.validateLessonAccess;
+  validateResourceAccess = learning.validateResourceAccess;
+
+  const resource = await loadModule("../src/utils/resourceUtils.js");
+  generateSecureResourceUrl = resource.generateSecureResourceUrl;
+  verifySecureResourceToken = resource.verifySecureResourceToken;
+});
 
 const studentId = "123e4567-e89b-12d3-a456-426614174000";
 const courseId = "123e4567-e89b-42d3-a456-426614174001";

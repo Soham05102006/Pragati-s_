@@ -921,11 +921,37 @@ test("Slots: Mentor can create slot with valid payload (201)", async () => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${mentorToken}`
     },
-    body: JSON.stringify({ time: "09:00 AM", day: "Friday" })
+    body: JSON.stringify({ time: "09:00 AM", day: "Friday", date: "2026-11-20" })
   });
   assert.equal(res.status, 201);
   const data = await res.json();
   assert.equal(data.createdBy, "m-audit-1");
+});
+
+test("Slots: Creating a slot without a valid date rejects with 400", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const mentorToken = createTestJwt({ id: "m-audit-1", role: "mentor" });
+  const res1 = await fetch(`${baseUrl}/api/v1/slots`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${mentorToken}`
+    },
+    body: JSON.stringify({ time: "10:00 AM", day: "Monday" })
+  });
+  assert.equal(res1.status, 400);
+  const data1 = await res1.json();
+  assert.match(data1.message, /valid slot date/i);
+
+  const res2 = await fetch(`${baseUrl}/api/v1/slots`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${mentorToken}`
+    },
+    body: JSON.stringify({ time: "10:00 AM", day: "Monday", date: "invalid-date" })
+  });
+  assert.equal(res2.status, 400);
 });
 
 test("Slots: Mentor slot creation rejects invalid time or day with 400", async () => {
@@ -1030,6 +1056,73 @@ test("Slots: GET /weekly sanitizes booked student info for student viewers", asy
   assert.ok(slot5);
   assert.equal(slot5.student, "Booked");
   assert.equal(slot5.studentId, undefined);
+});
+
+test("Slots: GET /weekly propagates service-level 403 and 500 without converting to mock 200", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalQuery = pool.query;
+
+  try {
+    // 1. Service-level 403 (mentor profile not found in database)
+    pool.query = async (text) => {
+      const sql = String(text || "");
+      if (sql.includes("FROM mentors")) return { rows: [] };
+      return { rows: [] };
+    };
+
+    const mentorToken = createTestJwt({ id: 9999, role: "mentor" });
+    const res403 = await fetch(`${baseUrl}/api/v1/slots/weekly`, {
+      headers: { Authorization: `Bearer ${mentorToken}` }
+    });
+    assert.equal(res403.status, 403);
+    const data403 = await res403.json();
+    assert.equal(data403.success, false);
+
+    // 2. Service-level database error (500)
+    pool.query = async () => {
+      const err = new Error("syntax error in SQL");
+      err.code = "42601";
+      throw err;
+    };
+
+    const res500 = await fetch(`${baseUrl}/api/v1/slots/weekly`, {
+      headers: { Authorization: `Bearer ${mentorToken}` }
+    });
+    assert.equal(res500.status, 500);
+  } finally {
+    pool.query = originalQuery;
+  }
+});
+
+test("Slots: Production mode rejects mock slot creation on service failure (500)", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalEnv = process.env.NODE_ENV;
+  const originalQuery = pool.query;
+
+  try {
+    process.env.NODE_ENV = "production";
+    pool.query = async () => {
+      const err = new Error("connect ECONNREFUSED 127.0.0.1:5432");
+      err.code = "ECONNREFUSED";
+      throw err;
+    };
+
+    const mentorToken = createTestJwt({ id: 10, role: "mentor" });
+    const res = await fetch(`${baseUrl}/api/v1/slots`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${mentorToken}`
+      },
+      body: JSON.stringify({ time: "09:00 AM", day: "Friday", date: "2026-11-20" })
+    });
+    assert.equal(res.status, 500);
+    const data = await res.json();
+    assert.equal(data.success, false);
+  } finally {
+    process.env.NODE_ENV = originalEnv;
+    pool.query = originalQuery;
+  }
 });
 
 // ====================================================
@@ -1150,6 +1243,86 @@ test("Forum: POST /threads/:threadId/reply derives author and isMentor from serv
   assert.equal(data.isMentor, false);
 });
 
+test("Forum: PUT /threads/:threadId/posts/:postId through wrong thread URL returns 404", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalQuery = pool.query;
+
+  // Post 10 belongs to thread 1, but request calls /threads/999/posts/10
+  pool.query = async (text) => {
+    const sql = String(text || "");
+    if (sql.includes("UPDATE mentor_forum_posts")) {
+      return { rowCount: 0, rows: [] };
+    }
+    return { rows: [] };
+  };
+
+  try {
+    const mentorToken = createTestJwt({ id: 10, role: "mentor" });
+    const res = await fetch(`${baseUrl}/api/v1/forum/threads/999/posts/10`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${mentorToken}`
+      },
+      body: JSON.stringify({ content: "Updated content across threads" })
+    });
+    assert.equal(res.status, 404);
+  } finally {
+    pool.query = originalQuery;
+  }
+});
+
+test("Forum: DELETE /threads/:threadId/posts/:postId through wrong thread URL returns 404", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalQuery = pool.query;
+
+  pool.query = async (text) => {
+    const sql = String(text || "");
+    if (sql.includes("UPDATE mentor_forum_posts SET deleted_at")) {
+      return { rowCount: 0, rows: [] };
+    }
+    return { rows: [] };
+  };
+
+  try {
+    const mentorToken = createTestJwt({ id: 10, role: "mentor" });
+    const res = await fetch(`${baseUrl}/api/v1/forum/threads/999/posts/10`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${mentorToken}` }
+    });
+    assert.equal(res.status, 404);
+  } finally {
+    pool.query = originalQuery;
+  }
+});
+
+test("Forum: POST /threads/:threadId/posts/:postId/vote rejects invalid vote directions with 400", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const mentorToken = createTestJwt({ id: 10, role: "mentor" });
+
+  const res1 = await fetch(`${baseUrl}/api/v1/forum/threads/1/posts/10/vote`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${mentorToken}`
+    },
+    body: JSON.stringify({ direction: "diagonal" })
+  });
+  assert.equal(res1.status, 400);
+  const data1 = await res1.json();
+  assert.match(data1.message, /invalid vote direction/i);
+
+  const res2 = await fetch(`${baseUrl}/api/v1/forum/threads/1/posts/10/vote`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${mentorToken}`
+    },
+    body: JSON.stringify({ value: 99 })
+  });
+  assert.equal(res2.status, 400);
+});
+
 // ====================================================
 // 7. STAGE 2: MENTOR PROJECTS SECURITY & ALIASES TESTS
 // ====================================================
@@ -1228,6 +1401,38 @@ test("Projects: Route aliases (/api/v1/projects, /api/projects) enforce identica
     headers: { Authorization: `Bearer ${mentorToken}` }
   });
   assert.equal(res3.status, 200);
+});
+
+test("Projects: Production mode rejects mock persistence on database failure", async () => {
+  const baseUrl = await getStage2ServerUrl();
+  const originalEnv = process.env.NODE_ENV;
+  const originalQuery = pool.query;
+
+  try {
+    process.env.NODE_ENV = "production";
+    pool.query = async () => {
+      const err = new Error("connect ECONNREFUSED 127.0.0.1:5432");
+      err.code = "ECONNREFUSED";
+      throw err;
+    };
+
+    const mentorToken = createTestJwt({ id: "m-proj-1", role: "mentor" });
+    const res = await fetch(`${baseUrl}/api/v1/project`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${mentorToken}`
+      },
+      body: JSON.stringify({ title: "Prod Offline Project", type: "team" })
+    });
+    assert.equal(res.status, 500);
+    const data = await res.json();
+    assert.equal(data.success, false);
+    assert.match(data.message, /Failed to create project/i);
+  } finally {
+    process.env.NODE_ENV = originalEnv;
+    pool.query = originalQuery;
+  }
 });
 
 // ====================================================

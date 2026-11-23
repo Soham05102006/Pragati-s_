@@ -53,8 +53,8 @@ export default function PerformancePage() {
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
   const moduleAverage = useMemo(() => {
-    const modules = performance?.moduleProgress || [];
-    return modules.length ? Math.round(modules.reduce((sum, module) => sum + Number(module.progress || 0), 0) / modules.length) : 0;
+    const modules = (performance?.moduleProgress || []).filter((module) => Number(module.totalLessons || 0) > 0);
+    return modules.length ? Math.round(modules.reduce((sum, module) => sum + Number(module.progress || 0), 0) / modules.length) : null;
   }, [performance]);
 
   const trend = performance?.improvementTrend || [];
@@ -91,8 +91,8 @@ export default function PerformancePage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={<Award size={18} />} label="Overall score" value={`${Number(performance?.overallScore || 0).toFixed(1)}%`} hint="Across available graded activities" />
-        <MetricCard icon={<BarChart3 size={18} />} label="Course progress" value={`${moduleAverage}%`} hint={`${(performance?.moduleProgress || []).length} published courses`} />
-        <MetricCard icon={<CalendarDays size={18} />} label="Attendance" value={`${attendance.toFixed(1)}%`} hint={`${performance?.sessionsAttended || 0} of ${performance?.totalSessions || 0} attended`} />
+        <MetricCard icon={<BarChart3 size={18} />} label="Course progress" value={moduleAverage === null ? '—' : `${moduleAverage}%`} hint={moduleAverage === null ? 'No course lessons yet' : `${(performance?.moduleProgress || []).length} published courses`} />
+        <MetricCard icon={<CalendarDays size={18} />} label="Attendance" value={performance?.totalSessions ? `${attendance.toFixed(1)}%` : '—'} hint={performance?.totalSessions ? `${performance?.sessionsAttended || 0} of ${performance.totalSessions} attended` : 'No sessions yet'} />
         <MetricCard icon={<Zap size={18} />} label="XP" value={performance?.xpTotal || 0} hint="Earned from tracked learning activity" />
       </div>
 
@@ -114,7 +114,7 @@ export default function PerformancePage() {
           <div className="flex items-start justify-between gap-4"><div><h2 className="text-base font-semibold text-slate-900">Batch standing</h2><p className="mt-1 text-xs text-slate-500">Current course-progress ranking among active students.</p></div><Medal size={18} className="text-amber-500" /></div>
           <div className="mt-7 text-center">
             <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-[10px] border-blue-100 bg-blue-50"><div><p className="text-3xl font-bold text-blue-700">{rank || '—'}</p><p className="text-[11px] font-semibold uppercase tracking-wide text-blue-500">Rank</p></div></div>
-            <p className="mt-4 text-sm font-semibold text-slate-900">{performance?.batchPercentile || 0}th percentile</p>
+            <p className="mt-4 text-sm font-semibold text-slate-900">{totalStudents > 1 ? `${performance?.batchPercentile || 0}th percentile` : 'Not enough students to rank'}</p>
             <p className="mt-1 text-xs text-slate-500">{totalStudents ? `Out of ${totalStudents} active students` : 'Ranking will appear as cohort data grows'}</p>
           </div>
         </section>
@@ -137,7 +137,7 @@ export default function PerformancePage() {
           <div><h2 className="text-base font-semibold text-slate-900">Submission history</h2><p className="mt-1 text-xs text-slate-500">Drill down into recent graded activity.</p></div>
           <div className="flex flex-wrap items-center gap-2">{Object.entries(ACTIVITY_META).map(([key, value]) => <button key={key} type="button" onClick={() => { setType(key); setPage(1); }} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${type === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{value.label}</button>)}</div>
         </div>
-        {historyLoading ? <div className="space-y-2 p-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}</div> : history.submissions.length === 0 ? <div className="px-5 py-12 text-center text-sm text-slate-400">No submission history for this filter.</div> : <div className="divide-y divide-slate-100">{history.submissions.map((item) => <div key={`${item.type}-${item.submissionId}`} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_160px_100px_170px] sm:items-center"><div><p className="text-sm font-semibold text-slate-900">{item.activityTitle}</p><p className="mt-1 text-xs capitalize text-slate-400">{item.type}</p></div><span className="text-xs text-slate-500">{formatDate(item.submittedAt)}</span><span className={`text-sm font-bold ${item.score == null ? 'text-slate-400' : item.score >= 80 ? 'text-emerald-600' : item.score >= 50 ? 'text-amber-600' : 'text-rose-600'}`}>{item.score == null ? '—' : `${item.score}%`}</span><span className="text-xs font-medium text-slate-400">Tracked performance activity</span></div>)}</div>}
+        {historyLoading ? <div className="space-y-2 p-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}</div> : history.submissions.length === 0 ? <div className="px-5 py-12 text-center text-sm text-slate-400">No submission history for this filter.</div> : <div className="divide-y divide-slate-100">{history.submissions.map((item) => <div key={`${item.type}-${item.submissionId}`} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_160px_100px_170px] sm:items-center"><div><p className="text-sm font-semibold text-slate-900">{item.activityTitle}</p><p className="mt-1 text-xs capitalize text-slate-400">{item.type}</p></div><span className="text-xs text-slate-500">{formatDate(item.submittedAt)}</span><span className={`text-sm font-bold ${item.score == null ? 'text-slate-400' : item.score >= 80 ? 'text-emerald-600' : item.score >= 50 ? 'text-amber-600' : 'text-rose-600'}`}>{item.score == null ? '—' : `${item.score}%`}</span><span className="text-xs font-medium text-slate-400">{item.type === 'coding' ? 'Coding submission' : item.type === 'assignment' ? 'Assignment' : 'Assessment attempt'}</span></div>)}</div>}
         <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3"><span className="text-xs text-slate-500">Page {history.pagination?.page || page} of {Math.max(1, history.pagination?.totalPages || 1)}</span><div className="flex items-center gap-2"><button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1 || historyLoading} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40"><ChevronLeft size={14} /> Previous</button><button type="button" onClick={() => setPage((value) => value + 1)} disabled={historyLoading || page >= (history.pagination?.totalPages || 1)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40">Next <ChevronRight size={14} /></button></div></div>
       </section>
     </StudentPageShell>

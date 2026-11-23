@@ -21,9 +21,11 @@ router.get("/", getNotifications);
 
 // PRD: PATCH /api/student/notifications/read with { notificationIds: [...] | "all" }
 router.patch("/read", markNotificationsRead);
+router.put("/read", markNotificationsRead);
 
 // Backwards-compatible legacy endpoints.
 router.patch("/:notificationId/read", markNotificationRead);
+router.put("/:notificationId/read", markNotificationRead);
 router.patch("/mark-all-read", markAllNotificationsRead);
 
 router.get("/preferences", getNotificationPreferences);
