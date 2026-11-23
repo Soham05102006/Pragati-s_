@@ -693,7 +693,6 @@ const Assessments = () => {
                     onChange={(e) => setTestType(e.target.value)}
                   >
                     <option>Technical</option>
-                    <option>Behavioural</option>
                     <option>Aptitude</option>
                     <option>Design</option>
                   </select>
