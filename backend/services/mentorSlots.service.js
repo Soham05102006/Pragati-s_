@@ -3,6 +3,42 @@ import { isStage2MockEnabled } from "../config/testMockConfig.js";
 
 const DAY_KEYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const isConnectionError = (error) => {
+  if (!error) return false;
+  if (
+    error.code === "ECONNREFUSED" ||
+    error.code === "ENOTFOUND" ||
+    error.code === "ETIMEDOUT" ||
+    error.code === "EHOSTUNREACH" ||
+    error.code === "ENETUNREACH" ||
+    error.code === "ECONNRESET"
+  ) {
+    return true;
+  }
+  if (
+    typeof error.message === "string" &&
+    (error.message.startsWith("connect ECONNREFUSED") ||
+      error.message.startsWith("connect ETIMEDOUT") ||
+      error.message.includes("getaddrinfo ENOTFOUND") ||
+      error.message.includes("Connection terminated unexpectedly"))
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const isDatabaseUserRef = (userReference) => {
+  const numericId = Number(userReference);
+  if (Number.isSafeInteger(numericId) && numericId > 0) return true;
+  if (
+    typeof userReference === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userReference)
+  ) {
+    return true;
+  }
+  return false;
+};
+
 let mockSlots = [
   { id: "slot-1", time: "10:00 AM", duration: "30 min", status: "Available", day: "Mon", date: "2026-10-19" },
   { id: "slot-2", time: "10:30 AM", duration: "30 min", status: "Booked", day: "Mon", student: "Rahul Sharma", studentId: "stud-1", bookingId: "booking-1", date: "2026-10-19" },
@@ -138,6 +174,7 @@ export const listMentorSlots = async (userReference, role) => {
   if (isStage2MockEnabled()) {
     let dbSlots = [];
     let studentId = null;
+    const isDbRef = isDatabaseUserRef(userReference);
     try {
       if (role === "mentor") {
         const mentorId = await resolveMentorId(userReference);
@@ -149,14 +186,24 @@ export const listMentorSlots = async (userReference, role) => {
           dbSlots = result.rows.map(formatSlot);
           return { status: 200, slots: dbSlots };
         }
+        if (isDbRef) {
+          return { status: 403, message: "Mentor profile not found" };
+        }
       } else {
         if (role === "student") {
           studentId = await resolveStudentId(userReference);
+          if (isDbRef && !studentId) {
+            return { status: 403, message: "Student profile not found" };
+          }
         }
         const result = await pool.query(`${slotSelect} ORDER BY slot_date, start_time, id`);
         dbSlots = result.rows.map(formatSlot);
       }
-    } catch (err) {}
+    } catch (err) {
+      if (!isConnectionError(err)) {
+        throw err;
+      }
+    }
 
     const allSlots = [...mockSlots, ...dbSlots];
     if (role === "student") {

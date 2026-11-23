@@ -1,3 +1,5 @@
+import api from "../../../services/api";
+
 // Merged mock data supporting both rich toast alerts and timeAgo formats
 export const mockNotificationData = [
   {
@@ -53,53 +55,20 @@ const handleAuthError = () => {
  * Falls back to mock data if the API request fails or backend isn't ready.
  */
 export const fetchNotificationsAPI = async () => {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-
-  if (!token) {
-    return [];
-  }
-
   try {
-    const response = await fetch("/api/v1/notifications", {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      return [];
-    }
-
-    if (!response.ok) {
-      return [];
-    }
-
-    // CHECK 1: Ensure the response is actually JSON before parsing
-    const contentType = response.headers.get("content-type");
-    if (!contentType || !contentType.includes("application/json")) {
-      return [];
-    }
-
-    const resData = await response.json();
+    const response = await api.get("/v1/notifications");
+    const resData = response.data;
     return resData?.data?.notifications || resData?.notifications || (Array.isArray(resData) ? resData : []);
   } catch (error) {
     console.warn("Notifications API notice:", error.message || error);
     return [];
   }
 };
+
 /**
  * Main API function to mark/dismiss a notification as read.
  */
 export const markNotificationAsReadAPI = async (idOrIds) => {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-
-  if (!token) {
-    handleAuthError();
-    return false;
-  }
-
   const payload =
     idOrIds === "all"
       ? { markAll: true }
@@ -108,22 +77,13 @@ export const markNotificationAsReadAPI = async (idOrIds) => {
       : { notificationIds: [idOrIds] };
 
   try {
-    const response = await fetch(`/api/v1/notifications/read`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (response.status === 401 || response.status === 403) {
+    const response = await api.put("/v1/notifications/read", payload);
+    return response.status >= 200 && response.status < 300;
+  } catch (error) {
+    if (error.response?.status === 401 || error.response?.status === 403) {
       handleAuthError();
       return false;
     }
-
-    return response.ok;
-  } catch (error) {
     console.error(`Error marking notification(s) as read:`, error);
     return false;
   }
@@ -136,51 +96,30 @@ export const markNotificationAsReadAPI = async (idOrIds) => {
  * so the hook can redirect to /login.
  */
 export const getNotifications = async () => {
-  const token = localStorage.getItem("token");
+  try {
+    const response = await api.get("/v1/notifications");
+    const resData = response.data;
+    const items =
+      Array.isArray(resData?.data?.notifications) &&
+      resData.data.notifications.length > 0
+        ? resData.data.notifications
+        : Array.isArray(resData?.notifications)
+        ? resData.notifications
+        : Array.isArray(resData)
+        ? resData
+        : [];
 
-  if (!token) {
-    const err = new Error("Authentication token missing");
-    err.status = 401;
+    return items;
+  } catch (error) {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      const err = new Error("Authentication expired");
+      err.status = 401;
+      throw err;
+    }
+    const err = new Error(error.response?.data?.message || error.message || "Failed to fetch notifications");
+    err.status = error.response?.status || 500;
     throw err;
   }
-
-  const response = await fetch("/api/v1/notifications", {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    const err = new Error("Authentication expired");
-    err.status = 401;
-    throw err;
-  }
-
-  if (!response.ok) {
-    const err = new Error("Failed to fetch notifications");
-    err.status = response.status;
-    throw err;
-  }
-
-  const contentType = response.headers.get("content-type");
-  if (!contentType || !contentType.includes("application/json")) {
-    throw new Error("Notifications response was not JSON");
-  }
-
-  const resData = await response.json();
-  const items =
-    Array.isArray(resData?.data?.notifications) &&
-    resData.data.notifications.length > 0
-      ? resData.data.notifications
-      : Array.isArray(resData?.notifications)
-      ? resData.notifications
-      : Array.isArray(resData)
-      ? resData
-      : [];
-
-  return items;
 };
 
 export const sendNotificationAPI = async ({
@@ -193,21 +132,8 @@ export const sendNotificationAPI = async ({
   sendEmail = false,
   recipients = [],
 }) => {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-
-  if (!token) {
-    const err = new Error("Authentication token missing");
-    err.status = 401;
-    throw err;
-  }
-
-  const response = await fetch("/api/v1/notifications/send", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  try {
+    const response = await api.post("/v1/notifications/send", {
       title,
       message,
       type,
@@ -216,61 +142,40 @@ export const sendNotificationAPI = async ({
       linkUrl,
       sendEmail,
       recipients,
-    }),
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    const err = new Error("Authentication expired");
-    err.status = 401;
-    throw err;
+    });
+    return response.data;
+  } catch (error) {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      const err = new Error("Authentication expired");
+      err.status = 401;
+      throw err;
+    }
+    throw new Error(error.response?.data?.error || error.response?.data?.message || error.message || "Failed to send notification");
   }
-
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || data.message || "Failed to send notification");
-  }
-
-  return data;
 };
 
 /**
  * Fetch notifications sent by the current authenticated user.
  */
 export const getSentNotificationsAPI = async () => {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-
-  if (!token) {
-    const err = new Error("Authentication token missing");
-    err.status = 401;
+  try {
+    const response = await api.get("/v1/notifications/sent");
+    const resData = response.data;
+    return (
+      resData?.data?.notifications ||
+      resData?.notifications ||
+      (Array.isArray(resData) ? resData : [])
+    );
+  } catch (error) {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      const err = new Error("Authentication expired");
+      err.status = 401;
+      throw err;
+    }
+    const err = new Error(error.response?.data?.message || error.message || "Failed to fetch sent notifications");
+    err.status = error.response?.status || 500;
     throw err;
   }
-
-  const response = await fetch("/api/v1/notifications/sent", {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    const err = new Error("Authentication expired");
-    err.status = 401;
-    throw err;
-  }
-
-  if (!response.ok) {
-    const err = new Error("Failed to fetch sent notifications");
-    err.status = response.status;
-    throw err;
-  }
-
-  const resData = await response.json();
-  return (
-    resData?.data?.notifications ||
-    resData?.notifications ||
-    (Array.isArray(resData) ? resData : [])
-  );
 };
 
 // Backward-compatible aliases for feature/new-mentee-toast imports
