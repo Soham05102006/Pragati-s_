@@ -38,6 +38,8 @@ export const createAssessment = async (req, res) => {
     const { title, description, type, difficulty, timeLimitMinutes, totalMarks, questions } = req.body;
     const userId = req.user?.id || req.user?.userId || null;
 
+    const normalizedType = (type && type.toLowerCase() === 'quiz') ? 'MCQ' : (type || 'MCQ');
+
     const result = await pool.query(
       `INSERT INTO assessments (title, description, type, difficulty, time_limit_minutes, total_marks, questions, created_by, status, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'draft', NOW(), NOW())
@@ -45,7 +47,7 @@ export const createAssessment = async (req, res) => {
       [
         title,
         description || '',
-        type || 'quiz',
+        normalizedType,
         difficulty || 'Medium',
         timeLimitMinutes || 30,
         totalMarks || 100,
@@ -395,6 +397,352 @@ export const archiveAssessment = async (req, res) => {
       success: true,
       message: 'Assessment archived successfully',
       assessment: result.rows[0]
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Add a question to an assessment (JSONB questions array)
+// @route   POST /api/v1/admin/assessments/:id/questions
+// @access  Private (Admin or Mentor only)
+export const addQuestionToAssessment = async (req, res) => {
+  const { id } = req.params;
+  const numericId = parseInt(String(id).replace('assess_', ''), 10);
+  if (isNaN(numericId)) {
+    return res.status(400).json({ success: false, error: 'Invalid assessment ID' });
+  }
+
+  const { type, questionText, text, problemStatement, options, correctAnswer, correctOption, marks, languages, languageSupport, sampleInput, sampleOutput, testCases } = req.body;
+
+  const content = questionText || text || problemStatement;
+  if (!content || !content.trim()) {
+    return res.status(400).json({ success: false, error: 'Question content (questionText, text, or problemStatement) is required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const assessRes = await client.query(
+      'SELECT id, questions, status, archived FROM assessments WHERE id = $1 FOR UPDATE',
+      [numericId]
+    );
+
+    if (assessRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Assessment not found' });
+    }
+
+    const current = assessRes.rows[0];
+    if (current.archived === true || current.status === 'archived') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        error: 'Cannot modify questions in an archived assessment'
+      });
+    }
+
+    let questions = [];
+    if (current.questions) {
+      questions = Array.isArray(current.questions)
+        ? [...current.questions]
+        : (typeof current.questions === 'string' ? JSON.parse(current.questions) : []);
+    }
+
+    const questionId = req.body.id || req.body.questionId || (`q_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`);
+
+    const langsArray = Array.isArray(languages)
+      ? languages
+      : (typeof languageSupport === 'string'
+          ? languageSupport.split(',').map(s => s.trim()).filter(Boolean)
+          : []);
+
+    const newQuestion = {
+      ...req.body,
+      id: questionId,
+      questionId: questionId,
+      type: type || (problemStatement ? 'CODING' : 'MCQ'),
+      questionText: questionText || text || '',
+      text: text || questionText || '',
+      problemStatement: problemStatement || '',
+      options: Array.isArray(options) ? options : [],
+      correctAnswer: correctAnswer !== undefined ? correctAnswer : (correctOption !== undefined ? correctOption : ''),
+      correctOption: correctOption !== undefined ? correctOption : (correctAnswer !== undefined ? correctAnswer : ''),
+      languages: langsArray,
+      languageSupport: languageSupport || (langsArray.length ? langsArray.join(', ') : 'Standard Languages'),
+      sampleInput: sampleInput || '',
+      sampleOutput: sampleOutput || '',
+      marks: Number(marks) || 1,
+      testCases: Array.isArray(testCases) ? testCases : [],
+      createdAt: new Date().toISOString()
+    };
+
+    questions.push(newQuestion);
+
+    await client.query(
+      `UPDATE assessments
+       SET questions = $1::jsonb,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [JSON.stringify(questions), numericId]
+    );
+
+    await client.query('COMMIT');
+
+    res.status(201).json({
+      success: true,
+      message: 'Question added successfully',
+      question: newQuestion,
+      questions
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+};
+
+// @desc    Update a question in an assessment (JSONB questions array)
+// @route   PUT /api/v1/admin/assessments/:id/questions/:questionId
+// @access  Private (Admin or Mentor only)
+export const updateQuestionInAssessment = async (req, res) => {
+  const { id, questionId } = req.params;
+  const numericId = parseInt(String(id).replace('assess_', ''), 10);
+  if (isNaN(numericId)) {
+    return res.status(400).json({ success: false, error: 'Invalid assessment ID' });
+  }
+
+  if (!questionId) {
+    return res.status(400).json({ success: false, error: 'Question ID is required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const assessRes = await client.query(
+      'SELECT id, questions, status, archived FROM assessments WHERE id = $1 FOR UPDATE',
+      [numericId]
+    );
+
+    if (assessRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Assessment not found' });
+    }
+
+    const current = assessRes.rows[0];
+    if (current.archived === true || current.status === 'archived') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        error: 'Cannot modify questions in an archived assessment'
+      });
+    }
+
+    let questions = [];
+    if (current.questions) {
+      questions = Array.isArray(current.questions)
+        ? [...current.questions]
+        : (typeof current.questions === 'string' ? JSON.parse(current.questions) : []);
+    }
+
+    const qIndex = questions.findIndex(
+      (q, idx) =>
+        String(q.id) === String(questionId) ||
+        String(q.questionId) === String(questionId) ||
+        String(q._id) === String(questionId) ||
+        String(idx) === String(questionId)
+    );
+
+    if (qIndex === -1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Question not found' });
+    }
+
+    const existingQ = questions[qIndex];
+    const langsArray = Array.isArray(req.body.languages)
+      ? req.body.languages
+      : (typeof req.body.languageSupport === 'string'
+          ? req.body.languageSupport.split(',').map(s => s.trim()).filter(Boolean)
+          : existingQ.languages || []);
+
+    const updatedQ = {
+      ...existingQ,
+      ...req.body,
+      id: existingQ.id || questionId,
+      questionId: existingQ.questionId || questionId,
+      text: req.body.text !== undefined ? req.body.text : (req.body.questionText !== undefined ? req.body.questionText : existingQ.text),
+      questionText: req.body.questionText !== undefined ? req.body.questionText : (req.body.text !== undefined ? req.body.text : existingQ.questionText),
+      problemStatement: req.body.problemStatement !== undefined ? req.body.problemStatement : existingQ.problemStatement,
+      options: req.body.options !== undefined ? (Array.isArray(req.body.options) ? req.body.options : []) : existingQ.options,
+      correctAnswer: req.body.correctAnswer !== undefined ? req.body.correctAnswer : (req.body.correctOption !== undefined ? req.body.correctOption : existingQ.correctAnswer),
+      correctOption: req.body.correctOption !== undefined ? req.body.correctOption : (req.body.correctAnswer !== undefined ? req.body.correctAnswer : existingQ.correctOption),
+      languages: langsArray,
+      languageSupport: req.body.languageSupport || (langsArray.length ? langsArray.join(', ') : existingQ.languageSupport),
+      sampleInput: req.body.sampleInput !== undefined ? req.body.sampleInput : existingQ.sampleInput,
+      sampleOutput: req.body.sampleOutput !== undefined ? req.body.sampleOutput : existingQ.sampleOutput,
+      marks: req.body.marks !== undefined ? Number(req.body.marks) : existingQ.marks,
+      updatedAt: new Date().toISOString()
+    };
+
+    questions[qIndex] = updatedQ;
+
+    await client.query(
+      `UPDATE assessments
+       SET questions = $1::jsonb,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [JSON.stringify(questions), numericId]
+    );
+
+    await client.query('COMMIT');
+
+    res.status(200).json({
+      success: true,
+      message: 'Question updated successfully',
+      question: updatedQ,
+      questions
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+};
+
+// @desc    Delete a question from an assessment (JSONB questions array)
+// @route   DELETE /api/v1/admin/assessments/:id/questions/:questionId
+// @access  Private (Admin or Mentor only)
+export const deleteQuestionFromAssessment = async (req, res) => {
+  const { id, questionId } = req.params;
+  const numericId = parseInt(String(id).replace('assess_', ''), 10);
+  if (isNaN(numericId)) {
+    return res.status(400).json({ success: false, error: 'Invalid assessment ID' });
+  }
+
+  if (!questionId) {
+    return res.status(400).json({ success: false, error: 'Question ID is required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const assessRes = await client.query(
+      'SELECT id, questions, status, archived FROM assessments WHERE id = $1 FOR UPDATE',
+      [numericId]
+    );
+
+    if (assessRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Assessment not found' });
+    }
+
+    const current = assessRes.rows[0];
+    if (current.archived === true || current.status === 'archived') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        error: 'Cannot modify questions in an archived assessment'
+      });
+    }
+
+    let questions = [];
+    if (current.questions) {
+      questions = Array.isArray(current.questions)
+        ? [...current.questions]
+        : (typeof current.questions === 'string' ? JSON.parse(current.questions) : []);
+    }
+
+    const initialLen = questions.length;
+    questions = questions.filter(
+      (q, idx) =>
+        !(
+          String(q.id) === String(questionId) ||
+          String(q.questionId) === String(questionId) ||
+          String(q._id) === String(questionId) ||
+          String(idx) === String(questionId)
+        )
+    );
+
+    if (questions.length === initialLen) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Question not found' });
+    }
+
+    await client.query(
+      `UPDATE assessments
+       SET questions = $1::jsonb,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [JSON.stringify(questions), numericId]
+    );
+
+    await client.query('COMMIT');
+
+    res.status(200).json({
+      success: true,
+      message: 'Question removed successfully',
+      questions
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, error: err.message });
+  } finally {
+    client.release();
+  }
+};
+
+// @desc    Assign an assessment to a recruitment drive
+// @route   POST /api/v1/admin/assessments/:id/assign
+// @access  Private (Admin or Mentor only)
+export const assignAssessmentToDrive = async (req, res) => {
+  const { id } = req.params;
+  const numericAssessmentId = parseInt(String(id).replace('assess_', ''), 10);
+  if (isNaN(numericAssessmentId)) {
+    return res.status(400).json({ success: false, error: 'Invalid assessment ID' });
+  }
+
+  const rawDriveId = req.body.driveId || req.body.testId;
+  const numericDriveId = parseInt(String(rawDriveId).replace('drive_', ''), 10);
+  if (isNaN(numericDriveId)) {
+    return res.status(400).json({ success: false, error: 'driveId is required and must be valid' });
+  }
+
+  try {
+    const assessRes = await pool.query('SELECT id FROM assessments WHERE id = $1', [numericAssessmentId]);
+    if (assessRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Assessment not found' });
+    }
+
+    // Update recruitment_drives
+    const driveRes = await pool.query(
+      'UPDATE recruitment_drives SET assigned_test_id = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
+      [numericAssessmentId, numericDriveId]
+    );
+
+    if (driveRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Drive not found' });
+    }
+
+    // Also link in assessment_assignments if table exists
+    try {
+      await pool.query(
+        'INSERT INTO assessment_assignments (assessment_id, drive_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [numericAssessmentId, numericDriveId]
+      );
+    } catch {
+      // non-blocking
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Assessment assigned to drive successfully',
+      assessmentId: numericAssessmentId,
+      driveId: numericDriveId
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

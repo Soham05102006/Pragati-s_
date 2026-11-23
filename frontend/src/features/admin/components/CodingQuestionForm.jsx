@@ -25,7 +25,9 @@ function CodingQuestionForm() {
 
   const [languageSupport, setLanguageSupport] =
     useState(
-      question?.languageSupport || ""
+      Array.isArray(question?.languages)
+        ? question.languages.join(", ")
+        : (question?.languageSupport || "")
     );
 
   const [sampleInput, setSampleInput] =
@@ -46,10 +48,15 @@ function CodingQuestionForm() {
     e.preventDefault();
 
     try {
+      const languagesArray = typeof languageSupport === "string"
+        ? languageSupport.split(",").map((s) => s.trim()).filter(Boolean)
+        : (Array.isArray(languageSupport) ? languageSupport : []);
+
       const payload = {
         type: "CODING",
         problemStatement,
-        languageSupport,
+        languages: languagesArray,
+        languageSupport: typeof languageSupport === "string" ? languageSupport : languagesArray.join(", "),
         sampleInput,
         sampleOutput,
         marks: Number(marks),

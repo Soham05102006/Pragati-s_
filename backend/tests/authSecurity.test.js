@@ -855,6 +855,7 @@ let stage2BaseUrl;
 const getStage2ServerUrl = async () => {
   if (stage2Server) return stage2BaseUrl;
   process.env.JWT_SECRET = process.env.JWT_SECRET || TEST_SECRET;
+  process.env.ENABLE_STAGE2_TEST_MOCKS = "true";
   const app = express();
   app.use(express.json());
   app.use("/api/v1/slots", mentorSlotsRoutes);

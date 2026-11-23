@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { validate: isUUID } from 'uuid';
+import { validate as isUUID } from 'uuid';
 
 const getResourceTokenSecret = (secret = null) => {
   const resolvedSecret = secret ?? process.env.RESOURCE_TOKEN_SECRET;

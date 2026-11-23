@@ -102,8 +102,10 @@ export default function AdminNotesPanel({
 
       <AddNoteModal
         open={showModal}
+        isOpen={showModal}
         darkMode={darkMode}
         onClose={() => setShowModal(false)}
+        onSubmit={handleAddNote}
         onAdd={handleAddNote}
         loading={loading}
       />

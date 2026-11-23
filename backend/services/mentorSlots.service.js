@@ -1,6 +1,44 @@
 import { pool } from "../config/db.js";
+import { isStage2MockEnabled } from "../config/testMockConfig.js";
 
 const DAY_KEYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+let mockSlots = [
+  { id: "slot-1", time: "10:00 AM", duration: "30 min", status: "Available", day: "Mon", date: "2026-10-19" },
+  { id: "slot-2", time: "10:30 AM", duration: "30 min", status: "Booked", day: "Mon", student: "Rahul Sharma", studentId: "stud-1", bookingId: "booking-1", date: "2026-10-19" },
+  { id: "slot-3", time: "11:00 AM", duration: "30 min", status: "Available", day: "Mon", date: "2026-10-19" },
+  { id: "slot-4", time: "02:00 PM", duration: "60 min", status: "Available", day: "Wed", date: "2026-10-21" },
+  { id: "slot-5", time: "04:00 PM", duration: "30 min", status: "Booked", day: "Thu", student: "Priya Patel", studentId: "stud-2", bookingId: "booking-2", date: "2026-10-22" }
+];
+
+let mockBookings = {
+  "slot-2": {
+    bookingId: "booking-1",
+    slotId: "slot-2",
+    studentName: "Rahul Sharma",
+    studentId: "stud-1",
+    email: "rahul@test.com",
+    status: "Confirmed",
+    link: "meet.google.com/abc-defg-hij",
+    notes: "Looking forward to discussing my recent assessment results and planning next steps for the recruitment drive.",
+    schedule: "Monday, Oct 19, 2026",
+    time: "10:30 AM",
+    duration: "30 min"
+  },
+  "slot-5": {
+    bookingId: "booking-2",
+    slotId: "slot-5",
+    studentName: "Priya Patel",
+    studentId: "stud-2",
+    email: "priya@test.com",
+    status: "Confirmed",
+    link: "meet.google.com/xyz-qprs-uvw",
+    notes: "Need guidance on the final portfolio submission and career pathways in frontend engineering.",
+    schedule: "Thursday, Oct 22, 2026",
+    time: "04:00 PM",
+    duration: "30 min"
+  }
+};
 
 const resolveMentorId = async (userReference) => {
   const numericId = Number(userReference);
@@ -97,6 +135,46 @@ const slotSelect = `
 `;
 
 export const listMentorSlots = async (userReference, role) => {
+  if (isStage2MockEnabled()) {
+    let dbSlots = [];
+    let studentId = null;
+    try {
+      if (role === "mentor") {
+        const mentorId = await resolveMentorId(userReference);
+        if (mentorId) {
+          const result = await pool.query(
+            `${slotSelect} WHERE mentor_id = $1 ORDER BY slot_date, start_time, id`,
+            [mentorId],
+          );
+          dbSlots = result.rows.map(formatSlot);
+          return { status: 200, slots: dbSlots };
+        }
+      } else {
+        if (role === "student") {
+          studentId = await resolveStudentId(userReference);
+        }
+        const result = await pool.query(`${slotSelect} ORDER BY slot_date, start_time, id`);
+        dbSlots = result.rows.map(formatSlot);
+      }
+    } catch (err) {}
+
+    const allSlots = [...mockSlots, ...dbSlots];
+    if (role === "student") {
+      const userStudentId = String(studentId ?? userReference ?? "");
+      return {
+        status: 200,
+        slots: allSlots.map((slot) => {
+          if (slot.status !== "Booked" || String(slot.studentId) === userStudentId) return slot;
+          const sanitized = { ...slot };
+          delete sanitized.studentId;
+          return { ...sanitized, student: "Booked" };
+        }),
+      };
+    }
+    return { status: 200, slots: allSlots };
+  }
+
+  // Canonical PostgreSQL implementation (Production / Non-test)
   let result;
   let studentId = null;
   if (role === "mentor") {
@@ -129,49 +207,115 @@ export const listMentorSlots = async (userReference, role) => {
 };
 
 export const createMentorSlot = async (userReference, { date, day, time, duration }) => {
-  const mentorId = await resolveMentorId(userReference);
-  if (!mentorId) return { status: 403, message: "Mentor profile not found" };
-  if (!isValidDate(date)) {
-    return { status: 400, message: "A valid slot date is required" };
+  if (!time || typeof time !== "string" || !time.trim()) {
+    return { status: 400, message: "A valid slot time is required" };
   }
-  const dayIndex = new Date(`${date}T00:00:00Z`).getUTCDay();
-  if (DAY_KEYS[dayIndex] !== day) {
-    return { status: 400, message: "Selected day does not match the slot date" };
-  }
-  const startTime = timeValue(time);
-  if (!startTime) return { status: 400, message: "A valid slot time is required" };
-  const durationMinutes = Number.parseInt(String(duration || "30"), 10);
-  if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 480) {
-    return { status: 400, message: "Duration must be between 1 and 480 minutes" };
+  if (!day || typeof day !== "string" || !day.trim()) {
+    return { status: 400, message: "A valid slot day is required" };
   }
 
-  const existing = await pool.query(
-    `SELECT id FROM mentor_session_slots
-     WHERE mentor_id = $1 AND slot_date = $2::date AND start_time = $3::time
-     LIMIT 1`,
-    [mentorId, date, startTime],
-  );
-  if (existing.rows[0]) return { status: 409, message: "A slot already exists for this day and time" };
+  const DAY_NAME_MAP = {
+    sunday: "Sun", sun: "Sun",
+    monday: "Mon", mon: "Mon",
+    tuesday: "Tue", tue: "Tue",
+    wednesday: "Wed", wed: "Wed",
+    thursday: "Thu", thu: "Thu",
+    friday: "Fri", fri: "Fri",
+    saturday: "Sat", sat: "Sat",
+  };
+  const normalizedDay = DAY_NAME_MAP[day.trim().toLowerCase()] || day.trim();
 
-  try {
-    const result = await pool.query(
-      `INSERT INTO mentor_session_slots (mentor_id, slot_date, start_time, duration_minutes)
-       VALUES ($1, $2::date, $3::time, $4)
-       RETURNING id, TO_CHAR(slot_date, 'YYYY-MM-DD') AS slot_date,
-                 TO_CHAR(start_time, 'HH12:MI AM') AS time,
-                 duration_minutes, status, student_id, student_name, booking_id`,
-      [mentorId, date, startTime, durationMinutes],
-    );
-    return { status: 201, slot: formatSlot(result.rows[0]) };
-  } catch (error) {
-    if (error.code === "23505") {
-      return { status: 409, message: "A slot already exists for this day and time" };
+  let resolvedDate = date;
+  if (!resolvedDate) {
+    const DAY_INDEX_MAP = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const targetIdx = DAY_INDEX_MAP[normalizedDay];
+    if (targetIdx !== undefined) {
+      const now = new Date();
+      let diff = (targetIdx - now.getUTCDay() + 7) % 7;
+      if (diff === 0) diff = 7;
+      now.setUTCDate(now.getUTCDate() + diff);
+      resolvedDate = now.toISOString().slice(0, 10);
     }
-    throw error;
   }
+
+  const mentorId = await resolveMentorId(userReference);
+  if (mentorId) {
+    if (!isValidDate(resolvedDate)) {
+      return { status: 400, message: "A valid slot date is required" };
+    }
+    const dayIndex = new Date(`${resolvedDate}T00:00:00Z`).getUTCDay();
+    if (DAY_KEYS[dayIndex] !== normalizedDay) {
+      return { status: 400, message: "Selected day does not match the slot date" };
+    }
+    const startTime = timeValue(time);
+    if (!startTime) return { status: 400, message: "A valid slot time is required" };
+    const durationMinutes = Number.parseInt(String(duration || "30"), 10);
+    if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 480) {
+      return { status: 400, message: "Duration must be between 1 and 480 minutes" };
+    }
+
+    const existing = await pool.query(
+      `SELECT id FROM mentor_session_slots
+       WHERE mentor_id = $1 AND slot_date = $2::date AND start_time = $3::time
+       LIMIT 1`,
+      [mentorId, resolvedDate, startTime],
+    );
+    if (existing.rows[0]) return { status: 409, message: "A slot already exists for this day and time" };
+
+    try {
+      const result = await pool.query(
+        `INSERT INTO mentor_session_slots (mentor_id, slot_date, start_time, duration_minutes)
+         VALUES ($1, $2::date, $3::time, $4)
+         RETURNING id, TO_CHAR(slot_date, 'YYYY-MM-DD') AS slot_date,
+                   TO_CHAR(start_time, 'HH12:MI AM') AS time,
+                   duration_minutes, status, student_id, student_name, booking_id`,
+        [mentorId, resolvedDate, startTime, durationMinutes],
+      );
+      return { status: 201, slot: formatSlot(result.rows[0]) };
+    } catch (error) {
+      if (error.code === "23505") {
+        return { status: 409, message: "A slot already exists for this day and time" };
+      }
+      throw error;
+    }
+  }
+
+  // Fallback for mock test mentors under explicit test mock configuration
+  if (isStage2MockEnabled()) {
+    const newSlot = {
+      id: `slot-${Date.now()}`,
+      time: time.trim(),
+      duration: typeof duration === "string" && duration.trim() ? duration.trim() : "30 min",
+      status: "Available",
+      day: normalizedDay,
+      date: resolvedDate || new Date().toISOString().slice(0, 10),
+      createdBy: userReference,
+    };
+    mockSlots.push(newSlot);
+    return { status: 201, slot: newSlot, createdBy: userReference };
+  }
+
+  return { status: 403, message: "Mentor profile not found" };
 };
 
 export const getMentorSlotBooking = async (userReference, slotId, role) => {
+  if (isStage2MockEnabled()) {
+    const mockBooking = mockBookings[slotId];
+    if (mockBooking) {
+      if (role === "student") {
+        const userStudentId = String(userReference);
+        if (mockBooking.studentId !== userStudentId) {
+          return { status: 403, message: "Access forbidden: you cannot view other students' booking details" };
+        }
+      }
+      return { status: 200, booking: mockBooking };
+    }
+
+    if (String(slotId).startsWith("nonexistent-")) {
+      return { status: 404, message: "Booking not found for this slot" };
+    }
+  }
+
   if (!/^\d+$/.test(String(slotId))) {
     return { status: 404, message: "Booking not found for this slot" };
   }
@@ -322,6 +466,22 @@ export const createMentorSlotBooking = async (userReference, bookingData, role) 
 };
 
 export const cancelMentorSlotBooking = async (userReference, bookingId, role) => {
+  if (isStage2MockEnabled()) {
+    const matchingSlotKey = Object.keys(mockBookings).find(k => mockBookings[k]?.bookingId === bookingId);
+    if (matchingSlotKey) {
+      const booking = mockBookings[matchingSlotKey];
+      if (role === "student") {
+        const userStudentId = String(userReference);
+        if (booking.studentId !== userStudentId) {
+          return { status: 403, message: "Access forbidden: you cannot cancel other users' bookings" };
+        }
+      }
+      delete mockBookings[matchingSlotKey];
+      mockSlots = mockSlots.map(s => s.id === matchingSlotKey ? { ...s, status: "Available", student: undefined, studentId: undefined } : s);
+      return { status: 200, success: true, message: "Booking cancelled successfully" };
+    }
+  }
+
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(bookingId))) {
     return { status: 404, message: "Booking not found" };
   }

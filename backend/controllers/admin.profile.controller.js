@@ -1,0 +1,192 @@
+import { pool } from '../config/db.js';
+
+/**
+ * Normalizes user ID from request JWT auth token
+ */
+const getUserId = (req) => {
+  return req.user?.id ?? req.user?.userId ?? req.user?.uid ?? null;
+};
+
+/**
+ * Helper to shape the user database row into the standardized Admin Profile payload
+ */
+const shapeAdminProfile = (user) => {
+  const settings = user.settings && typeof user.settings === 'object' ? user.settings : {};
+  const preferences = user.preferences && typeof user.preferences === 'object' ? user.preferences : settings;
+
+  const timezone = preferences.timezone || settings.timezone || "Asia/Kolkata";
+  const phone = user.phone || "";
+
+  return {
+    id: user.id,
+    adminId: `adm_${user.id}`,
+    fullName: user.full_name || user.username || "Master System Admin",
+    name: user.full_name || user.username || "Master System Admin",
+    email: user.email || "",
+    role: user.role || "admin",
+    phone: phone,
+    bio: user.bio || "",
+    avatarUrl: user.avatar_url || "",
+    department: user.department || "Enterprise Administration",
+    designation: user.designation || "Super Administrator",
+    verified: true,
+    permissions: [
+      "manage_colleges",
+      "manage_companies",
+      "manage_students",
+      "manage_mentors",
+      "manage_drives",
+      "manage_assessments",
+      "view_reports"
+    ],
+    contactInfo: {
+      phone: phone,
+      timezone: timezone
+    },
+    settings: {
+      ...settings,
+      timezone: timezone
+    },
+    preferences: {
+      ...preferences,
+      timezone: timezone
+    },
+    createdAt: user.created_at,
+    updatedAt: user.updated_at
+  };
+};
+
+/**
+ * GET /api/v1/admin/profile
+ * Retrieves current admin profile and settings from PostgreSQL users
+ */
+export const getAdminProfile = async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: missing user identity' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT id, full_name, email, role, username, phone, bio, avatar_url, department, designation, settings, preferences, created_at, updated_at
+       FROM users
+       WHERE id = $1`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Admin user not found' });
+    }
+
+    const profile = shapeAdminProfile(rows[0]);
+
+    // Return root-level properties as well as profile sub-object for flexible frontend access
+    res.status(200).json({
+      success: true,
+      profile,
+      ...profile
+    });
+  } catch (err) {
+    console.error('[getAdminProfile] Error:', err);
+    res.status(500).json({ success: false, error: 'Failed to retrieve admin profile' });
+  }
+};
+
+/**
+ * PUT /api/v1/admin/profile
+ * Updates admin profile fields and settings JSON in PostgreSQL
+ */
+export const updateAdminProfile = async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: missing user identity' });
+    }
+
+    // Fetch existing user to merge preferences & settings
+    const existingRes = await pool.query(
+      `SELECT id, full_name, email, role, phone, bio, avatar_url, department, designation, settings, preferences
+       FROM users
+       WHERE id = $1`,
+      [userId]
+    );
+
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Admin user not found' });
+    }
+
+    const existing = existingRes.rows[0];
+    const body = req.body || {};
+
+    // Support both fullName and name
+    const newFullName = body.fullName !== undefined ? body.fullName : (body.name !== undefined ? body.name : existing.full_name);
+    // Support phone in root or inside contactInfo
+    const newPhone = body.contactInfo?.phone !== undefined ? body.contactInfo.phone : (body.phone !== undefined ? body.phone : existing.phone);
+    const newBio = body.bio !== undefined ? body.bio : existing.bio;
+    const newAvatarUrl = body.avatarUrl !== undefined ? body.avatarUrl : (body.avatar_url !== undefined ? body.avatar_url : existing.avatar_url);
+    const newDept = body.department !== undefined ? body.department : existing.department;
+    const newDesig = body.designation !== undefined ? body.designation : existing.designation;
+
+    // Merge settings and preferences
+    const existingSettings = existing.settings && typeof existing.settings === 'object' ? existing.settings : {};
+    const existingPrefs = existing.preferences && typeof existing.preferences === 'object' ? existing.preferences : {};
+
+    const incomingSettings = body.settings && typeof body.settings === 'object' ? body.settings : {};
+    const incomingPrefs = body.preferences && typeof body.preferences === 'object' ? body.preferences : {};
+
+    // If timezone provided in contactInfo, incorporate into settings/preferences
+    const timezone = body.contactInfo?.timezone || incomingPrefs.timezone || incomingSettings.timezone;
+
+    const mergedSettings = {
+      ...existingSettings,
+      ...incomingSettings,
+      ...(timezone ? { timezone } : {})
+    };
+
+    const mergedPrefs = {
+      ...existingPrefs,
+      ...incomingPrefs,
+      ...mergedSettings
+    };
+
+    const updateRes = await pool.query(
+      `UPDATE users
+       SET full_name = $1,
+           phone = $2,
+           bio = $3,
+           avatar_url = $4,
+           department = $5,
+           designation = $6,
+           settings = $7::jsonb,
+           preferences = $8::jsonb,
+           updated_at = NOW()
+       WHERE id = $9
+       RETURNING id, full_name, email, role, username, phone, bio, avatar_url, department, designation, settings, preferences, created_at, updated_at`,
+      [
+        newFullName,
+        newPhone,
+        newBio,
+        newAvatarUrl,
+        newDept,
+        newDesig,
+        JSON.stringify(mergedSettings),
+        JSON.stringify(mergedPrefs),
+        userId
+      ]
+    );
+
+    const updatedUser = updateRes.rows[0];
+    const profile = shapeAdminProfile(updatedUser);
+
+    res.status(200).json({
+      success: true,
+      message: 'Admin profile updated successfully',
+      profile,
+      ...profile
+    });
+  } catch (err) {
+    console.error('[updateAdminProfile] Error:', err);
+    res.status(500).json({ success: false, error: 'Failed to update admin profile' });
+  }
+};
+
