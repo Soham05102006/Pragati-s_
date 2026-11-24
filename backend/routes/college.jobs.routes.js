@@ -32,6 +32,8 @@ router.get(
 // CREATE Company
 router.post(
     '/companies',
+    validator.validateRequestBody,
+    validator.validateCompany,
     controller.createCompany
 );
 

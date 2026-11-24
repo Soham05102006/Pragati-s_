@@ -12,6 +12,7 @@ const EditDepartmentForm = ({
   });
 
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => {
   setFormData({
     ...department,
@@ -33,8 +34,9 @@ const EditDepartmentForm = ({
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     const validationErrors = validateDepartment(formData);
 
@@ -43,7 +45,12 @@ const EditDepartmentForm = ({
       return;
     }
 
-    onSubmit?.(formData);
+    try {
+      setIsSubmitting(true);
+      await onSubmit?.(formData);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -129,9 +136,10 @@ const EditDepartmentForm = ({
 
           <button
             type="submit"
-            className="px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200"
+            disabled={isSubmitting}
+            className={`px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
           >
-            Update Department
+            {isSubmitting ? "Updating..." : "Update Department"}
           </button>
         </div>
       </form>

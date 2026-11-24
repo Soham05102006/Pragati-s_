@@ -22,10 +22,7 @@ export const validatePlacementDrive = (drive) => {
   
     if (!drive.deadline) {
       errors.deadline = "Application deadline is required.";
-    } else if (
-      drive.driveDate &&
-      new Date(drive.deadline) > new Date(drive.driveDate)
-    ) {
+    } else if (drive.driveDate && drive.deadline > drive.driveDate) {
       errors.deadline =
         "Application deadline cannot be after the drive date.";
     }
@@ -84,7 +81,7 @@ export const validatePlacementDrive = (drive) => {
     if (
       schedule.driveDate &&
       schedule.deadline &&
-      new Date(schedule.deadline) > new Date(schedule.driveDate)
+      schedule.deadline > schedule.driveDate
     ) {
       errors.deadline =
         "Deadline cannot be after the drive date.";

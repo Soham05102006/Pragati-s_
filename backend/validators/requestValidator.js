@@ -27,7 +27,14 @@ export const validatePlacementDrive = (req, res, next) => {
     });
   }
 
-  if (actualDriveDate && deadline && new Date(deadline) > new Date(actualDriveDate)) {
+  const isDateOnly = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const deadlineAfterDrive = actualDriveDate && deadline && (
+    isDateOnly(actualDriveDate) && isDateOnly(deadline)
+      ? deadline > actualDriveDate
+      : new Date(deadline) > new Date(actualDriveDate)
+  );
+
+  if (actualDriveDate && deadline && deadlineAfterDrive) {
     return res.status(400).json({
       error: "Deadline cannot be after drive date",
     });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { UserPlus, Briefcase } from "lucide-react";
 
 /**
@@ -12,15 +13,21 @@ import { UserPlus, Briefcase } from "lucide-react";
  */
 const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   // Fallback to light mode if useOutletContext is not available
-  const outletContext = useOutletContext ? useOutletContext() : {};
+  let outletContext = {};
+  try {
+    outletContext = useOutletContext ? (useOutletContext() || {}) : {};
+  } catch (e) {
+    outletContext = {};
+  }
   const { darkMode = false } = outletContext || {};
 
   // When a drive is pre-selected, pre-fill and lock company/role/package
   const driveMode = !!selectedDrive;
 
   const [formData, setFormData] = useState({
-    role: driveMode ? selectedDrive.role || "" : "",
-    package: driveMode ? selectedDrive.package || "" : "",
+    company: "",
+    role: driveMode ? (selectedDrive?.role || "") : "",
+    package: driveMode ? (selectedDrive?.package || "") : "",
     remarks: "",
   });
 
@@ -60,10 +67,14 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       package: formData.package,
       remarks: formData.remarks,
       // API fields
-      student_id: student.id,
-      company_id: driveMode ? selectedDrive.id || 1 : 1,
-      company_name: driveMode ? selectedDrive.company : formData.company || "",
-      drive_id: driveMode ? selectedDrive.id : null,
+      student_id: student?.id,
+      studentId: student?.id,
+      company_id: driveMode ? selectedDrive?.id || 1 : 1,
+      companyId: driveMode ? selectedDrive?.id || 1 : 1,
+      company_name: driveMode ? selectedDrive?.company || "" : formData.company || "",
+      companyName: driveMode ? selectedDrive?.company || "" : formData.company || "",
+      drive_id: driveMode ? selectedDrive?.id : null,
+      driveId: driveMode ? selectedDrive?.id : null,
     };
 
     if (onSave) onSave(nomination);
@@ -104,7 +115,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           <h2 className="text-2xl font-bold">Student Nomination Form</h2>
           <p className={`mt-1 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
             {driveMode
-              ? `Nominating for ${selectedDrive.company} — ${selectedDrive.role}`
+              ? `Nominating for ${selectedDrive?.company || "Drive"} — ${selectedDrive?.role || ""}`
               : "Nominate an eligible student for a placement opportunity."}
           </p>
         </div>
@@ -123,22 +134,22 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                 darkMode ? "bg-[#ff6d34]/15 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
               }`}
             >
-              {selectedDrive.company?.charAt(0).toUpperCase()}
+              {selectedDrive?.company?.charAt(0)?.toUpperCase() || "D"}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold">{selectedDrive.company}</p>
+              <p className="font-semibold">{selectedDrive?.company || "Drive"}</p>
               <div
                 className={`mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs ${
                   darkMode ? "text-slate-400" : "text-slate-500"
                 }`}
               >
                 <span className="flex items-center gap-1">
-                  <Briefcase size={11} /> {selectedDrive.role}
+                  <Briefcase size={11} /> {selectedDrive?.role || "—"}
                 </span>
-                {selectedDrive.package && (
+                {selectedDrive?.package && (
                   <span className="font-semibold text-[#ff7a00]">{selectedDrive.package}</span>
                 )}
-                {selectedDrive.driveDate && (
+                {selectedDrive?.driveDate && (
                   <span>
                     Drive:{" "}
                     {new Date(selectedDrive.driveDate).toLocaleDateString("en-IN", {
@@ -148,7 +159,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                     })}
                   </span>
                 )}
-                {selectedDrive.eligibility?.cgpa && (
+                {selectedDrive?.eligibility?.cgpa && (
                   <span>Min CGPA: {selectedDrive.eligibility.cgpa}</span>
                 )}
               </div>
@@ -238,7 +249,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
-                  {selectedDrive.role}
+                  {selectedDrive?.role || "—"}
                 </div>
               ) : (
                 <input
@@ -259,7 +270,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
             {/* Package */}
             <div>
               <label className={labelCls}>Package (LPA) *</label>
-              {driveMode && selectedDrive.package ? (
+              {driveMode && selectedDrive?.package ? (
                 <div
                   className={`flex h-[46px] items-center rounded-xl border px-4 text-sm font-medium ${
                     darkMode
@@ -267,7 +278,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
-                  {selectedDrive.package}
+                  {selectedDrive?.package}
                 </div>
               ) : (
                 <input

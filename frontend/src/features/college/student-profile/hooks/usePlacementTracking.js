@@ -1,18 +1,24 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { getPlacementHistory } from "../services/studentProfileService";
+import { countScheduledInterviews, countPlacementOffers } from "../utils/studentProfileHelpers";
 
 export const usePlacementTracking = (studentId) => {
   const [placements, setPlacements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchPlacements = useCallback(async () => {
-    if (!studentId) return;
+  const fetchPlacements = useCallback(async (isCancelledCheck = () => false) => {
+    if (!studentId) {
+      setLoading(false);
+      setPlacements([]);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const result = await getPlacementHistory(studentId);
-      
+      if (isCancelledCheck()) return;
+
       let placementsArray = [];
       if (Array.isArray(result)) {
         placementsArray = result;
@@ -24,30 +30,34 @@ export const usePlacementTracking = (studentId) => {
 
       setPlacements(placementsArray);
     } catch (err) {
+      if (isCancelledCheck()) return;
       setError(err.message || "Failed to load placement records");
+      setPlacements([]);
     } finally {
-      setLoading(false);
+      if (!isCancelledCheck()) {
+        setLoading(false);
+      }
     }
   }, [studentId]);
 
   useEffect(() => {
-    fetchPlacements();
+    let isCancelled = false;
+    setPlacements([]);
+    fetchPlacements(() => isCancelled);
+
+    return () => {
+      isCancelled = true;
+    };
   }, [fetchPlacements]);
 
-  // Performance Optimization: Memoize aggregates
   const appliedCount = useMemo(() => placements.length, [placements]);
-  
+
   const interviewsCount = useMemo(() => {
-    return placements.reduce(
-      (count, item) => count + (item && Array.isArray(item.rounds) ? item.rounds.filter(r => r.status === "Scheduled").length : 0),
-      0
-    );
+    return countScheduledInterviews(placements);
   }, [placements]);
-  
+
   const offersCount = useMemo(() => {
-    return placements.filter(
-      (item) => item && (item.status === "Placed" || item.status === "Offered")
-    ).length;
+    return countPlacementOffers(placements);
   }, [placements]);
 
   return {
@@ -57,7 +67,7 @@ export const usePlacementTracking = (studentId) => {
     appliedCount,
     interviewsCount,
     offersCount,
-    refetch: fetchPlacements,
+    refetch: () => fetchPlacements(() => false),
   };
 };
 

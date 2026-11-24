@@ -9,16 +9,37 @@ import {
   addInternalNote,
 } from "../services/admin.dispute.service.js";
 
+// Helper: strictly verify admin authorization
+const checkAdminAuth = (req, res) => {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden: Admin access required",
+    });
+    return false;
+  }
+  return true;
+};
+
+// Helper: safely resolve actor integer ID from authenticated identity
 const getActorId = (user) => {
   if (!user) return null;
   const rawId = user.id ?? user.userId ?? user.uid;
   const numId = Number(rawId);
-  return Number.isInteger(numId) && numId > 0 ? numId : null;
+  return Number.isSafeInteger(numId) && numId > 0 ? numId : null;
+};
+
+// Helper: validate dispute ID param
+const parseDisputeId = (idParam) => {
+  const num = Number(idParam);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 };
 
 // GET /api/v1/admin/disputes
 export const getDisputes = async (req, res) => {
   try {
+    if (!checkAdminAuth(req, res)) return;
+
     const { type, status, priority, search, page, limit } = req.query;
 
     const result = await listDisputes({
@@ -52,9 +73,17 @@ export const getDisputes = async (req, res) => {
 // GET /api/v1/admin/disputes/:id
 export const getDispute = async (req, res) => {
   try {
-    const { id } = req.params;
+    if (!checkAdminAuth(req, res)) return;
 
-    const dispute = await getDisputeByIdService(id);
+    const disputeId = parseDisputeId(req.params.id);
+    if (!disputeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid dispute ID",
+      });
+    }
+
+    const dispute = await getDisputeByIdService(disputeId, { includeNotes: true });
 
     if (!dispute) {
       return res.status(404).json({
@@ -79,10 +108,25 @@ export const getDispute = async (req, res) => {
 // PATCH /api/v1/admin/disputes/:id/review
 export const reviewDispute = async (req, res) => {
   try {
-    const { id } = req.params;
-    const reviewerId = getActorId(req.user);
+    if (!checkAdminAuth(req, res)) return;
 
-    const result = await markInReview(id, reviewerId);
+    const disputeId = parseDisputeId(req.params.id);
+    if (!disputeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid dispute ID",
+      });
+    }
+
+    const reviewerId = getActorId(req.user);
+    if (!reviewerId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: reviewer identity could not be verified",
+      });
+    }
+
+    const result = await markInReview(disputeId, reviewerId);
 
     if (!result) {
       return res.status(404).json({
@@ -115,11 +159,33 @@ export const reviewDispute = async (req, res) => {
 // PATCH /api/v1/admin/disputes/:id/resolve
 export const resolveDispute = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { resolution } = req.body;
-    const resolverId = getActorId(req.user);
+    if (!checkAdminAuth(req, res)) return;
 
-    const result = await resolveDisputeService(id, resolution, resolverId);
+    const disputeId = parseDisputeId(req.params.id);
+    if (!disputeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid dispute ID",
+      });
+    }
+
+    const { resolution } = req.body;
+    if (!resolution || typeof resolution !== 'string' || !resolution.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Resolution details are required",
+      });
+    }
+
+    const resolverId = getActorId(req.user);
+    if (!resolverId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: resolver identity could not be verified",
+      });
+    }
+
+    const result = await resolveDisputeService(disputeId, resolution.trim(), resolverId);
 
     if (!result) {
       return res.status(404).json({
@@ -152,11 +218,33 @@ export const resolveDispute = async (req, res) => {
 // PATCH /api/v1/admin/disputes/:id/escalate
 export const escalateDispute = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { reason } = req.body;
-    const escalatorId = getActorId(req.user);
+    if (!checkAdminAuth(req, res)) return;
 
-    const result = await escalateDisputeService(id, reason, escalatorId);
+    const disputeId = parseDisputeId(req.params.id);
+    if (!disputeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid dispute ID",
+      });
+    }
+
+    const { reason } = req.body;
+    if (!reason || typeof reason !== 'string' || !reason.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Escalation reason is required",
+      });
+    }
+
+    const escalatorId = getActorId(req.user);
+    if (!escalatorId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: escalator identity could not be verified",
+      });
+    }
+
+    const result = await escalateDisputeService(disputeId, reason.trim(), escalatorId);
 
     if (!result) {
       return res.status(404).json({
@@ -189,11 +277,33 @@ export const escalateDispute = async (req, res) => {
 // POST /api/v1/admin/disputes/:id/notes
 export const addDisputeNote = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { note } = req.body;
-    const adminId = getActorId(req.user);
+    if (!checkAdminAuth(req, res)) return;
 
-    const result = await addInternalNote(id, note, adminId);
+    const disputeId = parseDisputeId(req.params.id);
+    if (!disputeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid dispute ID",
+      });
+    }
+
+    const { note } = req.body;
+    if (!note || typeof note !== 'string' || !note.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Internal note text is required",
+      });
+    }
+
+    const adminId = getActorId(req.user);
+    if (!adminId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: admin identity could not be verified",
+      });
+    }
+
+    const result = await addInternalNote(disputeId, note.trim(), adminId);
 
     if (!result) {
       return res.status(404).json({

@@ -10,7 +10,7 @@ const buildTimeline = (dispute, notes = []) => {
     description: `Dispute filed by ${dispute.filed_by_name || 'User'} (${dispute.filed_by_role || 'user'}).`,
     event: 'created',
     status: 'open',
-    actor: dispute.filed_by_name || `User #${dispute.filed_by_id}`,
+    actor: dispute.filed_by_name || dispute.filed_by_id,
     date: dispute.created_at,
     timestamp: dispute.created_at,
   });
@@ -21,7 +21,7 @@ const buildTimeline = (dispute, notes = []) => {
       description: `Admin ${dispute.reviewed_by_name || dispute.reviewed_by || ''} began reviewing this dispute.`,
       event: 'review_started',
       status: 'in_review',
-      actor: dispute.reviewed_by_name || `Admin #${dispute.reviewed_by}`,
+      actor: dispute.reviewed_by_name || dispute.reviewed_by,
       date: dispute.review_started_at,
       timestamp: dispute.review_started_at,
     });
@@ -32,7 +32,8 @@ const buildTimeline = (dispute, notes = []) => {
       title: 'Internal Note Added',
       description: n.note,
       event: 'note_added',
-      actor: n.author_name || n.author || `Admin #${n.added_by}`,
+      actor: n.author_name || n.author || n.added_by,
+      note: n.note,
       date: n.created_at,
       timestamp: n.created_at,
     });
@@ -44,7 +45,7 @@ const buildTimeline = (dispute, notes = []) => {
       description: `Dispute escalated to urgent priority by ${dispute.escalated_by_name || dispute.escalated_by || 'Admin'}.`,
       event: 'escalated',
       status: 'escalated',
-      actor: dispute.escalated_by_name || `Admin #${dispute.escalated_by}`,
+      actor: dispute.escalated_by_name || dispute.escalated_by,
       date: dispute.escalated_at,
       timestamp: dispute.escalated_at,
     });
@@ -56,7 +57,7 @@ const buildTimeline = (dispute, notes = []) => {
       description: dispute.resolution || 'Resolution finalized by admin.',
       event: 'resolved',
       status: 'resolved',
-      actor: dispute.resolved_by_name || `Admin #${dispute.resolved_by}`,
+      actor: dispute.resolved_by_name || dispute.resolved_by,
       resolution: dispute.resolution,
       date: dispute.resolved_at,
       timestamp: dispute.resolved_at,
@@ -160,7 +161,7 @@ const listDisputes = async ({ type, status, priority, search, page = 1, limit = 
   };
 };
 
-const getDisputeById = async (id) => {
+const getDisputeById = async (id, { includeNotes = true } = {}) => {
   const query = `
     SELECT 
       d.*,
@@ -203,11 +204,13 @@ const getDisputeById = async (id) => {
     createdAt: n.created_at,
   }));
 
+  const activeNotes = includeNotes ? formattedNotes : [];
+
   return {
     ...dispute,
-    notes: formattedNotes,
-    adminNotes: formattedNotes,
-    timeline: buildTimeline(dispute, formattedNotes),
+    notes: activeNotes,
+    adminNotes: activeNotes,
+    timeline: buildTimeline(dispute, activeNotes),
   };
 };
 

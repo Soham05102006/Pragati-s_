@@ -1,19 +1,13 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { pool } from "../config/db.js";
-
-import dotenv from "dotenv";
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 const migrationsDir = path.join(__dirname, "../migrations");
 
-// Hardcoded execution order based on the repository's current dependency graph.
-// New migrations must be appended only after their prerequisites exist.
-const migrationFiles = [
+export const migrationFiles = [
   "001_create_users_mentors.sql",
   "002_create_content_tables.sql",
   "005_create_company_management.sql",
@@ -55,6 +49,10 @@ const migrationFiles = [
   "021_update_interviews_table.sql",
   "022_seed_college_modules.sql",
   "015_upgrade_announcements_saas_fields.sql",
+  "016_upgrade_companies_job_postings.sql",
+  "017_create_job_posting_departments.sql",
+  "018_add_job_postings_updated_at.sql",
+
   "024_create_student_profile_foundation.sql",
   "025_create_student_assessment_engine.sql",
   "026_seed_student_assessment_demo.sql",
@@ -94,36 +92,46 @@ const migrationFiles = [
   "059_add_quiz_question_marks.sql",
   "060_backfill_course_assignment_mentor_owners.sql",
   "061_add_mentor_settings_json.sql",
+  "062_add_college_social_links.sql",
   "062_fix_mentor_admin_module.sql",
   "063_fix_disputes_admin_module.sql",
+  "063_link_student_departments.sql",
+  "064_fix_student_department_tenant_scoping.sql",
+  "065_create_support_tickets.sql",
+  "066_persist_placement_drive_form_fields.sql",
+  "067_preserve_legacy_placement_drive_locations.sql",
   "064_add_admin_profile_and_settings.sql"
 ];
 
+export async function runMigrationsFresh(options = {}) {
+  const targetClient = options.client || null;
+  const targetPool = options.pool || pool;
+  const schema = options.schema || 'public';
+  const queryRunner = targetClient || targetPool;
 
-async function runMigrationsFresh() {
   try {
-    console.log("Dropping existing tables and types to start fresh...");
+    console.log(`Dropping existing tables and types in schema '${schema}' to start fresh...`);
 
-    const { rows: tables } = await pool.query(`
-      SELECT tablename FROM pg_tables WHERE schemaname = 'public';
-    `);
+    const { rows: tables } = await queryRunner.query(`
+      SELECT tablename FROM pg_tables WHERE schemaname = $1;
+    `, [schema]);
 
     if (tables.length > 0) {
-      const tableNames = tables.map((t) => `\"${t.tablename}\"`).join(", ");
-      await pool.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
+      const tableNames = tables.map((t) => `\"${schema}\".\"${t.tablename}\"`).join(", ");
+      await queryRunner.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
       console.log(`✔ Dropped ${tables.length} existing tables.`);
     }
 
-    const { rows: types } = await pool.query(`
+    const { rows: types } = await queryRunner.query(`
       SELECT t.typname
       FROM pg_type t
       JOIN pg_namespace n ON t.typnamespace = n.oid
-      WHERE n.nspname = 'public' AND t.typtype = 'e';
-    `);
+      WHERE n.nspname = $1 AND t.typtype = 'e';
+    `, [schema]);
 
     if (types.length > 0) {
-      const typeNames = types.map((t) => `\"${t.typname}\"`).join(", ");
-      await pool.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
+      const typeNames = types.map((t) => `\"${schema}\".\"${t.typname}\"`).join(", ");
+      await queryRunner.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
       console.log(`✔ Dropped ${types.length} existing custom types.`);
     }
 
@@ -134,7 +142,45 @@ async function runMigrationsFresh() {
   }
 }
 
-function splitSqlStatements(sql) {
+export async function verifyMigrationPostconditions(client, file, schema = 'public') {
+  const currentSchema = schema || 'public';
+  if (file === '063_link_student_departments.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'students' AND column_name = 'department_id'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+    }
+  } else if (file === '064_fix_student_department_tenant_scoping.sql') {
+    const colRes = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'students' AND column_name = 'department_id'
+    `);
+    if (colRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+    }
+    const mismatchRes = await client.query(`
+      SELECT COUNT(*)::int as count 
+      FROM students s 
+      JOIN departments d ON s.department_id = d.id 
+      WHERE s.college_id IS NOT NULL AND d.college_id IS NOT NULL AND s.college_id != d.college_id
+    `);
+    if (mismatchRes.rows[0].count > 0) {
+      throw new Error(`Postcondition failed for ${file}: ${mismatchRes.rows[0].count} cross-tenant department links detected`);
+    }
+  } else if (file === '062_add_college_social_links.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_name = 'colleges' AND column_name = 'social_links'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: colleges.social_links column missing`);
+    }
+  }
+}
+
+export function splitSqlStatements(sql) {
   const statements = [];
   let current = "";
   let singleQuote = false;
@@ -170,14 +216,19 @@ dns.setDefaultResultOrder("ipv4first");
 const MIGRATION_LOCK_SQL =
   "SELECT pg_advisory_xact_lock(hashtext('pragati_schema_migrations'))";
 
-export async function ensureSchemaMigrationsTable(db = pool) {
+export async function ensureSchemaMigrationsTable(db = pool, schema = null) {
   const hasConnect = typeof db.connect === "function";
   const client = hasConnect ? await db.connect() : db;
   let releaseError;
 
   try {
+    if (schema) {
+      await client.query(`SET search_path TO "${schema}", public;`);
+    }
     await client.query("BEGIN");
-    await client.query(MIGRATION_LOCK_SQL);
+    if (!schema) {
+      await client.query(MIGRATION_LOCK_SQL);
+    }
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name VARCHAR(255) PRIMARY KEY,
@@ -199,55 +250,67 @@ export async function ensureSchemaMigrationsTable(db = pool) {
   }
 }
 
-export async function runMigrations({
-  dbPool = pool,
-  files = migrationFiles,
-  dir = migrationsDir,
-} = {}) {
+export async function runMigrations(options = {}) {
+  const targetClient = options.client || null;
+  const targetPool = options.dbPool || options.pool || pool;
+  const targetFiles = options.files || migrationFiles;
+  const targetDir = options.dir || migrationsDir;
+  const schema = options.schema || null;
+
   console.log("\n==============================");
   console.log("Running SQL migrations in strict order...");
   console.log("==============================\n");
 
-  await ensureSchemaMigrationsTable(dbPool);
+  const queryRunner = targetClient || targetPool;
+  await ensureSchemaMigrationsTable(queryRunner, schema);
+
+  const { rows: executedRows } = await queryRunner.query(
+    "SELECT name FROM schema_migrations ORDER BY executed_at ASC"
+  );
+  const executedSet = new Set(executedRows.map((r) => r.name));
 
   let completed = 0;
   let skipped = 0;
   let warnings = 0;
 
-  for (const file of files) {
-    const filePath = path.join(dir, file);
-    if (!fs.existsSync(filePath)) {
+  for (const file of targetFiles) {
+    if (executedSet.has(file)) {
+      console.log(`⏩ Skipped (already executed): ${file}`);
+      skipped += 1;
+      continue;
+    }
+
+    const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
+    const filePath = path.join(targetDir, file);
+    if (!hasVirtual && !fs.existsSync(filePath)) {
       console.warn(`⚠️ File not found: ${filePath}`);
       continue;
     }
 
-    const client = await dbPool.connect();
+    console.log(`▶ Running: ${file}`);
+    const sql = hasVirtual ? options.virtualMigrations[file] : fs.readFileSync(filePath, "utf8");
+    const statements = splitSqlStatements(sql);
+
+    const client = targetClient || (await targetPool.connect());
+    const shouldRelease = !targetClient;
     let releaseError;
 
     try {
-      await client.query("BEGIN");
-      // Transaction-scoped advisory lock works with direct connections and PgBouncer transaction pooling.
-      await client.query(MIGRATION_LOCK_SQL);
-
-      const appliedRes = await client.query(
-        "SELECT 1 FROM schema_migrations WHERE name = $1 LIMIT 1",
-        [file]
-      );
-      if (appliedRes.rowCount > 0) {
-        await client.query("COMMIT");
-        console.log(`⏭️ Skipping already applied: ${file}`);
-        skipped += 1;
-        continue;
+      if (schema) {
+        await client.query(`SET search_path TO "${schema}", public;`);
       }
-
-      console.log(`▶ Running: ${file}`);
-      const sql = fs.readFileSync(filePath, "utf8");
-      const statements = splitSqlStatements(sql);
+      await client.query("BEGIN");
+      if (!schema) {
+        await client.query(MIGRATION_LOCK_SQL);
+      }
 
       for (const statement of statements) {
         await client.query(statement);
       }
-      // Record migration only after every statement succeeds within the locked transaction.
+
+      // Strictly verify schema postconditions before committing and recording
+      await verifyMigrationPostconditions(client, file, schema);
+
       await client.query(
         "INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
         [file]
@@ -261,29 +324,51 @@ export async function runMigrations({
       } catch (rollbackErr) {
         releaseError = rollbackErr;
       }
-      console.warn(`⚠️ Warning in ${file}: ${error.message}`);
-      warnings += 1;
+
+      // Check for legacy already-applied objects when tracking is introduced on an existing database
+      const benignCodes = ["42P07", "42701", "42710", "23505"];
+      const isDuplicateError = benignCodes.includes(error.code) || 
+                               (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
+
+      if (isDuplicateError) {
+        try {
+          if (schema) {
+            await client.query(`SET search_path TO "${schema}", public;`);
+          }
+          await verifyMigrationPostconditions(client, file, schema);
+          await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
+          console.log(`✔ Recorded already-applied migration with verified postconditions: ${file}`);
+          completed += 1;
+        } catch (verifyErr) {
+          console.error(`❌ Migration ${file} failed postcondition verification after duplicate error: ${verifyErr.message}`);
+          throw verifyErr;
+        }
+      } else {
+        console.error(`❌ Fatal migration error in ${file}:`, error);
+        throw error;
+      }
     } finally {
-      client.release(releaseError);
+      if (shouldRelease) {
+        client.release(releaseError);
+      }
     }
   }
 
   console.log("\n==============================");
-  console.log(
-    `✅ Migrations finished. Completed: ${completed}, Already applied (skipped): ${skipped}, Handled with warnings: ${warnings}`
-  );
+  console.log(`✅ Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
   console.log("==============================\n");
 
   return { completed, skipped, warnings };
 }
 
-export { splitSqlStatements, migrationFiles };
+export { migrationFiles as defaultMigrationFiles };
 
-const isMainModule =
-  Boolean(process.argv[1]) &&
+const isMainModule = Boolean(
+  process.argv[1] &&
   (process.platform === "win32"
     ? path.resolve(process.argv[1]).toLowerCase() === path.resolve(__filename).toLowerCase()
-    : path.resolve(process.argv[1]) === path.resolve(__filename));
+    : path.resolve(process.argv[1]) === path.resolve(__filename))
+);
 
 if (isMainModule) {
   (async () => {

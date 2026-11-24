@@ -41,7 +41,7 @@ export const CHART_COLORS = {
   palette: ["#00bea3", "#ff6d34", "#F59E0B", "#8B5CF6", "#EC4899", "#14B8A6", "#2563eb", "#EF4444"],
 };
 
-export const BATCH_OPTIONS = ["2024", "2025", "2026", "2027"];
+export const BATCH_OPTIONS = ["All", "2021", "2022", "2023", "2024", "2025", "2026", "2027"];
 
 export const DEPARTMENT_OPTIONS = [
   "All",

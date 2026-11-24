@@ -3,6 +3,8 @@
 import { pool } from '../config/db.js';
 
 const getAllCompanies = async ({name,industry,size,location,status,page = 1,limit = 20,}) => {
+  // Existing implementation unchanged
+
     page = parseInt(page) || 1;
     limit = parseInt(limit) || 20;
 

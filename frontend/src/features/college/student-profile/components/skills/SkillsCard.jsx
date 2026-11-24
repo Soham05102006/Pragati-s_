@@ -3,8 +3,14 @@ import { Code, Users } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
 
 export const SkillsCard = ({ skills = {}, darkMode }) => {
-  const techSkills = skills?.technical || [];
-  const softSkills = skills?.soft || [];
+  let techSkills = [];
+  let softSkills = [];
+  if (Array.isArray(skills)) {
+    techSkills = skills.map((s) => typeof s === "string" ? { name: s, level: "Intermediate" } : s);
+  } else if (skills && typeof skills === "object") {
+    techSkills = skills.technical || [];
+    softSkills = skills.soft || [];
+  }
 
   return (
     <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import toast from "react-hot-toast";
 import EligibilityCriteria from "../eligibility/EligibilityCriteria";
@@ -13,7 +13,7 @@ import {
   DRIVE_STATUS,
 } from "../../constants/placementDriveConstants";
 
-const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }) => {
+const createFormData = (initialData) => {
   const defaultState = {
     company: "",
     role: "",
@@ -33,22 +33,25 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
     rounds: [],
   };
 
-  const [formData, setFormData] = useState(
-    initialData
-      ? {
-          ...defaultState,
-          ...initialData,
-          eligibility: {
-            ...defaultState.eligibility,
-            ...(initialData.eligibility || {}),
-          },
-          rounds: initialData.rounds || [],
-        }
-      : defaultState
-  );
+  if (!initialData) return defaultState;
+
+  return {
+    ...defaultState,
+    ...initialData,
+    eligibility: {
+      ...defaultState.eligibility,
+      ...(initialData.eligibility || {}),
+    },
+    rounds: initialData.rounds || [],
+  };
+};
+
+const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }) => {
+  const [formData, setFormData] = useState(() => createFormData(initialData));
 
   const [activeTab, setActiveTab] = useState("details"); // details, eligibility, rounds
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -84,8 +87,9 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     // Validate Job Details
     const jobErrors = validatePlacementDrive(formData);
@@ -109,16 +113,24 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
       return;
     }
 
-    onSubmit({
-      ...formData,
-      id: initialData?.id || Date.now(),
-    });
-    toast.success(
-      initialData
-        ? "Placement drive updated successfully!"
-        : "Placement drive created successfully!"
-    );
-    onClose();
+    setIsSubmitting(true);
+    try {
+      const response = await onSubmit(formData);
+      if (!response?.success) {
+        throw new Error(response?.error || "Failed to save the placement drive.");
+      }
+
+      toast.success(
+        initialData
+          ? "Placement drive updated successfully!"
+          : "Placement drive created successfully!"
+      );
+      onClose();
+    } catch (error) {
+      toast.error(error.message || "Failed to save the placement drive.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -130,7 +142,9 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
             {initialData ? "Edit Placement Drive" : "Create Placement Drive"}
           </h2>
           <button
+            type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             className={`p-1.5 rounded-lg transition-colors ${darkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-[#1A1A1A]' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
           >
             <X size={20} />
@@ -196,7 +210,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                     }`}
                   >
                     <option value="">-- Select Company --</option>
-                    {COMPANY_OPTIONS.map((c) => (
+                    {[...new Set([formData.company, ...COMPANY_OPTIONS].filter(Boolean))].map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -269,7 +283,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                         : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
                     }`}
                   >
-                    {JOB_LOCATIONS.map((loc) => (
+                    <option value="">-- Select Location --</option>
+                    {[...new Set([formData.location, ...JOB_LOCATIONS].filter(Boolean))].map((loc) => (
                       <option key={loc} value={loc}>
                         {loc}
                       </option>
@@ -391,6 +406,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#1A1A1A]' : 'text-gray-600 border-gray-200 hover:bg-gray-50'}`}
           >
             Cancel
@@ -398,9 +414,16 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
           <button
             type="button"
             onClick={handleSubmit}
-            className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm"
+            disabled={isSubmitting}
+            className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {initialData ? "Save Changes" : "Create Drive"}
+            {isSubmitting
+              ? initialData
+                ? "Saving..."
+                : "Creating..."
+              : initialData
+                ? "Save Changes"
+                : "Create Drive"}
           </button>
         </div>
       </div>

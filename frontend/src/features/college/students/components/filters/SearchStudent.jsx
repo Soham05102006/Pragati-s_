@@ -5,6 +5,8 @@ const SearchStudent = ({ value, onChange, darkMode }) => (
     </svg>
     <input
       type="text"
+      name="student-search"
+      autoComplete="off"
       placeholder="Search by name, enrollment, email..."
       value={value}
       onChange={(e) => onChange(e.target.value)}

@@ -25,17 +25,19 @@ export const StudentPerformanceChart = ({ data = [], darkMode = false }) => {
       darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100"
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Student Performance by CGPA</h4>
-      <ResponsiveContainer width="100%" height={240}>
-        <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-          <XAxis dataKey="range" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
-          <Legend iconSize={8} wrapperStyle={{ fontSize: "11px" }} />
-          <Bar dataKey="placed" name="Placed" fill="#00bea3" radius={[6, 6, 0, 0]} maxBarSize={30} />
-          <Bar dataKey="unplaced" name="Unplaced" fill="#ff6d34" radius={[6, 6, 0, 0]} maxBarSize={30} />
-        </BarChart>
-      </ResponsiveContainer>
+      <div className="w-full h-[240px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={240}>
+          <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis dataKey="range" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
+            <Legend iconSize={8} wrapperStyle={{ fontSize: "11px" }} />
+            <Bar dataKey="placed" name="Placed" fill="#00bea3" radius={[6, 6, 0, 0]} maxBarSize={30} />
+            <Bar dataKey="unplaced" name="Unplaced" fill="#ff6d34" radius={[6, 6, 0, 0]} maxBarSize={30} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

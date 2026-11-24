@@ -6,14 +6,23 @@ import {
 } from '../models/collegeEligibilities.model.js';
 import { getPagination, getPaginationMeta } from '../utils/pagination.js';
 
+import { pool } from '../config/db.js';
+
 // collegeId is forwarded from the JWT so each college only sees its own students
-export const getEligibleStudentsService = async (query, collegeId = null) => {
+export const getEligibleStudentsService = async (query, collegeId, executor = pool) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
   const { page, limit, offset } = getPagination(query);
-  const { department, batch } = query;
+  const { department, batch, driveId, drive_id } = query;
+  const drive = driveId || drive_id;
   const { rows, total } = await getEligibleStudents({
     department,
     batch,
     collegeId,
+    driveId: drive,
     limit,
     offset,
   });
@@ -23,15 +32,30 @@ export const getEligibleStudentsService = async (query, collegeId = null) => {
   };
 };
 
-export const checkEligibilityService = async (studentId) => {
-  return await checkEligibility(studentId);
+export const checkEligibilityService = async (studentId, collegeId, executor = pool) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await checkEligibility(studentId, collegeId, executor);
 };
 
-export const getEligibleDepartmentsService = async (collegeId = null) => {
+export const getEligibleDepartmentsService = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
   return await getEligibleDepartments(collegeId);
 };
 
-export const getEligibleBatchesService = async (collegeId = null) => {
+export const getEligibleBatchesService = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
   return await getEligibleBatches(collegeId);
 };
 

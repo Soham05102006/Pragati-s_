@@ -10,117 +10,183 @@ import {
   updateCourse,
   deleteCourse,
 } from "../services/departmentService";
-import { DEFAULT_FILTER } from "../constants/departmentConstants";
 
+import { DEFAULT_FILTER } from "../constants/departmentConstants";
 import {
   searchDepartments,
   filterDepartments,
 } from "../utils/departmentHelpers";
- 
-import {
-  updateDepartmentStatistics,
-} from "../services/departmentStatisticsService";
+
+import { fetchDashboardData } from "../../dashboard/services/dashboardService";
+
+const extractList = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.departments)) {
+    return response.data.departments;
+  }
+  if (Array.isArray(response?.departments)) {
+    return response.departments;
+  }
+
+  return [];
+};
+
+const extractTotalCourses = (response, coursesList = []) => {
+  const possibleTotals = [
+    response?.meta?.total,
+    response?.data?.meta?.total,
+    response?.pagination?.total,
+    response?.total,
+  ];
+
+  const total = possibleTotals.find(
+    (value) => value !== undefined && value !== null && Number.isFinite(Number(value))
+  );
+
+  return total !== undefined ? Number(total) : coursesList.length;
+};
+
+const extractTotalStudents = (response) => {
+  const findTotal = (value, depth = 0) => {
+    if (!value || typeof value !== "object" || depth > 5) {
+      return null;
+    }
+
+    if (
+      value.totalStudents !== undefined ||
+      value.total_students !== undefined
+    ) {
+      const result = Number(
+        value.totalStudents ?? value.total_students
+      );
+
+      return Number.isFinite(result) ? result : null;
+    }
+
+    for (const nestedValue of Object.values(value)) {
+      if (nestedValue && typeof nestedValue === "object") {
+        const result = findTotal(nestedValue, depth + 1);
+
+        if (result !== null) return result;
+      }
+    }
+
+    return null;
+  };
+
+  return findTotal(response);
+};
+
+const getErrorMessage = (error, fallback) => {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.message ||
+    fallback
+  );
+};
 
 export const useDepartmentData = () => {
-  // ================= Data =================
-
   const [departments, setDepartments] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [totalCourses, setTotalCourses] = useState(0);
+  const [totalStudents, setTotalStudents] = useState(null);
 
   const [loading, setLoading] = useState(true);
-
-  // ================= Search & Filter =================
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(DEFAULT_FILTER);
 
-  // ================= Department States =================
+  const [selectedDepartment, setSelectedDepartment] = useState(null);
+  const [departmentToDelete, setDepartmentToDelete] = useState(null);
 
-  const [selectedDepartment, setSelectedDepartment] =
-    useState(null);
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [courseToDelete, setCourseToDelete] = useState(null);
 
-  const [departmentToDelete, setDepartmentToDelete] =
-    useState(null);
+  const [showDepartmentForm, setShowDepartmentForm] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  // ================= Course States =================
+  const [showCourseModal, setShowCourseModal] = useState(false);
+  const [showCourseDeleteModal, setShowCourseDeleteModal] = useState(false);
 
-  const [selectedCourse, setSelectedCourse] =
-    useState(null);
-
-  const [courseToDelete, setCourseToDelete] =
-    useState(null);
-
-  // ================= Modal States =================
-
-  const [showDepartmentForm, setShowDepartmentForm] =
-    useState(false);
-
-  const [showEditForm, setShowEditForm] =
-    useState(false);
-
-  const [showDeleteModal, setShowDeleteModal] =
-    useState(false);
-
-  const [showCourseModal, setShowCourseModal] =
-    useState(false);
-
-  const [showCourseDeleteModal, setShowCourseDeleteModal] =
-    useState(false);
-
-  // ================= Load Data =================
-
+  // Load departments, courses and dashboard information.
   const loadData = async () => {
-  try {
     setLoading(true);
 
-    const departmentResponse = await getDepartments();
-    const courseResponse = await getCourses();
+    try {
+      const results = await Promise.allSettled([
+        getDepartments(),
+        getCourses(),
+        fetchDashboardData(),
+      ]);
 
-   setDepartments(departmentResponse.data || departmentResponse);
-   setCourses(courseResponse.data || courseResponse);
-  } catch (error) {
-    console.error("Error loading data:", error);
-  } finally {
-    setLoading(false);
-  }
-};
+      const [departmentResult, courseResult, dashboardResult] = results;
 
-useEffect(() => {
-  loadData();
-}, []);
+      if (departmentResult.status === "fulfilled") {
+        setDepartments(extractList(departmentResult.value));
+      } else {
+        console.error(
+          "Error loading departments:",
+          departmentResult.reason
+        );
+      }
 
-  // ================= Filtered Departments =================
+      if (courseResult.status === "fulfilled") {
+        const courseResponse = courseResult.value;
+        const courseList = extractList(courseResponse);
+
+        setCourses(courseList);
+        setTotalCourses(
+          extractTotalCourses(courseResponse, courseList)
+        );
+      } else {
+        console.error(
+          "Error loading courses:",
+          courseResult.reason
+        );
+      }
+
+      if (dashboardResult.status === "fulfilled") {
+        setTotalStudents(
+          extractTotalStudents(dashboardResult.value)
+        );
+      } else {
+        console.error(
+          "Error loading dashboard data:",
+          dashboardResult.reason
+        );
+        setTotalStudents(null);
+      }
+    } catch (error) {
+      console.error("Error loading department page:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const filteredDepartments = useMemo(() => {
-    const searchedDepartments =
-      searchDepartments(
-        departments,
-        search
-      );
-
-    return filterDepartments(
-      searchedDepartments,
-      filter
+    const searchedDepartments = searchDepartments(
+      departments,
+      search
     );
-  }, [
-    departments,
-    search,
-    filter,
-  ]);
 
-  // ================= Department View =================
+    return filterDepartments(searchedDepartments, filter);
+  }, [departments, search, filter]);
 
-  const handleViewDepartment = (
-    department
-  ) => {
+  // Department handlers
+  const handleViewDepartment = (department) => {
     setSelectedDepartment(department);
   };
 
   const handleCloseDepartment = () => {
     setSelectedDepartment(null);
   };
-
-  // ================= Department Form =================
 
   const openDepartmentForm = () => {
     setShowDepartmentForm(true);
@@ -130,11 +196,7 @@ useEffect(() => {
     setShowDepartmentForm(false);
   };
 
-  // ================= Edit Department =================
-
-  const openEditDepartment = (
-    department
-  ) => {
+  const openEditDepartment = (department) => {
     setSelectedDepartment(department);
     setShowEditForm(true);
   };
@@ -144,12 +206,7 @@ useEffect(() => {
     setSelectedDepartment(null);
   };
 
-  // ================= Delete Department =================
-
-  const openDeleteDepartment = (
-    department
-  ) => {
-    setSelectedDepartment(null);
+  const openDeleteDepartment = (department) => {
     setDepartmentToDelete(department);
     setShowDeleteModal(true);
   };
@@ -157,14 +214,67 @@ useEffect(() => {
   const closeDeleteDepartment = () => {
     setShowDeleteModal(false);
     setDepartmentToDelete(null);
-    setSelectedDepartment(null);
   };
 
-  // ================= Course View =================
+  const handleAddDepartment = async (data) => {
+    try {
+      await addDepartment(data);
+      await loadData();
 
-  const handleViewCourse = (
-    course
-  ) => {
+      closeDepartmentForm();
+      return true;
+    } catch (error) {
+      console.error(
+        "Error adding department:",
+        error?.response?.data || error
+      );
+
+      return false;
+    }
+  };
+
+  const handleEditDepartment = async (data) => {
+    if (!selectedDepartment?.id) return false;
+
+    try {
+      await updateDepartment(selectedDepartment.id, data);
+      await loadData();
+
+      closeEditDepartment();
+      return true;
+    } catch (error) {
+      console.error(
+        "Error updating department:",
+        error?.response?.data || error
+      );
+
+      return false;
+    }
+  };
+
+  const handleDeleteDepartment = async () => {
+    if (!departmentToDelete?.id) return false;
+
+    try {
+      await deleteDepartment(departmentToDelete.id);
+      await loadData();
+
+      closeDeleteDepartment();
+      setSelectedDepartment(null);
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Error deleting department:",
+        error?.response?.data || error
+      );
+
+      return false;
+    }
+  };
+
+  // Course handlers
+  const handleViewCourse = (course) => {
     setSelectedCourse(course);
   };
 
@@ -172,11 +282,7 @@ useEffect(() => {
     setSelectedCourse(null);
   };
 
-  // ================= Course Form =================
-
-  const openCourseForm = (
-    course = null
-  ) => {
+  const openCourseForm = (course = null) => {
     setSelectedCourse(course);
     setShowCourseModal(true);
   };
@@ -186,11 +292,7 @@ useEffect(() => {
     setSelectedCourse(null);
   };
 
-  // ================= Course Delete =================
-
-  const openCourseDelete = (
-    course
-  ) => {
+  const openCourseDelete = (course) => {
     setCourseToDelete(course);
     setShowCourseDeleteModal(true);
   };
@@ -200,150 +302,95 @@ useEffect(() => {
     setCourseToDelete(null);
   };
 
-  // ================= Department CRUD =================
-    const handleAddDepartment = async (data) => {
-  try {
-    await addDepartment(data);
-
-    await loadData();
-
-    closeDepartmentForm();
-  } catch (error) {
-    console.error("Error adding department:", error);
-  }
-};
-
-const handleEditDepartment = async (data) => {
-  try {
-    await updateDepartment(selectedDepartment.id, {
-      name: data.name,
-      code: data.code,
-      hod: data.hod,
-      description: data.description,
-    });
-
-    if (data.totalStudents !== undefined && data.totalStudents !== "" && !Number.isNaN(Number(data.totalStudents))) {
-    await updateDepartmentStatistics({
-      departmentId: selectedDepartment.id,
-      totalStudents: Number(data.totalStudents),
-    });
-}
-    await loadData();
-
-    closeEditDepartment();
-  } catch (error) {
-    console.error("Error updating department:", error);
-  }
-};
-
-const handleDeleteDepartment = async () => {
-  if (!departmentToDelete) return;
-
-  try {
-    await deleteDepartment(departmentToDelete.id);
-
-    await loadData();
-
-    closeDeleteDepartment();
-  } catch (error) {
-    console.error("Error deleting department:", error);
-  }
-};
-
-  // ================= Course CRUD =================
-
   const handleCourseSubmit = async (data) => {
-  try {
-    if (selectedCourse) {
-      await updateCourse(selectedCourse.id, data);
-    } else {
-      await addCourse(data);
+    try {
+      if (selectedCourse?.id) {
+        await updateCourse(selectedCourse.id, data);
+      } else {
+        await addCourse(data);
+      }
+
+      // Refresh the list and backend total after successful save.
+      await loadData();
+
+      closeCourseForm();
+      return true;
+    } catch (error) {
+      console.error(
+        "Error saving course:",
+        error?.response?.data || error
+      );
+
+      return false;
     }
+  };
 
-    await loadData();
+  const handleDeleteCourse = async () => {
+    if (!courseToDelete?.id) return false;
 
-    closeCourseForm();
-  } catch (error) {
-    console.error("Error saving course:", error);
-  }
-};
+    try {
+      await deleteCourse(courseToDelete.id);
 
-const handleDeleteCourse = async () => {
-  if (!courseToDelete) return;
+      // Refresh the list and backend total after successful deletion.
+      await loadData();
 
-  try {
-    await deleteCourse(courseToDelete.id);
+      closeCourseDelete();
+      setSelectedCourse(null);
 
-    await loadData();
+      return true;
+    } catch (error) {
+      console.error(
+        "Error deleting course:",
+        error?.response?.data || error
+      );
 
-    closeCourseDelete();
-  } catch (error) {
-    console.error("Error deleting course:", error);
-  }
-};
-
-  // ================= Return =================
+      return false;
+    }
+  };
 
   return {
-    // Data
     departments,
     filteredDepartments,
     courses,
+    totalCourses,
+    totalStudents,
     loading,
 
-    // Search
     search,
     setSearch,
-
-    // Filter
     filter,
     setFilter,
 
-    // Department Selection
     selectedDepartment,
     departmentToDelete,
-
-    // Course Selection
     selectedCourse,
     courseToDelete,
 
-    // Department Modals
     showDepartmentForm,
     showEditForm,
     showDeleteModal,
-
-    // Course Modals
     showCourseModal,
     showCourseDeleteModal,
 
-    // Department Actions
     handleViewDepartment,
     handleCloseDepartment,
-
     openDepartmentForm,
     closeDepartmentForm,
-
     openEditDepartment,
     closeEditDepartment,
-
     openDeleteDepartment,
     closeDeleteDepartment,
 
-    // Course Actions
     handleViewCourse,
     closeCourseView,
-
     openCourseForm,
     closeCourseForm,
-
     openCourseDelete,
     closeCourseDelete,
 
-    // CRUD
     handleAddDepartment,
     handleEditDepartment,
     handleDeleteDepartment,
-
     handleCourseSubmit,
     handleDeleteCourse,
 

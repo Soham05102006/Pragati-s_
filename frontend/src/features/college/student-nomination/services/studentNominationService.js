@@ -64,6 +64,25 @@ export const nominateStudent = async (payload) => {
 };
 
 /**
+ * Bulk-student nomination
+ * @param {Object} payload - { studentIds, companyId, driveId, remarks }
+ */
+export const bulkNominateStudents = async (payload) => {
+  try {
+    const response = await api.post("/college/nominations/bulk", payload);
+    return {
+      success: true,
+      data: response.data.data,
+      message: response.data.message || "Students nominated successfully in bulk",
+    };
+  } catch (err) {
+    throw new Error(
+      err.response?.data?.message || "Failed to bulk nominate students"
+    );
+  }
+};
+
+/**
  * Update nomination status
  * @param {string|number} id - Nomination ID
  * @param {Object} data - { status }
@@ -178,6 +197,25 @@ export const removeShortlistEntry = async (shortlistId) => {
   } catch (err) {
     throw new Error(
       err.response?.data?.message || "Failed to remove student from shortlist"
+    );
+  }
+};
+
+/**
+ * Bulk shortlist students
+ * @param {Object} payload - { studentIds, nominationIds, round, remarks }
+ */
+export const bulkShortlistStudents = async (payload) => {
+  try {
+    const response = await api.post("/college/shortlists/bulk", payload);
+    return {
+      success: true,
+      data: response.data.data,
+      message: response.data.message || "Students shortlisted successfully in bulk",
+    };
+  } catch (err) {
+    throw new Error(
+      err.response?.data?.message || "Failed to bulk shortlist students"
     );
   }
 };

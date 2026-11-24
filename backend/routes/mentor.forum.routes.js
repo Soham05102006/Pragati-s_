@@ -1,5 +1,5 @@
 import express from "express";
-import authMiddleware from "../middleware/authMiddleware.js";
+import authMiddleware, { optionalAuthMiddleware } from "../middleware/authMiddleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
   addReply,
@@ -15,6 +15,7 @@ import {
 const router = express.Router();
 const forumAccess = [authMiddleware, roleMiddleware("mentor", "student", "admin")];
 
+// router.get("/threads", optionalAuthMiddleware, getThreads);
 // GET /threads is publicly accessible without token (preserves public read design)
 router.get("/threads", getThreads);
 router.post("/threads", ...forumAccess, createThread);

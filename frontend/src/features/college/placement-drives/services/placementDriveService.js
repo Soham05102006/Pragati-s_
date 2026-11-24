@@ -39,14 +39,18 @@ const normalizeDrive = (drive) => {
     driveDate,
     deadline,
     status: drive.status || "Upcoming",
-    location: drive.location || "Bangalore",
+    location: drive.location || "",
     hiringProcess: drive.hiring_process || drive.hiringProcess || "",
     eligibility: {
       department: dept,
-      course: drive.eligibility?.course || ["B.Tech", "M.Tech"],
-      batch: drive.eligibility?.batch || ["2026"],
+      course: Array.isArray(drive.eligible_courses)
+        ? drive.eligible_courses
+        : drive.eligibility?.course || [],
+      batch: Array.isArray(drive.eligible_batches)
+        ? drive.eligible_batches
+        : drive.eligibility?.batch || [],
       cgpa: cgpaVal,
-      skills: drive.eligibility?.skills || "",
+      skills: drive.skills || drive.eligibility?.skills || "",
     },
     rounds,
     totalApplied: Number(drive.total_applied || 0),
@@ -123,6 +127,9 @@ export const updatePlacementDrive = async (id, updatedDrive) => {
   const payload = toBackendPayload(updatedDrive);
   const res = await api.put(`/placement-drives/${id}`, payload);
   const drive = res.data?.data || res.data;
+  if (!drive) {
+    throw new Error("The server did not return the updated placement drive.");
+  }
   return {
     success: true,
     data: normalizeDrive(drive),

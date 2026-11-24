@@ -16,7 +16,7 @@ const BatchEligibility = ({ selectedBatches = [], onChange, isEditable = true, d
       <label className={`block text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
         Eligible Batches <span className="text-red-500">*</span>
       </label>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {BATCHES.map((batch) => {
           const isChecked = selectedBatches.includes(batch);
           return (

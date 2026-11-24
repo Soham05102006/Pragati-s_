@@ -369,3 +369,128 @@ export const register = async (req, res) => {
     client?.release();
   }
 };
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: "Current password is required",
+      });
+    }
+
+    if (!newPassword || typeof newPassword !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: "New password is required",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 8 characters long",
+      });
+    }
+
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New passwords do not match",
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password cannot be the same as current password",
+      });
+    }
+
+    // Resolve auth_user record
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    let authUser = null;
+
+    // 1. If authUserId is present
+    if (user.authUserId) {
+      const auRes = await pool.query(
+        `SELECT id, email, password_hash FROM auth_users WHERE id = $1 LIMIT 1`,
+        [user.authUserId]
+      );
+      if (auRes.rows.length) authUser = auRes.rows[0];
+    }
+
+    // 2. Fall back to email
+    if (!authUser && user.email) {
+      const emailRes = await pool.query(
+        `SELECT id, email, password_hash FROM auth_users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        [user.email]
+      );
+      if (emailRes.rows.length) authUser = emailRes.rows[0];
+    }
+
+    // 3. Fall back to users.id -> users.auth_user_id
+    if (!authUser && user.id) {
+      const uRes = await pool.query(
+        `SELECT a.id, a.email, a.password_hash 
+         FROM auth_users a 
+         JOIN users u ON u.auth_user_id = a.id 
+         WHERE u.id = $1 LIMIT 1`,
+        [user.id]
+      );
+      if (uRes.rows.length) authUser = uRes.rows[0];
+    }
+
+    // 4. Fall back to direct ID match against auth_users
+    if (!authUser && user.id) {
+      const directAuRes = await pool.query(
+        `SELECT id, email, password_hash FROM auth_users WHERE id = $1 LIMIT 1`,
+        [user.id]
+      );
+      if (directAuRes.rows.length) authUser = directAuRes.rows[0];
+    }
+
+    if (!authUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User account not found",
+      });
+    }
+
+    // Verify current password
+    const isCurrentValid = await verifyPassword(currentPassword, authUser.password_hash);
+    if (!isCurrentValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Incorrect current password",
+      });
+    }
+
+    // Hash new password and update
+    const newHash = await bcrypt.hash(newPassword, 10);
+    await pool.query(
+      `UPDATE auth_users SET password_hash = $1 WHERE id = $2`,
+      [newHash, authUser.id]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (error) {
+    console.error("changePassword Error:", error.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to change password due to an internal server error",
+    });
+  }
+};

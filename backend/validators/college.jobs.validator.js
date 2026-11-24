@@ -46,6 +46,34 @@ const validateJobId = (req, res, next) => {
     next();
 };
 
+const validateCompany = (req, res, next) => {
+    const { name, email, location } = req.body;
+    const pkg = req.body.package;
+
+    if (!name || typeof name !== 'string' || !name.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Company name is required",
+        });
+    }
+
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return res.status(400).json({
+            success: false,
+            message: "A valid company email address is required",
+        });
+    }
+
+    if (!location || typeof location !== 'string' || !location.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Company location is required",
+        });
+    }
+
+    next();
+};
+
 const validateCreateJob = (req, res, next) => {
 
     const {
@@ -80,10 +108,11 @@ const validateCreateJob = (req, res, next) => {
 =========================== */
 
 const validateJobPosting = (req, res, next) => {
-    console.log("VALIDATOR BODY:", req.body);
     const {
         role,
         company,
+        status,
+        department_ids,
         department,
         location,
         package: pkg,
@@ -94,6 +123,10 @@ const validateJobPosting = (req, res, next) => {
         hiringProcess
     } = req.body;
 
+    if (status !== undefined && !["Open", "Closed"].includes(status))
+        return res.status(400).json({
+            message: "Status must be Open or Closed"
+        });
 
     if (!role)
         return res.status(400).json({
@@ -107,10 +140,22 @@ const validateJobPosting = (req, res, next) => {
         });
 
 
-    if (!department)
+    if (
+        (!Array.isArray(department_ids) || department_ids.length === 0) &&
+        !department
+    )
         return res.status(400).json({
-            message: "Department is required"
+            message: "At least one department is required"
         });
+
+    if (department_ids !== undefined && (
+        !Array.isArray(department_ids) ||
+        department_ids.some((id) => !Number.isInteger(Number(id)) || Number(id) <= 0)
+    )) {
+        return res.status(400).json({
+            message: "Department IDs must be an array of positive integers"
+        });
+    }
 
 
     if (!location)
@@ -184,19 +229,22 @@ const validateJobPosting = (req, res, next) => {
 };
 
 const validateUpdateJobPosting = (req, res, next) => {
-    console.log("UPDATE VALIDATOR BODY:", req.body);
-    const {
-        role,
-        department,
-        location,
-        package: pkg,
-        cgpa_limit,
-        batch,
-        application_deadline,
-        job_description,
-        hiring_process
-    } = req.body;
+    const role = req.body.job_title ?? req.body.jobTitle ?? req.body.role;
+    const department_ids = req.body.department_ids;
+    const department = req.body.department;
+    const status = req.body.status;
+    const location = req.body.location;
+    const pkg = req.body.package;
+    const cgpa_limit = req.body.cgpa_limit ?? req.body.cgpa;
+    const batch = req.body.batch;
+    const application_deadline = req.body.application_deadline ?? req.body.deadline;
+    const job_description = req.body.job_description ?? req.body.jobDescription;
+    const hiring_process = req.body.hiring_process ?? req.body.hiringProcess;
 
+    if (status !== undefined && !["Open", "Closed"].includes(status))
+        return res.status(400).json({
+            message: "Status must be Open or Closed"
+        });
 
     if (!role)
         return res.status(400).json({
@@ -204,9 +252,22 @@ const validateUpdateJobPosting = (req, res, next) => {
         });
 
 
-    if (!department)
+    if (
+        department_ids !== undefined &&
+        (!Array.isArray(department_ids) ||
+         department_ids.some((id) => !Number.isInteger(Number(id)) || Number(id) <= 0))
+    )
         return res.status(400).json({
-            message:"Department is required"
+            message: "Department IDs must be an array of positive integers"
+        });
+
+    if (
+        department_ids !== undefined
+            ? department_ids.length === 0
+            : !department
+    )
+        return res.status(400).json({
+            message:"At least one department is required"
         });
 
 
@@ -331,6 +392,7 @@ export {
     sanitizeInput,
 
     validateJobId,
+    validateCompany,
     validateCreateJob,
 
     validateJobPosting,

@@ -2,6 +2,7 @@ import {
   Building2,
   MapPin,
   IndianRupee,
+  Mail,
 } from "lucide-react";
 
 const CompanyDetails = ({ company, darkMode }) => {
@@ -19,7 +20,7 @@ const CompanyDetails = ({ company, darkMode }) => {
 
         <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : ''}`}>
 
-          {company.company}
+          {company.name || company.company || "Company Details"}
 
         </h1>
 
@@ -48,6 +49,16 @@ const CompanyDetails = ({ company, darkMode }) => {
           <span className={darkMode ? 'text-[#00bea3] font-semibold' : ''}>{company.package}</span>
 
         </div>
+
+        {company.email && (
+          <div className="flex items-center gap-3">
+            <Mail
+              className="text-blue-500"
+              size={20}
+            />
+            <span className={darkMode ? 'text-gray-300' : ''}>{company.email}</span>
+          </div>
+        )}
 
       </div>
 

@@ -10,7 +10,9 @@ const selectCls = (darkMode) =>
 export const BatchFilter = ({ darkMode, value, onChange }) => (
   <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls(darkMode)}>
     {BATCH_OPTIONS.map((b) => (
-      <option key={b} value={b}>Batch {b}</option>
+      <option key={b} value={b} className={darkMode ? "bg-[#2D2D2D] text-white" : "bg-white text-gray-900"}>
+        {b === "All" ? "All Batches" : `Batch ${b}`}
+      </option>
     ))}
   </select>
 );

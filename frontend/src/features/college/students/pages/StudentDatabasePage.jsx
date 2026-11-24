@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { useOutletContext } from "react-router-dom"
+import toast from "react-hot-toast"
 import useStudentData from "../hooks/useStudentData"
 import useStudentFilters from "../hooks/useStudentFilters"
 import usePagination from "../hooks/usePagination"
+import { getStudentById } from "../services/studentService"
 
 import StudentStatisticsCard from "../components/cards/StudentStatisticsCard"
 import StudentTable from "../components/table/StudentTable"
@@ -34,9 +36,17 @@ const StudentDatabasePage = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [formLoading, setFormLoading] = useState(false)
 
-  const handleView = (student) => {
+  const handleView = async (student) => {
     setSelectedStudent(student)
     setShowProfile(true)
+    try {
+      const res = await getStudentById(student.id)
+      if (res?.success && res.data) {
+        setSelectedStudent(res.data)
+      }
+    } catch {
+      // Keep list data if detail fetch fails
+    }
   }
 
   const handleEdit = (student) => {
@@ -55,16 +65,28 @@ const StudentDatabasePage = () => {
     const res = await addStudent(data)
     setFormLoading(false)
     if (res?.success) {
+      toast.success(res.message || "Student added successfully!")
       setShowAddForm(false)
+      await fetchStudents()
+    } else {
+      toast.error(res?.message || "Failed to add student.")
     }
-    // form stays open on failure so the user can see/fix the error
+    return res
   }
 
   const handleEditSubmit = async (data) => {
     setFormLoading(true)
-    await editStudent(selectedStudent.id, data)
+    const res = await editStudent(selectedStudent.id, data)
     setFormLoading(false)
-    setShowEditForm(false)
+    if (res?.success) {
+      toast.success(res.message || "Student updated successfully!")
+      if (res.data) setSelectedStudent(res.data)
+      setShowEditForm(false)
+      await fetchStudents()
+    } else {
+      toast.error(res?.message || "Failed to update student.")
+    }
+    return res
   }
 
   const handleDeleteConfirm = async () => {

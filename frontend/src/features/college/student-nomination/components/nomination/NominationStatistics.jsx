@@ -21,7 +21,7 @@ const NominationStatistics = () => {
       const res = await getNominationStatistics();
       return res?.data ?? res;
     },
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+    staleTime: 1000 * 30, // 30 seconds fresh cache
     retry: 2,
   });
 
@@ -32,25 +32,25 @@ const NominationStatistics = () => {
   const stats = [
     {
       title: "Eligible Students",
-      value: statsData?.eligible_count ?? statsData?.eligible ?? 0,
+      value: statsData?.eligible_count ?? statsData?.total_eligible ?? statsData?.eligible ?? 0,
       trend: statsData?.eligible_trend || "Active Pool",
       icon: Users,
     },
     {
       title: "Nominated Students",
-      value: statsData?.nominated_count ?? statsData?.nominated ?? 0,
+      value: statsData?.nominated_count ?? statsData?.total_nominated ?? statsData?.nominated ?? 0,
       trend: statsData?.nominated_trend || "In Review",
       icon: UserCheck,
     },
     {
       title: "Waiting",
-      value: statsData?.waiting_count ?? statsData?.waiting ?? 0,
+      value: statsData?.waiting_count ?? statsData?.total_pending ?? statsData?.waiting ?? 0,
       trend: statsData?.waiting_trend || "Verification",
       icon: Clock3,
     },
     {
       title: "Shortlisted",
-      value: statsData?.shortlisted_count ?? statsData?.shortlisted ?? 0,
+      value: statsData?.shortlisted_count ?? statsData?.total_shortlisted ?? statsData?.shortlisted ?? 0,
       trend: statsData?.shortlisted_trend || "Advanced",
       icon: BadgeCheck,
     },

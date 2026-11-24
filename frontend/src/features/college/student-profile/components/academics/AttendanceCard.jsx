@@ -8,12 +8,19 @@ export const AttendanceCard = ({ attendancePercent = 0, darkMode }) => {
 
   const clampedPercent = Math.max(0, Math.min(100, isNaN(percentNum) ? 0 : percentNum));
 
+  const isNotRecorded = !attendancePercent || attendancePercent === "Not recorded" || attendancePercent === 0 || attendancePercent === "0%";
+
   let trackColor = darkMode ? "bg-[#ff6d34]" : "bg-indigo-600";
   let statusText = "Excellent";
   let statusDesc = "Maintained excellent class presence.";
   let statusBadge = darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34] border-[#ff6d34]/30" : "bg-indigo-50 text-indigo-700 border-indigo-100/80";
 
-  if (percentNum < 75) {
+  if (isNotRecorded) {
+    trackColor = darkMode ? "bg-gray-600" : "bg-gray-300";
+    statusText = "Not Recorded";
+    statusDesc = "Attendance records have not been uploaded yet.";
+    statusBadge = darkMode ? "bg-gray-500/10 text-gray-400 border-gray-500/30" : "bg-gray-50 text-gray-600 border-gray-200";
+  } else if (percentNum < 75) {
     trackColor = "bg-rose-500";
     statusText = "Shortage";
     statusDesc = "Below the required 75% limit.";
@@ -44,7 +51,7 @@ export const AttendanceCard = ({ attendancePercent = 0, darkMode }) => {
 
         <div className="text-right flex-shrink-0">
           <span className={`block text-3xl font-black leading-tight ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            {percentNum}%
+            {isNotRecorded ? "—" : `${percentNum}%`}
           </span>
           <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${statusBadge} uppercase tracking-wide mt-1.5`}>
             {statusText}

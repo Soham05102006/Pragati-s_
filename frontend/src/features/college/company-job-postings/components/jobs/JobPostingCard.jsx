@@ -59,7 +59,11 @@ const JobPostingCard = ({
 
             <div className="flex items-center gap-2">
               <Layers size={18} className={darkMode ? 'text-gray-500' : 'text-slate-400'} />
-              <span>Department: {job.department || "N/A"}</span>
+              <span>
+                Department: {Array.isArray(job.departments) && job.departments.length
+                  ? job.departments.map((department) => department.name || department).join(", ")
+                  : job.department || "N/A"}
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -144,7 +148,13 @@ const JobPostingCard = ({
         </button>
 
         <button
-          onClick={() => onToggleStatus(job.id)}
+          onClick={async () => {
+            try {
+              await onToggleStatus(job.id);
+            } catch {
+              // The hook displays the API error in the page banner.
+            }
+          }}
           className="flex items-center gap-2 bg-[#00bea3] text-white px-4 py-2 rounded-lg hover:bg-[#00bea3]/90 transition ml-auto"
         >
           <RefreshCw size={18} />

@@ -25,6 +25,9 @@ export const NOTIFICATION_UPDATE_COLUMNS = new Set([
 export const ANNOUNCEMENT_PRIORITIES = ["High", "Medium", "Low"];
 export const ANNOUNCEMENT_TARGET_AUDIENCES = [
   "All Students",
+  "Final Year Students",
+  "3rd Year Students",
+  "2nd Year Students",
   "1st Year Students",
   "CSE Department",
   "ECE Department",
@@ -34,6 +37,9 @@ export const ANNOUNCEMENT_TYPES = ["General", "Academic", "Placement", "Event"];
 export const ANNOUNCEMENT_VISIBILITIES = ["Public", "Internal"];
 export const NOTIFICATION_AUDIENCES = [
   "All Students",
+  "Final Year Students",
+  "3rd Year Students",
+  "2nd Year Students",
   "1st Year Students",
   "CSE Department",
   "ECE Department",

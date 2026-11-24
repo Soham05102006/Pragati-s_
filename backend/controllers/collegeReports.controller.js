@@ -1,3 +1,4 @@
+
 import * as service from '../services/collegeReports.service.js';
 import { resolveCollegeId } from '../services/collegeContext.service.js';
 import { resolveUserIntId } from '../utils/userResolver.js';
@@ -5,7 +6,10 @@ import { successResponse, errorResponse } from '../utils/responseHandler.js';
 
 const getReports = async (req, res, next) => {
   try {
-    res.status(200).json({ success: true, data: await service.listReports(req.query) });
+    res.status(200).json({
+      success: true,
+      data: await service.listReports(req.query)
+    });
   } catch (error) {
     next(error);
   }
@@ -13,12 +17,38 @@ const getReports = async (req, res, next) => {
 
 const generateReport = async (req, res, next) => {
   try {
-    let rawUserId = req.user?.id || req.user?.uid || req.user?.userId || null;
+    const collegeId = await resolveCollegeId(req.user);
+
+    if (!collegeId) {
+      return res.status(404).json({
+        success: false,
+        message: 'College profile not found for this user.',
+        data: null
+      });
+    }
+
+    const rawUserId =
+      req.user?.id ||
+      req.user?.uid ||
+      req.user?.userId ||
+      null;
+
     let userId = null;
+
     if (rawUserId) {
       userId = await resolveUserIntId(rawUserId);
     }
-    res.status(201).json({ success: true, data: await service.generateReport(req.body, userId) });
+
+    const report = await service.generateReport(
+      req.body,
+      userId,
+      collegeId
+    );
+
+    res.status(201).json({
+      success: true,
+      data: report
+    });
   } catch (error) {
     next(error);
   }
@@ -27,8 +57,19 @@ const generateReport = async (req, res, next) => {
 const getReportById = async (req, res, next) => {
   try {
     const report = await service.getReportById(req.params.id);
-    if (!report) return res.status(404).json({ success: false, message: 'Report not found', data: null });
-    res.status(200).json({ success: true, data: report });
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: 'Report not found',
+        data: null
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: report
+    });
   } catch (error) {
     next(error);
   }
@@ -37,8 +78,19 @@ const getReportById = async (req, res, next) => {
 const deleteReport = async (req, res, next) => {
   try {
     const deleted = await service.deleteReport(req.params.id);
-    if (!deleted) return res.status(404).json({ success: false, message: 'Report not found', data: null });
-    res.status(200).json({ success: true, message: 'Report deleted successfully' });
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Report not found',
+        data: null
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Report deleted successfully'
+    });
   } catch (error) {
     next(error);
   }
@@ -47,8 +99,19 @@ const deleteReport = async (req, res, next) => {
 const previewReport = async (req, res, next) => {
   try {
     const preview = await service.previewReport(req.params.id);
-    if (!preview) return res.status(404).json({ success: false, message: 'Report not found', data: null });
-    res.status(200).json({ success: true, data: preview });
+
+    if (!preview) {
+      return res.status(404).json({
+        success: false,
+        message: 'Report not found',
+        data: null
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: preview
+    });
   } catch (error) {
     next(error);
   }
@@ -57,9 +120,21 @@ const previewReport = async (req, res, next) => {
 const downloadReport = async (req, res, next) => {
   try {
     const result = await service.downloadReport(req.params.id);
-    if (!result) return res.status(404).json({ success: false, message: 'Report not found', data: null });
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: 'Report not found',
+        data: null
+      });
+    }
+
     res.setHeader('Content-Type', result.contentType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`
+    );
+
     return res.send(result.buffer);
   } catch (error) {
     next(error);
@@ -69,11 +144,26 @@ const downloadReport = async (req, res, next) => {
 const exportAnalytics = async (req, res, next) => {
   try {
     const collegeId = await resolveCollegeId(req.user);
-    if (!collegeId) return errorResponse(res, 'College profile not found.', 404);
+
+    if (!collegeId) {
+      return errorResponse(res, 'College profile not found.', 404);
+    }
+
     const format = req.path.includes('pdf') ? 'pdf' : 'excel';
-    const result = await service.exportAnalytics(collegeId, format, req.query.reportType, req.query);
+
+    const result = await service.exportAnalytics(
+      collegeId,
+      format,
+      req.query.reportType,
+      req.query
+    );
+
     res.setHeader('Content-Type', result.contentType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`
+    );
+
     return res.send(result.content);
   } catch (error) {
     next(error);
@@ -83,17 +173,42 @@ const exportAnalytics = async (req, res, next) => {
 const getAnalyticsReport = (reportType, message) => async (req, res, next) => {
   try {
     const collegeId = await resolveCollegeId(req.user);
-    if (!collegeId) return errorResponse(res, 'College profile not found.', 404);
-    const result = await service.exportAnalytics(collegeId, 'excel', reportType, req.query);
-    return successResponse(res, { report: result.content, filename: result.filename }, message);
+
+    if (!collegeId) {
+      return errorResponse(res, 'College profile not found.', 404);
+    }
+
+    const result = await service.exportAnalytics(
+      collegeId,
+      'excel',
+      reportType,
+      req.query
+    );
+
+    return successResponse(
+      res,
+      { report: result.content, filename: result.filename },
+      message
+    );
   } catch (error) {
     next(error);
   }
 };
 
-const getCompanyReport = getAnalyticsReport('companies', 'Company report generated successfully.');
-const getDepartmentReport = getAnalyticsReport('departments', 'Department report generated successfully.');
-const getStudentReport = getAnalyticsReport('students', 'Student report generated successfully.');
+const getCompanyReport = getAnalyticsReport(
+  'companies',
+  'Company report generated successfully.'
+);
+
+const getDepartmentReport = getAnalyticsReport(
+  'departments',
+  'Department report generated successfully.'
+);
+
+const getStudentReport = getAnalyticsReport(
+  'students',
+  'Student report generated successfully.'
+);
 
 export {
   getReports,
@@ -107,6 +222,7 @@ export {
   getDepartmentReport,
   getStudentReport,
 };
+
 export default {
   getReports,
   generateReport,

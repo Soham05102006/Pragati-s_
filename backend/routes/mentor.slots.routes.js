@@ -212,7 +212,6 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
       if (!booking) {
         return res.status(404).json({ success: false, message: "Booking not found for this slot" });
       }
-
       if (req.user?.role === "student") {
         const slot = mockSlots.find((s) => s.id === slotId);
         const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
@@ -347,7 +346,6 @@ router.post("/bookings/:bookingId/cancel", roleMiddleware("mentor", "admin", "st
         return s;
       });
       delete mockBookings[matchingSlotKey];
-
       return res.json({ success: true, message: "Booking cancelled successfully" });
     }
 

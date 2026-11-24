@@ -23,15 +23,17 @@ export const HiringTrendChart = ({ data = [], darkMode = false }) => {
       darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100"
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Hiring Trajectory</h4>
-      <ResponsiveContainer width="100%" height={220}>
-        <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-          <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
-          <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#ff6d34", strokeWidth: 1, strokeDasharray: "4 4" }} />
-          <Line type="monotone" dataKey="hired" stroke="#ff6d34" strokeWidth={2.5} dot={{ r: 4, fill: "#ff6d34", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#ff6d34", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} />
-        </LineChart>
-      </ResponsiveContainer>
+      <div className="w-full h-[220px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+          <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <YAxis fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#ff6d34", strokeWidth: 1, strokeDasharray: "4 4" }} />
+            <Line type="monotone" dataKey="hired" stroke="#ff6d34" strokeWidth={2.5} dot={{ r: 4, fill: "#ff6d34", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#ff6d34", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

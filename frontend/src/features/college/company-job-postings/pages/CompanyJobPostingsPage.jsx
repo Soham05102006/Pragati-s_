@@ -36,6 +36,7 @@ const CompanyJobPostingsPage = () => {
     companies,
     loading: companyLoading,
     error: companyError,
+    clearError: clearCompanyError,
     addCompany,
     editCompany,
     removeCompany,
@@ -45,6 +46,7 @@ const CompanyJobPostingsPage = () => {
     jobs,
     loading: jobLoading,
     error: jobError,
+    clearError: clearJobError,
     addJob,
     editJob,
     removeJob,
@@ -57,6 +59,7 @@ const CompanyJobPostingsPage = () => {
   const [batch, setBatch] = useState("");
   const [status, setStatus] = useState("");
 
+  const [jobFormMode, setJobFormMode] = useState("create");
   const [editingJob, setEditingJob] = useState(null);
   const [editingCompany, setEditingCompany] = useState(null);
   const [viewCompany, setViewCompany] = useState(null);
@@ -94,51 +97,48 @@ const CompanyJobPostingsPage = () => {
     setViewCompany(company);
   };
 
- const handleSubmitCompany = async (data) => {
+  const handleSubmitCompany = async (data) => {
+    const payload = {
+      name: data.name,
+      location: data.location,
+      package: data.package,
+      email: data.email,
+    };
 
-  const payload = {
-    name: data.name,
-    location: data.location,
-    package: data.package
-};
-
-
-  if (editingCompany) {
-
-    await editCompany(
-      editingCompany.id,
-      payload
-    );
-
-    setEditingCompany(null);
-
-    if (viewCompany?.id === editingCompany.id) {
-
-      setViewCompany({
-        ...viewCompany,
-        ...payload,
-      });
-
+    try {
+      if (editingCompany) {
+        await editCompany(editingCompany.id, payload);
+        setEditingCompany(null);
+        if (viewCompany?.id === editingCompany.id) {
+          setViewCompany({
+            ...viewCompany,
+            ...payload,
+          });
+        }
+      } else {
+        await addCompany(payload);
+      }
+    } catch {
+      // Error state automatically handles notification with 5s auto-dismiss
     }
+  };
 
-  } else {
-
-    await addCompany(payload);
-
-  }
-
-};
   const handleDeleteCompanyClick = (id) => {
     setCompanyToDelete(id);
   };
 
   const handleConfirmDeleteCompany = async () => {
     if (companyToDelete) {
-      await removeCompany(companyToDelete);
-      if (viewCompany?.id === companyToDelete) {
-        setViewCompany(null);
+      try {
+        await removeCompany(companyToDelete);
+        if (viewCompany?.id === companyToDelete) {
+          setViewCompany(null);
+        }
+      } catch {
+        // Handled by timed error state
+      } finally {
+        setCompanyToDelete(null);
       }
-      setCompanyToDelete(null);
     }
   };
 
@@ -146,15 +146,22 @@ const CompanyJobPostingsPage = () => {
 
   const handleEditJob = (job) => {
     setEditingJob(job);
+    setJobFormMode("edit");
+  };
+
+  const handleCancelEditJob = () => {
+    setEditingJob(null);
+    setJobFormMode("create");
   };
 
   const handleSubmitJob = async (data) => {
-    if (editingJob) {
+    if (jobFormMode === "edit" && editingJob) {
       await editJob(editingJob.id, data);
-      setEditingJob(null);
-    } else {
-      await addJob(data);
+      handleCancelEditJob();
+      return;
     }
+
+    await addJob(data);
   };
 
   const handleDeleteJobClick = (id) => {
@@ -163,31 +170,46 @@ const CompanyJobPostingsPage = () => {
 
   const handleConfirmDeleteJob = async () => {
     if (jobToDelete) {
-      await removeJob(jobToDelete);
-      setJobToDelete(null);
+      try {
+        await removeJob(jobToDelete);
+        setJobToDelete(null);
+      } catch {
+        // Keep the confirmation open so the user can retry after an error.
+      }
     }
+  };
+
+  const currentError = companyError || jobError;
+  const handleDismissError = () => {
+    if (clearCompanyError) clearCompanyError();
+    if (clearJobError) clearJobError();
   };
 
   if (companyLoading || jobLoading) {
     return <LoadingSpinner darkMode={darkMode} />;
   }
 
-  if (companyError || jobError) {
-    return (
-      <ErrorState
-        message={companyError || jobError}
-        darkMode={darkMode}
-      />
-    );
-  }
-
   return (
-    <div className={`min-h-screen p-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
+    <div className={`min-h-screen p-4 sm:p-6 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
+
+      {/* Error Notification Banner with Go Back & 5s Auto-Close */}
+      {currentError && (
+        <div className="mb-6">
+          <ErrorState
+            message={currentError}
+            darkMode={darkMode}
+            onClose={handleDismissError}
+            autoClose={true}
+            autoCloseDuration={5000}
+            showBackButton={true}
+          />
+        </div>
+      )}
 
       {/* Header */}
 
       <div className="mb-8">
-        <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : ''}`}>
+        <h1 className={`text-2xl sm:text-3xl font-bold ${darkMode ? 'text-white' : ''}`}>
           Company Job Postings
         </h1>
 
@@ -260,7 +282,7 @@ const CompanyJobPostingsPage = () => {
 
       {/* Filters */}
 
-      <div className={`rounded-xl shadow-md p-6 mb-8 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+      <div className={`rounded-xl shadow-md p-4 sm:p-6 mb-8 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
 
         <h2 className={`text-xl font-semibold mb-5 ${darkMode ? 'text-white' : ''}`}>
           Search & Filters
@@ -307,7 +329,7 @@ const CompanyJobPostingsPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8 mb-10">
 
-        <div>
+        <div className="min-w-0">
           <CompanyForm
             editingCompany={editingCompany}
             onSubmit={handleSubmitCompany}
@@ -316,7 +338,7 @@ const CompanyJobPostingsPage = () => {
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
           {filteredCompanies.length ? (
             <CompanyTable
               companies={filteredCompanies}
@@ -342,10 +364,12 @@ const CompanyJobPostingsPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
 
-        <div>
+        <div className="min-w-0">
 
           <JobPostingForm
+            key={`${jobFormMode}-${editingJob?.id ?? "new"}`}
             editingJob={editingJob}
+            onCancelEdit={handleCancelEditJob}
             onSubmit={handleSubmitJob}
             jobs={jobs}
             darkMode={darkMode}
@@ -353,7 +377,7 @@ const CompanyJobPostingsPage = () => {
 
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
 
           {filteredJobs.length ? (
             <JobPostingTable

@@ -10,7 +10,9 @@ const selectCls = (darkMode) =>
 export const DepartmentFilter = ({ darkMode, value, onChange }) => (
   <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls(darkMode)}>
     {DEPARTMENT_OPTIONS.map((d) => (
-      <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>
+      <option key={d} value={d} className={darkMode ? "bg-[#2D2D2D] text-white" : "bg-white text-gray-900"}>
+        {d === "All" ? "All Departments" : d}
+      </option>
     ))}
   </select>
 );

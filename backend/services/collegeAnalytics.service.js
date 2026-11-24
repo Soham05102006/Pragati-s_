@@ -7,7 +7,7 @@ import * as collegeAnalyticsModel from "../models/collegeAnalytics.model.js";
  * Gets dashboard analytics (high-level KPIs).
  */
 export const getDashboardAnalytics = async (collegeId, query = {}) => {
-  const data = await collegeAnalyticsModel.getDashboardAnalytics(collegeId);
+  const data = await collegeAnalyticsModel.getDashboardAnalytics(collegeId, query);
   return {
     success: true,
     data,
@@ -18,7 +18,7 @@ export const getDashboardAnalytics = async (collegeId, query = {}) => {
  * Gets overview statistics (often mirrors dashboard analytics).
  */
 export const getOverviewStatistics = async (collegeId, query = {}) => {
-  const data = await collegeAnalyticsModel.getOverviewStatistics(collegeId);
+  const data = await collegeAnalyticsModel.getOverviewStatistics(collegeId, query);
   return {
     success: true,
     data,
@@ -29,7 +29,7 @@ export const getOverviewStatistics = async (collegeId, query = {}) => {
  * Gets placement analytics details.
  */
 export const getPlacementAnalytics = async (collegeId, query = {}) => {
-  const data = await collegeAnalyticsModel.getPlacementAnalytics(collegeId);
+  const data = await collegeAnalyticsModel.getPlacementAnalytics(collegeId, query);
   return {
     success: true,
     data,
@@ -40,7 +40,7 @@ export const getPlacementAnalytics = async (collegeId, query = {}) => {
  * Gets company-wise placement numbers.
  */
 export const getCompanyAnalytics = async (collegeId, query = {}) => {
-  const data = await collegeAnalyticsModel.getCompanyAnalytics(collegeId);
+  const data = await collegeAnalyticsModel.getCompanyAnalytics(collegeId, query);
   return {
     success: true,
     data,
@@ -51,7 +51,7 @@ export const getCompanyAnalytics = async (collegeId, query = {}) => {
  * Gets department performance metrics.
  */
 export const getDepartmentAnalytics = async (collegeId, query = {}) => {
-  const data = await collegeAnalyticsModel.getDepartmentAnalytics(collegeId);
+  const data = await collegeAnalyticsModel.getDepartmentAnalytics(collegeId, query);
   return {
     success: true,
     data,

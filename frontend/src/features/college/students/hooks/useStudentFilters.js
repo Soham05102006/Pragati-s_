@@ -12,9 +12,9 @@ const useStudentFilters = (students) => {
     return students.filter((s) => {
       const matchSearch =
         !search ||
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.enrollmentNo.toLowerCase().includes(search.toLowerCase()) ||
-        s.email.toLowerCase().includes(search.toLowerCase())
+        String(s.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
+        String(s.enrollmentNo ?? "").toLowerCase().includes(search.toLowerCase()) ||
+        String(s.email ?? "").toLowerCase().includes(search.toLowerCase())
 
       const matchDept = department === "All" || s.department === department
       const matchCourse = course === "All" || s.course === course

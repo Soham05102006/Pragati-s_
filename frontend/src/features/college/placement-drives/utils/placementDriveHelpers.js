@@ -4,11 +4,26 @@
  */
 export const formatDate = (date) => {
     if (!date) return "-";
-  
-    return new Date(date).toLocaleDateString("en-IN", {
+
+    const dateOnly = date instanceof Date
+      ? `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`
+      : String(date).slice(0, 10);
+    const [year, month, day] = dateOnly.split("-").map(Number);
+    const parsedDate = new Date(Date.UTC(year, month - 1, day));
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ||
+      parsedDate.getUTCFullYear() !== year ||
+      parsedDate.getUTCMonth() !== month - 1 ||
+      parsedDate.getUTCDate() !== day
+    ) {
+      return "-";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "short",
       year: "numeric",
+      timeZone: "UTC",
     });
   };
   

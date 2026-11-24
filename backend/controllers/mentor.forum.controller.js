@@ -141,8 +141,11 @@ const getIdentity = async (req, res) => {
 };
 
 const parseId = (value) => {
-  const id = Number.parseInt(value, 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  if (value === null || value === undefined) return null;
+  const num = Number(value);
+  if (Number.isInteger(num) && num > 0) return num;
+  const match = String(value).match(/\d+/);
+  return match ? Number(match[0]) : null;
 };
 
 const validateThreadFields = (body) => {
@@ -298,6 +301,9 @@ export const deleteThread = async (req, res) => {
 
 export const addReply = async (req, res) => {
   try {
+    if (typeof req.body?.content !== "string" || !req.body.content.trim()) {
+      return res.status(400).json({ success: false, message: "Reply content is required" });
+    }
     const identity = await getIdentity(req, res);
     if (!identity) return;
 

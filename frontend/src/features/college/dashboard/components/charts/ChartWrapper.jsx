@@ -38,15 +38,20 @@ const ChartWrapper = ({ title, subtitle, children, badge, darkMode }) => {
       }`} />
 
       {/* Chart Area */}
-      <div className="p-4 sm:p-6">
+      <div className="p-4 sm:p-6 w-full min-w-0">
         <div
           className={`
             rounded-xl
             ring-1
+            w-full
+            min-w-0
             h-[320px]
             sm:h-[360px]
             lg:h-[380px]
+            min-h-[300px]
             p-4
+            flex
+            flex-col
             ${
               darkMode
                 ? "bg-[#1A1A1A] ring-[#3D3D3D]"

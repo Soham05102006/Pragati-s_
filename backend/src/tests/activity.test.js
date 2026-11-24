@@ -66,6 +66,8 @@ test("Activity creation persists authenticated owner and activity fields", async
   assert.match(capturedQuery, /activity_type/);
   assert.match(capturedQuery, /activity_instructions/);
   assert.equal(capturedValues[2], "quiz");
+  assert.equal(capturedValues[6], true);
+  assert.equal(capturedValues[7], 50);
   assert.equal(capturedValues[8], "active");
   assert.equal(capturedValues[9], 7);
   assert.equal(capturedValues[14], "all");
