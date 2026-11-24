@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Menu } from "lucide-react";
 import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
@@ -31,15 +32,18 @@ export default function StudentDashboardHeader({
           }`}
           aria-label="Toggle navigation menu"
         >
-          <span className="text-xl">☰</span>
+          <Menu className="h-5 w-5" />
         </button>
-        <span
-          className={`text-xl font-bold tracking-tight transition-colors duration-300 ${
-            isDark ? "text-white" : "text-gray-900"
-          }`}
-        >
-          PRAGATI
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent"
+          >
+            PRAGATI
+          </span>
+          <span className="hidden sm:inline-flex rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+            Student
+          </span>
+        </div>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4">

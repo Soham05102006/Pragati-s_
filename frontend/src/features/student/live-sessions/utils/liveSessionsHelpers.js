@@ -45,7 +45,7 @@ export const formatSessionTime = (isoString) => {
  * time calculation is retained as a compatibility fallback for older APIs.
  */
 export const canJoinSession = (session, now = new Date()) => {
-  if (!session || session.status === "Completed") return false;
+  if (!session || session.status === "Completed" || session.status === "Cancelled") return false;
   if (typeof session.joinable === "boolean") return session.joinable;
   if (!session?.startTime || !session?.endTime) return false;
 
@@ -62,6 +62,7 @@ export const canJoinSession = (session, now = new Date()) => {
  */
 export const getSessionTimingLabel = (session, now = new Date()) => {
   if (!session?.startTime) return "Schedule unavailable";
+  if (session.status === "Cancelled") return "Session cancelled";
   const start = new Date(session.startTime);
   const end = session.endTime ? new Date(session.endTime) : null;
 

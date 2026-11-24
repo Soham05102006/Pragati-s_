@@ -65,7 +65,7 @@ const ChallengeCard = memo(({ challenge }) => {
         </div>
         <div className="flex items-center gap-1">
           <Clock size={12} aria-hidden="true" />
-          <span>{challenge.timeLimit ?? '—'} ms</span>
+          <span>{challenge.timeLimitMinutes ? `${challenge.timeLimitMinutes} min` : '—'}</span>
           <Users size={12} className="ml-2" aria-hidden="true" />
           <span>{Number(challenge.totalSubmissions || 0).toLocaleString()}</span>
         </div>

@@ -4,6 +4,14 @@ import { issueCourseCertificate } from '../../services/certificate.service.js';
 
 const RESOURCE_TOKEN_TTL_SECONDS = 15 * 60;
 
+const formatLessonDuration = (durationSec, rawDuration = null) => {
+  if (rawDuration) return rawDuration;
+  if (durationSec == null) return null;
+  const num = Number(durationSec);
+  if (!Number.isFinite(num) || num <= 0) return typeof durationSec === 'string' ? durationSec : null;
+  return `${Math.ceil(num / 60)} min`;
+};
+
 const resolveCourseStudentUserId = async (studentId) => {
   const result = await pool.query(
     `SELECT user_id FROM students WHERE id = $1 AND user_id IS NOT NULL`,
@@ -276,7 +284,7 @@ export const getStudentCourseById = async (studentId, courseId, courseStudentUse
        l.video_url,
        l.transcript_url,
        l.chapter_markers,
-       l.duration,
+       l.duration_sec,
        l.lesson_order,
        COALESCE(lp.completed, FALSE) AS completed,
        COALESCE(lp.watched_seconds, 0)::int AS watched_seconds,
@@ -338,7 +346,8 @@ export const getStudentCourseById = async (studentId, courseId, courseStudentUse
       videoUrl: lesson.video_url,
       transcriptUrl: lesson.transcript_url,
       chapterMarkers: Array.isArray(lesson.chapter_markers) ? lesson.chapter_markers : [],
-      duration: lesson.duration,
+      duration: formatLessonDuration(lesson.duration_sec, lesson.duration),
+      durationSec: lesson.duration_sec != null ? Number(lesson.duration_sec) : null,
       lessonOrder: lesson.lesson_order,
       completed: lesson.completed,
       completedAt: lesson.completed_at,
@@ -405,7 +414,7 @@ export const getStudentLessonById = async (studentId, lessonId) => {
        l.video_url,
        l.transcript_url,
        l.chapter_markers,
-       l.duration,
+       l.duration_sec,
        l.lesson_order,
        cm.course_id,
        cm.title AS module_title,
@@ -514,7 +523,8 @@ export const getStudentLessonById = async (studentId, lessonId) => {
     videoUrl: lesson.video_url,
     transcriptUrl: lesson.transcript_url,
     chapterMarkers: Array.isArray(lesson.chapter_markers) ? lesson.chapter_markers : [],
-    duration: lesson.duration,
+    duration: formatLessonDuration(lesson.duration_sec, lesson.duration),
+    durationSec: lesson.duration_sec != null ? Number(lesson.duration_sec) : null,
     watchProgress: lesson.progress_pct,
     watchedSeconds: lesson.watched_seconds,
     totalSeconds: lesson.total_seconds,

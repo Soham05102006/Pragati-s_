@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import { RiCloseLine } from "react-icons/ri";
 import { useAuth } from "../../../context/AuthContext";
+import uptoskillsLogo from "../../../assets/uptoskills-logo.jpg";
 
 const menuSections = [
   {
@@ -139,18 +140,21 @@ export default function AdminSidebar({
           <RiCloseLine />
         </button>
 
-        {/* Brand / Logo matching College reference */}
+        {/* Brand / Logo */}
         <div
           className={`shrink-0 flex items-center gap-3 px-6 h-20 border-b ${
             darkMode ? "border-[#333333]" : "border-gray-200"
           }`}
         >
-          <div className="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center font-extrabold text-white text-lg shadow-sm shadow-orange-500/30">
-            P
+          <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+            <img
+              src={uptoskillsLogo}
+              alt="UptoSkills Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight">
-              <span className="text-orange-500">Pragati</span>{" "}
               <span className={darkMode ? "text-white" : "text-gray-900"}>Admin</span>
             </h1>
             <p className="text-[11px] font-medium tracking-wider text-gray-400 uppercase">
@@ -249,8 +253,13 @@ export default function AdminSidebar({
             </NavLink>
 
             <NavLink
-              to="/admin/profile"
-              onClick={() => setOpenSidebar(false)}
+              to="/admin/profile#settings"
+              onClick={() => {
+                setOpenSidebar(false);
+                if (window.location.pathname === "/admin/profile") {
+                  window.location.hash = "#settings";
+                }
+              }}
               className={({ isActive }) => `
                 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition cursor-pointer
                 ${

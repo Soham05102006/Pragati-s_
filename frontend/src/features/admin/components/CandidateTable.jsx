@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-
+import toast from "react-hot-toast";
 import { moveCandidate, PIPELINE_STAGES } from "../services/adminService";
+import AdminTableEmptyState from "./AdminTableEmptyState";
 
 const ITEMS_PER_PAGE = 5;
 
@@ -8,20 +9,17 @@ const normalizeStage = (stage) => {
   switch (stage) {
     case "applied":
       return "application";
-
     case "screened":
       return "screening";
-
     case "shortlisted":
       return "shortlist";
-
     case "selected":
       return "selection";
-
     default:
       return stage;
   }
 };
+
 const stageLabels = {
   application: "Applied",
   screening: "Screened",
@@ -31,21 +29,23 @@ const stageLabels = {
   selection: "Selected",
 };
 
-const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode = false }) => {
+const CandidateTable = ({
+  driveId,
+  candidates = [],
+  refreshCandidates,
+  darkMode = false,
+}) => {
   const [stageFilter, setStageFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   const filteredCandidates = useMemo(() => {
-    if (stageFilter === "all") {
-      return candidates;
-    }
-
+    if (stageFilter === "all") return candidates;
     return candidates.filter(
-      (candidate) => normalizeStage(candidate.currentStage) === stageFilter,
+      (c) => normalizeStage(c.currentStage) === stageFilter,
     );
   }, [candidates, stageFilter]);
 
-  const totalPages = Math.ceil(filteredCandidates.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(filteredCandidates.length / ITEMS_PER_PAGE) || 1;
 
   const paginatedCandidates = filteredCandidates.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -65,12 +65,11 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode 
         targetStage,
       });
 
-      alert("Candidate moved successfully");
-
+      toast.success("Candidate moved successfully");
       await refreshCandidates();
     } catch (error) {
       console.error(error);
-      alert("Failed to move candidate");
+      toast.error(error?.response?.data?.message || "Failed to move candidate");
     }
   };
 
@@ -78,7 +77,10 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode 
     <div className={`rounded-2xl border shadow-sm p-6 ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Candidates</h2>
+        <div>
+          <h2 className={`text-base font-bold ${darkMode ? "text-white" : "text-gray-900"}`}>Drive Candidates</h2>
+          <p className="text-xs text-gray-400 mt-0.5">Filter applicants by current pipeline stage and advance their progress.</p>
+        </div>
 
         <select
           value={stageFilter}
@@ -86,10 +88,12 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode 
             setStageFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className={`border rounded-xl px-3 py-2 text-sm outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "bg-white border-gray-200 text-gray-900"}`}
+          className={`border rounded-xl px-3 py-2 text-xs font-medium outline-none cursor-pointer ${darkMode
+              ? "bg-[#1E1E1E] border-[#383838] text-white"
+              : "bg-white border-gray-200 text-gray-900"
+            }`}
         >
           <option value="all">All Stages</option>
-
           {PIPELINE_STAGES.map((stage) => (
             <option key={stage} value={stage}>
               {stageLabels[stage]}
@@ -99,109 +103,132 @@ const CandidateTable = ({ driveId, candidates = [], refreshCandidates, darkMode 
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="min-w-full border-collapse">
+      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-[#383838]">
+        <table className="w-full text-left">
           <thead>
-            <tr className={`border-b ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-gray-400" : "bg-gray-50/70 border-gray-100 text-gray-500"}`}>
-              <th className="p-3 text-left">Name</th>
-              <th className="p-3 text-left">College</th>
-              <th className="p-3 text-left">Current Stage</th>
-              <th className="p-3 text-left">Assessment Score</th>
-              <th className="p-3 text-left">Training Completion</th>
-              <th className="p-3 text-left">Actions</th>
+            <tr
+              className={`border-b ${darkMode
+                  ? "bg-[#1c1c1c] border-[#383838] text-gray-400"
+                  : "bg-gray-50 border-gray-200 text-gray-500"
+                }`}
+            >
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">Candidate Name</th>
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">College</th>
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">Stage</th>
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-center">Score</th>
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">Training</th>
+              <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
 
-          <tbody>
-            {paginatedCandidates.map((candidate) => {
-              const completion = parseInt(candidate.trainingCompletion) || 0;
+          <tbody className="divide-y divide-gray-100 dark:divide-[#333333]">
+            {filteredCandidates.length === 0 ? (
+              <AdminTableEmptyState
+                colSpan={6}
+                title="No candidates found"
+                description="No student applicants match the selected stage filter."
+                darkMode={darkMode}
+              />
+            ) : (
+              paginatedCandidates.map((candidate) => {
+                const completion = parseInt(candidate.trainingCompletion) || 0;
 
-              return (
-                <tr key={candidate.studentId} className={`border-b transition-colors ${darkMode ? "border-[#2D2D2D] hover:bg-[#2A2A2A]/60" : "border-gray-50 hover:bg-orange-50/20"}`}>
+                return (
+                  <tr
+                    key={candidate.studentId}
+                    className={`transition-colors duration-150 ${darkMode ? "hover:bg-[#2A2A2A]/60" : "hover:bg-gray-50"
+                      }`}
+                  >
+                    <td className="px-4 py-3.5 font-medium text-sm">
+                      <span className={darkMode ? "text-white" : "text-gray-900"}>{candidate.name}</span>
+                    </td>
 
-                  <td className="p-3">{candidate.name}</td>
+                    <td className={`px-4 py-3.5 text-sm ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+                      {candidate.college || "-"}
+                    </td>
 
-                  <td className="p-3">{candidate.college}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                        {stageLabels[normalizeStage(candidate.currentStage)] || candidate.currentStage}
+                      </span>
+                    </td>
 
-                  <td className="p-3">
-                    {stageLabels[normalizeStage(candidate.currentStage)]}
-                  </td>
+                    <td className={`px-4 py-3.5 text-center text-sm font-semibold ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
+                      {candidate.assessmentScore ?? "-"}
+                    </td>
 
-                  <td className="p-3">{candidate.assessmentScore}</td>
-
-                  <td className="p-3">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-24 overflow-hidden rounded bg-gray-200">
-                        <div
-                          className="h-full bg-green-500"
-                          style={{
-                            width: `${completion}%`,
-                          }}
-                        />
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <div className={`h-2 w-24 overflow-hidden rounded-full ${darkMode ? "bg-[#333333]" : "bg-gray-200"}`}>
+                          <div
+                            className="h-full bg-emerald-500"
+                            style={{
+                              width: `${completion}%`,
+                            }}
+                          />
+                        </div>
+                        <span className={`text-xs font-medium ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
+                          {completion}%
+                        </span>
                       </div>
+                    </td>
 
-                      <span className="text-sm">{completion}%</span>
-                    </div>
-                  </td>
-
-                  <td className="p-3">
-                    <select
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (!e.target.value) return;
-
-                        handleMoveStage(
-                          candidate.studentId,
-                          candidate.name,
-                          e.target.value,
-                        );
-
-                        e.target.value = "";
-                      }}
-                      className="rounded border px-2 py-1"
-                    >
-                      <option value="">Move Stage</option>
-
-                      {PIPELINE_STAGES.map((stage) => (
-                        <option key={stage} value={stage}>
-                          {stageLabels[stage]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              );
-            })}
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-2">
+                        <select
+                          defaultValue=""
+                          onChange={(e) => {
+                            if (!e.target.value) return;
+                            handleMoveStage(
+                              candidate.studentId,
+                              candidate.name,
+                              e.target.value,
+                            );
+                            e.target.value = "";
+                          }}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-medium outline-none cursor-pointer transition ${darkMode
+                              ? "bg-[#1E1E1E] border-[#383838] text-gray-200 hover:border-orange-500"
+                              : "bg-white border-gray-200 text-gray-800 hover:border-orange-500"
+                            }`}
+                        >
+                          <option value="">Move Stage...</option>
+                          {PIPELINE_STAGES.map((stage) => (
+                            <option key={stage} value={stage}>
+                              {stageLabels[stage]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
 
-      {/* Empty State */}
-      {filteredCandidates.length === 0 && (
-        <div className="py-6 text-center text-gray-500">
-          No candidates found.
-        </div>
-      )}
-
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-end gap-3">
+        <div className="mt-4 flex items-center justify-end gap-3 text-xs">
           <button
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((prev) => prev - 1)}
-            className="rounded border px-3 py-1 disabled:opacity-50"
+            className={`rounded-lg border px-3 py-1.5 font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-gray-50"
+              }`}
           >
             Prev
           </button>
 
-          <span>
+          <span className={`font-semibold ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
             Page {currentPage} of {totalPages}
           </span>
 
           <button
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((prev) => prev + 1)}
-            className="rounded border px-3 py-1 disabled:opacity-50"
+            className={`rounded-lg border px-3 py-1.5 font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-gray-50"
+              }`}
           >
             Next
           </button>

@@ -20,7 +20,7 @@ let mockSlots = [
   { id: "slot-5", time: "04:00 PM", duration: "30 min", status: "Booked", day: "Thu", student: "Priya Patel", studentId: "stud-2", date: "2026-10-22" }
 ];
 
-let mockBookings = {
+const mockBookings = {
   "slot-2": {
     bookingId: "booking-1",
     studentName: "Rahul Sharma",
@@ -55,34 +55,85 @@ const sendResult = (res, result) => {
   return res.status(result.status).json({ success: true, message: result.message });
 };
 
+const isConnectionError = (error) => {
+  if (!error) return false;
+  if (
+    error.code === "ECONNREFUSED" ||
+    error.code === "ENOTFOUND" ||
+    error.code === "ETIMEDOUT" ||
+    error.code === "EHOSTUNREACH" ||
+    error.code === "ENETUNREACH" ||
+    error.code === "ECONNRESET"
+  ) {
+    return true;
+  }
+  if (
+    typeof error.message === "string" &&
+    (error.message.startsWith("connect ECONNREFUSED") ||
+      error.message.startsWith("connect ETIMEDOUT") ||
+      error.message.includes("getaddrinfo ENOTFOUND") ||
+      error.message.includes("Connection terminated unexpectedly"))
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const isDatabaseUserReference = (userReference) => {
+  const numericId = Number(userReference);
+  if (Number.isSafeInteger(numericId) && numericId > 0) return true;
+  if (
+    typeof userReference === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userReference)
+  ) {
+    return true;
+  }
+  return false;
+};
+
 router.get("/weekly", async (req, res, next) => {
   try {
-    if (!["mentor", "student", "admin"].includes(req.user.role)) {
+    if (!["mentor", "student", "admin"].includes(req.user?.role)) {
       return res.status(403).json({ success: false, message: "Access forbidden: insufficient permissions" });
     }
-    const userId = req.user.userId || req.user.id || req.user.uid;
     const userRole = req.user.role;
+    const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
+    const isProduction = process.env.NODE_ENV === "production";
+    const userRef = req.user.userId || req.user.id || req.user.uid;
 
-    try {
-      const result = await listMentorSlots(userId, userRole);
-      if (result && result.status === 200 && Array.isArray(result.slots) && result.slots.length > 0) {
-        return res.json(result.slots);
+    let dbSlots = [];
+    if (isProduction || isDatabaseUserReference(userRef)) {
+      try {
+        const result = await listMentorSlots(userRef, userRole);
+        if (result && result.status >= 400) {
+          return sendResult(res, result);
+        }
+        if (result && result.status === 200 && Array.isArray(result.slots)) {
+          dbSlots = result.slots;
+        }
+      } catch (error) {
+        if (isProduction || !isConnectionError(error)) {
+          return res.status(500).json({ success: false, message: "Failed to load slots" });
+        }
       }
-    } catch (_) {}
+    }
 
-    // Fallback for mock slots
+    const combined = isProduction
+      ? dbSlots
+      : [...mockSlots, ...dbSlots.filter((d) => !mockSlots.some((m) => m.id === d.id))];
+
     if (userRole === "student") {
-      const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
-      const sanitized = mockSlots.map((s) => {
+      const sanitized = combined.map((s) => {
         if (s.status === "Booked" && String(s.studentId) !== userStudentId) {
-          const { student, studentId, ...rest } = s;
-          return { ...rest, student: "Booked" };
+          const copy = { ...s };
+          delete copy.studentId;
+          return { ...copy, student: "Booked" };
         }
         return s;
       });
       return res.json(sanitized);
     }
-    return res.json(mockSlots);
+    return res.json(combined);
   } catch (error) {
     next(error);
   }
@@ -90,30 +141,53 @@ router.get("/weekly", async (req, res, next) => {
 
 router.post("/", roleMiddleware("mentor", "admin"), async (req, res, next) => {
   try {
-    const { time, duration, day, date } = req.body || {};
+    const { time, day, date, duration } = req.body || {};
     if (!time || typeof time !== "string" || !time.trim()) {
       return res.status(400).json({ success: false, message: "Time is required" });
     }
     if (!day || typeof day !== "string" || !day.trim()) {
       return res.status(400).json({ success: false, message: "Day is required" });
     }
-
-    const userId = req.user.userId || req.user.id || req.user.uid;
-    if (date) {
-      const result = await createMentorSlot(userId, req.body || {});
-      if (result.status >= 400) return sendResult(res, result);
-      return res.status(result.status).json(result.slot);
+    if (!date || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+      return res.status(400).json({ success: false, message: "A valid slot date is required" });
+    }
+    const parsedDate = new Date(`${date.trim()}T00:00:00Z`);
+    if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date.trim()) {
+      return res.status(400).json({ success: false, message: "A valid slot date is required" });
     }
 
-    // Fallback mock slot creation
+    const isProduction = process.env.NODE_ENV === "production";
+    const userRef = req.user.userId || req.user.id || req.user.uid;
+
+    if (isProduction || isDatabaseUserReference(userRef)) {
+      try {
+        const result = await createMentorSlot(userRef, req.body);
+        if (result && result.status) {
+          if (result.status >= 400) return sendResult(res, result);
+          return res.status(result.status).json({
+            ...result.slot,
+            createdBy: req.user.id || req.user.userId,
+          });
+        }
+      } catch (error) {
+        if (isProduction || !isConnectionError(error)) {
+          return res.status(500).json({ success: false, message: "Failed to create slot" });
+        }
+      }
+    }
+
+    if (isProduction) {
+      return res.status(500).json({ success: false, message: "Slot creation service unavailable" });
+    }
+
     const newSlot = {
       id: `slot-${Date.now()}`,
       time: time.trim(),
       duration: typeof duration === "string" && duration.trim() ? duration.trim() : "30 min",
       status: "Available",
       day: day.trim(),
-      date: typeof date === "string" && date.trim() ? date.trim() : new Date().toISOString().split("T")[0],
-      createdBy: req.user.id,
+      date: date.trim(),
+      createdBy: req.user.id || req.user.userId,
     };
     mockSlots.push(newSlot);
     return res.status(201).json(newSlot);
@@ -129,7 +203,11 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
       return res.status(400).json({ success: false, message: "Valid slotId is required" });
     }
 
+    const isProduction = process.env.NODE_ENV === "production";
     if (slotId.startsWith("slot-") || mockBookings[slotId]) {
+      if (isProduction) {
+        return res.status(404).json({ success: false, message: "Booking not found for this slot" });
+      }
       const booking = mockBookings[slotId];
       if (!booking) {
         return res.status(404).json({ success: false, message: "Booking not found for this slot" });
@@ -138,9 +216,13 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
         const slot = mockSlots.find((s) => s.id === slotId);
         const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
         if (!slot || String(slot.studentId) !== userStudentId) {
-          return res.status(403).json({ success: false, message: "Access forbidden: you cannot view other students' booking details" });
+          return res.status(403).json({
+            success: false,
+            message: "Access forbidden: you cannot view other students' booking details",
+          });
         }
       }
+
       return res.json(booking);
     }
 
@@ -158,40 +240,62 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
 
 router.post("/bookings", roleMiddleware("mentor", "admin", "student"), async (req, res, next) => {
   try {
-    const { slotId } = req.body || {};
-    const mockSlot = mockSlots.find((s) => String(s.id) === String(slotId));
-    if (mockSlot) {
-      if (mockSlot.status === "Booked") {
-        return res.status(400).json({ success: false, message: "Slot is already booked" });
+    const isProduction = process.env.NODE_ENV === "production";
+    const { slotId, notes, email } = req.body || {};
+    const isStudent = req.user?.role === "student";
+    const authStudentId = String(req.user?.studentId ?? req.user?.id ?? "");
+    const authStudentName = req.user?.name || "Student";
+
+    // For students, never allow client-supplied studentId or studentName to override verified authentication claims
+    const targetStudentId = isStudent
+      ? authStudentId
+      : (req.body?.studentId ? String(req.body.studentId) : authStudentId);
+    const targetStudentName = isStudent
+      ? authStudentName
+      : (req.body?.studentName && typeof req.body.studentName === "string" && req.body.studentName.trim()
+          ? req.body.studentName.trim()
+          : authStudentName);
+
+    if (slotId && String(slotId).startsWith("slot-")) {
+      if (isProduction) {
+        return res.status(404).json({ success: false, message: "Slot not found" });
       }
-      const targetStudentName = req.body.studentName || req.user?.name || "Student";
-      const targetStudentId = req.body.studentId ? String(req.body.studentId) : String(req.user?.studentId ?? req.user?.id ?? "stud-1");
-      mockSlot.status = "Booked";
-      mockSlot.student = targetStudentName;
-      mockSlot.studentId = targetStudentId;
+      const slot = mockSlots.find((s) => String(s.id) === String(slotId));
+      if (!slot) return res.status(404).json({ success: false, message: "Slot not found" });
+      if (slot.status === "Booked") return res.status(400).json({ success: false, message: "Slot is already booked" });
+
+      slot.status = "Booked";
+      slot.student = targetStudentName;
+      slot.studentId = targetStudentId;
+
       const bookingId = `booking-${Date.now()}`;
-      mockBookings[mockSlot.id] = {
+      mockBookings[slot.id] = {
         bookingId,
         studentName: targetStudentName,
-        email: req.body.email || `${targetStudentName.toLowerCase().replace(/[^a-z0-9]/g, ".")}@example.com`,
+        email: email && typeof email === "string" ? email.trim() : `${targetStudentName.toLowerCase().replace(/[^a-z0-9]/g, ".")}@example.com`,
         status: "Confirmed",
         link: "meet.google.com/" + Math.random().toString(36).substring(2, 5) + "-" + Math.random().toString(36).substring(2, 6),
-        notes: req.body.notes || `Session booked for ${targetStudentName}`,
-        schedule: `${mockSlot.day}, ${mockSlot.date || "Upcoming"}`,
-        time: mockSlot.time,
-        duration: mockSlot.duration,
+        notes: notes && typeof notes === "string" && notes.trim() ? notes.trim() : `Session booked for ${targetStudentName}`,
+        schedule: `${slot.day}, ${slot.date || "Upcoming"}`,
+        time: slot.time,
+        duration: slot.duration,
       };
+
       return res.status(201).json({
         success: true,
         message: "Booking confirmed successfully",
-        slot: mockSlot,
-        booking: mockBookings[mockSlot.id],
+        slot,
+        booking: mockBookings[slot.id],
       });
     }
 
+    const bookingPayload = isStudent
+      ? { ...req.body, studentId: targetStudentId, studentName: targetStudentName }
+      : req.body || {};
+
     const result = await createMentorSlotBooking(
       req.user.userId || req.user.id || req.user.uid,
-      req.body || {},
+      bookingPayload,
       req.user.role,
     );
     if (result.status >= 400) return sendResult(res, result);
@@ -213,18 +317,27 @@ router.post("/bookings/:bookingId/cancel", roleMiddleware("mentor", "admin", "st
       return res.status(400).json({ success: false, message: "Valid bookingId is required" });
     }
 
-    const matchingSlotKey = Object.keys(mockBookings).find((k) => mockBookings[k]?.bookingId === bookingId);
-    if (matchingSlotKey || bookingId.startsWith("booking-")) {
+    const isProduction = process.env.NODE_ENV === "production";
+    if (bookingId.startsWith("booking-") || Object.values(mockBookings).some((b) => b.bookingId === bookingId)) {
+      if (isProduction) {
+        return res.status(404).json({ success: false, message: "Booking not found" });
+      }
+      const matchingSlotKey = Object.keys(mockBookings).find((k) => mockBookings[k]?.bookingId === bookingId);
       if (!matchingSlotKey) {
         return res.status(404).json({ success: false, message: "Booking not found" });
       }
+
       if (req.user?.role === "student") {
         const slot = mockSlots.find((s) => s.id === matchingSlotKey);
         const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
         if (!slot || String(slot.studentId) !== userStudentId) {
-          return res.status(403).json({ success: false, message: "Access forbidden: you cannot cancel other users' bookings" });
+          return res.status(403).json({
+            success: false,
+            message: "Access forbidden: you cannot cancel other users' bookings",
+          });
         }
       }
+
       mockSlots = mockSlots.map((s) => {
         if (s.id === matchingSlotKey) {
           const { student, studentId, ...rest } = s;

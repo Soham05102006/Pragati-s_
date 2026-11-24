@@ -21,9 +21,11 @@ if (!connectionString) {
 
 export const pool = new Pool({
   connectionString,
-  max: 5,
+  max: process.env.DB_POOL_MAX
+    ? Number.parseInt(process.env.DB_POOL_MAX, 10)
+    : (process.env.PG_POOL_SIZE ? Number.parseInt(process.env.PG_POOL_SIZE, 10) : 10),
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
+  connectionTimeoutMillis: Number.parseInt(process.env.DB_CONNECTION_TIMEOUT || "15000", 10),
   ssl:
     connectionString.includes("supabase.co") ||
     connectionString.includes("supabase.com") ||
@@ -31,6 +33,10 @@ export const pool = new Pool({
     process.env.NODE_ENV === "production"
       ? { rejectUnauthorized: false }
       : false,
+});
+
+pool.on("error", (err) => {
+  console.error("Unexpected error on idle PostgreSQL client:", err.message);
 });
 
 export const connectDB = async () => {

@@ -21,6 +21,7 @@ import {
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchDashboardData } from "../services/dashboardService";
 import studentProfileService from "../../services/studentProfile.service";
+import { markNotificationRead } from "../../../../services/notification.service";
 
 const EMPTY_DASHBOARD = {
   activeDrive: null,
@@ -184,6 +185,29 @@ export default function SM03DashboardPage() {
       .sort((a, b) => new Date(a.dueAt || 0).getTime() - new Date(b.dueAt || 0).getTime())[0];
   }, [tasks]);
 
+  const handleNotificationClick = useCallback(async (notification) => {
+    const isRead = Boolean(notification.isRead ?? notification.read);
+    const notificationId = notification.id ?? notification.notificationId;
+    if (!isRead && notificationId) {
+      setDashboard((current) => {
+        if (!current || !Array.isArray(current.notifications)) return current;
+        return {
+          ...current,
+          notifications: current.notifications.map((n) =>
+            (n.id ?? n.notificationId) === notificationId
+              ? { ...n, isRead: true, read: true }
+              : n
+          ),
+        };
+      });
+      try {
+        await markNotificationRead(notificationId);
+      } catch (err) {
+        console.error("Failed to mark notification as read:", err);
+      }
+    }
+  }, []);
+
   const activeDrive = dashboard.activeDrive;
   const activeDriveTitle = activeDrive?.title || activeDrive?.driveName;
   const activeDriveStage = activeDrive?.currentStage || activeDrive?.status || activeDrive?.enrollmentStatus;
@@ -341,7 +365,7 @@ export default function SM03DashboardPage() {
                 {sessions.slice(0, 3).map((session, index) => (
                   <Link
                     key={`${session.id || session.scheduledAt || "session"}-${index}`}
-                    to="/student/sessions"
+                    to={session.id ? `/student/sessions?sessionId=${session.id}` : "/student/sessions"}
                     className="group flex items-start gap-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3.5 transition-all duration-150 hover:border-blue-300 dark:hover:border-blue-600/60 hover:bg-blue-50/30 dark:hover:bg-slate-800/40 hover:shadow-sm"
                   >
                     <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:scale-105 transition-transform">
@@ -407,33 +431,49 @@ export default function SM03DashboardPage() {
               <EmptyBlock>No recent notifications.</EmptyBlock>
             ) : (
               <div className="space-y-3 flex-1 flex flex-col justify-start">
-                {notifications.slice(0, 3).map((notification, index) => (
-                  <Link
-                    key={`${notification.id || "notification"}-${index}`}
-                    to="/student/notifications"
-                    className="group flex items-start gap-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3.5 transition-all duration-150 hover:border-blue-300 dark:hover:border-blue-600/60 hover:bg-blue-50/30 dark:hover:bg-slate-800/40 hover:shadow-sm"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:scale-105 transition-transform">
-                      <Bell className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="truncate text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                          {display(notification.title, "Notification")}
+                {notifications.slice(0, 3).map((notification, index) => {
+                  const isRead = Boolean(notification.isRead ?? notification.read);
+                  return (
+                    <Link
+                      key={`${notification.id || "notification"}-${index}`}
+                      to={notification.linkUrl || notification.link_url || notification.url || "/student/notifications"}
+                      onClick={() => handleNotificationClick(notification)}
+                      className={`group flex items-start gap-3 rounded-xl border p-3.5 transition-all duration-150 hover:shadow-sm ${
+                        isRead
+                          ? "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/40 opacity-80 hover:opacity-100"
+                          : "border-slate-200 dark:border-slate-800 border-l-4 border-l-indigo-600 dark:border-l-indigo-500 bg-white dark:bg-slate-900/40 shadow-xs"
+                      }`}
+                    >
+                      <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${
+                        isRead
+                          ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500"
+                          : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-100 dark:ring-indigo-800/40"
+                      }`}>
+                        <Bell className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className={`truncate text-sm transition-colors ${
+                            isRead
+                              ? "font-medium text-slate-750 dark:text-slate-300"
+                              : "font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                          }`}>
+                            {display(notification.title, "Notification")}
+                          </div>
+                          <span className="shrink-0 text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                            {formatDate(notification.createdAt)}
+                          </span>
                         </div>
-                        <span className="shrink-0 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                          {formatDate(notification.createdAt)}
-                        </span>
+                        <div className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                          {display(notification.message, "You have a new notification.")}
+                        </div>
+                        <div className="mt-1.5 inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 font-semibold group-hover:underline">
+                          View details →
+                        </div>
                       </div>
-                      <div className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                        {display(notification.message, "You have a new notification.")}
-                      </div>
-                      <div className="mt-1 text-xs text-blue-600/80 dark:text-blue-400/80 font-medium">
-                        View details →
-                      </div>
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </SectionCard>

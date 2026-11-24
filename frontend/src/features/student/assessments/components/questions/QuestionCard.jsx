@@ -2,18 +2,20 @@ import MCQOptions from "./MCQOptions";
 import TrueFalseOptions from "./TrueFalseOptions";
 import FillBlankInput from "./FillBlankInput";
 import MatchFollowingInput from "./MatchFollowingInput";
+import CodingQuestionInput from "./CodingQuestionInput";
 
 const normalizeType = (value) => {
   const type = String(value || "MCQ").toUpperCase().replace(/[\s-]+/g, "_");
   if (["TRUEFALSE", "TRUE_FALSE", "TRUE/FALSE"].includes(type)) return "TRUE_FALSE";
   if (["FIB", "FILL_BLANK", "FILL_IN_THE_BLANK", "FILL_IN_BLANK"].includes(type)) return "FILL_BLANK";
   if (["MATCH", "MATCH_THE_FOLLOWING", "MATCH_FOLLOWING"].includes(type)) return "MATCH";
+  if (["CODING", "CODE", "PROGRAMMING"].includes(type)) return "CODING";
   return type;
 };
 
 const optionText = (option) => (option && typeof option === "object" ? option.text ?? option.label ?? option.value ?? "" : String(option));
 
-export default function QuestionCard({ question, questionIndex, answer, onChangeAnswer }) {
+export default function QuestionCard({ attemptId, question, questionIndex, answer, onChangeAnswer }) {
   if (!question) return null;
   const type = normalizeType(question.type);
   const options = Array.isArray(question.options) ? question.options : [];
@@ -59,7 +61,16 @@ export default function QuestionCard({ question, questionIndex, answer, onChange
         />
       )}
 
-      {!['MCQ', 'TRUE_FALSE', 'FILL_BLANK', 'MATCH'].includes(type) && (
+      {type === "CODING" && (
+        <CodingQuestionInput
+          attemptId={attemptId}
+          question={question}
+          answer={answer}
+          onChangeAnswer={onChangeAnswer}
+        />
+      )}
+
+      {!['MCQ', 'TRUE_FALSE', 'FILL_BLANK', 'MATCH', 'CODING'].includes(type) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           This assessment contains an unsupported question type ({type}). Please contact your mentor rather than submitting an incomplete answer.
         </div>

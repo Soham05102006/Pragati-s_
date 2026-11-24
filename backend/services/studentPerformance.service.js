@@ -112,7 +112,7 @@ export const getPerformance = async (user, driveId = null) => {
       [studentId],
     ),
     pool.query(
-      `SELECT id AS "submissionId", 'assessment' AS type,
+      `SELECT id AS "submissionId", CASE WHEN EXISTS (SELECT 1 FROM assessment_questions aq WHERE aq.assessment_id = saa.assessment_id AND LOWER(aq.type) = 'coding') THEN 'coding' ELSE 'assessment' END AS type,
               COALESCE((SELECT title FROM assessments a WHERE a.id = saa.assessment_id), 'Assessment') AS "activityTitle",
               percentage AS score, submitted_at AS "submittedAt"
        FROM student_assessment_attempts saa
@@ -216,7 +216,7 @@ export const getSubmissionHistory = async (user, filters = {}) => {
     : '';
   const result = await pool.query(
     `WITH history AS (
-       SELECT saa.id AS submission_id, 'assessment' AS type,
+       SELECT saa.id AS submission_id, CASE WHEN EXISTS (SELECT 1 FROM assessment_questions aq WHERE aq.assessment_id = saa.assessment_id AND LOWER(aq.type) = 'coding') THEN 'coding' ELSE 'assessment' END AS type,
               COALESCE(a.title,'Assessment') AS activity_title,
               saa.percentage AS score, saa.submitted_at
        FROM student_assessment_attempts saa

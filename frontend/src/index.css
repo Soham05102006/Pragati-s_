@@ -821,6 +821,17 @@ html.dark .admin-shell .text-amber-700 {
   color: #fbbf24 !important;
 }
 
+/* ReactModal dark mode safety theme for modals rendered at portal root */
+html.dark .ReactModalPortal .ReactModal__Content {
+  color: #f8fafc;
+}
+
+html.dark .ReactModalPortal .ReactModal__Content.bg-white:not([class*="dark:"]) {
+  background-color: #242424 !important;
+  border-color: #383838 !important;
+  color: #ffffff !important;
+}
+
 
 
 

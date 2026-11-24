@@ -35,9 +35,10 @@ export default function useMentorManagement() {
       if (expertise !== "all") {
         params.expertise = expertise;
       }
-      if (status === "active") {
+      const normalizedStatus = String(status || "all").toLowerCase();
+      if (normalizedStatus === "active") {
         params.active = "true";
-      } else if (status === "inactive") {
+      } else if (normalizedStatus === "inactive") {
         params.active = "false";
       }
 
@@ -103,6 +104,9 @@ export default function useMentorManagement() {
     } catch (err) {
       const errorMsg = err?.response?.data?.error || err?.message || "Failed to remove mentor";
       toast.error(errorMsg);
+      if (err?.response?.status === 404) {
+        await fetchMentors();
+      }
       throw err;
     }
   };

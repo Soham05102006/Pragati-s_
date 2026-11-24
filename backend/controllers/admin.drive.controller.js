@@ -201,8 +201,16 @@ export const shortlistCandidates = async (req, res) => {
 
 export const assignTest = async (req, res) => {
   try {
-    const { assessmentId } = req.body;
-    const result = await service.assignTest(req.params.id, assessmentId);
+    const rawAssessmentId = req.body.assessmentId || req.body.testId;
+    const assessmentId = typeof rawAssessmentId === 'string'
+      ? parseInt(rawAssessmentId.replace('assess_', ''), 10) || rawAssessmentId
+      : rawAssessmentId;
+    const rawDriveId = req.params.id;
+    const driveId = typeof rawDriveId === 'string'
+      ? parseInt(rawDriveId.replace('drive_', ''), 10) || rawDriveId
+      : rawDriveId;
+
+    const result = await service.assignTest(driveId, assessmentId);
 
     if (result.error === 'ASSESSMENT_NOT_FOUND') {
       return res.status(400).json({ error: 'Assessment does not exist.' });
@@ -213,7 +221,7 @@ export const assignTest = async (req, res) => {
 
     res.status(200).json({
       message: 'Assessment linked to drive. Will activate at Screening stage.',
-      driveId: `drive_${req.params.id}`,
+      driveId: `drive_${driveId}`,
       assessmentId,
     });
   } catch (err) {

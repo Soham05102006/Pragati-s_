@@ -22,6 +22,7 @@ import adminCourseRoutes from "./routes/admin.course.routes.js";
 import adminStudentRoutes from "./routes/admin.student.routes.js";
 import adminMentorRoutes from "./routes/admin.mentor.routes.js";
 import adminCompanyRoutes from "./routes/admin.company.routes.js";
+import adminProfileRoutes from "./routes/admin.profile.routes.js";
 
 import authRouter from "./routes/auth.routes.js";
 import studentRoutes from "./routes/student.routes.js";
@@ -139,6 +140,7 @@ app.use("/api/v1/admin/drives", adminDriveRoutes);
 app.use("/api/v1/admin/company", adminCompanyRoutes);
 app.use("/api/v1/admin/notifications", adminNotificationRoutes);
 app.use("/api/v1/admin/disputes", adminDisputeRoutes);
+app.use("/api/v1/admin/profile", adminProfileRoutes);
 app.use("/api/mentor/content", contentRoutes);
 app.use("/api/mentor", contentRoutes);
 app.use("/api/mentor", mentorRoutes);

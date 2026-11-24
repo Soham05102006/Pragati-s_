@@ -156,8 +156,7 @@ export const createAssessment = async (req, res) => {
             });
         }
 
-        const result = await pool.query(
-            `
+        const queryText = `
             INSERT INTO assessments (
                 title,
                 type,
@@ -182,30 +181,32 @@ export const createAssessment = async (req, res) => {
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
             RETURNING *;
-            `,
-            [
-                title.trim(),
-                assessmentType.trim(),
-                activity_type || null,
-                difficulty || "Easy",
-                parsedTimeLimit,
-                parsedMaxAttempts,
-                shuffle_questions ?? true,
-                parsedTotalMarks,
-                normalizedStatus,
-                creatorId,
-                description || null,
-                activity_instructions || null,
-                parsedDueAt,
-                parsedAvailableFrom,
-                assign_to || null,
-                activity_tags || [],
-                JSON.stringify(activity_configuration || {}),
-                enable_discussion ?? true,
-                allow_file_submissions ?? true,
-                add_to_calendar ?? false
-            ]
-        );
+        `;
+
+        const queryParams = [
+            title.trim(),
+            assessmentType.trim(),
+            activity_type || null,
+            difficulty || "Easy",
+            parsedTimeLimit,
+            parsedMaxAttempts,
+            shuffle_questions ?? true,
+            parsedTotalMarks,
+            normalizedStatus,
+            creatorId,
+            description || null,
+            activity_instructions || null,
+            parsedDueAt,
+            parsedAvailableFrom,
+            assign_to || null,
+            activity_tags || [],
+            JSON.stringify(activity_configuration || {}),
+            enable_discussion ?? true,
+            allow_file_submissions ?? true,
+            add_to_calendar ?? false
+        ];
+
+        const result = await pool.query(queryText, queryParams);
 
         res.status(201).json({
             success: true,

@@ -95,13 +95,15 @@ export function formatRuntime(ms) {
 }
 
 /**
- * Format memory usage in megabytes.
- * @param {number} mb
- * @returns {string} e.g. "42.3 MB"
+ * Format memory usage in kilobytes (from Judge0) to a human-readable string.
+ * @param {number} kb - Memory in KB.
+ * @returns {string} e.g. "512 KB" or "3.4 MB"
  */
-export function formatMemory(mb) {
-  if (mb === null || mb === undefined) return '—';
-  return `${mb.toFixed(1)} MB`;
+export function formatMemory(kb) {
+  if (kb === null || kb === undefined || isNaN(kb)) return '—';
+  const num = Number(kb);
+  if (num < 1024) return `${Math.round(num)} KB`;
+  return `${(num / 1024).toFixed(1)} MB`;
 }
 
 /**
