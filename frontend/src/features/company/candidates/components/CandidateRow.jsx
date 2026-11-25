@@ -79,9 +79,8 @@ export const CandidateRow = ({
   return (
     <tr
       onClick={() => onSelect(candidate)}
-      className={`border-b border-gray-100 transition-colors duration-200 cursor-pointer ${
-        isSelected ? 'bg-blue-50/70 hover:bg-blue-50' : 'hover:bg-blue-50/50'
-      }`}
+      className={`border-b border-gray-100 transition-colors duration-200 cursor-pointer ${isSelected ? 'bg-blue-50/70 hover:bg-blue-50' : 'hover:bg-blue-50/50'
+        }`}
     >
       <td className="px-6 py-5" onClick={(e) => e.stopPropagation()}>
         <input
@@ -160,7 +159,8 @@ export const CandidateRow = ({
               <div
                 ref={menuRef}
                 role="menu"
-                className="fixed w-48 bg-[#1e1b4b] border border-indigo-700 rounded-xl shadow-xl py-1.5 z-[9999]"
+                aria-label="Candidate actions"
+                className="fixed w-48 bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-9999"
                 style={{
                   top: menuPosition.top,
                   left: menuPosition.left
@@ -174,9 +174,9 @@ export const CandidateRow = ({
                     setIsMenuOpen(false);
                     onSelect(candidate);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition text-left"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-blue-50 dark:hover:bg-gray-700 hover:text-blue-700 dark:hover:text-blue-400 transition-colors duration-200 text-left cursor-pointer"
                 >
-                  <Eye size={15} className="text-indigo-200" />
+                  <Eye size={16} className="text-gray-500 dark:text-gray-300" />
                   View Profile
                 </button>
 
@@ -188,9 +188,9 @@ export const CandidateRow = ({
                     setIsMenuOpen(false);
                     onEdit(candidate);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white hover:bg-indigo-900 transition text-left"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-blue-50 dark:hover:bg-gray-700 hover:text-blue-700 dark:hover:text-blue-400 transition-colors duration-200 text-left cursor-pointer"
                 >
-                  <Pencil size={15} className="text-indigo-200" />
+                  <Pencil size={16} className="text-gray-500 dark:text-gray-300" />
                   Edit Candidate
                 </button>
               </div>,

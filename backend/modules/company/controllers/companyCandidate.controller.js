@@ -241,19 +241,51 @@ const rejectCandidate = async (req, res, next) => {
 const moveCandidateStage = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
+
     if (!companyId) {
-      return res.status(403).json({ success: false, error: 'Company profile not found' });
+      return res.status(403).json({
+        success: false,
+        error: 'Company profile not found'
+      });
     }
 
     const candidateId = parseInt(req.params.id, 10);
     const { current_stage, stage, notes } = req.body;
 
-    const updated = await service.moveCandidateStage(candidateId, companyId, current_stage, stage, notes);
-    if (!updated) {
-      return res.status(404).json({ success: false, error: 'Candidate not found or drive progress missing' });
+    if (!Number.isInteger(candidateId) || candidateId <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Valid candidate ID is required'
+      });
     }
 
-    return res.status(200).json({ success: true, message: 'Candidate stage moved successfully' });
+    if (!stage || typeof stage !== 'string' || !stage.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Candidate stage is required'
+      });
+    }
+
+    const updated = await service.moveCandidateStage(
+      candidateId,
+      companyId,
+      current_stage,
+      stage.trim(),
+      notes
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Candidate not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Candidate stage updated successfully',
+      data: updated
+    });
   } catch (error) {
     next(error);
   }

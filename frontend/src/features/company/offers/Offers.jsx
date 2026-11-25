@@ -623,7 +623,10 @@ const CreateOfferModal = ({ onClose, onSave, saving }) => {
               >
                 <option value="">Select candidate</option>
                 {candidates.map((candidate) => {
-                  const id = candidate.id || candidate.studentId;
+                  const id =
+                    candidate.id ??
+                    candidate.studentId ??
+                    candidate.student_id;
                   const name =
                     candidate.name || candidate.candidateName || "Candidate";
 
@@ -931,31 +934,82 @@ const Offers = () => {
     }
   };
 
+  // const handleCreate = async (newOffer) => {
+  //   try {
+  //     setSaving(true);
+
+  //     await api.post("/v1/company/offers", {
+  //       candidateId: newOffer.candidateId,
+  //       package: newOffer.package,
+  //       joining: newOffer.joining || null,
+  //       status: newOffer.status.toUpperCase(),
+  //     });
+
+  //     toast.success("Offer generated successfully");
+  //     setActiveModal(null);
+  //     await fetchOffers();
+  //   } catch (error) {
+  //     console.error("Offer creation failed:", error);
+  //     toast.error(
+  //       error.response?.data?.error ||
+  //       error.response?.data?.message ||
+  //       "Failed to generate offer"
+  //     );
+  //   } finally {
+  //     setSaving(false);
+  //   }
+  // };
+
+
   const handleCreate = async (newOffer) => {
     try {
       setSaving(true);
 
-      await api.post("/v1/company/offers", {
-        candidateId: newOffer.candidateId,
+      const payload = {
+        candidateId: Number(newOffer.candidateId),
         package: newOffer.package,
         joining: newOffer.joining || null,
         status: newOffer.status.toUpperCase(),
-      });
+      };
+
+      console.log("Creating offer:", payload);
+
+      const response = await api.post(
+        "/v1/company/offers",
+        payload
+      );
+
+      console.log("Offer created:", response.data);
+
+      if (!response.data?.success) {
+        throw new Error(
+          response.data?.message || "Offer creation failed"
+        );
+      }
 
       toast.success("Offer generated successfully");
+
       setActiveModal(null);
+      setSelectedOffer(null);
+
       await fetchOffers();
     } catch (error) {
-      console.error("Offer creation failed:", error);
+      console.error(
+        "Offer creation failed:",
+        error.response?.data || error
+      );
+
       toast.error(
         error.response?.data?.error ||
-          error.response?.data?.message ||
-          "Failed to generate offer"
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to generate offer"
       );
     } finally {
       setSaving(false);
     }
   };
+
 
   const handleEdit = async (updatedOffer) => {
     try {
@@ -976,7 +1030,7 @@ const Offers = () => {
       console.error("Offer update failed:", error);
       toast.error(
         error.response?.data?.message ||
-          "Failed to update offer. Check the backend update endpoint."
+        "Failed to update offer. Check the backend update endpoint."
       );
     } finally {
       setSaving(false);
