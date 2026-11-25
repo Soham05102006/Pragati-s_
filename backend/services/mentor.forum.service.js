@@ -194,36 +194,42 @@ export const deleteThread = async (userId, role, threadId) => {
   }
 };
 
-export const updatePost = async (userId, role, postId, content) => {
+export const updatePost = async (userId, role, threadId, postId, content) => {
   const result = await pool.query(
     `UPDATE mentor_forum_posts post
-     SET content = $3, updated_at = NOW()
+     SET content = $4, updated_at = NOW()
      FROM mentor_forum_threads thread
-     WHERE post.id = $1 AND post.thread_id = thread.id
+     WHERE post.id = $1 AND post.thread_id = $2 AND thread.id = $2
        AND post.deleted_at IS NULL AND thread.deleted_at IS NULL
-       AND (post.user_id = $2 OR thread.created_by = $2 OR $4 = 'admin')
+       AND (post.user_id = $3 OR thread.created_by = $3 OR $5 = 'admin')
      RETURNING post.id, post.thread_id`,
-    [postId, userId, content.trim(), role],
+    [postId, threadId, userId, content.trim(), role],
   );
   return result.rows[0] || null;
 };
 
-export const deletePost = async (userId, role, postId) => {
+export const deletePost = async (userId, role, threadId, postId) => {
   const result = await pool.query(
     `UPDATE mentor_forum_posts post
      SET deleted_at = NOW(), updated_at = NOW()
      FROM mentor_forum_threads thread
-     WHERE post.id = $1 AND post.thread_id = thread.id
+     WHERE post.id = $1 AND post.thread_id = $2 AND thread.id = $2
        AND post.deleted_at IS NULL AND thread.deleted_at IS NULL
-       AND (post.user_id = $2 OR thread.created_by = $2 OR $3 = 'admin')
+       AND (post.user_id = $3 OR thread.created_by = $3 OR $4 = 'admin')
      RETURNING post.id`,
-    [postId, userId, role],
+    [postId, threadId, userId, role],
   );
   return result.rowCount > 0;
 };
 
 export const voteOnPost = async (userId, threadId, postId, direction) => {
-  const value = direction === "up" ? 1 : direction === "down" ? -1 : null;
+  const normDirection = String(direction || "").toLowerCase().trim();
+  if (!["up", "down", "none"].includes(normDirection)) {
+    const error = new Error("Invalid vote direction. Must be 'up', 'down', or 'none'");
+    error.statusCode = 400;
+    throw error;
+  }
+  const value = normDirection === "up" ? 1 : normDirection === "down" ? -1 : null;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

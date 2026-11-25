@@ -68,12 +68,13 @@ export const useAnalyticsReports = (
           mappedFormat,
           mappedReportType,
         );
-        const url = window.URL.createObjectURL(new Blob([blob]));
+        const mimeType = mappedFormat === "pdf" ? "application/pdf" : "text/csv";
+        const url = window.URL.createObjectURL(new Blob([blob], { type: mimeType }));
         const link = document.createElement("a");
         link.href = url;
         link.setAttribute(
           "download",
-          `${mappedReportType}_report_${Date.now()}.${mappedFormat === "pdf" ? "html" : "csv"}`,
+          `${mappedReportType}_report_${Date.now()}.${mappedFormat === "pdf" ? "pdf" : "csv"}`,
         );
         document.body.appendChild(link);
         link.click();

@@ -1,4 +1,4 @@
-// backend/services/admin.dispute.service.js
+﻿// backend/services/admin.dispute.service.js
 
 import { pool } from '../config/db.js';
 
@@ -33,6 +33,7 @@ const buildTimeline = (dispute, notes = []) => {
       description: n.note,
       event: 'note_added',
       actor: n.author_name || n.author || `Admin #${n.added_by}`,
+      note: n.note,
       date: n.created_at,
       timestamp: n.created_at,
     });
@@ -160,7 +161,7 @@ const listDisputes = async ({ type, status, priority, search, page = 1, limit = 
   };
 };
 
-const getDisputeById = async (id) => {
+const getDisputeById = async (id, { includeNotes = true } = {}) => {
   const query = `
     SELECT 
       d.*,
@@ -203,11 +204,13 @@ const getDisputeById = async (id) => {
     createdAt: n.created_at,
   }));
 
+  const activeNotes = includeNotes ? formattedNotes : [];
+
   return {
     ...dispute,
-    notes: formattedNotes,
-    adminNotes: formattedNotes,
-    timeline: buildTimeline(dispute, formattedNotes),
+    notes: activeNotes,
+    adminNotes: activeNotes,
+    timeline: buildTimeline(dispute, activeNotes),
   };
 };
 
@@ -378,3 +381,4 @@ export {
   escalateDispute,
   addInternalNote,
 };
+

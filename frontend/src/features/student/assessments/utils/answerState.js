@@ -13,5 +13,8 @@ export const isAnswerProvided = (answer) => {
   if (Object.prototype.hasOwnProperty.call(answer, "matches")) {
     return Boolean(answer.matches && typeof answer.matches === "object" && Object.keys(answer.matches).length > 0);
   }
+  if (Object.prototype.hasOwnProperty.call(answer, "code")) {
+    return String(answer.code ?? "").trim() !== "";
+  }
   return Object.keys(answer).length > 0;
 };

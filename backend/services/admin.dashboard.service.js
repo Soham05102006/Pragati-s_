@@ -1,4 +1,4 @@
-import { pool } from '../config/db.js';
+﻿import { pool } from '../config/db.js';
 
 const getStats = async () => {
   const [drives, students, companies, colleges, applications] = await Promise.all([
@@ -20,7 +20,7 @@ const getStats = async () => {
 
 const getFunnel = async () => {
   const result = await pool.query(`
-    SELECT 
+    SELECT
       COALESCE(LOWER(current_stage), LOWER(stage), 'application') AS stage,
       COUNT(*)::int AS count
     FROM student_drive_progress
@@ -83,8 +83,8 @@ const getCollegePerformance = async () => {
       COUNT(sdp.id)::int AS participants
     FROM colleges col
     LEFT JOIN (
-      SELECT college_id, COUNT(*)::int as count 
-      FROM students 
+      SELECT college_id, COUNT(*)::int as count
+      FROM students
       GROUP BY college_id
     ) st_count ON st_count.college_id = col.id
     LEFT JOIN student_drive_progress sdp
@@ -143,48 +143,151 @@ const getActivityFeed = async () => {
 };
 
 const getExtendedAnalytics = async (range = 'all') => {
-  const [trendsRes, deptsRes, rolesRes, statusRes, skillsRes] = await Promise.all([
-    // Monthly trend of recruitment drives & student drive progress
-    pool.query(`
-      WITH months AS (
-        SELECT to_char(d, 'YYYY-MM') as month, to_char(d, 'Mon YY') as label
+  let trendsQuery;
+  if (range === '7d' || range === '30d' || range === '90d') {
+    const days = range === '7d' ? 6 : range === '30d' ? 29 : 89;
+    trendsQuery = `
+      WITH dates AS (
+        SELECT
+          to_char(d, 'YYYY-MM-DD') as period,
+          to_char(d, 'Mon DD') as label
         FROM generate_series(
-          date_trunc('month', NOW() - INTERVAL '5 months'),
+          CURRENT_DATE - INTERVAL '${days} days',
+          CURRENT_DATE,
+          INTERVAL '1 day'
+        ) d
+      ),
+      drives_count AS (
+        SELECT to_char(created_at, 'YYYY-MM-DD') as period, COUNT(*)::int as drives
+        FROM recruitment_drives
+        WHERE created_at >= CURRENT_DATE - INTERVAL '${days} days'
+        GROUP BY 1
+      ),
+      apps_count AS (
+        SELECT to_char(created_at, 'YYYY-MM-DD') as period, COUNT(*)::int as applications
+        FROM student_drive_progress
+        WHERE created_at >= CURRENT_DATE - INTERVAL '${days} days'
+        GROUP BY 1
+      ),
+      students_count AS (
+        SELECT to_char(created_at, 'YYYY-MM-DD') as period, COUNT(*)::int as registrations
+        FROM users
+        WHERE role = 'student' AND created_at >= CURRENT_DATE - INTERVAL '${days} days'
+        GROUP BY 1
+      )
+      SELECT
+        d.label as name,
+        d.period as month,
+        COALESCE(dc.drives, 0) as drives,
+        COALESCE(ac.applications, 0) as applications,
+        COALESCE(sc.registrations, 0) as candidates
+      FROM dates d
+      LEFT JOIN drives_count dc ON dc.period = d.period
+      LEFT JOIN apps_count ac ON ac.period = d.period
+      LEFT JOIN students_count sc ON sc.period = d.period
+      ORDER BY d.period ASC
+    `;
+  } else if (range === '1y') {
+    trendsQuery = `
+      WITH months AS (
+        SELECT
+          to_char(d, 'YYYY-MM') as period,
+          to_char(d, 'Mon YY') as label
+        FROM generate_series(
+          date_trunc('month', NOW() - INTERVAL '11 months'),
           date_trunc('month', NOW()),
           INTERVAL '1 month'
         ) d
       ),
       drives_count AS (
-        SELECT to_char(created_at, 'YYYY-MM') as month, COUNT(*)::int as drives
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as drives
         FROM recruitment_drives
+        WHERE created_at >= date_trunc('month', NOW() - INTERVAL '11 months')
         GROUP BY 1
       ),
       apps_count AS (
-        SELECT to_char(created_at, 'YYYY-MM') as month, COUNT(*)::int as applications
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as applications
         FROM student_drive_progress
+        WHERE created_at >= date_trunc('month', NOW() - INTERVAL '11 months')
         GROUP BY 1
       ),
       students_count AS (
-        SELECT to_char(created_at, 'YYYY-MM') as month, COUNT(*)::int as registrations
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as registrations
         FROM users
-        WHERE role = 'student'
+        WHERE role = 'student' AND created_at >= date_trunc('month', NOW() - INTERVAL '11 months')
         GROUP BY 1
       )
-      SELECT 
+      SELECT
         m.label as name,
-        m.month,
+        m.period as month,
         COALESCE(dc.drives, 0) as drives,
         COALESCE(ac.applications, 0) as applications,
         COALESCE(sc.registrations, 0) as candidates
       FROM months m
-      LEFT JOIN drives_count dc ON dc.month = m.month
-      LEFT JOIN apps_count ac ON ac.month = m.month
-      LEFT JOIN students_count sc ON sc.month = m.month
-      ORDER BY m.month ASC
-    `),
+      LEFT JOIN drives_count dc ON dc.period = m.period
+      LEFT JOIN apps_count ac ON ac.period = m.period
+      LEFT JOIN students_count sc ON sc.period = m.period
+      ORDER BY m.period ASC
+    `;
+  } else {
+    // 'all'
+    trendsQuery = `
+      WITH bounds AS (
+        SELECT COALESCE(
+          LEAST(
+            (SELECT MIN(created_at) FROM recruitment_drives),
+            (SELECT MIN(created_at) FROM student_drive_progress),
+            (SELECT MIN(created_at) FROM users WHERE role = 'student')
+          ),
+          NOW() - INTERVAL '5 months'
+        ) as min_date
+      ),
+      months AS (
+        SELECT
+          to_char(d, 'YYYY-MM') as period,
+          to_char(d, 'Mon YY') as label
+        FROM bounds b,
+        generate_series(
+          date_trunc('month', LEAST(b.min_date, NOW() - INTERVAL '5 months')),
+          date_trunc('month', NOW()),
+          INTERVAL '1 month'
+        ) d
+      ),
+      drives_count AS (
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as drives
+        FROM recruitment_drives
+        GROUP BY 1
+      ),
+      apps_count AS (
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as applications
+        FROM student_drive_progress
+        GROUP BY 1
+      ),
+      students_count AS (
+        SELECT to_char(created_at, 'YYYY-MM') as period, COUNT(*)::int as registrations
+        FROM users
+        WHERE role = 'student'
+        GROUP BY 1
+      )
+      SELECT
+        m.label as name,
+        m.period as month,
+        COALESCE(dc.drives, 0) as drives,
+        COALESCE(ac.applications, 0) as applications,
+        COALESCE(sc.registrations, 0) as candidates
+      FROM months m
+      LEFT JOIN drives_count dc ON dc.period = m.period
+      LEFT JOIN apps_count ac ON ac.period = m.period
+      LEFT JOIN students_count sc ON sc.period = m.period
+      ORDER BY m.period ASC
+    `;
+  }
+
+  const [trendsRes, deptsRes, rolesRes, statusRes, skillsRes] = await Promise.all([
+    pool.query(trendsQuery),
     // Department distribution from students
     pool.query(`
-      SELECT 
+      SELECT
         COALESCE(department, 'General Engineering') as name,
         COUNT(*)::int as value
       FROM students
@@ -193,7 +296,7 @@ const getExtendedAnalytics = async (range = 'all') => {
     `),
     // Stakeholder roles from users
     pool.query(`
-      SELECT 
+      SELECT
         INITCAP(role) as name,
         COUNT(*)::int as value
       FROM users
@@ -202,7 +305,7 @@ const getExtendedAnalytics = async (range = 'all') => {
     `),
     // Drive statuses
     pool.query(`
-      SELECT 
+      SELECT
         INITCAP(status) as name,
         COUNT(*)::int as value
       FROM recruitment_drives
@@ -211,7 +314,7 @@ const getExtendedAnalytics = async (range = 'all') => {
     `),
     // Top required skills across drives
     pool.query(`
-      SELECT 
+      SELECT
         s.skill as name,
         COUNT(*)::int as value
       FROM (

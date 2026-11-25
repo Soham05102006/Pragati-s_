@@ -945,3 +945,28 @@ html.dark .admin-shell .text-amber-700 {
     padding-right: 1.25rem;
   }
 }
+
+/* ReactModal dark mode safety theme for modals rendered at portal root */
+html.dark .ReactModalPortal .ReactModal__Content {
+  color: #f8fafc;
+}
+
+html.dark .ReactModalPortal .ReactModal__Content.bg-white:not([class*="dark:"]) {
+  background-color: #242424 !important;
+  border-color: #383838 !important;
+  color: #ffffff !important;
+}
+
+
+
+
+/* Global Select Dropdown Option Styling */
+select option {
+  background-color: #ffffff;
+  color: #111827;
+}
+html.dark select option,
+.dark select option {
+  background-color: #2D2D2D;
+  color: #ffffff;
+}

@@ -1,4 +1,4 @@
-import * as offerRepository from '../repositories/companyOffer.repository.js';
+﻿import * as offerRepository from '../repositories/companyOffer.repository.js';
 
 export const createOffer = async (companyId, payload) => {
   return await offerRepository.createOffer(companyId, payload);
@@ -87,3 +87,16 @@ export const getOfferDataForPDF = async (id, companyId) => {
   return { filename: `Offer_Letter_${candidateSlug}.pdf`, offer };
 };
 
+const offerService = {
+  createOffer,
+  getOffers,
+  getOfferById,
+  updateOffer,
+  updateOfferStatus,
+  deleteOffer,
+  generateOfferLetterText,
+  getOfferForDownload,
+  getOfferDataForPDF,
+};
+
+export default offerService;

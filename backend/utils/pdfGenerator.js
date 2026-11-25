@@ -98,7 +98,7 @@ export const generateReportPdf = (report = {}) => {
       doc.y = paramBoxY + 48;
 
       // --- Summary Cards ---
-      if (content.summary && typeof content.summary === 'object') {
+      if (content.summary && typeof content.summary === 'object' && Object.keys(content.summary).length > 0) {
         doc
           .fillColor('#0f172a')
           .fontSize(11)
@@ -136,8 +136,19 @@ export const generateReportPdf = (report = {}) => {
         doc.y = y + cardHeight + 16;
       }
 
-      // --- Data Table ---
+      // --- Data Table / honest empty state ---
       const records = Array.isArray(content.records) ? content.records : [];
+      if (records.length === 0) {
+        doc
+          .fillColor('#64748b')
+          .fontSize(10)
+          .font('Helvetica-Oblique')
+          .text('No records found for the selected filters. This report contains no student or placement rows.', 40, doc.y + 8, {
+            width: 515,
+            align: 'center',
+          });
+        doc.moveDown(2);
+      }
       if (records.length > 0) {
         doc
           .fillColor('#0f172a')

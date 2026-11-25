@@ -201,8 +201,8 @@ export default function MentorManagement() {
             }`}
           >
             <option value="all">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
           </select>
         </div>
 
@@ -214,6 +214,10 @@ export default function MentorManagement() {
           <MentorTable
             mentors={currentMentors}
             loading={loading}
+            onMentorRemove={removeMentor}
+            onMentorAssign={handleMentorAssign}
+            onMentorReplace={handleMentorReplace}
+            onStatusToggle={toggleMentorStatus}
             onRemove={removeMentor}
             onAssign={handleMentorAssign}
             onReplace={handleMentorReplace}

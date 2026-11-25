@@ -1,4 +1,4 @@
-import { pool } from "../config/db.js";
+﻿import { pool } from "../config/db.js";
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -67,7 +67,7 @@ const hydrate = async (studentId, client = pool) => {
       [studentId],
     ),
     client.query(
-      `SELECT id, name, issuing_organization,
+      `SELECT id, name AS name, issuing_organization,
               TO_CHAR(issue_date, 'YYYY-MM-DD') AS issue_date,
               TO_CHAR(expiry_date, 'YYYY-MM-DD') AS expiry_date,
               credential_id, credential_url, created_at, updated_at
@@ -432,3 +432,4 @@ export const updateStudentProfile = async (studentId, payload) => {
     client.release();
   }
 };
+

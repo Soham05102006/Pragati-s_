@@ -30,9 +30,12 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
     const parsedCgpa = form.cgpa !== "" ? parseFloat(form.cgpa) : null
     const parsedSemester = form.semester !== "" ? parseInt(form.semester) : null
+    const cleanedPhone = form.phone ? String(form.phone).replace(/[\s\-\(\)\+]/g, "") : ""
+    const normalizedPhone = cleanedPhone.startsWith("91") && cleanedPhone.length === 12 ? cleanedPhone.slice(2) : cleanedPhone
 
     const data = {
       ...form,
+      phone: normalizedPhone || form.phone,
       skills: skillsArray,
       cgpa: parsedCgpa,
       semester: parsedSemester,
@@ -47,6 +50,9 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
         ? res.errors.join(", ")
         : res.message || "Failed to add student."
       setServerError(msg)
+      if (res.conflictField) {
+        setErrors((prev) => ({ ...prev, [res.conflictField]: res.message }))
+      }
     }
   }
 
@@ -57,25 +63,32 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
           <h2 className={`text-base font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Add New Student</h2>
           <button onClick={onCancel} className={`cursor-pointer text-xl ${darkMode ? 'text-gray-400 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}>✕</button>
         </div>
-        <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form
+  onSubmit={(e) => e.preventDefault()}
+  className="p-5 gap-4"
+  style={{
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))"
+  }}
+>
           {[
-            { label: "Full Name *", field: "name", placeholder: "Rahul Sharma" },
-            { label: "Enrollment No *", field: "enrollmentNo", placeholder: "2023CS001" },
-            { label: "Email *", field: "email", placeholder: "rahul@college.edu", type: "email" },
-            { label: "Phone *", field: "phone", placeholder: "9876543210" },
-            { label: "Address", field: "address", placeholder: "123 MG Road, Delhi" },
-            { label: "CGPA *", field: "cgpa", placeholder: "8.65", type: "number" },
-          ].map(({ label, field, placeholder, type = "text" }) => (
+            { label: "Full Name *", field: "name", placeholder: "Rahul Sharma", autoComplete: "off" },
+            { label: "Enrollment No *", field: "enrollmentNo", placeholder: "2023CS001", autoComplete: "off" },
+            { label: "Email *", field: "email", placeholder: "rahul@college.edu", type: "email", autoComplete: "email" },
+            { label: "Phone *", field: "phone", placeholder: "9876543210", autoComplete: "tel" },
+            { label: "Address", field: "address", placeholder: "123 MG Road, Delhi", autoComplete: "street-address" },
+            { label: "CGPA *", field: "cgpa", placeholder: "8.65", type: "number", autoComplete: "off" },
+          ].map(({ label, field, placeholder, type = "text", autoComplete = "off" }) => (
             <div key={field}>
               <label className={lbl(darkMode)}>{label}</label>
-              <input type={type} className={inp(darkMode)} value={form[field]} onChange={set(field)} placeholder={placeholder} />
+              <input type={type} name={field} autoComplete={autoComplete} className={inp(darkMode)} value={form[field]} onChange={set(field)} placeholder={placeholder} />
               {errors[field] && <p className="text-red-400 text-xs mt-1">{errors[field]}</p>}
             </div>
           ))}
 
           <div>
             <label className={lbl(darkMode)}>Department *</label>
-            <select className={sel(darkMode)} value={form.department} onChange={set("department")}>
+            <select name="department" className={sel(darkMode)} value={form.department} onChange={set("department")}>
               <option value="">Select Department</option>
               {DEPARTMENTS.filter((d) => d !== "All").map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
@@ -84,7 +97,7 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
           <div>
             <label className={lbl(darkMode)}>Course *</label>
-            <select className={sel(darkMode)} value={form.course} onChange={set("course")}>
+            <select name="course" className={sel(darkMode)} value={form.course} onChange={set("course")}>
               <option value="">Select Course</option>
               {COURSES.filter((c) => c !== "All").map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -93,7 +106,7 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
           <div>
             <label className={lbl(darkMode)}>Batch *</label>
-            <select className={sel(darkMode)} value={form.batch} onChange={set("batch")}>
+            <select name="batch" className={sel(darkMode)} value={form.batch} onChange={set("batch")}>
               <option value="">Select Batch</option>
               {BATCHES.filter((b) => b !== "All").map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
@@ -102,7 +115,7 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
           <div>
             <label className={lbl(darkMode)}>Semester *</label>
-            <select className={sel(darkMode)} value={form.semester} onChange={set("semester")}>
+            <select name="semester" className={sel(darkMode)} value={form.semester} onChange={set("semester")}>
               <option value="">Select Semester</option>
               {SEMESTERS.filter((s) => s !== "All").map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -111,14 +124,14 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
 
           <div>
             <label className={lbl(darkMode)}>Placement Status *</label>
-            <select className={sel(darkMode)} value={form.placementStatus} onChange={set("placementStatus")}>
+            <select name="placementStatus" className={sel(darkMode)} value={form.placementStatus} onChange={set("placementStatus")}>
               {PLACEMENT_STATUSES.filter((s) => s !== "All").map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
 
           <div>
             <label className={lbl(darkMode)}>Resume Status</label>
-            <select className={sel(darkMode)} value={form.resumeStatus} onChange={set("resumeStatus")}>
+            <select name="resumeStatus" className={sel(darkMode)} value={form.resumeStatus} onChange={set("resumeStatus")}>
               {RESUME_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
@@ -127,34 +140,36 @@ const StudentForm = ({ onSubmit, onCancel, loading, darkMode }) => {
             <>
               <div>
                 <label className={lbl(darkMode)}>Placed At</label>
-                <input className={inp(darkMode)} value={form.placedAt} onChange={set("placedAt")} placeholder="TCS, Infosys..." />
+                <input name="placedAt" autoComplete="off" className={inp(darkMode)} value={form.placedAt} onChange={set("placedAt")} placeholder="TCS, Infosys..." />
               </div>
               <div>
                 <label className={lbl(darkMode)}>Package</label>
-                <input className={inp(darkMode)} value={form.package} onChange={set("package")} placeholder="7.5 LPA" />
+                <input name="package" autoComplete="off" className={inp(darkMode)} value={form.package} onChange={set("package")} placeholder="7.5 LPA" />
               </div>
             </>
           )}
 
           <div className="md:col-span-2">
             <label className={lbl(darkMode)}>Skills (comma separated)</label>
-            <input className={inp(darkMode)} value={form.skills} onChange={set("skills")} placeholder="React, Node.js, Python" />
+            <input name="skills" autoComplete="off" className={inp(darkMode)} value={form.skills} onChange={set("skills")} placeholder="React, Node.js, Python" />
           </div>
 
           <div>
             <label className={lbl(darkMode)}>LinkedIn</label>
-            <input className={inp(darkMode)} value={form.linkedin} onChange={set("linkedin")} placeholder="linkedin.com/in/..." />
+            <input name="linkedin" autoComplete="off" className={inp(darkMode)} value={form.linkedin} onChange={set("linkedin")} placeholder="linkedin.com/in/..." />
           </div>
 
           <div>
             <label className={lbl(darkMode)}>GitHub</label>
-            <input className={inp(darkMode)} value={form.github} onChange={set("github")} placeholder="github.com/..." />
+            <input name="github" autoComplete="off" className={inp(darkMode)} value={form.github} onChange={set("github")} placeholder="github.com/..." />
           </div>
-        </div>
+        </form>
 
         <div className={`p-5 border-t ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
           {serverError && (
-            <p className="text-red-400 text-xs mb-3">{serverError}</p>
+            <div className="p-3 mb-3 bg-red-500/10 border border-red-500/30 rounded-xl">
+              <p className="text-red-400 text-xs font-semibold">{serverError}</p>
+            </div>
           )}
           <div className="flex gap-3">
             <button

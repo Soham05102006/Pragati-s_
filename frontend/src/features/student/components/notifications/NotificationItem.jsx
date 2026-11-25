@@ -52,19 +52,25 @@ const NotificationItem = ({ notification, onRead }) => {
   const navigate = useNavigate();
   const Icon = notificationIcons[notification.type] || Bell;
   const isRead = Boolean(notification.isRead ?? notification.read);
+  const notificationId = notification.id ?? notification.notificationId;
 
   const handleOpen = async () => {
-    if (!isRead) {
+    if (!isRead && notificationId) {
+      onRead?.(notificationId);
       try {
-        await markNotificationRead(notification.id);
-        onRead?.(notification.id);
-      } catch {
-        // Keep navigation available even if the read acknowledgement fails.
+        await markNotificationRead(notificationId);
+      } catch (err) {
+        console.error("Failed to mark notification as read:", err);
       }
     }
 
-    if (notification.linkUrl) {
-      navigate(notification.linkUrl);
+    const targetUrl = notification.linkUrl || notification.link_url || notification.url;
+    if (targetUrl) {
+      if (/^https?:\/\//i.test(targetUrl)) {
+        window.location.assign(targetUrl);
+      } else {
+        navigate(targetUrl);
+      }
     }
   };
 
@@ -112,7 +118,7 @@ const NotificationItem = ({ notification, onRead }) => {
             {notification.message || notification.body}
           </p>
           <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline">
-            {notification.linkUrl ? "View details" : "View notification"}{" "}
+            {notification.linkUrl || notification.link_url || notification.url ? "View details" : "View notification"}{" "}
             <ArrowRight size={13} />
           </span>
         </div>

@@ -31,6 +31,28 @@ export const updateCollegeProfile = async (req, res, next) => {
     const userId = req.user.userId;
     const intUserId = await resolveUserIntId(userId);
     const updateData = req.body;
+
+    // Organization name validation (BUG-005)
+    if (updateData.name !== undefined) {
+      if (!updateData.name || !updateData.name.trim() || updateData.name.trim().length < 2) {
+        return res.status(400).json({
+          success: false,
+          message: "Organization name cannot be empty and must be at least 2 characters",
+        });
+      }
+      updateData.name = updateData.name.trim();
+    }
+
+    // Phone number validation (BUG-006)
+    if (updateData.phone !== undefined && updateData.phone !== null && updateData.phone.trim() !== '') {
+      if (!/^\+?[0-9\-\s()]{10,15}$/.test(updateData.phone.trim())) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid phone number format: must be 10 to 15 digits",
+        });
+      }
+    }
+
     const updatedProfile = await updateProfile(intUserId, updateData);
 
     if (!updatedProfile) {
@@ -58,6 +80,25 @@ export const createCollegeProfile = async (req, res, next) => {
     const userId = req.user.userId;
     const intUserId = await resolveUserIntId(userId);
     createData.user_id = intUserId;
+
+    // Organization name validation (BUG-005)
+    if (!createData.name || !createData.name.trim() || createData.name.trim().length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Organization name is required and must be at least 2 characters",
+      });
+    }
+    createData.name = createData.name.trim();
+
+    // Phone number validation (BUG-006)
+    if (createData.phone !== undefined && createData.phone !== null && createData.phone.trim() !== '') {
+      if (!/^\+?[0-9\-\s()]{10,15}$/.test(createData.phone.trim())) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid phone number format: must be 10 to 15 digits",
+        });
+      }
+    }
 
     const newProfile = await createProfile(createData);
 

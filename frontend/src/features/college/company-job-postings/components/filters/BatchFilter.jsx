@@ -15,12 +15,15 @@ const BatchFilter = ({
           : 'border border-slate-300 focus:border-blue-500 focus:ring-blue-200'
       }`}
     >
-      <option value="">Batch</option>
+      <option value="" className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}>
+        Batch
+      </option>
 
       {BATCHES.map((batch) => (
         <option
           key={batch}
           value={batch}
+          className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
         >
           {batch}
         </option>

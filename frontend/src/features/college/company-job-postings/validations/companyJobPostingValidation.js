@@ -69,6 +69,12 @@ export const validateCompany = (
 
   }
 
+  const email = (data.email || "").trim();
+  if (!email) {
+    errors.email = "Company email is required";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Please enter a valid email address";
+  }
 
   return errors;
 
@@ -133,15 +139,18 @@ export const validateJobPosting = (data, existingJobs = [], editingJobId = null)
     } else {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      if (deadlineDate <= today) {
+      const existingJob = existingJobs.find((job) => job.id === editingJobId);
+      const originalDeadline = existingJob?.deadline
+        ? existingJob.deadline.substring(0, 10)
+        : "";
+      if (deadlineDate <= today && data.deadline !== originalDeadline) {
         errors.deadline = "Deadline must be a future date";
       }
     }
   }
 
-  const department = (data.department || "").trim();
-  if (!department) {
-    errors.department = "Department is required";
+  if (!Array.isArray(data.department_ids) || data.department_ids.length === 0) {
+    errors.department_ids = "Select at least one department";
   }
 
   const pkg = (data.package || "").trim();

@@ -15,12 +15,15 @@ const JobStatusFilter = ({
           : 'border border-slate-300 focus:border-blue-500 focus:ring-blue-200'
       }`}
     >
-      <option value="">Status</option>
+      <option value="" className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}>
+        Status
+      </option>
 
       {JOB_STATUS.map((status) => (
         <option
           key={status}
           value={status}
+          className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
         >
           {status}
         </option>

@@ -115,80 +115,92 @@ const getJobPosting = async (id) => {
     return await jobModel.getJobPostingById(id);
 };
 
-const addJobPosting = async (jobData) => {
-
-    const company = await pool.query(
-        `
-        SELECT id
-        FROM companies
-        WHERE name = $1
-        `,
-        [jobData.company]
-    );
-
-    if (company.rows.length === 0) {
-        throw new Error("Company not found");
+const normalizeDepartmentIds = async (jobData) => {
+    if (Array.isArray(jobData.department_ids)) {
+        const ids = [...new Set(jobData.department_ids.map(Number))];
+        if (ids.length === 0 || ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+            const error = new Error("At least one valid department is required");
+            error.statusCode = 400;
+            throw error;
+        }
+        return ids;
     }
 
+    if (jobData.department) {
+        const result = await pool.query(
+            `SELECT id FROM departments
+             WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))
+                OR LOWER(TRIM(code)) = LOWER(TRIM($1))
+             LIMIT 1`,
+            [jobData.department]
+        );
+        if (result.rows[0]) return [result.rows[0].id];
+    }
+
+    const error = new Error("At least one valid department is required");
+    error.statusCode = 400;
+    throw error;
+};
+
+const resolveCompanyId = async (jobData) => {
+    if (jobData.company_id !== undefined && jobData.company_id !== null && jobData.company_id !== "") {
+        const companyId = Number(jobData.company_id);
+        if (!Number.isInteger(companyId) || companyId <= 0) {
+            const error = new Error("Company not found");
+            error.statusCode = 400;
+            throw error;
+        }
+        const result = await pool.query(
+            "SELECT id FROM companies WHERE id = $1",
+            [companyId]
+        );
+        if (result.rows[0]) return result.rows[0].id;
+    }
+
+    if (jobData.company) {
+        const result = await pool.query(
+            `SELECT id FROM companies WHERE name = $1`,
+            [jobData.company]
+        );
+        if (result.rows[0]) return result.rows[0].id;
+    }
+
+    const error = new Error("Company not found");
+    error.statusCode = 400;
+    throw error;
+};
+
+const addJobPosting = async (jobData) => {
     const payload = {
-        company_id: company.rows[0].id,
+        company_id: await resolveCompanyId(jobData),
         role: jobData.role,
-        department: jobData.department,
+        department_ids: await normalizeDepartmentIds(jobData),
         location: jobData.location,
         package: jobData.package,
-        cgpa_limit: parseFloat(jobData.cgpa),
+        cgpa_limit: Number(jobData.cgpa_limit ?? jobData.cgpa),
         batch: jobData.batch,
-        application_deadline: jobData.deadline,
-        job_description: jobData.jobDescription,
-        hiring_process: jobData.hiringProcess,
-        status: "Open",
+        application_deadline: jobData.application_deadline ?? jobData.deadline,
+        job_description: jobData.job_description ?? jobData.jobDescription,
+        hiring_process: jobData.hiring_process ?? jobData.hiringProcess,
+        status: jobData.status || "Open",
     };
-    console.log("JOB PAYLOAD:", payload);
     return await jobModel.createJobPosting(payload);
 };
 
 const editJobPosting = async (id, jobData) => {
-
     const payload = {
-
-        company_id: jobData.company_id,
-
+        company_id: await resolveCompanyId(jobData),
         role: jobData.role,
-
-        department: jobData.department,
-
+        department_ids: await normalizeDepartmentIds(jobData),
         location: jobData.location,
-
         package: jobData.package,
-
-
-        cgpa_limit: Number(
-            jobData.cgpa_limit ?? jobData.cgpa
-        ),
-
-
+        cgpa_limit: Number(jobData.cgpa_limit ?? jobData.cgpa),
         batch: jobData.batch,
-
-
-        application_deadline:
-            jobData.application_deadline ?? jobData.deadline,
-
-
-        job_description:
-            jobData.job_description ?? jobData.jobDescription,
-
-
-        hiring_process:
-            jobData.hiring_process ?? jobData.hiringProcess,
-
-
-        status: jobData.status || "Open"
-
+        application_deadline: jobData.application_deadline ?? jobData.deadline,
+        job_description: jobData.job_description ?? jobData.jobDescription,
+        hiring_process: jobData.hiring_process ?? jobData.hiringProcess,
+        status: jobData.status,
     };
-
-
-    console.log("SERVICE UPDATE PAYLOAD:", payload);
-
 
     return await jobModel.updateJobPosting(id, payload);
 };
@@ -198,29 +210,13 @@ const removeJobPosting = async (id) => {
 };
 
 const publishJobPosting = async (id) => {
-
-    const job = await jobModel.getJobPostingById(id);
-
-    if (!job) {
-        throw new Error("Job Posting not found");
-    }
-
-    job.status = "Open";
-
-    return await jobModel.updateJobPosting(id, job);
+    const updated = await jobModel.updateJobStatus(id, "Open");
+    return updated ? await jobModel.getJobPostingById(id) : null;
 };
 
 const closeJobPosting = async (id) => {
-
-    const job = await jobModel.getJobPostingById(id);
-
-    if (!job) {
-        throw new Error("Job Posting not found");
-    }
-
-    job.status = "Closed";
-
-    return await jobModel.updateJobPosting(id, job);
+    const updated = await jobModel.updateJobStatus(id, "Closed");
+    return updated ? await jobModel.getJobPostingById(id) : null;
 };
 
 const getOpenJobs = async () => {

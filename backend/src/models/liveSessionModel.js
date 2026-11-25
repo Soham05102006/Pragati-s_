@@ -13,18 +13,52 @@ const durationMinutes = (value) => {
   return amount;
 };
 
-const deriveSessionStatus = (session, now = Date.now()) => {
+export const deriveSessionStatus = (session, now = Date.now()) => {
   if (!session) return "Upcoming";
-  if (session.status === "Completed") return "Completed";
 
-  const start = session.scheduledAt ? new Date(session.scheduledAt).getTime() : NaN;
-  const minutes = durationMinutes(session.duration);
-  if (!Number.isFinite(start)) return session.status || "Upcoming";
+  const rawStatus = String(session.status || "").trim();
 
-  const end = minutes > 0 ? start + minutes * 60 * 1000 : NaN;
-  if (Number.isFinite(end) && now > end) return "Completed";
-  if (now >= start && (!Number.isFinite(end) || now <= end)) return "Live";
-  return session.status === "Live" ? "Upcoming" : session.status || "Upcoming";
+  // Cancelled remains Cancelled and is never reclassified
+  if (rawStatus.toLowerCase() === "cancelled") {
+    return "Cancelled";
+  }
+
+  // Explicitly Completed remains Completed
+  if (rawStatus.toLowerCase() === "completed") {
+    return "Completed";
+  }
+
+  // Determine start time from scheduledAt or combined date + time
+  let start = session.scheduledAt ? new Date(session.scheduledAt).getTime() : NaN;
+  if (!Number.isFinite(start) && session.date && session.time) {
+    const combined = new Date(`${session.date}T${session.time}`).getTime();
+    if (Number.isFinite(combined)) start = combined;
+  }
+
+  // If scheduling information is missing/invalid, preserve raw status or default to Upcoming
+  if (!Number.isFinite(start)) {
+    return rawStatus === "Scheduled" ? "Upcoming" : rawStatus || "Upcoming";
+  }
+
+  // Determine duration in minutes. Fallback to 60 minutes if duration is missing or invalid
+  const minutes = durationMinutes(session.duration ?? session.durationMinutes);
+  const effectiveMinutes = minutes > 0 ? minutes : 60;
+  const end = start + effectiveMinutes * 60 * 1000;
+
+  const currentMs = typeof now === "number" ? now : new Date(now).getTime();
+
+  // Upcoming: scheduled start is in the future
+  if (currentMs < start) {
+    return "Upcoming";
+  }
+
+  // Completed: scheduled end time has passed
+  if (currentMs > end) {
+    return "Completed";
+  }
+
+  // Live: current time falls within valid scheduled session period [start, end]
+  return "Live";
 };
 
 const resolveDriveId = async (studentId) => {
@@ -70,18 +104,6 @@ export const getAllSessions = async (studentId, filters = {}) => {
   const conditions = [driveId ? `(ls.drive_id = $2 OR ls.drive_id IS NULL)` : `ls.drive_id IS NULL`];
   if (driveId) values.push(driveId);
 
-  const status = String(filters.status || "").toLowerCase();
-  if (status === "upcoming") conditions.push("ls.status IN ('Upcoming','Scheduled','Live')");
-  if (status === "past" || status === "completed") conditions.push("ls.status = 'Completed'");
-  if (status === "live") conditions.push("ls.status = 'Live'");
-
-  const limit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
-  const page = Math.max(Number(filters.page) || 1, 1);
-  const offset = (page - 1) * limit;
-  values.push(limit, offset);
-  const limitIndex = values.length - 1;
-  const offsetIndex = values.length;
-
   const result = await pool.query(
     `SELECT ls.id,
             ls.mentor_id AS "mentorId",
@@ -112,25 +134,26 @@ export const getAllSessions = async (studentId, filters = {}) => {
        LIMIT 1
      ) sr ON TRUE
      WHERE ${conditions.join(" AND ")}
-     ORDER BY COALESCE(ls.scheduled_at, ls.created_at) ASC
-     LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+     ORDER BY COALESCE(ls.scheduled_at, ls.created_at) ASC`,
     values,
   );
 
-  return result.rows.map((row) => {
+  const mapped = result.rows.map((row) => {
     const status = deriveSessionStatus(row);
     const start = row.scheduledAt ? new Date(row.scheduledAt) : null;
     const mins = durationMinutes(row.duration);
+    const effectiveMins = mins > 0 ? mins : 60;
     const joinableAt = start && !Number.isNaN(start.getTime())
       ? new Date(start.getTime() - 10 * 60 * 1000)
       : null;
-    const endsAt = start && mins > 0
-      ? new Date(start.getTime() + mins * 60 * 1000)
+    const endsAt = start && !Number.isNaN(start.getTime())
+      ? new Date(start.getTime() + effectiveMins * 60 * 1000)
       : null;
     const beforeEnd = !endsAt || Date.now() <= endsAt.getTime();
     const joinable = Boolean(
       beforeEnd &&
       status !== "Completed" &&
+      status !== "Cancelled" &&
       (status === "Live" || (joinableAt && Date.now() >= joinableAt.getTime())),
     );
 
@@ -162,6 +185,25 @@ export const getAllSessions = async (studentId, filters = {}) => {
       createdAt: row.createdAt,
     };
   });
+
+  const statusFilter = String(filters.status || "").trim().toLowerCase();
+  let filtered = mapped;
+  if (statusFilter === "upcoming") {
+    filtered = mapped.filter((s) => s.status === "Upcoming" || s.status === "Scheduled");
+  } else if (statusFilter === "live") {
+    filtered = mapped.filter((s) => s.status === "Live");
+  } else if (statusFilter === "past" || statusFilter === "completed") {
+    filtered = mapped.filter((s) => s.status === "Completed");
+  } else if (statusFilter === "cancelled") {
+    filtered = mapped.filter((s) => s.status === "Cancelled");
+  }
+
+  // Pagination support
+  const limit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+  const page = Math.max(Number(filters.page) || 1, 1);
+  const offset = (page - 1) * limit;
+
+  return filtered.slice(offset, offset + limit);
 };
 
 export const getSessionById = async (id, studentId = null) => {

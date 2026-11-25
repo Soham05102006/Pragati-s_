@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const initialState = {
   courseName: "",
@@ -9,55 +9,106 @@ const initialState = {
 };
 
 const CourseForm = ({
-  initialData = initialState,
+  initialData,
+  isEdit,
+  departments = [],
   onSubmit,
   onCancel,
-  isEdit = false,
-  departments = [],
   darkMode = false,
 }) => {
-  const [formData, setFormData] = useState({
-    ...initialState,
-    ...(initialData || {}),
-  });
-
+  const [formData, setFormData] = useState(initialState);
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  useEffect(() => {
+    if (initialData) {
+      setFormData({
+        courseName: initialData.courseName || "",
+        courseCode: initialData.courseCode || "",
+        semester: initialData.semester ?? "",
+        credits: initialData.credits ?? "",
+        departmentId: initialData.departmentId ?? "",
+      });
+    } else {
+      setFormData(initialState);
+    }
 
-    setFormData((prev) => ({
-      ...prev,
+    setErrors({});
+    setFormError("");
+  }, [initialData]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
 
-    setErrors((prev) => ({
-      ...prev,
+    setErrors((previous) => ({
+      ...previous,
       [name]: "",
     }));
+
+    setFormError("");
   };
 
   const validate = () => {
     const newErrors = {};
 
-    if (!formData.courseName.trim()) {
-      newErrors.courseName = "Course Name is required";
+    const courseName = formData.courseName.trim();
+    const courseCode = formData.courseCode.trim();
+    const semester = Number(formData.semester);
+    const credits = Number(formData.credits);
+    const departmentId = Number(formData.departmentId);
+
+    if (!courseName) {
+      newErrors.courseName = "Course name is required.";
+    } else if (
+      courseName.length < 3 ||
+      courseName.length > 150 ||
+      !/^[A-Za-z][A-Za-z0-9&.,'()\- ]*$/.test(courseName)
+    ) {
+      newErrors.courseName =
+        "Enter a valid name (3–150 characters).";
     }
 
-    if (!formData.courseCode.trim()) {
-      newErrors.courseCode = "Course Code is required";
+    if (!courseCode) {
+      newErrors.courseCode = "Course code is required.";
+    } else if (
+      courseCode.length < 3 ||
+      courseCode.length > 20 ||
+      !/^[A-Za-z0-9]+$/.test(courseCode)
+    ) {
+      newErrors.courseCode =
+        "Course code must contain 3–20 letters or numbers.";
     }
 
-    if (!formData.semester) {
-      newErrors.semester = "Semester is required";
+    if (
+      !formData.semester ||
+      !Number.isInteger(semester) ||
+      semester < 1 ||
+      semester > 12
+    ) {
+      newErrors.semester = "Select a semester between 1 and 12.";
     }
 
-    if (!formData.credits) {
-      newErrors.credits = "Credits are required";
+    if (
+      formData.credits === "" ||
+      !Number.isInteger(credits) ||
+      credits < 1 ||
+      credits > 10
+    ) {
+      newErrors.credits = "Credits must be between 1 and 10.";
     }
 
-    if (!formData.departmentId) {
-      newErrors.departmentId = "Department is required";
+    if (
+      !formData.departmentId ||
+      !Number.isInteger(departmentId) ||
+      departmentId <= 0
+    ) {
+      newErrors.departmentId = "Please select a department.";
     }
 
     setErrors(newErrors);
@@ -65,213 +116,191 @@ const CourseForm = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-    if (!validate()) return;
+    if (submitting || !validate()) return;
 
-    onSubmit?.(formData);
+    setSubmitting(true);
+    setFormError("");
 
-    setFormData(initialState);
-    setErrors({});
+    const payload = {
+      courseName: formData.courseName.trim(),
+      courseCode: formData.courseCode.trim().toUpperCase(),
+      semester: Number(formData.semester),
+      credits: Number(formData.credits),
+      departmentId: Number(formData.departmentId),
+    };
+
+    try {
+      const result = await onSubmit?.(payload);
+
+      if (result !== true) {
+        setFormError(
+          "Course could not be saved. Please check the details and try again."
+        );
+      }
+    } catch (error) {
+      setFormError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  const inputClass = `w-full rounded-lg border px-4 py-3 outline-none transition focus:ring-2 focus:ring-[#ff6d34] ${
+    darkMode
+      ? "bg-[#1A1A1A] border-[#444] text-white"
+      : "bg-white border-gray-300 text-gray-900"
+  }`;
+
+  const labelClass = `block text-sm font-medium mb-2 ${
+    darkMode ? "text-gray-300" : "text-gray-700"
+  }`;
+
+  const errorClass = "text-red-500 text-xs mt-1";
+
   return (
-    <div
-      className={`w-full min-h-screen p-10 ${
-        darkMode ? "bg-[#2D2D2D]" : "bg-white"
-      }`}
-    >
-      <form onSubmit={handleSubmit}>
-        {/* Header */}
-        <div
-          className={`border-b pb-5 mb-8 ${
-            darkMode ? "border-[#3D3D3D]" : "border-gray-200"
-          }`}
-        >
-          <h2
-            className={`text-3xl font-bold ${
-              darkMode ? "text-white" : "text-gray-800"
-            }`}
-          >
-            {isEdit ? "Edit Course" : "Add Course"}
-          </h2>
-
-          <p
-            className={`mt-2 ${
-              darkMode ? "text-gray-400" : "text-gray-500"
-            }`}
-          >
-            {isEdit
-              ? "Update the course details below."
-              : "Enter the course details below."}
-          </p>
+    <form onSubmit={handleSubmit} className="w-full space-y-5">
+      {formError && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-500">
+          {formError}
         </div>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InputField
-            label="Course Name"
-            name="courseName"
-            placeholder="Enter course name"
-            value={formData.courseName}
+      <div>
+        <label className={labelClass}>Course Name</label>
+        <input
+          type="text"
+          name="courseName"
+          value={formData.courseName}
+          onChange={handleChange}
+          placeholder="Enter course name"
+          className={inputClass}
+          disabled={submitting}
+        />
+        {errors.courseName && (
+          <p className={errorClass}>{errors.courseName}</p>
+        )}
+      </div>
+
+      <div>
+        <label className={labelClass}>Course Code</label>
+        <input
+          type="text"
+          name="courseCode"
+          value={formData.courseCode}
+          onChange={handleChange}
+          placeholder="Example: CSE301"
+          className={inputClass}
+          disabled={submitting}
+        />
+        {errors.courseCode && (
+          <p className={errorClass}>{errors.courseCode}</p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label className={labelClass}>Semester</label>
+          <select
+            name="semester"
+            value={formData.semester}
             onChange={handleChange}
-            error={errors.courseName}
-            darkMode={darkMode}
-          />
+            className={inputClass}
+            disabled={submitting}
+          >
+            <option value="">Select semester</option>
 
-          <InputField
-            label="Course Code"
-            name="courseCode"
-            placeholder="Enter course code"
-            value={formData.courseCode}
-            onChange={handleChange}
-            error={errors.courseCode}
-            darkMode={darkMode}
-          />
-
-          <div>
-            <label
-              className={`block mb-2 text-sm font-semibold ${
-                darkMode ? "text-gray-300" : "text-gray-700"
-              }`}
-            >
-              Semester
-            </label>
-
-            <select
-              name="semester"
-              value={formData.semester}
-              onChange={handleChange}
-              className={`w-full rounded-lg border px-4 py-3 outline-none transition-all duration-200 ${
-                errors.semester
-                  ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
-                  : darkMode
-                  ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/20"
-                  : "border-gray-300 focus:border-orange-500 focus:ring-4 focus:ring-orange-200"
-              }`}
-            >
-              <option value="">Select Semester</option>
-
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
+            {Array.from({ length: 12 }, (_, index) => index + 1).map(
+              (semester) => (
                 <option key={semester} value={semester}>
                   Semester {semester}
                 </option>
-              ))}
-            </select>
-
-            {errors.semester && (
-              <p className="mt-2 text-sm text-red-500">
-                {errors.semester}
-              </p>
+              )
             )}
-          </div>
+          </select>
 
-          <InputField
-            label="Credits"
-            name="credits"
+          {errors.semester && (
+            <p className={errorClass}>{errors.semester}</p>
+          )}
+        </div>
+
+        <div>
+          <label className={labelClass}>Credits</label>
+          <input
             type="number"
-            placeholder="Enter credits"
+            name="credits"
+            min="1"
+            max="10"
+            step="1"
             value={formData.credits}
             onChange={handleChange}
-            error={errors.credits}
-            darkMode={darkMode}
+            placeholder="Enter credits"
+            className={inputClass}
+            disabled={submitting}
           />
-                    {/* Department */}
-          <div>
-            <label
-              className={`block mb-2 text-sm font-semibold ${
-                darkMode ? "text-gray-300" : "text-gray-700"
-              }`}
-            >
-              Department
-            </label>
 
-            <select
-              name="departmentId"
-              value={formData.departmentId}
-              onChange={handleChange}
-              className={`w-full rounded-lg border px-4 py-3 outline-none transition-all duration-200 ${
-                errors.departmentId
-                  ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
-                  : darkMode
-                  ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/20"
-                  : "border-gray-300 focus:border-orange-500 focus:ring-4 focus:ring-orange-200"
-              }`}
-            >
-              <option value="">Select Department</option>
-
-              {departments.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.name}
-                </option>
-              ))}
-            </select>
-
-            {errors.departmentId && (
-              <p className="mt-2 text-sm text-red-500">
-                {errors.departmentId}
-              </p>
-            )}
-          </div>
+          {errors.credits && (
+            <p className={errorClass}>{errors.credits}</p>
+          )}
         </div>
+      </div>
 
-        <div className="flex justify-end gap-4 mt-10">
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`px-6 py-3 rounded-lg border font-medium transition duration-200 ${
-              darkMode
-                ? "border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]"
-                : "border-gray-300 text-gray-700 hover:bg-gray-100"
-            }`}
-          >
-            Cancel
-          </button>
+      <div>
+        <label className={labelClass}>Department</label>
+        <select
+          name="departmentId"
+          value={formData.departmentId}
+          onChange={handleChange}
+          className={inputClass}
+          disabled={submitting}
+        >
+          <option value="">Select department</option>
 
-          <button
-            type="submit"
-            className="px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200"
-          >
-            {isEdit ? "Update Course" : "Save Course"}
-          </button>
-        </div>
-      </form>
-    </div>
+          {departments.map((department) => (
+            <option key={department.id} value={department.id}>
+              {department.name}
+            </option>
+          ))}
+        </select>
+
+        {errors.departmentId && (
+          <p className={errorClass}>{errors.departmentId}</p>
+        )}
+      </div>
+
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={submitting}
+          className={`px-5 py-3 rounded-lg border font-medium transition disabled:opacity-50 ${
+            darkMode
+              ? "border-[#555] text-gray-300 hover:bg-[#3D3D3D]"
+              : "border-gray-300 text-gray-700 hover:bg-gray-100"
+          }`}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {submitting
+            ? "Saving..."
+            : isEdit
+            ? "Update Course"
+            : "Add Course"}
+        </button>
+      </div>
+    </form>
   );
 };
-
-const InputField = ({
-  label,
-  error,
-  darkMode,
-  ...props
-}) => (
-  <div>
-    <label
-      className={`block mb-2 text-sm font-semibold ${
-        darkMode ? "text-gray-300" : "text-gray-700"
-      }`}
-    >
-      {label}
-    </label>
-
-    <input
-      {...props}
-      className={`w-full rounded-lg border px-4 py-3 outline-none transition-all duration-200 ${
-        error
-          ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
-          : darkMode
-          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/20"
-          : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200"
-      }`}
-    />
-
-    {error && (
-      <p className="mt-2 text-sm text-red-500">
-        {error}
-      </p>
-    )}
-  </div>
-);
 
 export default CourseForm;

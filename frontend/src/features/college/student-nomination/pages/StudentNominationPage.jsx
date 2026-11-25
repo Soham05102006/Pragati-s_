@@ -27,7 +27,9 @@ import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
 
 import useStudentNomination from "../hooks/useStudentNomination";
+import useShortlistedStudents from "../hooks/useShortlistedStudents";
 import { getPlacementDrives } from "../../placement-drives/services/placementDriveService";
+import { getCompanies } from "../../company-job-postings/services/companyJobPostingService";
 
 /* ── Isolated Module Query Client ───────────────────────────────── */
 const moduleQueryClient = new QueryClient({
@@ -48,31 +50,14 @@ const StudentNominationContent = () => {
   const [selectedDriveId, setSelectedDriveId] = useState(null);
   const [selectedDrive, setSelectedDrive] = useState(null);
   const [allDrives, setAllDrives] = useState([]);
+  const [allCompanies, setAllCompanies] = useState([]);
 
-  useEffect(() => {
-    getPlacementDrives().then((res) => {
-      if (res?.success) setAllDrives(res.data || []);
-    });
-  }, []);
-
-  const handleDriveChange = useCallback((driveId) => {
-    setSelectedDriveId(driveId);
-    setSelectedDrive(allDrives.find((d) => d.id === driveId) || null);
-    setSelectedStudentIds([]);
-    setCurrentPage(1);
-  }, [allDrives]);
-
-  /* ── Hook (re-fetches whenever selectedDriveId changes) ────────── */
-  const {
-    eligibleStudents = [],
-    nominatedStudents = [],
-    loading,
-    error,
-    bulkNominate,
-    bulkShortlist,
-    nominateStudent,
-    refreshData,
-  } = useStudentNomination(selectedDriveId);
+  /* ── Filters ────────────────────────────────────────────────────── */
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [selectedBatch, setSelectedBatch] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   /* ── Tab / UI state ─────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState("eligible");
@@ -86,13 +71,6 @@ const StudentNominationContent = () => {
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
   const [bulkLoading, setBulkLoading] = useState(false);
 
-  /* ── Filters ────────────────────────────────────────────────────── */
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCompany, setSelectedCompany] = useState("");
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectedBatch, setSelectedBatch] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-
   /* ── Form / modal state ─────────────────────────────────────────── */
   const [showNominationForm, setShowNominationForm] = useState(false);
   const [nominatingStudent, setNominatingStudent] = useState(null);
@@ -100,6 +78,72 @@ const StudentNominationContent = () => {
   const [editingStudent, setEditingStudent] = useState(null);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [removingStudent, setRemovingStudent] = useState(null);
+
+  useEffect(() => {
+    getPlacementDrives()
+      .then((res) => {
+        if (res?.success) setAllDrives(res.data || []);
+      })
+      .catch((err) => console.error("Error fetching drives:", err));
+    getCompanies()
+      .then((res) => {
+        if (Array.isArray(res)) setAllCompanies(res);
+        else if (res?.data && Array.isArray(res.data)) setAllCompanies(res.data);
+      })
+      .catch((err) => console.error("Error fetching companies:", err));
+  }, []);
+
+  const handleDriveChange = useCallback((driveId) => {
+    setSelectedDriveId(driveId);
+    setSelectedDrive(allDrives.find((d) => d.id === driveId) || null);
+    setSelectedStudentIds([]);
+    setSelectedStudent(null);
+    setIsDetailOpen(false);
+    setCurrentPage(1);
+  }, [allDrives]);
+
+  /* ── Hook (re-fetches whenever selectedDriveId changes) ────────── */
+  const {
+    eligibleStudents = [],
+    nominatedStudents = [],
+    loading,
+    error,
+    bulkNominate,
+    bulkShortlist,
+    nominateStudent,
+    updateNomination,
+    refreshData,
+  } = useStudentNomination(selectedDriveId);
+
+  const {
+    shortlistedStudents = [],
+    loading: isShortlistLoading,
+    error: shortlistError,
+    markStudentSelected,
+    removeStudentFromShortlist,
+    refreshShortlists,
+  } = useShortlistedStudents();
+
+  const companyOptions = useMemo(() => {
+    const names = new Set();
+    (allCompanies || []).forEach((c) => {
+      const name = c?.name || c?.company;
+      if (name && name !== "—") names.add(name);
+    });
+    (allDrives || []).forEach((d) => {
+      if (d?.company_name) names.add(d.company_name);
+      if (d?.company) names.add(d.company);
+    });
+    (nominatedStudents || []).forEach((n) => {
+      if (n?.company && n.company !== "—") names.add(n.company);
+      if (n?.company_name && n.company_name !== "—") names.add(n.company_name);
+    });
+    (eligibleStudents || []).forEach((e) => {
+      if (e?.company && e.company !== "—") names.add(e.company);
+      if (e?.company_name && e.company_name !== "—") names.add(e.company_name);
+    });
+    return Array.from(names).filter(Boolean).sort();
+  }, [allCompanies, allDrives, nominatedStudents, eligibleStudents]);
 
   /* ── Handlers ───────────────────────────────────────────────────── */
   const handleTabChange = (tab) => {
@@ -152,7 +196,16 @@ const StudentNominationContent = () => {
     }
     setBulkLoading(true);
     try {
-      const res = await bulkNominate(selectedStudentIds);
+      const res = await bulkNominate(selectedStudentIds, {
+        driveId: selectedDriveId,
+        drive_id: selectedDriveId,
+        companyId: selectedDrive?.id,
+        company_id: selectedDrive?.id,
+        companyName: selectedDrive?.company,
+        company_name: selectedDrive?.company,
+        role: selectedDrive?.role,
+        package: selectedDrive?.package,
+      });
       if (res?.success) {
         toast.success(res.message || `${selectedStudentIds.length} candidate(s) nominated.`);
         setSelectedStudentIds([]);
@@ -204,13 +257,14 @@ const StudentNominationContent = () => {
         const matchesEnrollment = s.enrollmentNo?.toLowerCase().includes(q);
         if (!matchesName && !matchesEnrollment) return false;
       }
+      if (selectedDriveId && s.drive_id && Number(s.drive_id) !== Number(selectedDriveId)) return false;
       if (selectedCompany && s.company !== selectedCompany) return false;
       if (selectedDepartment && s.department !== selectedDepartment) return false;
       if (selectedBatch && String(s.batch) !== String(selectedBatch)) return false;
       if (activeTab === "nominated" && selectedStatus && s.status !== selectedStatus) return false;
       return true;
     });
-  }, [students, searchQuery, selectedCompany, selectedDepartment, selectedBatch, selectedStatus, activeTab]);
+  }, [students, searchQuery, selectedCompany, selectedDepartment, selectedBatch, selectedStatus, activeTab, selectedDriveId]);
 
   /* ── Pagination calculations ───────────────────────────────────── */
   const totalStudents = filteredStudents.length;
@@ -414,7 +468,7 @@ const StudentNominationContent = () => {
           activeTab === "eligible" ? "md:grid-cols-3" : "md:grid-cols-2 xl:grid-cols-4"
         }`}
       >
-        <CompanyFilter value={selectedCompany} onChange={handleFilterChange(setSelectedCompany)} />
+        <CompanyFilter value={selectedCompany} onChange={handleFilterChange(setSelectedCompany)} companies={companyOptions} />
         <DepartmentFilter value={selectedDepartment} onChange={handleFilterChange(setSelectedDepartment)} />
         {activeTab === "nominated" && (
           <StatusFilter value={selectedStatus} onChange={handleFilterChange(setSelectedStatus)} />
@@ -445,7 +499,7 @@ const StudentNominationContent = () => {
             <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-5 pb-36">
               <div className="flex flex-col gap-1.5">
                 <span className={`text-xs font-semibold ${darkMode ? "text-gray-400" : "text-slate-500"}`}>Company</span>
-                <CompanyFilter value={selectedCompany} onChange={handleFilterChange(setSelectedCompany)} />
+                <CompanyFilter value={selectedCompany} onChange={handleFilterChange(setSelectedCompany)} companies={companyOptions} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <span className={`text-xs font-semibold ${darkMode ? "text-gray-400" : "text-slate-500"}`}>Department</span>
@@ -522,10 +576,33 @@ const StudentNominationContent = () => {
             setShowEditForm(false);
             setEditingStudent(null);
           }}
-          onSave={async () => {
-            await refreshData();
-            setShowEditForm(false);
-            setEditingStudent(null);
+          onSave={async (updatedData, originalData) => {
+            try {
+              const nominationId = updatedData?.id || editingStudent?.id;
+              const res = await updateNomination(nominationId, updatedData, originalData || editingStudent);
+              if (res?.isValid) {
+                toast.success(res.message || "Nomination updated successfully.");
+                setShowEditForm(false);
+                setEditingStudent(null);
+                await refreshData();
+                return { success: true };
+              } else {
+                const msg =
+                  res?.errors?.service ||
+                  res?.errors?.form ||
+                  res?.errors?.role ||
+                  res?.errors?.package ||
+                  res?.errors?.company ||
+                  res?.errors?.student ||
+                  "Failed to update nomination.";
+                toast.error(msg);
+                return { success: false, message: msg };
+              }
+            } catch (err) {
+              const msg = err.message || "An error occurred while updating nomination.";
+              toast.error(msg);
+              return { success: false, message: msg };
+            }
           }}
         />
       ) : showRemoveModal ? (
@@ -624,7 +701,17 @@ const StudentNominationContent = () => {
       />
 
       <div className="w-full min-w-0 max-w-full overflow-hidden">
-        <ShortlistedStudents />
+        <ShortlistedStudents
+          shortlistedData={shortlistedStudents}
+          isLoading={isShortlistLoading}
+          error={shortlistError}
+          onSelectStudent={(id) => markStudentSelected(id)}
+          onRemoveShortlist={(id) => removeStudentFromShortlist(id)}
+          onRefresh={() => {
+            refreshShortlists();
+            refreshData();
+          }}
+        />
       </div>
     </div>
   );

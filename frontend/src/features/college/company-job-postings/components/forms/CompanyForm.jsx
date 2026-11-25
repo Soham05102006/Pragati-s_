@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from "react";
-import { Building2, MapPin, IndianRupee, Plus } from "lucide-react";
+import { Building2, MapPin, IndianRupee, Mail, Plus } from "lucide-react";
 import { validateCompany } from "../../validations/companyJobPostingValidation";
 
 
@@ -7,11 +7,12 @@ const getInitialFormData = (company) => ({
   name: company?.name || "",
   location: company?.location || "",
   package: company?.package || "",
+  email: company?.email || "",
 });
 
 const formReducer = (state, action) => {
 
-  switch(action.type){
+  switch (action.type) {
 
     case "reset":
       return action.payload;
@@ -47,62 +48,64 @@ const CompanyForm = ({
   );
 
 
-  const [errors,setErrors] = useState({
-  name:"",
-  location:"",
-  package:"",
-});
+  const [errors, setErrors] = useState({
+    name: "",
+    location: "",
+    package: "",
+    email: "",
+  });
 
 
-  const [isSubmitting,setIsSubmitting] = useState(false);
-
-
-
-  useEffect(()=>{
-
-
-    dispatch({
-
-      type:"reset",
-
-      payload:getInitialFormData(editingCompany)
-
-    });
-
-
-   setErrors({
-  name:"",
-  location:"",
-  package:"",
-});
-
-
-  },[editingCompany]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
 
 
-
-
-  const handleChange = (e)=>{
+  useEffect(() => {
 
 
     dispatch({
 
-      type:"change",
+      type: "reset",
 
-      name:e.target.name,
+      payload: getInitialFormData(editingCompany)
 
-      value:e.target.value,
+    });
+
+
+    setErrors({
+      name: "",
+      location: "",
+      package: "",
+      email: "",
+    });
+
+
+  }, [editingCompany]);
+
+
+
+
+
+  const handleChange = (e) => {
+
+
+    dispatch({
+
+      type: "change",
+
+      name: e.target.name,
+
+      value: e.target.value,
 
     });
 
 
 
-    setErrors((prev)=>({
+    setErrors((prev) => ({
 
       ...prev,
 
-      [e.target.name]:"",
+      [e.target.name]: "",
 
     }));
 
@@ -113,17 +116,17 @@ const CompanyForm = ({
 
 
 
-  const handleSubmit = async(e)=>{
+  const handleSubmit = async (e) => {
 
 
     e.preventDefault();
 
 
-    if(isSubmitting) return;
+    if (isSubmitting) return;
 
 
 
-    console.log("Form Data:",formData);
+    console.log("Form Data:", formData);
 
 
 
@@ -148,17 +151,22 @@ const CompanyForm = ({
 
     setErrors(validationErrors);
 
-
-
-    if(Object.keys(validationErrors).length > 0){
-
+    if (Object.keys(validationErrors).length > 0) {
       return;
+    }
 
+    if (!formData.email || !formData.email.trim()) {
+      setErrors((prev) => ({ ...prev, email: "Company email is required" }));
+      return;
+    }
+    if (!/\S+@\S+\.\S+/.test(formData.email.trim())) {
+      setErrors((prev) => ({ ...prev, email: "Please enter a valid email address" }));
+      return;
     }
 
 
 
-    try{
+    try {
 
 
       setIsSubmitting(true);
@@ -170,21 +178,21 @@ const CompanyForm = ({
 
       dispatch({
 
-        type:"reset",
+        type: "reset",
 
-        payload:getInitialFormData()
+        payload: getInitialFormData()
 
       });
 
 
 
     }
-    catch(error){
+    catch (error) {
 
       console.error(error);
 
     }
-    finally{
+    finally {
 
       setIsSubmitting(false);
 
@@ -197,222 +205,250 @@ const CompanyForm = ({
 
 
 
-return (
+  return (
 
-<div
-className={`rounded-xl shadow-md p-6 ${
-darkMode
-? "bg-[#2D2D2D] border border-[#3D3D3D]"
-: "bg-white"
-}`}
->
+    <div
+      className={`w-full min-w-0 rounded-xl shadow-md p-4 sm:p-6 ${darkMode
+          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          : "bg-white"
+        }`}
+    >
 
 
-<h2
-className={`text-xl font-bold mb-6 ${
-darkMode ? "text-white" : ""
-}`}
->
+      <h2
+        className={`text-xl font-bold mb-6 ${darkMode ? "text-white" : ""
+          }`}
+      >
 
-{
-editingCompany
-?
-"Edit Company"
-:
-"Add Company"
-}
+        {
+          editingCompany
+            ?
+            "Edit Company"
+            :
+            "Add Company"
+        }
 
-</h2>
+      </h2>
 
 
 
-<form
-onSubmit={handleSubmit}
-className="space-y-5"
->
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5"
+      >
 
 
 
-{/* Company Name */}
+        {/* Company Name */}
 
-<div>
+        <div>
 
-<div className="relative">
+          <div className="relative">
 
-<Building2
-size={18}
-className="absolute left-3 top-3 text-slate-400"
-/>
+            <Building2
+              size={18}
+              className="absolute left-3 top-3 text-slate-400"
+            />
 
 
-<input
+            <input
 
-type="text"
+              type="text"
 
-name="name"
+              name="name"
 
-placeholder="Company Name"
+              placeholder="Company Name"
 
-value={formData.name}
+              value={formData.name}
 
-onChange={handleChange}
+              onChange={handleChange}
 
-className="w-full rounded-lg pl-10 py-3 border outline-none"
+              className="w-full rounded-lg pl-10 py-3 border outline-none"
 
-/>
+            />
 
-</div>
+          </div>
 
 
-{
-errors.name &&
+          {
+            errors.name &&
 
-<p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm mt-1">
 
-{errors.name}
+              {errors.name}
 
-</p>
+            </p>
 
-}
+          }
 
-</div>
+        </div>
 
 
-{/* Location */}
+        {/* Location */}
 
-<div>
+        <div>
 
-<div className="relative">
+          <div className="relative">
 
-<MapPin
-size={18}
-className="absolute left-3 top-3 text-slate-400"
-/>
+            <MapPin
+              size={18}
+              className="absolute left-3 top-3 text-slate-400"
+            />
 
 
-<input
+            <input
 
-type="text"
+              type="text"
 
-name="location"
+              name="location"
 
-placeholder="Location"
+              placeholder="Location"
 
-value={formData.location}
+              value={formData.location}
 
-onChange={handleChange}
+              onChange={handleChange}
 
-className="w-full rounded-lg pl-10 py-3 border outline-none"
+              className="w-full rounded-lg pl-10 py-3 border outline-none"
 
-/>
+            />
 
 
-</div>
+          </div>
 
 
-{
-errors.location &&
+          {
+            errors.location &&
 
-<p className="text-red-500 text-sm mt-1">
+            <p className="text-red-500 text-sm mt-1">
 
-{errors.location}
+              {errors.location}
 
-</p>
+            </p>
 
-}
+          }
 
-</div>
+        </div>
 
-{/* Package */}
+        {/* Package */}
 
-<div>
+        <div>
 
-<div className="relative">
+          <div className="relative">
 
-<IndianRupee
-size={18}
-className="absolute left-3 top-3 text-slate-400"
-/>
+            <IndianRupee
+              size={18}
+              className="absolute left-3 top-3 text-slate-400"
+            />
 
 
-<input
-type="text"
-name="package"
-placeholder="Package (Example: 8 LPA)"
-value={formData.package}
-onChange={handleChange}
-className="w-full rounded-lg pl-10 py-3 border outline-none"
-/>
+            <input
+              type="text"
+              name="package"
+              placeholder="Package (Example: 8 LPA)"
+              value={formData.package}
+              onChange={handleChange}
+              className="w-full rounded-lg pl-10 py-3 border outline-none"
+            />
 
 
-</div>
+          </div>
 
 
-{
-errors.package &&
-<p className="text-red-500 text-sm mt-1">
-{errors.package}
-</p>
-}
+          {
+            errors.package &&
+            <p className="text-red-500 text-sm mt-1">
+              {errors.package}
+            </p>
+          }
 
-</div>
+        </div>
 
+        {/* Email */}
 
+        <div>
 
+          <div className="relative">
 
-{/* Button */}
+            <Mail
+              size={18}
+              className="absolute left-3 top-3 text-slate-400"
+            />
 
-<button
+            <input
+              type="email"
+              name="email"
+              placeholder="Company Contact Email"
+              value={formData.email}
+              onChange={handleChange}
+              className="w-full rounded-lg pl-10 py-3 border outline-none"
+            />
 
-type="submit"
+          </div>
 
-disabled={isSubmitting}
+          {
+            errors.email &&
+            <p className="text-red-500 text-sm mt-1">
+              {errors.email}
+            </p>
+          }
 
-className={`w-full bg-[#ff6d34] text-white py-3 rounded-lg flex justify-center items-center gap-2 ${
-isSubmitting
-?
-"opacity-75 cursor-not-allowed"
-:
-""
-}`}
+        </div>
 
->
 
 
-{
-isSubmitting
-?
-(editingCompany ? "Updating..." : "Adding...")
-:
-(
-<>
-<Plus size={18}/>
 
-{
-editingCompany
-?
-"Update Company"
-:
-"Add Company"
-}
+        {/* Button */}
 
-</>
-)
+        <button
 
-}
+          type="submit"
 
+          disabled={isSubmitting}
 
-</button>
+          className={`w-full bg-[#ff6d34] text-white py-3 rounded-lg flex justify-center items-center gap-2 ${isSubmitting
+              ?
+              "opacity-75 cursor-not-allowed"
+              :
+              ""
+            }`}
 
+        >
 
 
+          {
+            isSubmitting
+              ?
+              (editingCompany ? "Updating..." : "Adding...")
+              :
+              (
+                <>
+                  <Plus size={18} />
 
-</form>
+                  {
+                    editingCompany
+                      ?
+                      "Update Company"
+                      :
+                      "Add Company"
+                  }
 
+                </>
+              )
 
-</div>
+          }
 
-);
+
+        </button>
+
+
+
+
+      </form>
+
+
+    </div>
+
+  );
 
 
 };

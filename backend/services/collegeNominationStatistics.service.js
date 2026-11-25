@@ -2,16 +2,31 @@ import {
   getNominationStatistics,
   getCompanyWiseStatistics,
   getDepartmentWiseStatistics,
-} from '../models/collegeNominationStatistics.model.js'
+} from '../models/collegeNominationStatistics.model.js';
 
-export const getNominationStatisticsService = async () => {
-  return await getNominationStatistics()
-}
+export const getNominationStatisticsService = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getNominationStatistics(collegeId);
+};
 
-export const getCompanyStatisticsService = async () => {
-  return await getCompanyWiseStatistics()
-}
+export const getCompanyStatisticsService = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getCompanyWiseStatistics(collegeId);
+};
 
-export const getDepartmentStatisticsService = async () => {
-  return await getDepartmentWiseStatistics()
-}
+export const getDepartmentStatisticsService = async (collegeId) => {
+  if (!collegeId) {
+    const error = new Error('College tenant context is required');
+    error.statusCode = 403;
+    throw error;
+  }
+  return await getDepartmentWiseStatistics(collegeId);
+};

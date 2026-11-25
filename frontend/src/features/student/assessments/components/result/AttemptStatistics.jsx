@@ -1,5 +1,12 @@
 import React from "react";
 
+const formatSubmittedAt = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+};
+
 export default function AttemptStatistics({ result }) {
   if (!result) return null;
 
@@ -14,7 +21,7 @@ export default function AttemptStatistics({ result }) {
         <div className="p-3 border rounded-lg bg-gray-50">
           <p className="text-xs text-gray-500">Submitted At</p>
           <p className="font-medium text-gray-800 text-xs">
-            {new Date(result.submittedAt).toLocaleDateString()}
+            {formatSubmittedAt(result.submittedAt)}
           </p>
         </div>
       </div>

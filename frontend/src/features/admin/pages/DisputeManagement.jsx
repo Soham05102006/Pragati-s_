@@ -151,6 +151,7 @@ export default function DisputeManagement() {
       {isResolveModalOpen && selectedDispute && (
         <ResolveDisputeModal
           dispute={selectedDispute}
+          open={isResolveModalOpen}
           isOpen={isResolveModalOpen}
           onClose={() => {
             setIsResolveModalOpen(false);

@@ -72,12 +72,12 @@ export const ReportTable = ({
     <div className={`rounded-2xl border overflow-hidden flex flex-col h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-slate-100 shadow-sm'}`}>
       {/* Table Area */}
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+        <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
-            <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-150'}`}>
+            <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-200'}`}>
               <th 
                 onClick={() => handleSort("reportName")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Report Name</span>
@@ -86,7 +86,7 @@ export const ReportTable = ({
               </th>
               <th 
                 onClick={() => handleSort("type")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Type</span>
@@ -95,23 +95,23 @@ export const ReportTable = ({
               </th>
               <th 
                 onClick={() => handleSort("generatedOn")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Generated On</span>
                   <ArrowUpDown className={`w-3 h-3 transition ${darkMode ? 'text-gray-500 group-hover:text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
                 </div>
               </th>
-              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none whitespace-nowrap ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
                 Scope & Tags
               </th>
-              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none whitespace-nowrap ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
                 Status
               </th>
-              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+              <th className={`p-4 text-xs font-semibold uppercase tracking-wider select-none whitespace-nowrap ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
                 Size
               </th>
-              <th className={`p-4 text-xs font-semibold uppercase tracking-wider text-right select-none ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+              <th className={`p-4 text-xs font-semibold uppercase tracking-wider text-right select-none whitespace-nowrap ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
                 Actions
               </th>
             </tr>
@@ -182,7 +182,7 @@ export const ReportTable = ({
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className={`flex items-center justify-between p-4 mt-auto ${darkMode ? 'bg-[#1A1A1A]/50 border-t border-[#3D3D3D]' : 'bg-slate-50/50 border-t border-slate-100'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 p-4 mt-auto ${darkMode ? 'bg-[#1A1A1A]/50 border-t border-[#3D3D3D]' : 'bg-slate-50/50 border-t border-slate-100'}`}>
           <span className={`text-xs font-semibold ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
             Showing {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, sortedReports.length)} of {sortedReports.length} reports
           </span>

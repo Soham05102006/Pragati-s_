@@ -41,7 +41,10 @@ const usePlacementDrives = () => {
       return response;
     } catch (err) {
       console.error("Error creating placement drive:", err);
-      return { success: false, error: err.message };
+      return {
+        success: false,
+        error: err.response?.data?.message || err.response?.data?.error || err.message,
+      };
     }
   };
 
@@ -53,14 +56,17 @@ const usePlacementDrives = () => {
       if (response.success && response.data) {
         setDrives((prev) =>
           prev.map((drive) =>
-            drive.id === id ? response.data : drive
+            String(drive.id) === String(id) ? response.data : drive
           )
         );
       }
       return response;
     } catch (err) {
       console.error("Error updating placement drive:", err);
-      return { success: false, error: err.message };
+      return {
+        success: false,
+        error: err.response?.data?.message || err.response?.data?.error || err.message,
+      };
     }
   };
 

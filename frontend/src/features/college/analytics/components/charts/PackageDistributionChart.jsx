@@ -24,17 +24,19 @@ export const PackageDistributionChart = ({ data = [], darkMode = false }) => {
       darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100"
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-1 ${subtleText(darkMode)}`}>Package Distribution</h4>
-      <ResponsiveContainer width="100%" height={220}>
-        <PieChart>
-          <Pie data={data} cx="50%" cy="45%" innerRadius={45} outerRadius={65} paddingAngle={3} dataKey="count" nameKey="range">
-            {data.map((_, i) => (
-              <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
-          <Legend iconSize={8} wrapperStyle={{ fontSize: "11px", paddingTop: "5px" }} />
-        </PieChart>
-      </ResponsiveContainer>
+      <div className="w-full h-[220px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+          <PieChart>
+            <Pie data={data} cx="50%" cy="45%" innerRadius={45} outerRadius={65} paddingAngle={3} dataKey="count" nameKey="range">
+              {data.map((_, i) => (
+                <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
+            <Legend iconSize={8} wrapperStyle={{ fontSize: "11px", paddingTop: "5px" }} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

@@ -2,9 +2,10 @@
 export const DRIVE_STATUS = [
     "Upcoming",
     "Open",
-    "Completed",
-    "Cancelled",
-  ];
+  "Closed",
+  "Completed",
+  "Cancelled",
+];
   
   // Interview Round Status
   export const ROUND_STATUS = [

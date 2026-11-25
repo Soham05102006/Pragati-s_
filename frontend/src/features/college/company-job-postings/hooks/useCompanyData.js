@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 
 import {
   getCompanies,
@@ -11,90 +11,98 @@ const useCompanyData = () => {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const errorTimerRef = useRef(null);
+
+  const setTimedError = useCallback((msg) => {
+    setError(msg);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    if (msg) {
+      errorTimerRef.current = setTimeout(() => {
+        setError("");
+      }, 5000);
+    }
+  }, []);
+
+  const clearError = useCallback(() => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setError("");
+  }, []);
 
   const fetchCompanies = useCallback(async (showLoading = true) => {
-  try {
-    if (showLoading) {
-      setLoading(true);
+    try {
+      if (showLoading) {
+        setLoading(true);
+      }
+
+      const data = await getCompanies();
+      setCompanies(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Fetch Companies Error:", err);
+      setTimedError(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to fetch companies."
+      );
+    } finally {
+      setLoading(false);
     }
-
-   const data = await getCompanies();
-
-console.log("Companies API Response:");
-console.table(data);
-setCompanies(data);
-  } catch (error) {
-    console.error("Fetch Companies Error:", error);
-    console.error("Response:", error.response);
-
-    setError(
-      error.response?.data?.message ||
-      error.message ||
-      "Unable to fetch companies."
-    );
-  } finally {
-    setLoading(false);
-  }
-}, []);
+  }, [setTimedError]);
 
   useEffect(() => {
-    // call async function inside effect to avoid setting state synchronously
     const load = async () => {
       await fetchCompanies(false);
     };
-
     load();
+    return () => {
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    };
   }, [fetchCompanies]);
 
   const addCompany = async (company) => {
+    try {
+      clearError();
+      const payload = {
+        name: company.name,
+        location: company.location,
+        package: company.package,
+        email: company.email,
+      };
 
-  try {
-
-    const payload = {
-  name: company.name,
-  location: company.location,
-  package: company.package
-};
-
-
-    await createCompany(payload);
-
-    await fetchCompanies(false);
-
-
-  } catch(error) {
-
-    console.error(
-      "Add Company Error:",
-      error
-    );
-
-    setError(
-      error.response?.data?.message ||
-      "Unable to add company."
-    );
-
-  }
-
-};
+      await createCompany(payload);
+      await fetchCompanies(false);
+    } catch (err) {
+      console.error("Add Company Error:", err);
+      const msg = err.response?.data?.message || "Unable to add company.";
+      setTimedError(msg);
+      throw err;
+    }
+  };
 
   const editCompany = async (id, company) => {
     try {
+      clearError();
       const updated = await updateCompany(id, company);
       setCompanies((prev) =>
         prev.map((item) => (item.id === id ? updated : item))
       );
-    } catch {
-      setError("Unable to update company.");
+    } catch (err) {
+      console.error("Edit Company Error:", err);
+      const msg = err.response?.data?.message || "Unable to update company.";
+      setTimedError(msg);
+      throw err;
     }
   };
 
   const removeCompany = async (id) => {
     try {
+      clearError();
       await deleteCompany(id);
       setCompanies((prev) => prev.filter((item) => item.id !== id));
-    } catch {
-      setError("Unable to delete company.");
+    } catch (err) {
+      console.error("Delete Company Error:", err);
+      const msg = err.response?.data?.message || "Unable to delete company.";
+      setTimedError(msg);
+      throw err;
     }
   };
 
@@ -102,6 +110,7 @@ setCompanies(data);
     companies,
     loading,
     error,
+    clearError,
     fetchCompanies,
     addCompany,
     editCompany,

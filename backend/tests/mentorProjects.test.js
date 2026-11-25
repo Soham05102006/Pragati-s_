@@ -38,7 +38,7 @@ const getServerUrl = async () => {
   app.use("/api/projects", mentorProjectRoutes);
 
   await new Promise((resolve) => {
-    testServer = app.listen(0, () => {
+    testServer = app.listen(0, "127.0.0.1", () => {
       baseUrl = `http://127.0.0.1:${testServer.address().port}`;
       resolve();
     });

@@ -35,8 +35,18 @@ const CompanyShortlist = ({ data = [] }) => {
   };
 
   const handleCompanyChange = (value) => {
-    setSelectedCompany(value);
+    const val = typeof value === "string" ? value : (value?.target?.value ?? "");
+    setSelectedCompany(val);
   };
+
+  const companyOptions = useMemo(() => {
+    const set = new Set();
+    data.forEach((student) => {
+      const name = student.company || student.company_name;
+      if (name && name !== "—") set.add(name);
+    });
+    return Array.from(set).sort();
+  }, [data]);
 
   /* =====================================
           FILTER STUDENTS
@@ -159,7 +169,7 @@ const CompanyShortlist = ({ data = [] }) => {
       {/* FILTERS */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SearchStudent value={searchTerm} onChange={handleSearchChange} />
-        <CompanyFilter value={selectedCompany} onChange={handleCompanyChange} />
+        <CompanyFilter value={selectedCompany} onChange={handleCompanyChange} companies={companyOptions} />
       </div>
 
       {/* COMPANY LIST */}

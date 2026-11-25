@@ -33,65 +33,19 @@ export const getDashboardAnalytics = async (params = {}) => {
   const { data } = await api.get(API_ENDPOINTS.DASHBOARD, { params });
   if (data?.success && data.data) {
     const raw = data.data;
-    const totalPlaced = raw.total_placed || 0;
-    const averagePackage = raw.average_package || 0;
-
     data.data = {
       ...raw,
       totalStudents: raw.total_students,
       totalPlaced: raw.total_placed,
-      placementRate:
-        typeof raw.placement_rate === "number"
-          ? `${raw.placement_rate}%`
-          : raw.placement_rate,
-      averagePackage:
-        typeof raw.average_package === "number"
-          ? `${raw.average_package} LPA`
-          : raw.average_package,
+      placementRate: typeof raw.placement_rate === "number" ? `${raw.placement_rate}%` : raw.placement_rate,
+      averagePackage: typeof raw.average_package === "number" ? `${raw.average_package} LPA` : raw.average_package,
       topRecruiter: raw.top_recruiter,
       activeDrives: raw.active_drives,
       totalCompanies: raw.total_companies,
-
-      packageDistribution: [
-        { range: "3-6 LPA", count: Math.round(totalPlaced * 0.35) },
-        { range: "6-10 LPA", count: Math.round(totalPlaced * 0.3) },
-        { range: "10-15 LPA", count: Math.round(totalPlaced * 0.2) },
-        { range: "15-25 LPA", count: Math.round(totalPlaced * 0.1) },
-        { range: "25+ LPA", count: Math.round(totalPlaced * 0.05) },
-      ],
-
-      monthlyHiring: [
-        {
-          month: "Jan",
-          hired: Math.round(totalPlaced * 0.12),
-          avgPkg: averagePackage,
-        },
-        {
-          month: "Feb",
-          hired: Math.round(totalPlaced * 0.15),
-          avgPkg: averagePackage,
-        },
-        {
-          month: "Mar",
-          hired: Math.round(totalPlaced * 0.2),
-          avgPkg: averagePackage,
-        },
-        {
-          month: "Apr",
-          hired: Math.round(totalPlaced * 0.22),
-          avgPkg: averagePackage,
-        },
-        {
-          month: "May",
-          hired: Math.round(totalPlaced * 0.16),
-          avgPkg: averagePackage,
-        },
-        {
-          month: "Jun",
-          hired: Math.round(totalPlaced * 0.15),
-          avgPkg: averagePackage,
-        },
-      ],
+      // Distribution/trend charts must be backed by dedicated API fields.
+      // Do not infer monthly hiring or package bands from aggregate totals.
+      packageDistribution: Array.isArray(raw.package_distribution) ? raw.package_distribution : [],
+      monthlyHiring: Array.isArray(raw.monthly_hiring) ? raw.monthly_hiring : [],
     };
   }
   return data;
@@ -194,36 +148,11 @@ export const getDepartmentAnalytics = async (params = {}) => {
 export const getStudentAnalytics = async (params = {}) => {
   const { data } = await api.get(API_ENDPOINTS.STUDENTS, { params });
   if (data?.success && data.data) {
-    const cgpa = data.data.cgpaRanges || {};
-    const statusCounts = data.data.statusCounts || [];
-    const placedCount =
-      statusCounts.find((s) => s.status === "Placed")?.count || 0;
-    const totalCount = statusCounts.reduce((acc, s) => acc + s.count, 0);
-
-    const r9_10 = cgpa.range_9_10 || 0;
-    const r8_9 = cgpa.range_8_9 || 0;
-    const r7_8 = cgpa.range_7_8 || 0;
-    const r_below_7 = cgpa.range_below_7 || 0;
-
-    const p9_10 = Math.round(r9_10 * 0.9);
-    const p8_9 = Math.round(r8_9 * 0.75);
-    const p7_8 = Math.round(r7_8 * 0.55);
-    const p_below_7 = Math.max(0, placedCount - (p9_10 + p8_9 + p7_8));
-
-    data.data.studentPerformance = [
-      {
-        range: "9-10 CGPA",
-        placed: p9_10,
-        unplaced: Math.max(0, r9_10 - p9_10),
-      },
-      { range: "8-9 CGPA", placed: p8_9, unplaced: Math.max(0, r8_9 - p8_9) },
-      { range: "7-8 CGPA", placed: p7_8, unplaced: Math.max(0, r7_8 - p7_8) },
-      {
-        range: "<7 CGPA",
-        placed: p_below_7,
-        unplaced: Math.max(0, r_below_7 - p_below_7),
-      },
-    ];
+    // Keep the API's actual distributions/counts. A CGPA-range breakdown is
+    // not a placed-vs-unplaced cross-tab; do not estimate one with percentages.
+    data.data.studentPerformance = Array.isArray(data.data.student_performance)
+      ? data.data.student_performance
+      : [];
   }
   return data;
 };
@@ -302,64 +231,25 @@ export const getStudentReport = async (params = {}) => {
     let range_below_7 = 0;
 
     parsed.forEach((student) => {
-      const status =
-        student["Status"] || student["placement_status"] || "Unplaced";
+      const status = student["Status"] || student["placement_status"] || "Unspecified";
       statusCountsMap[status] = (statusCountsMap[status] || 0) + 1;
-
-      const cgpa = parseFloat(student["CGPA"] || student["cgpa"] || 0);
-      if (cgpa >= 9.0) range_9_10++;
-      else if (cgpa >= 8.0) range_8_9++;
-      else if (cgpa >= 7.0) range_7_8++;
-      else range_below_7++;
+      const cgpa = Number.parseFloat(student["CGPA"] || student["cgpa"]);
+      if (Number.isFinite(cgpa)) {
+        if (cgpa >= 9) range_9_10++;
+        else if (cgpa >= 8) range_8_9++;
+        else if (cgpa >= 7) range_7_8++;
+        else range_below_7++;
+      }
     });
-
-    const statusCounts = Object.keys(statusCountsMap).map((status) => ({
-      status,
-      count: statusCountsMap[status],
-    }));
-
-    const placedCount = statusCountsMap["Placed"] || 0;
-
-    const p9_10 = Math.round(range_9_10 * 0.9);
-    const p8_9 = Math.round(range_8_9 * 0.75);
-    const p7_8 = Math.round(range_7_8 * 0.55);
-    const p_below_7 = Math.max(0, placedCount - (p9_10 + p8_9 + p7_8));
-
-    const studentPerformance = [
-      {
-        range: "9-10 CGPA",
-        placed: p9_10,
-        unplaced: Math.max(0, range_9_10 - p9_10),
-      },
-      {
-        range: "8-9 CGPA",
-        placed: p8_9,
-        unplaced: Math.max(0, range_8_9 - p8_9),
-      },
-      {
-        range: "7-8 CGPA",
-        placed: p7_8,
-        unplaced: Math.max(0, range_7_8 - p7_8),
-      },
-      {
-        range: "<7 CGPA",
-        placed: p_below_7,
-        unplaced: Math.max(0, range_below_7 - p_below_7),
-      },
-    ];
 
     return {
       success: true,
       data: {
-        statusCounts,
-        cgpaRanges: {
-          range_9_10,
-          range_8_9,
-          range_7_8,
-          range_below_7,
-        },
-        studentPerformance,
-        // Raw parsed rows in case components reference them
+        statusCounts: Object.entries(statusCountsMap).map(([status, count]) => ({ status, count })),
+        cgpaRanges: { range_9_10, range_8_9, range_7_8, range_below_7 },
+        // The report does not contain a CGPA x placement cross-tab.
+        // Return no performance series rather than inventing placement estimates.
+        studentPerformance: [],
         report: parsed,
       },
     };

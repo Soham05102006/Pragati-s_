@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getStudentProfile } from "../services/studentProfileService";
 import { validateProfile } from "../validations/studentProfileValidation";
 
@@ -8,14 +8,19 @@ export const useStudentProfile = (studentId) => {
   const [error, setError] = useState(null);
   const [validationErrors, setValidationErrors] = useState(null);
 
-  const fetchProfileData = useCallback(async () => {
-    if (!studentId) return;
+  const fetchProfileData = useCallback(async (isCancelledCheck = () => false) => {
+    if (!studentId) {
+      setLoading(false);
+      setProfile(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     setValidationErrors(null);
     try {
       const result = await getStudentProfile(studentId);
-      
+      if (isCancelledCheck()) return;
+
       let profileObj = null;
       if (result) {
         if (result.studentProfile) {
@@ -28,7 +33,6 @@ export const useStudentProfile = (studentId) => {
       }
 
       if (profileObj) {
-        // Run validation on the resolved profile data
         const validation = validateProfile(profileObj);
         if (!validation.isValid) {
           setValidationErrors(validation.errors);
@@ -37,14 +41,32 @@ export const useStudentProfile = (studentId) => {
 
       setProfile(profileObj);
     } catch (err) {
-      setError(err.message || "Failed to load student profile");
+      if (isCancelledCheck()) return;
+      const status = err.response?.status;
+      if (status === 403) {
+        setError("Forbidden: This student belongs to another institution.");
+      } else if (status === 404) {
+        setError("Student not found.");
+      } else {
+        setError(err.response?.data?.message || err.message || "Failed to load student profile");
+      }
+      setProfile(null);
     } finally {
-      setLoading(false);
+      if (!isCancelledCheck()) {
+        setLoading(false);
+      }
     }
   }, [studentId]);
 
   useEffect(() => {
-    fetchProfileData();
+    let isCancelled = false;
+    // Reset state immediately on ID switch to prevent flashing old student data
+    setProfile(null);
+    fetchProfileData(() => isCancelled);
+
+    return () => {
+      isCancelled = true;
+    };
   }, [fetchProfileData]);
 
   const updateProfileLocal = useCallback((updatedFields) => {
@@ -56,7 +78,7 @@ export const useStudentProfile = (studentId) => {
     loading,
     error,
     validationErrors,
-    refetch: fetchProfileData,
+    refetch: () => fetchProfileData(() => false),
     updateProfileLocal,
   };
 };

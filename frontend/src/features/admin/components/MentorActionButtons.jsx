@@ -7,11 +7,18 @@ export default function MentorActionButtons({
   onRemove,
   onAssign,
   onReplace,
+  onToggleStatus,
+  onStatusToggle,
   darkMode = false,
 }) {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  const handleToggle = onToggleStatus || onStatusToggle;
+  const isMentorActive =
+    mentor.isActive !== undefined ? Boolean(mentor.isActive) : Boolean(mentor.is_active);
 
   // Assign form state
   const [courseId, setCourseId] = useState("");
@@ -78,13 +85,23 @@ export default function MentorActionButtons({
   };
 
   const handleRemoveSubmit = async () => {
+    if (isRemoving) return;
+    setIsRemoving(true);
     try {
       if (onRemove) {
         await onRemove(mentor.id);
       }
       setIsRemoveModalOpen(false);
-    } catch {
-      // Error handled by hook
+    } catch (err) {
+      // If mentor was already removed or inactive (404), close the modal
+      if (
+        err?.response?.status === 404 ||
+        err?.message?.toLowerCase().includes("already removed")
+      ) {
+        setIsRemoveModalOpen(false);
+      }
+    } finally {
+      setIsRemoving(false);
     }
   };
 
@@ -92,6 +109,7 @@ export default function MentorActionButtons({
     <>
       <div className="flex items-center gap-2 whitespace-nowrap">
         <button
+          type="button"
           onClick={() => setIsAssignModalOpen(true)}
           className="bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
         >
@@ -99,18 +117,30 @@ export default function MentorActionButtons({
         </button>
 
         <button
+          type="button"
           onClick={() => setIsReplaceModalOpen(true)}
           className="bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
         >
           Replace
         </button>
 
-        <button
-          onClick={() => setIsRemoveModalOpen(true)}
-          className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
-        >
-          Remove
-        </button>
+        {isMentorActive ? (
+          <button
+            type="button"
+            onClick={() => setIsRemoveModalOpen(true)}
+            className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
+          >
+            Remove
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleToggle && handleToggle(mentor.id)}
+            className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition cursor-pointer text-xs font-medium"
+          >
+            Activate
+          </button>
+        )}
       </div>
 
       {/* Assign Mentor Modal */}
@@ -284,36 +314,53 @@ export default function MentorActionButtons({
       {/* Remove Mentor Modal */}
       <Modal
         isOpen={isRemoveModalOpen}
-        onRequestClose={() => setIsRemoveModalOpen(false)}
+        onRequestClose={() => !isRemoving && setIsRemoveModalOpen(false)}
         ariaHideApp={false}
-        className={`p-6 rounded-xl max-w-md w-full mx-auto mt-20 outline-none shadow-xl ${
-          darkMode ? "bg-slate-950 border border-slate-700 text-white" : "bg-white text-slate-900"
+        className={`p-6 rounded-2xl max-w-md w-full mx-auto mt-20 outline-none shadow-2xl ${
+          darkMode
+            ? "bg-[#242424] border border-[#383838] text-white shadow-black/60"
+            : "bg-white text-slate-900 border border-gray-200"
         }`}
-        overlayClassName="fixed inset-0 bg-black/50 flex justify-center items-start z-50 p-4"
+        overlayClassName="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-start z-50 p-4"
       >
-        <h2 className="text-xl font-bold mb-2 text-red-600">Remove Mentor</h2>
+        <h2 className="text-xl font-bold mb-2 text-red-500">Remove Mentor</h2>
 
-        <p className={`mb-6 text-sm ${darkMode ? "text-slate-400" : "text-gray-600"}`}>
-          Are you sure you want to deactivate <span className="font-semibold">{mentor.name}</span>? Active batch assignments will be replaced and access will be revoked.
+        <p className={`mb-6 text-sm leading-relaxed ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
+          Are you sure you want to deactivate{" "}
+          <span className={`font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
+            {mentor.name}
+          </span>
+          ? Active batch assignments will be replaced and platform access will be revoked.
         </p>
 
         <div className="flex justify-end gap-3">
           <button
+            type="button"
+            disabled={isRemoving}
             onClick={() => setIsRemoveModalOpen(false)}
-            className={`px-4 py-2 border rounded text-sm cursor-pointer ${
+            className={`px-4 py-2 border rounded-xl text-sm font-medium transition cursor-pointer ${
               darkMode
-                ? "border-slate-600 text-slate-300 hover:bg-slate-800"
+                ? "border-[#383838] bg-[#2A2A2A] text-gray-300 hover:bg-[#333333] hover:text-white"
                 : "border-slate-300 text-slate-900 hover:bg-gray-100"
-            }`}
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             Cancel
           </button>
 
           <button
+            type="button"
+            disabled={isRemoving}
             onClick={handleRemoveSubmit}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium cursor-pointer"
+            className="px-4 py-2 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white rounded-xl text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            Deactivate Mentor
+            {isRemoving ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Deactivating...</span>
+              </>
+            ) : (
+              "Deactivate Mentor"
+            )}
           </button>
         </div>
       </Modal>

@@ -32,11 +32,16 @@ export const joinSession = async (sessionId, studentId, userName) => {
   }
 
   const start = session.scheduledAt ? new Date(session.scheduledAt).getTime() : NaN;
-  const durationMinutes = sessionDurationMinutes(session.duration);
+  const rawDurationMinutes = sessionDurationMinutes(session.duration);
+  const durationMinutes = rawDurationMinutes > 0 ? rawDurationMinutes : 60;
   const joinableAt = Number.isFinite(start) ? start - 10 * 60 * 1000 : NaN;
-  const endAt = Number.isFinite(start) && durationMinutes > 0
-    ? start + durationMinutes * 60 * 1000
-    : NaN;
+  const endAt = Number.isFinite(start) ? start + durationMinutes * 60 * 1000 : NaN;
+
+  if (session.status === "Cancelled") {
+    const error = new Error("This session has been cancelled");
+    error.status = 403;
+    throw error;
+  }
 
   if (session.status === "Completed") {
     const error = new Error("This session has already ended");
@@ -44,7 +49,7 @@ export const joinSession = async (sessionId, studentId, userName) => {
     throw error;
   }
 
-  if (Number.isFinite(start) && Date.now() >= start && Number.isFinite(endAt) && Date.now() > endAt) {
+  if (Number.isFinite(start) && Number.isFinite(endAt) && Date.now() > endAt) {
     const error = new Error("This session has already ended");
     error.status = 403;
     throw error;

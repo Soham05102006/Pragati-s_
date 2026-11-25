@@ -40,6 +40,10 @@ export const refreshStudentAccessToken = async () => {
 };
 
 api.interceptors.request.use((config) => {
+  if (config.url && config.url.startsWith("/api/")) {
+    config.url = config.url.replace(/^\/api/, "");
+  }
+
   const token =
     localStorage.getItem("token") || sessionStorage.getItem("token");
 

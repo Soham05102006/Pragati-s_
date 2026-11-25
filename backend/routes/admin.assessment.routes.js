@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 const router = express.Router();
 import {
   createAssessment,
@@ -7,7 +7,11 @@ import {
   submitAssessment,
   updateAssessment,
   publishAssessment,
-  archiveAssessment
+  archiveAssessment,
+  addQuestionToAssessment,
+  updateQuestionInAssessment,
+  deleteQuestionFromAssessment,
+  assignAssessmentToDrive
 } from '../controllers/admin.assessment.js';
 import authMiddleware from '../middleware/authMiddleware.js';
 import roleMiddleware from '../middleware/roleMiddleware.js';
@@ -19,5 +23,13 @@ router.put('/:id', authMiddleware, roleMiddleware('admin', 'mentor'), updateAsse
 router.patch('/:id/publish', authMiddleware, roleMiddleware('admin', 'mentor'), publishAssessment);
 router.patch('/:id/archive', authMiddleware, roleMiddleware('admin', 'mentor'), archiveAssessment);
 router.post('/submit', authMiddleware, roleMiddleware('student'), submitAssessment);
+
+// Question sub-resource handlers (JSONB array)
+router.post('/:id/questions', authMiddleware, roleMiddleware('admin', 'mentor'), addQuestionToAssessment);
+router.put('/:id/questions/:questionId', authMiddleware, roleMiddleware('admin', 'mentor'), updateQuestionInAssessment);
+router.delete('/:id/questions/:questionId', authMiddleware, roleMiddleware('admin', 'mentor'), deleteQuestionFromAssessment);
+
+// Drive assignment
+router.post('/:id/assign', authMiddleware, roleMiddleware('admin', 'mentor'), assignAssessmentToDrive);
 
 export default router;

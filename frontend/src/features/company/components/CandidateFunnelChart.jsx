@@ -29,8 +29,8 @@ const CandidateFunnelChart = ({ data }) => {
         <h2>Candidate Funnel</h2>
       </div>
 
-      <div className="chart-wrapper">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+      <div className="chart-wrapper w-full h-[300px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
           <BarChart
   data={data || []}
   barCategoryGap={28}
@@ -38,7 +38,7 @@ const CandidateFunnelChart = ({ data }) => {
     top: 10,
     right: 10,
     left: -20,
-    bottom: 20,
+    bottom: 0,
   }}
 >
             <CartesianGrid

@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw, ArrowLeft } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 
 const ErrorState = ({
@@ -52,20 +52,34 @@ const ErrorState = ({
           {message}
         </p>
 
-        {/* Retry Action Button */}
-        {onRetry && (
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={onRetry}
-            className="group flex items-center gap-2 bg-[#ff7a00] hover:bg-[#e06b00] text-white text-sm font-semibold px-6 py-3 rounded-xl shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer"
+            onClick={() => window.history.back()}
+            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
+              darkMode
+                ? "border-[#3D3D3D] bg-[#222] text-gray-300 hover:text-white hover:bg-[#333]"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100 shadow-xs"
+            }`}
           >
-            <RefreshCw
-              size={15}
-              className="group-hover:rotate-180 transition-transform duration-500 ease-out"
-            />
-            {retryLabel}
+            <ArrowLeft size={15} />
+            <span>Go Back</span>
           </button>
-        )}
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="group flex items-center gap-2 bg-[#ff7a00] hover:bg-[#e06b00] text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer"
+            >
+              <RefreshCw
+                size={15}
+                className="group-hover:rotate-180 transition-transform duration-500 ease-out"
+              />
+              {retryLabel}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

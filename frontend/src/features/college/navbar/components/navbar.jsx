@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { getNotifications } from "../../communication/services/communicationService";
 import {
   Menu,
   Bell,
@@ -11,6 +12,42 @@ const Navbar = ({
   openSidebar,
   setOpenSidebar,
 }) => {
+  const [openNotif, setOpenNotif] = useState(false);
+  const [notifItems, setNotifItems] = useState([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifError, setNotifError] = useState("");
+  const notifRef = useRef(null);
+
+  useEffect(() => {
+    if (!openNotif) return;
+    const handleClickOutside = (event) => {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setOpenNotif(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [openNotif]);
+
+  useEffect(() => {
+    if (!openNotif) return;
+    let active = true;
+    setNotifLoading(true);
+    setNotifError("");
+    getNotifications()
+      .then((body) => {
+        const list = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
+        if (active) setNotifItems(list);
+      })
+      .catch((err) => {
+        if (active) setNotifError(err.response?.data?.message || err.message || "Failed to load notifications.");
+      })
+      .finally(() => {
+        if (active) setNotifLoading(false);
+      });
+    return () => { active = false; };
+  }, [openNotif]);
+
   return (
     <header
       className="fixed top-0 right-0 left-0 md:left-64 h-20 z-30 border-b bg-white dark:bg-[#1A1A1A] border-gray-200 dark:border-[#2D2D2D] text-gray-800 dark:text-gray-100 shadow-sm transition-colors duration-300"
@@ -66,11 +103,36 @@ const Navbar = ({
           <ThemeToggle />
 
           {/* Notification */}
-          <button className="relative p-2 rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
-            <Bell size={20} />
-
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
-          </button>
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => setOpenNotif((o) => !o)}
+              className="relative p-2 rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition"
+            >
+              <Bell size={20} />
+            </button>
+            {openNotif && (
+              <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg z-50">
+                <div className="px-4 py-3 border-b border-gray-200 text-sm font-semibold text-gray-900">Notifications</div>
+                {notifLoading ? (
+                  <p className="p-4 text-sm text-gray-500">Loading...</p>
+                ) : notifError ? (
+                  <p className="p-4 text-sm text-red-600">{notifError}</p>
+                ) : notifItems.length === 0 ? (
+                  <p className="p-4 text-sm text-gray-500">No notifications yet.</p>
+                ) : (
+                  notifItems.map((n) => (
+                    <div key={n.id} className="px-4 py-3 border-b border-gray-100 text-sm">
+                      <p className="font-medium text-gray-900">{n.title}</p>
+                      <p className="text-gray-600 line-clamp-2">{n.message}</p>
+                      <p className="mt-1 text-xs text-gray-400">{n.status} · {n.audience}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Profile */}
           <div className="flex items-center gap-3">

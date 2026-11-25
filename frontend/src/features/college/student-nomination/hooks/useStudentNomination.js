@@ -1,8 +1,10 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getEligibleStudents,
   getNominations,
   nominateStudent as nominateStudentService,
+  bulkNominateStudents as bulkNominateService,
+  bulkShortlistStudents as bulkShortlistService,
   updateNomination as updateNominationService,
   removeNomination as removeNominationService,
 } from "../services/studentNominationService";
@@ -37,22 +39,36 @@ const normaliseEligible = (s) => ({
   },
 });
 
-const normaliseNomination = (n) => ({
-  ...n,
-  id: n.id,
-  student_id: n.student_id || n.studentId,
-  name: n.student_name || n.name || `${n.first_name || ""} ${n.last_name || ""}`.trim() || "—",
-  enrollmentNo: n.enrollment_no || n.enrollmentNo || "—",
-  company: n.company || n.company_name || "—",
-  status: n.status || "PENDING",
-  timeline: {
-    nominated: n.nominated_at
-      ? new Date(n.nominated_at).toLocaleDateString("en-IN")
-      : n.nomination_date
-        ? new Date(n.nomination_date).toLocaleDateString("en-IN")
-        : "—",
-  },
-});
+const normaliseNomination = (n) => {
+  const normDate = (d) => {
+    if (!d) return null;
+    const parsed = new Date(d);
+    return !isNaN(parsed.getTime()) ? parsed.toLocaleDateString("en-IN") : String(d);
+  };
+  const nomDate = normDate(n.nomination_date || n.nominated_at || n.created_at) || "—";
+  const updatedDate = normDate(n.updated_at) || nomDate;
+  const isWaiting = n.status === "Waiting" || n.status === "Nominated" || n.status === "Pending" || n.status === "Shortlisted" || n.status === "Selected";
+  const isShortlisted = n.status === "Shortlisted" || n.status === "Selected";
+  const isSelected = n.status === "Selected";
+  const isRejected = n.status === "Rejected";
+
+  return {
+    ...n,
+    id: n.id,
+    student_id: n.student_id || n.studentId,
+    name: n.student_name || n.name || `${n.first_name || ""} ${n.last_name || ""}`.trim() || "—",
+    enrollmentNo: n.enrollment_no || n.enrollmentNo || "—",
+    company: n.company || n.company_name || "—",
+    status: n.status || "PENDING",
+    timeline: {
+      nominated: nomDate,
+      waiting: isWaiting ? updatedDate : "Pending",
+      shortlisted: isShortlisted ? (normDate(n.shortlisted_at) || updatedDate) : "Pending",
+      selected: isSelected ? (normDate(n.selected_at) || updatedDate) : "Pending",
+      rejected: isRejected ? (normDate(n.rejected_at) || updatedDate) : "Pending",
+    },
+  };
+};
 
 /**
  * Custom React Query Hook for Student Nomination & Shortlisting Workflows
@@ -66,6 +82,7 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
   // Helper to invalidate all nomination & eligible query caches
   const invalidateNominationQueries = () => {
     queryClient.invalidateQueries({ queryKey: nominationQueryKeys.all });
+    queryClient.invalidateQueries({ queryKey: ["nominationStatistics"] });
   };
 
   const combinedParams = { ...queryParams, ...(selectedDriveId ? { driveId: selectedDriveId } : {}) };
@@ -80,7 +97,6 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
         pagination: res.pagination || null,
       };
     },
-    placeholderData: keepPreviousData,
   });
 
   // ─── 2. Fetch Nominated Students Query ────────────────────────────────────
@@ -93,7 +109,6 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
         pagination: res.pagination || null,
       };
     },
-    placeholderData: keepPreviousData,
   });
 
   // ─── 3. Single / Bulk Nominate Mutation ──────────────────────────────────
@@ -101,8 +116,15 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     mutationFn: async (studentData) => {
       const payload = {
         studentId: Number(studentData.student_id || studentData.studentId),
+        student_id: Number(studentData.student_id || studentData.studentId),
         companyId: Number(studentData.company_id || studentData.companyId),
-        driveId: Number(selectedDriveId || studentData.driveId || studentData.drive_id),
+        company_id: Number(studentData.company_id || studentData.companyId),
+        companyName: studentData.company_name || studentData.companyName || studentData.company,
+        company_name: studentData.company_name || studentData.companyName || studentData.company,
+        role: studentData.role,
+        package: studentData.package,
+        driveId: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
+        drive_id: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
         minCgpa: studentData.minCgpa ? Number(studentData.minCgpa) : undefined,
         remarks: studentData.remarks || "",
       };
@@ -144,7 +166,7 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
       targetStudentId,
       nominatedQuery.data?.data || []
     );
-    
+
     if (duplicate.isDuplicate) {
       return { isValid: false, errors: { student: duplicate.message } };
     }
@@ -190,10 +212,48 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     }
   };
 
+  const bulkNominate = async (studentIds, additionalData = {}) => {
+    try {
+      const res = await bulkNominateService({
+        studentIds,
+        student_ids: studentIds,
+        driveId: selectedDriveId,
+        drive_id: selectedDriveId,
+        ...additionalData,
+      });
+      invalidateNominationQueries();
+      return { success: true, data: res.data, message: res.message };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.message || "Unable to complete bulk nomination.",
+      };
+    }
+  };
+
+  const bulkShortlist = async (studentIds, additionalData = {}) => {
+    try {
+      const res = await bulkShortlistService({
+        studentIds,
+        driveId: selectedDriveId,
+        ...additionalData,
+      });
+      invalidateNominationQueries();
+      return { success: true, data: res.data, message: res.message };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.message || "Unable to complete bulk shortlist.",
+      };
+    }
+  };
+
   // Loading & Error composite state
   const loading =
     eligibleQuery.isLoading ||
     nominatedQuery.isLoading ||
+    (eligibleQuery.isFetching && !eligibleQuery.data) ||
+    (nominatedQuery.isFetching && !nominatedQuery.data) ||
     nominateStudentMutation.isPending ||
     updateNominationMutation.isPending ||
     removeNominationMutation.isPending;
@@ -214,6 +274,8 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
 
     // Action Methods
     nominateStudent,
+    bulkNominate,
+    bulkShortlist,
     updateNomination,
     removeNomination,
 

@@ -1,9 +1,15 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
 import process from "node:process";
 
 const children = [];
-const root = process.cwd();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = existsSync(path.join(process.cwd(), "backend"))
+  ? process.cwd()
+  : path.resolve(__dirname, "..");
 const comSpec = process.env.ComSpec || "cmd.exe";
 
 const start = (label, args, cwd) => {

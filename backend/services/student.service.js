@@ -26,7 +26,29 @@ export const addStudent = async (rawData) => {
   // Check duplicates
   const duplicate = await StudentModel.checkDuplicate(data.enrollmentNo, data.email);
   if (duplicate) {
-    return { success: false, message: 'A student with this enrollment number or email already exists' };
+    const cleanEnrollment = (data.enrollmentNo || '').trim().toLowerCase();
+    const cleanEmail = (data.email || '').trim().toLowerCase();
+    const dupEnrollment = (duplicate.enrollment_no || '').trim().toLowerCase();
+    const dupEmail = (duplicate.email || '').trim().toLowerCase();
+
+    const isEnrollmentMatch = cleanEnrollment && dupEnrollment && cleanEnrollment === dupEnrollment;
+    const isEmailMatch = cleanEmail && dupEmail && cleanEmail === dupEmail;
+
+    let message = 'A student with this enrollment number or email already exists';
+    let conflictField = 'enrollmentNo';
+
+    if (isEnrollmentMatch && isEmailMatch) {
+      message = `A student with enrollment number "${data.enrollmentNo}" and email "${data.email}" already exists.`;
+      conflictField = 'enrollmentNo';
+    } else if (isEnrollmentMatch) {
+      message = `A student with enrollment number "${data.enrollmentNo}" already exists.`;
+      conflictField = 'enrollmentNo';
+    } else if (isEmailMatch) {
+      message = `A student with email "${data.email}" already exists.`;
+      conflictField = 'email';
+    }
+
+    return { success: false, message, conflictField };
   }
 
   const student = await StudentModel.createStudent(data, skills);
@@ -44,7 +66,27 @@ export const editStudent = async (id, rawData) => {
       data.enrollmentNo || '', data.email || '', id
     );
     if (duplicate) {
-      return { success: false, message: 'A student with this enrollment number or email already exists' };
+      const cleanEnrollment = (data.enrollmentNo || '').trim().toLowerCase();
+      const cleanEmail = (data.email || '').trim().toLowerCase();
+      const dupEnrollment = (duplicate.enrollment_no || '').trim().toLowerCase();
+      const dupEmail = (duplicate.email || '').trim().toLowerCase();
+
+      const isEnrollmentMatch = cleanEnrollment && dupEnrollment && cleanEnrollment === dupEnrollment;
+      const isEmailMatch = cleanEmail && dupEmail && cleanEmail === dupEmail;
+
+      let message = 'A student with this enrollment number or email already exists';
+      let conflictField = 'enrollmentNo';
+
+      if (isEnrollmentMatch && isEmailMatch) {
+        message = `A student with enrollment number "${data.enrollmentNo}" and email "${data.email}" already exists.`;
+      } else if (isEnrollmentMatch) {
+        message = `A student with enrollment number "${data.enrollmentNo}" already exists.`;
+      } else if (isEmailMatch) {
+        message = `A student with email "${data.email}" already exists.`;
+        conflictField = 'email';
+      }
+
+      return { success: false, message, conflictField };
     }
   }
 

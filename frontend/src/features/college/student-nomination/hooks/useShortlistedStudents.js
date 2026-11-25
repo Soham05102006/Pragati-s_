@@ -44,6 +44,7 @@ const useShortlistedStudents = (queryParams = {}) => {
   const invalidateShortlistQueries = () => {
     queryClient.invalidateQueries({ queryKey: shortlistQueryKeys.all });
     queryClient.invalidateQueries({ queryKey: nominationQueryKeys.all });
+    queryClient.invalidateQueries({ queryKey: ["nominationStatistics"] });
   };
 
   // ─── 1. Fetch Shortlisted Students Query ──────────────────────────────────

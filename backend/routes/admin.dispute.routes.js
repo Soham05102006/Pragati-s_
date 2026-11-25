@@ -1,8 +1,6 @@
-// backend/routes/admin.dispute.routes.js
+﻿// backend/routes/admin.dispute.routes.js
 
 import express from 'express';
-const router = express.Router();
-
 import {
   getDisputes,
   getDispute,
@@ -20,7 +18,9 @@ import {
 import authMiddleware from '../middleware/authMiddleware.js';
 import roleMiddleware from '../middleware/roleMiddleware.js';
 
-// All dispute management endpoints are restricted to authenticated administrators
+const router = express.Router();
+
+// Strict admin authorization: all endpoints under /api/v1/admin/disputes require authenticated admin
 router.use(authMiddleware);
 router.use(roleMiddleware('admin'));
 
@@ -31,6 +31,7 @@ router.get('/:id', validateDisputeId, getDispute);
 // Lifecycle Transitions
 router.patch('/:id/review', validateDisputeId, reviewDispute);
 router.patch('/:id/resolve', validateDisputeId, validateResolveDispute, resolveDispute);
+router.put('/:id/resolve', validateDisputeId, validateResolveDispute, resolveDispute);
 router.patch('/:id/escalate', validateDisputeId, validateEscalateDispute, escalateDispute);
 
 // Internal Notes

@@ -399,7 +399,8 @@ const MentorDashboard = () => {
                   View Report
                 </Link>
               </div>
-              <ResponsiveContainer width="100%" height={130}>
+              <div style={{ width: "100%", height: 130, minWidth: 0 }}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={130}>
                 <BarChart
                   data={data?.menteesByDomain || []}
                   layout="vertical"
@@ -431,6 +432,7 @@ const MentorDashboard = () => {
                   />
                 </BarChart>
               </ResponsiveContainer>
+              </div>
             </div>
 
             {/* Job Readiness Score */}

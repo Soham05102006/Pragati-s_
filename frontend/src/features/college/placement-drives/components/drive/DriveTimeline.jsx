@@ -20,7 +20,7 @@ const DriveTimeline = ({ deadline, driveDate, rounds = [], darkMode }) => {
     },
     {
       title: "Selection Rounds",
-      description: `${rounds.length || 3} evaluation rounds scheduled`,
+      description: `${rounds.length} evaluation round${rounds.length === 1 ? '' : 's'} scheduled`,
       date: driveDate ? new Date(new Date(driveDate).getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0] : null,
       icon: CheckCircle2,
       color: darkMode ? "text-amber-400 bg-amber-500/20 border-amber-500/30" : "text-amber-500 bg-amber-50 border-amber-200",

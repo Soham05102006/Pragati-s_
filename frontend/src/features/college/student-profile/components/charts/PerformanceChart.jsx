@@ -5,9 +5,9 @@ import {
   CartesianGrid,
   XAxis,
   YAxis,
-  Tooltip,
-  ResponsiveContainer
+  Tooltip
 } from "recharts";
+import useChartContainer from "./useChartContainer";
 
 const CustomTooltip = ({ active, payload, label, darkMode }) => {
   if (!active || !payload?.length) return null;
@@ -22,6 +22,8 @@ const CustomTooltip = ({ active, payload, label, darkMode }) => {
 };
 
 export const PerformanceChart = ({ data = [], darkMode }) => {
+  const [containerRef, { width, height, isReady }] = useChartContainer();
+
   const chartData = data.map((item) => ({
     semester: item.semester,
     sgpa: parseFloat(item.sgpa)
@@ -33,43 +35,45 @@ export const PerformanceChart = ({ data = [], darkMode }) => {
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>SGPA Trend</h3>
         <p className="text-xs text-gray-400">Semester-wise academic score trajectory</p>
       </div>
-      <div className="h-64 w-full">
+      <div ref={containerRef} className="h-64 w-full min-w-0">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-400">
             No semester data available
           </div>
+        ) : isReady ? (
+          <LineChart
+            width={width}
+            height={height}
+            data={chartData}
+            margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <XAxis
+              dataKey="semester"
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              dy={6}
+            />
+            <YAxis
+              domain={[0, 10]}
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+            />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
+            <Line
+              type="monotone"
+              dataKey="sgpa"
+              stroke="#ff6d34"
+              strokeWidth={3}
+              dot={{ r: 4, fill: "#ff6d34", strokeWidth: 2, stroke: darkMode ? "#2D2D2D" : "#fff" }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }}
+            />
+          </LineChart>
         ) : (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-            <LineChart
-              data={chartData}
-              margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
-              <XAxis
-                dataKey="semester"
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                dy={6}
-              />
-              <YAxis
-                domain={[0, 10]}
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={36}
-              />
-              <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
-              <Line
-                type="monotone"
-                dataKey="sgpa"
-                stroke="#ff6d34"
-                strokeWidth={3}
-                dot={{ r: 4, fill: "#ff6d34", strokeWidth: 2, stroke: darkMode ? "#2D2D2D" : "#fff" }}
-                activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <div className="h-64 w-full" />
         )}
       </div>
     </div>

@@ -1,78 +1,78 @@
 import React from "react";
 
-const tabs = [
-  {
-    name: "Inbox",
-    count: 3,
-  },
-  {
-    name: "Sent",
-    count: 1,
-  },
-  {
-    name: "Templates",
-    count: 0,
-  },
-  {
-    name: "Scheduled",
-    count: 1,
-  },
-];
+function NotificationTabs({ activeTab, setActiveTab, counts = {}, darkMode = false }) {
+  const tabs = [
+    {
+      name: "Inbox",
+      count: counts?.inbox ?? 0,
+    },
+    {
+      name: "Sent",
+      count: counts?.sent ?? 0,
+    },
+    {
+      name: "Templates",
+      count: counts?.templates ?? 0,
+    },
+    {
+      name: "Scheduled",
+      count: counts?.scheduled ?? 0,
+    },
+  ];
 
-function NotificationTabs({ activeTab, setActiveTab }) {
   return (
     <div className="overflow-x-auto">
-      <div className="flex gap-3 min-w-max border-b pb-4">
-
-        {tabs.map((tab) => (
-
-          <button
-            key={tab.name}
-            onClick={() => setActiveTab(tab.name)}
-            className={`
-              flex
-              items-center
-              gap-2
-              px-5
-              py-2.5
-              rounded-lg
-              text-sm
-              font-medium
-              transition-all
-              duration-200
-
-              ${
-                activeTab === tab.name
-                  ? "bg-blue-600 text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }
-            `}
-          >
-
-            <span>{tab.name}</span>
-
-            <span
+      <div className={`flex gap-3 min-w-max border-b pb-4 ${darkMode ? "border-[#383838]" : "border-gray-200"}`}>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.name;
+          return (
+            <button
+              key={tab.name}
+              onClick={() => setActiveTab(tab.name)}
               className={`
-                px-2
-                py-0.5
-                rounded-full
+                flex
+                items-center
+                gap-2
+                px-5
+                py-2.5
+                rounded-xl
                 text-xs
                 font-semibold
-
+                transition-all
+                duration-200
+                cursor-pointer
                 ${
-                  activeTab === tab.name
-                    ? "bg-white text-blue-600"
-                    : "bg-white text-gray-700"
+                  isActive
+                    ? "bg-orange-500 text-white shadow-sm shadow-orange-500/30"
+                    : darkMode
+                    ? "bg-[#1E1E1E] text-gray-300 hover:bg-[#2A2A2A] hover:text-white border border-[#383838]"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-transparent"
                 }
               `}
             >
-              {tab.count}
-            </span>
+              <span>{tab.name}</span>
 
-          </button>
-
-        ))}
-
+              <span
+                className={`
+                  px-2
+                  py-0.5
+                  rounded-full
+                  text-[11px]
+                  font-bold
+                  ${
+                    isActive
+                      ? "bg-white text-orange-600"
+                      : darkMode
+                      ? "bg-[#282828] text-gray-300"
+                      : "bg-white text-gray-700 shadow-xs"
+                  }
+                `}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
