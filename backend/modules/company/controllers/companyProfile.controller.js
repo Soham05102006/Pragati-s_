@@ -137,7 +137,6 @@ export const updateCompanySettings = async (req, res, next) => {
       size: body.size || "10-50",
       description: body.description || "",
       location: body.companyAddress,
-      logo_url: body.companyLogo,
       default_work_mode: body.defaultWorkMode,
       probation_period: body.probationPeriod,
       notice_period: body.noticePeriod,
@@ -159,9 +158,22 @@ export const updateCompanySettings = async (req, res, next) => {
 
 export const uploadCompanyLogo = async (req, res, next) => {
   try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid company logo",
+      });
+    }
+
+    const companyId = req.user.companyId;
+    const logoUrl = `/uploads/logos/${req.file.filename}`;
+
+    await service.updateCompanyLogoService(companyId, logoUrl);
+
     res.status(200).json({
       success: true,
-      logoUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&h=150&fit=crop&auto=format"
+      logoUrl,
+      message: "Company logo uploaded successfully",
     });
   } catch (error) {
     next(error);

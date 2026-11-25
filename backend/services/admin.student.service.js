@@ -1,4 +1,4 @@
-// admin.student.service.js
+﻿// admin.student.service.js
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool } from '../config/db.js';

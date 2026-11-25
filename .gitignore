@@ -5,3 +5,5 @@ dist/
 .json
 .mimocode
 *-debug.log
+
+backend/uploads/

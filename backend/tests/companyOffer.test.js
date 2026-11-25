@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { pool } from '../config/db.js';
-import offerService from '../modules/company/services/companyOffer.service.js';
+import * as offerService from '../modules/company/services/companyOffer.service.js';
 import companyOfferRoutes from '../modules/company/routes/companyOffer.routes.js';
 
 after(() => {

@@ -43,21 +43,23 @@ export const reportsService = {
   },
 
   exportPerformanceReport: async () => {
-    try {
-      const response = await api.get('/v1/company/reports/export', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(response.data);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'college_performance_report.csv');
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      toast.success('Performance report CSV downloaded successfully!');
-    } catch (error) {
-      console.error('Error exporting performance report:', error);
-      toast.error('Failed to export performance report CSV');
-      throw error;
-    }
+  try {
+    const response = await api.get('/v1/company/reports/export', { responseType: 'blob' });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'college_performance_report.pdf');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    toast.success('Performance report PDF downloaded successfully!');
+  } catch (error) {
+    console.error('Error exporting performance report:', error);
+    toast.error('Failed to export performance report PDF');
+    throw error;
   }
+}
 };

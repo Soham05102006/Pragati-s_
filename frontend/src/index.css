@@ -821,6 +821,131 @@ html.dark .admin-shell .text-amber-700 {
   color: #fbbf24 !important;
 }
 
+/* Shared responsive safeguards for every application shell */
+.student-shell,
+.company-shell,
+.mentor-shell,
+.admin-shell,
+.college-shell {
+  width: 100%;
+  min-width: 0;
+}
+
+.student-shell main,
+.company-shell main,
+.mentor-shell main,
+.admin-shell main,
+.college-shell main {
+  min-width: 0;
+}
+
+.student-shell img,
+.company-shell img,
+.mentor-shell img,
+.admin-shell img,
+.college-shell img,
+.student-shell video,
+.company-shell video,
+.mentor-shell video,
+.admin-shell video,
+.college-shell video,
+.student-shell iframe,
+.company-shell iframe,
+.mentor-shell iframe,
+.admin-shell iframe,
+.college-shell iframe {
+  max-width: 100%;
+}
+
+.student-shell pre,
+.company-shell pre,
+.mentor-shell pre,
+.admin-shell pre,
+.college-shell pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.student-shell .flex > *,
+.company-shell .flex > *,
+.mentor-shell .flex > *,
+.admin-shell .flex > *,
+.college-shell .flex > *,
+.student-shell .grid > *,
+.company-shell .grid > *,
+.mentor-shell .grid > *,
+.admin-shell .grid > *,
+.college-shell .grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .student-shell main,
+  .company-shell main,
+  .mentor-shell main,
+  .admin-shell main,
+  .college-shell main {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .student-shell [class*="grid-cols-"],
+  .company-shell [class*="grid-cols-"],
+  .mentor-shell [class*="grid-cols-"],
+  .admin-shell [class*="grid-cols-"],
+  .college-shell [class*="grid-cols-"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .student-shell [class*="w-["],
+  .company-shell [class*="w-["],
+  .mentor-shell [class*="w-["],
+  .admin-shell [class*="w-["],
+  .college-shell [class*="w-["] {
+    max-width: 100%;
+  }
+
+  .student-shell table,
+  .company-shell table,
+  .mentor-shell table,
+  .admin-shell table,
+  .college-shell table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .student-shell input:not([type="checkbox"]):not([type="radio"]),
+  .student-shell select,
+  .student-shell textarea,
+  .company-shell input:not([type="checkbox"]):not([type="radio"]),
+  .company-shell select,
+  .company-shell textarea,
+  .mentor-shell input:not([type="checkbox"]):not([type="radio"]),
+  .mentor-shell select,
+  .mentor-shell textarea,
+  .admin-shell input:not([type="checkbox"]):not([type="radio"]),
+  .admin-shell select,
+  .admin-shell textarea,
+  .college-shell input:not([type="checkbox"]):not([type="radio"]),
+  .college-shell select,
+  .college-shell textarea {
+    max-width: 100%;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .student-shell main,
+  .company-shell main,
+  .mentor-shell main,
+  .admin-shell main,
+  .college-shell main {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+
 /* ReactModal dark mode safety theme for modals rendered at portal root */
 html.dark .ReactModalPortal .ReactModal__Content {
   color: #f8fafc;

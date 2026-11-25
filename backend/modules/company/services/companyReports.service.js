@@ -118,18 +118,19 @@ const getReportsTrends = async (companyId) => {
 };
 
 const getCollegePerformance = async (companyId) => {
-  const query = `
-    SELECT 
-      COALESCE(s.college, 'Unknown College') AS "college",
+    const query = `
+    SELECT
+      COALESCE(c.name, s.college, 'Unknown College') AS "college",
       COUNT(*)::int AS "applied",
       COUNT(CASE WHEN sdp.stage IN ('tested','trained','selected') THEN 1 END)::int AS "screened",
       COUNT(CASE WHEN sdp.stage IN ('trained','selected') THEN 1 END)::int AS "trained",
-      COUNT(CASE WHEN sdp.stage = 'selected' THEN 1 END)::int AS "shortlisted",
-      COUNT(CASE WHEN sdp.stage = 'selected' THEN 1 END)::int AS "selected"
+      COUNT(CASE WHEN LOWER(TRIM(sdp.stage)) IN ('shortlisted', 'selected') THEN 1 END)::int AS "shortlisted",
+      COUNT(CASE WHEN LOWER(TRIM(sdp.stage)) = 'selected' THEN 1 END)::int AS "selected"
     FROM student_drive_progress sdp
     JOIN students s ON s.id = sdp.student_id
+    LEFT JOIN colleges c ON c.id = s.college_id
     WHERE sdp.company_id = $1
-    GROUP BY s.college
+    GROUP BY c.name, s.college
   `;
   const result = await pool.query(query, [companyId]);
 

@@ -1,4 +1,228 @@
-import { useState, useEffect, useCallback } from 'react';
+// import { useState, useEffect, useCallback } from 'react';
+// import { candidateService } from '../services/candidateService';
+
+// export const useCandidates = () => {
+//   const [candidates, setCandidates] = useState([]);
+//   const [allCandidates, setAllCandidates] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [error, setError] = useState(null);
+//   const [currentPage, setCurrentPage] = useState(1);
+//   const [itemsPerPage] = useState(10);
+
+//   const [pagination, setPagination] = useState({
+//     page: 1,
+//     limit: 10,
+//     totalItems: 0,
+//     totalPages: 0,
+//     hasNextPage: false,
+//     hasPreviousPage: false,
+//   });
+  
+//   const [filters, setFilters] = useState({
+//     search: '',
+//     status: '',
+//     college: '',
+//     role: '',
+//     skills: '',
+//     gpa: '',
+//     location: '',
+//     assessmentScore: ''
+//   });
+
+//   // Get unique values for filter dropdowns from unfiltered candidate list
+//   const getUniqueValues = useCallback((key) => {
+//     const list = allCandidates.length > 0 ? allCandidates : candidates;
+//     return [...new Set(list.map(c => c[key]).filter(Boolean))].sort();
+//   }, [allCandidates, candidates]);
+
+//   // Fetch filtered candidates
+//   const fetchCandidates = useCallback(async () => {
+//     try {
+//       setLoading(true);
+
+//       const data = await candidateService.getAllCandidates({
+//         ...filters,
+//         page: currentPage,
+//         limit: itemsPerPage,
+//       });
+
+//       setCandidates(data.candidates);
+//       setPagination(data.pagination);
+//       setError(null);
+//     } catch (err) {
+//       setError('Failed to fetch candidates');
+//       console.error(err);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, [filters, currentPage, itemsPerPage]);
+
+//   useEffect(() => {
+//     fetchCandidates();
+//   }, [fetchCandidates]);
+
+//   // Fetch initial allCandidates for filter lists once on mount
+//   useEffect(() => {
+//     const initFetch = async () => {
+//       try {
+//         const data = await candidateService.getAllCandidates({ limit: 1000 });
+//         setAllCandidates(data.candidates);
+//       } catch (err) {
+//         console.error('Failed to fetch initial candidates for filters:', err);
+//       }
+//     };
+//     initFetch();
+//   }, []);
+
+//   // Update specific filter
+//   const updateFilter = useCallback((key, value) => {
+//     setFilters(prev => ({
+//       ...prev,
+//       [key]: value
+//     }));
+
+//     setCurrentPage(1);
+//   }, []);
+
+//   // Reset all filters
+//   const resetFilters = useCallback(() => {
+//     setFilters({
+//       search: '',
+//       status: '',
+//       college: '',
+//       role: '',
+//       skills: '',
+//       gpa: '',
+//       location: '',
+//       assessmentScore: ''
+//     });
+
+//     setCurrentPage(1);
+//   }, []);
+
+//   // Update candidate status
+// const updateCandidateStatus = useCallback(async (id, status) => {
+//   try {
+//     await candidateService.updateCandidateStatus(id, status);
+//     await fetchCandidates();
+//     setError(null);
+//   } catch (err) {
+//     setError('Failed to update candidate status');
+//     console.error(err);
+//     throw err;
+//   }
+// }, [fetchCandidates]);
+
+//     // Update candidate profile and status
+//   const updateCandidate = useCallback(async (id, updatedFields) => {
+//     try {
+//       await candidateService.updateCandidate(id, updatedFields);
+//       if (updatedFields.status) {
+//         await candidateService.updateCandidateStatus(id, updatedFields.status);
+//       }
+
+//       await fetchCandidates();
+//       setError(null);
+//     } catch (err) {
+//       setError('Failed to update candidate details');
+//       console.error(err);
+//       throw err;
+//     }
+//   }, [fetchCandidates]);
+
+//   // Export list
+//   const exportCandidates = useCallback(async () => {
+//     try {
+//       await candidateService.exportCandidates(filters);
+//     } catch (err) {
+//       setError('Failed to export candidates list');
+//       console.error(err);
+//     }
+//   }, [filters]);
+
+//   // Bulk Shortlist
+//   const bulkShortlistCandidates = useCallback(async (ids) => {
+//     try {
+//       setLoading(true);
+//       await candidateService.bulkShortlistCandidates(ids);
+//       await fetchCandidates();
+//       setError(null);
+//     } catch (err) {
+//       setError('Failed to bulk shortlist candidates');
+//       console.error(err);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, [fetchCandidates]);
+
+//   // Bulk Reject
+//   const bulkRejectCandidates = useCallback(async (ids) => {
+//     try {
+//       setLoading(true);
+//       await candidateService.bulkRejectCandidates(ids);
+//       await fetchCandidates();
+//       setError(null);
+//     } catch (err) {
+//       setError('Failed to bulk reject candidates');
+//       console.error(err);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, [fetchCandidates]);
+
+//   // Bulk Move Stage
+//   const bulkMoveCandidatesStage = useCallback(async (ids, status) => {
+//     try {
+//       setLoading(true);
+//       let currentStage = 'screening';
+//       if (status === 'Shortlisted') {
+//         currentStage = 'shortlist';
+//       } else if (status === 'Assessment') {
+//         currentStage = 'screening';
+//       } else if (status === 'Interview') {
+//         currentStage = 'interviews';
+//       } else if (status === 'Rejected' || status === 'Offered') {
+//         currentStage = 'selection';
+//       }
+
+//       await candidateService.bulkMoveCandidatesStage(ids, { current_stage: currentStage, stage: status });
+//       await fetchCandidates();
+//       setError(null);
+//     } catch (err) {
+//       setError('Failed to bulk move candidates stage');
+//       console.error(err);
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, [fetchCandidates]);
+
+//   return {
+//     candidates,
+//     allCandidates,
+//     loading,
+//     error,
+//     filters,
+//     updateFilter,
+//     resetFilters,
+//     updateCandidateStatus,
+//     updateCandidate,
+//     exportCandidates,
+//     bulkShortlistCandidates,
+//     bulkRejectCandidates,
+//     bulkMoveCandidatesStage,
+//     getUniqueValues,
+
+//     currentPage,
+//     setCurrentPage,
+//     pagination,
+
+//     totalCandidates: candidates.length
+//   };
+// };
+
+
+
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { candidateService } from '../services/candidateService';
 
 export const useCandidates = () => {
@@ -17,7 +241,7 @@ export const useCandidates = () => {
     hasNextPage: false,
     hasPreviousPage: false,
   });
-  
+
   const [filters, setFilters] = useState({
     search: '',
     status: '',
@@ -26,17 +250,17 @@ export const useCandidates = () => {
     skills: '',
     gpa: '',
     location: '',
-    assessmentScore: ''
+    assessmentScore: '',
   });
 
-  // Get unique values for filter dropdowns from unfiltered candidate list
-  const getUniqueValues = useCallback((key) => {
-    const list = allCandidates.length > 0 ? allCandidates : candidates;
-    return [...new Set(list.map(c => c[key]).filter(Boolean))].sort();
-  }, [allCandidates, candidates]);
+  // Prevent older API responses from replacing newer data.
+  const candidatesRequestId = useRef(0);
+  const allCandidatesRequestId = useRef(0);
 
-  // Fetch filtered candidates
+  // Fetch filtered and paginated candidates.
   const fetchCandidates = useCallback(async () => {
+    const requestId = ++candidatesRequestId.current;
+
     try {
       setLoading(true);
 
@@ -46,45 +270,87 @@ export const useCandidates = () => {
         limit: itemsPerPage,
       });
 
-      setCandidates(data.candidates);
-      setPagination(data.pagination);
+      if (requestId !== candidatesRequestId.current) return;
+
+      setCandidates(data?.candidates || []);
+      setPagination(data?.pagination || {
+        page: currentPage,
+        limit: itemsPerPage,
+        totalItems: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      });
+
       setError(null);
     } catch (err) {
-      setError('Failed to fetch candidates');
-      console.error(err);
+      if (requestId === candidatesRequestId.current) {
+        setError('Failed to fetch candidates');
+        console.error('Fetch candidates error:', err);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === candidatesRequestId.current) {
+        setLoading(false);
+      }
     }
   }, [filters, currentPage, itemsPerPage]);
+
+  // Fetch all candidates for statistics and filter dropdowns.
+  const fetchAllCandidates = useCallback(async () => {
+    const requestId = ++allCandidatesRequestId.current;
+
+    try {
+      const data = await candidateService.getAllCandidates({
+        limit: 1000,
+        page: 1,
+      });
+
+      if (requestId !== allCandidatesRequestId.current) return;
+
+      setAllCandidates(data?.candidates || []);
+    } catch (err) {
+      console.error('Failed to fetch all candidates:', err);
+    }
+  }, []);
+
+  // Refresh both lists after an update.
+  const refreshCandidates = useCallback(async () => {
+    await Promise.all([
+      fetchCandidates(),
+      fetchAllCandidates(),
+    ]);
+  }, [fetchCandidates, fetchAllCandidates]);
 
   useEffect(() => {
     fetchCandidates();
   }, [fetchCandidates]);
 
-  // Fetch initial allCandidates for filter lists once on mount
   useEffect(() => {
-    const initFetch = async () => {
-      try {
-        const data = await candidateService.getAllCandidates({ limit: 1000 });
-        setAllCandidates(data.candidates);
-      } catch (err) {
-        console.error('Failed to fetch initial candidates for filters:', err);
-      }
-    };
-    initFetch();
-  }, []);
+    fetchAllCandidates();
+  }, [fetchAllCandidates]);
 
-  // Update specific filter
+  // Get unique values for filter dropdowns.
+  const getUniqueValues = useCallback((key) => {
+    const list = allCandidates.length > 0
+      ? allCandidates
+      : candidates;
+
+    return [
+      ...new Set(list.map((candidate) => candidate[key]).filter(Boolean)),
+    ].sort();
+  }, [allCandidates, candidates]);
+
+  // Update filter.
   const updateFilter = useCallback((key, value) => {
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
-      [key]: value
+      [key]: value,
     }));
 
     setCurrentPage(1);
   }, []);
 
-  // Reset all filters
+  // Reset filters.
   const resetFilters = useCallback(() => {
     setFilters({
       search: '',
@@ -94,118 +360,124 @@ export const useCandidates = () => {
       skills: '',
       gpa: '',
       location: '',
-      assessmentScore: ''
+      assessmentScore: '',
     });
 
     setCurrentPage(1);
   }, []);
 
-  // Update candidate status (shortlist/reject)
+  // Update candidate status.
   const updateCandidateStatus = useCallback(async (id, status) => {
     try {
       await candidateService.updateCandidateStatus(id, status);
-      // Refresh the filtered list
-      await fetchCandidates();
+      await refreshCandidates();
       setError(null);
     } catch (err) {
       setError('Failed to update candidate status');
-      console.error(err);
+      console.error('Update candidate status error:', err);
+      throw err;
     }
-  }, [fetchCandidates]);
+  }, [refreshCandidates]);
 
-  // Update candidate details / stage / notes
+  // Update candidate details and status in ONE request.
   const updateCandidate = useCallback(async (id, updatedFields) => {
     try {
-      let currentStage = 'screening';
-      if (updatedFields.status === 'Shortlisted') {
-        currentStage = 'shortlist';
-      } else if (updatedFields.status === 'Assessment') {
-        currentStage = 'screening';
-      } else if (updatedFields.status === 'Interview') {
-        currentStage = 'interviews';
-      } else if (updatedFields.status === 'Rejected' || updatedFields.status === 'Offered') {
-        currentStage = 'selection';
-      }
-      
-      const payload = {
-        current_stage: currentStage,
-        stage: updatedFields.status,
-        notes: updatedFields.notes
-      };
-      await candidateService.moveCandidateStage(id, payload);
-      await fetchCandidates();
+      await candidateService.updateCandidate(id, updatedFields);
+
+      await refreshCandidates();
+
       setError(null);
     } catch (err) {
       setError('Failed to update candidate details');
-      console.error(err);
+      console.error('Update candidate error:', err);
+      throw err;
     }
-  }, [fetchCandidates]);
+  }, [refreshCandidates]);
 
-  // Export list
+  // Export candidates.
   const exportCandidates = useCallback(async () => {
     try {
       await candidateService.exportCandidates(filters);
     } catch (err) {
       setError('Failed to export candidates list');
-      console.error(err);
+      console.error('Export candidates error:', err);
+      throw err;
     }
   }, [filters]);
 
-  // Bulk Shortlist
+  // Bulk shortlist.
   const bulkShortlistCandidates = useCallback(async (ids) => {
     try {
       setLoading(true);
+
       await candidateService.bulkShortlistCandidates(ids);
-      await fetchCandidates();
+      await refreshCandidates();
+
       setError(null);
     } catch (err) {
       setError('Failed to bulk shortlist candidates');
-      console.error(err);
+      console.error('Bulk shortlist error:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
-  }, [fetchCandidates]);
+  }, [refreshCandidates]);
 
-  // Bulk Reject
+  // Bulk reject.
   const bulkRejectCandidates = useCallback(async (ids) => {
     try {
       setLoading(true);
+
       await candidateService.bulkRejectCandidates(ids);
-      await fetchCandidates();
+      await refreshCandidates();
+
       setError(null);
     } catch (err) {
       setError('Failed to bulk reject candidates');
-      console.error(err);
+      console.error('Bulk reject error:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
-  }, [fetchCandidates]);
+  }, [refreshCandidates]);
 
-  // Bulk Move Stage
+  // Bulk move candidate stage.
   const bulkMoveCandidatesStage = useCallback(async (ids, status) => {
     try {
       setLoading(true);
+
       let currentStage = 'screening';
+
       if (status === 'Shortlisted') {
         currentStage = 'shortlist';
       } else if (status === 'Assessment') {
         currentStage = 'screening';
       } else if (status === 'Interview') {
         currentStage = 'interviews';
-      } else if (status === 'Rejected' || status === 'Offered') {
+      } else if (status === 'Training') {
+        currentStage = 'training';
+      } else if (status === 'Selection' || status === 'Offered') {
+        currentStage = 'selection';
+      } else if (status === 'Rejected') {
         currentStage = 'selection';
       }
 
-      await candidateService.bulkMoveCandidatesStage(ids, { current_stage: currentStage, stage: status });
-      await fetchCandidates();
+      await candidateService.bulkMoveCandidatesStage(ids, {
+        current_stage: currentStage,
+        stage: status,
+      });
+
+      await refreshCandidates();
+
       setError(null);
     } catch (err) {
       setError('Failed to bulk move candidates stage');
-      console.error(err);
+      console.error('Bulk move stage error:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
-  }, [fetchCandidates]);
+  }, [refreshCandidates]);
 
   return {
     candidates,
@@ -227,6 +499,6 @@ export const useCandidates = () => {
     setCurrentPage,
     pagination,
 
-    totalCandidates: candidates.length
+    totalCandidates: pagination.totalItems,
   };
 };

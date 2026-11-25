@@ -1,5 +1,32 @@
-import { useState, useEffect, useCallback } from 'react';
-import { interviewsService } from '../services/interviewsService';
+
+import { useState, useEffect, useCallback } from "react";
+import { interviewsService } from "../services/interviewsService";
+
+const normalizeApiStatus = (value) => {
+  const status = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+  const statusMap = {
+    scheduled: "Scheduled",
+    completed: "Completed",
+    cancelled: "Cancelled",
+    canceled: "Cancelled",
+    no_show: "No Show",
+  };
+
+  return statusMap[status] || "Unknown";
+};
+
+const normalizeApiResult = (value) => {
+  const result = String(value || "").trim().toUpperCase();
+
+  if (result === "PASS") return "Pass";
+  if (result === "FAIL") return "Fail";
+
+  return null;
+};
 
 export const useCompanyInterviews = () => {
   const [interviews, setInterviews] = useState([]);
@@ -9,143 +36,181 @@ export const useCompanyInterviews = () => {
   const fetchInterviews = useCallback(async () => {
     try {
       setLoading(true);
+
       const data = await interviewsService.list();
-      
-      const formatted = data.map(item => {
-        const initials = item.candidateName
-          ? item.candidateName.split(' ').map(n => n[0]).join('').toUpperCase()
-          : 'C';
-        const avatarClass = item.candidateName
-          ? `avatar-${item.candidateName.split(' ').map(n => n[0]).join('').toLowerCase()}`
-          : 'avatar-c';
-        
-        let dateStr = 'TBD';
-        let timeStr = 'TBD';
-        if (item.scheduledAt) {
-          const d = new Date(item.scheduledAt);
-          if (!isNaN(d.getTime())) {
-            dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      const list = Array.isArray(data) ? data : [];
+
+      const formatted = list.map((item) => {
+        const candidateName =
+          item.candidateName || item.candidate_name || "Unknown Candidate";
+
+        const initials = candidateName
+          .split(" ")
+          .filter(Boolean)
+          .map((part) => part[0])
+          .join("")
+          .toUpperCase();
+
+        const avatarClass = `avatar-${initials.toLowerCase() || "c"}`;
+
+        let dateStr = "TBD";
+        let timeStr = "TBD";
+
+        if (item.scheduledAt || item.scheduled_at) {
+          const date = new Date(item.scheduledAt || item.scheduled_at);
+
+          if (!Number.isNaN(date.getTime())) {
+            dateStr = date.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+
+            timeStr = date.toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
           }
         }
 
-        const roundType = (item.round || '').toLowerCase().includes('hr') 
-          ? 'hr' 
-          : (item.round || '').toLowerCase().includes('managerial')
-            ? 'managerial'
-            : (item.round || '').toLowerCase().includes('final') || (item.round || '').toLowerCase().includes('culture')
-              ? 'final' 
-              : 'technical';
+        const round = item.round || "Technical Round 1";
+        const roundLower = round.toLowerCase();
 
-        const statusLabel = item.status === 'scheduled' 
-          ? 'Scheduled' 
-          : item.status === 'completed' 
-            ? 'Completed' 
-            : 'No Show';
+        const roundType = roundLower.includes("hr")
+          ? "hr"
+          : roundLower.includes("managerial")
+          ? "managerial"
+          : roundLower.includes("final") || roundLower.includes("culture")
+          ? "final"
+          : "technical";
 
-        const resultLabel = item.result === 'PASS' 
-          ? 'Pass' 
-          : item.result === 'FAIL' 
-            ? 'Fail' 
-            : null;
+        const attendanceValue = String(item.attendance || "")
+          .trim()
+          .toLowerCase();
 
-        const attendanceLabel = item.attendance
-          ? item.attendance.toLowerCase() === 'absent'
-            ? 'Absent'
-            : item.attendance.toLowerCase() === 'present'
-              ? 'Present'
-              : item.attendance
-          : 'Pending';
+        const attendanceLabel =
+          attendanceValue === "present"
+            ? "Present"
+            : attendanceValue === "absent"
+            ? "Absent"
+            : "Pending";
 
         return {
           id: item.id,
-          candidate: item.candidateName,
-          initials,
+          candidate: candidateName,
+          initials: initials || "C",
           avatarClass,
-          interviewer: item.interviewerName || 'Unassigned',
+          interviewer:
+            item.interviewerName ||
+            item.interviewer_name ||
+            item.interviewer ||
+            "Unassigned",
           date: dateStr,
           time: timeStr,
-          scheduledAt: item.scheduledAt,
-          round: item.round,
+          scheduledAt: item.scheduledAt || item.scheduled_at,
+          round,
           roundType,
-          status: statusLabel,
-          result: resultLabel,
+          status: normalizeApiStatus(item.status),
+          result: normalizeApiResult(item.result),
           attendance: attendanceLabel,
-          meetingLink: item.meetingLink,
+          meetingLink: item.meetingLink || item.meeting_link,
           feedback: item.feedback,
-          applicationId: item.applicationId
+          applicationId: item.applicationId || item.application_id,
         };
       });
 
       setInterviews(formatted);
       setError(null);
+
+      return formatted;
     } catch (err) {
-      console.error(err);
-      setError('Failed to load interviews');
+      console.error("Error fetching interviews:", err);
+      setError(
+        err?.response?.data?.message || "Failed to load interviews"
+      );
+      throw err;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchInterviews();
+    fetchInterviews().catch(() => {});
   }, [fetchInterviews]);
 
   const scheduleInterview = async (data) => {
     try {
-      await interviewsService.create(data);
+      const response = await interviewsService.create(data);
       await fetchInterviews();
+      return response;
     } catch (err) {
-      console.error(err);
+      console.error("Error scheduling interview:", err);
       throw err;
     }
   };
 
   const submitFeedback = async (id, feedbackText) => {
     try {
-      await interviewsService.submitFeedback(id, feedbackText);
+      const response = await interviewsService.submitFeedback(
+        id,
+        feedbackText
+      );
+      await fetchInterviews();
+      return response;
     } catch (err) {
-      console.error(err);
+      console.error("Error submitting feedback:", err);
       throw err;
     }
   };
 
   const updateResult = async (id, result, attendance) => {
     try {
-      await interviewsService.updateResult(id, result, attendance);
+      const response = await interviewsService.updateResult(
+        id,
+        result,
+        attendance
+      );
       await fetchInterviews();
+      return response;
     } catch (err) {
-      console.error(err);
+      console.error("Error updating interview result:", err);
       throw err;
     }
   };
 
   const updateInterview = async (id, data) => {
     try {
-      await interviewsService.update(id, data);
+      console.log("Updating interview:", id, data);
+
+      const response = await interviewsService.update(id, data);
+
+      console.log("Interview update response:", response);
+
       await fetchInterviews();
+
+      return response;
     } catch (err) {
-      console.error(err);
+      console.error("Error updating interview:", err);
       throw err;
     }
   };
 
   const deleteInterview = async (id) => {
     try {
-      await interviewsService.remove(id);
+      const response = await interviewsService.remove(id);
       await fetchInterviews();
+      return response;
     } catch (err) {
-      console.error(err);
+      console.error("Error deleting interview:", err);
       throw err;
     }
   };
 
   const notifyCandidate = async (id) => {
     try {
-      const res = await interviewsService.notifyCandidate(id);
-      return res;
+      return await interviewsService.notifyCandidate(id);
     } catch (err) {
-      console.error(err);
+      console.error("Error notifying candidate:", err);
       throw err;
     }
   };
@@ -160,6 +225,6 @@ export const useCompanyInterviews = () => {
     updateResult,
     updateInterview,
     deleteInterview,
-    notifyCandidate
+    notifyCandidate,
   };
 };

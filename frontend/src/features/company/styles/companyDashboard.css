@@ -1,123 +1,1119 @@
-.company-dashboard {
-  padding: 0;
-  background: transparent;
-  min-height: auto;
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap");
+
+/* =========================================
+   COMPANY DASHBOARD
+========================================= */
+
+.company-dashboard,
+.company-dashboard * {
+  box-sizing: border-box;
 }
 
+.company-dashboard {
+  --dashboard-bg: #ffffff;
+  --dashboard-text: #172033;
+  --dashboard-muted: #64748b;
+  --dashboard-border: #e5eaf1;
+  --dashboard-soft-bg: #f1f5f9;
+  --dashboard-row-border: #edf0f5;
+  --dashboard-shadow: 0 3px 14px rgba(15, 23, 42, 0.05);
+
+  /* Common card colour: stats boxes + all panels use this */
+  --dashboard-card-bg: #ffffff;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 0 28px;
+  color: var(--dashboard-text);
+  font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: clip;
+  transition: color 0.25s ease;
+}
+
+/* =========================================
+   DARK THEME
+========================================= */
+
+html.dark .company-dashboard {
+  --dashboard-bg: #1e293b;
+  --dashboard-text: #f1f5f9;
+  --dashboard-muted: #94a3b8;
+  --dashboard-border: #334155;
+  --dashboard-soft-bg: #263449;
+  --dashboard-row-border: #334155;
+  --dashboard-shadow: 0 3px 14px rgba(0, 0, 0, 0.15);
+
+  /* Same dark navy as the 4 stats boxes */
+  --dashboard-card-bg: #0f172a;
+}
+
+/* =========================================
+   HEADER (compact hero)
+========================================= */
+
 .dashboard-header {
-  margin-bottom: 20px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 22px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border-radius: 24px;
+  border: none;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(120deg, #4f46e5 0%, #6d5df0 55%, #7c3aed 100%);
+  box-shadow: 0 10px 30px -14px rgba(79, 70, 229, 0.45);
+}
+
+html.dark .dashboard-header {
+  border: 1px solid #312e81;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(120deg, #1e1b4b 0%, #2e2a7a 55%, #3b1d6e 100%);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.5);
+}
+
+.dashboard-header-content {
+  min-width: 0;
+}
+
+.dashboard-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .dashboard-header h1 {
-  font-size: 30px;
-  font-weight: 700;
-  color: #111827;
-}
-
-html.dark .dashboard-header h1 {
+  margin: 12px 0 0;
   color: #ffffff;
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-header p {
-  margin-top: 4px;
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.88);
   font-size: 14px;
-  color: #6b7280;
+  line-height: 1.6;
 }
 
-html.dark .dashboard-header p {
-  color: #94a3b8;
+.dashboard-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
 }
 
-/* Top Grid */
+.dashboard-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #86efac;
+}
 
-.dashboard-grid {
+.dashboard-date {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+}
+
+/* Small refresh icon */
+.hero-refresh {
+  width: 30px;
+  height: 30px;
   display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
 
-  grid-template-columns: 1.7fr 1fr;
+.hero-refresh:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
 
-  gap: 20px;
-
+/* Where candidates are right now */
+.hero-where {
   margin-top: 22px;
+  max-width: 540px;
 }
 
-/* Bottom Grid */
+.where-title {
+  display: block;
+  margin-bottom: 9px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 600;
+}
 
-.dashboard-bottom-grid {
-  display: grid;
+.where-bar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+}
 
-  grid-template-columns: 1.7fr 1fr;
+.where-seg {
+  display: block;
+  min-width: 8px;
+  border-radius: 99px;
+}
 
+.where-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.where-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+}
+
+.where-legend b {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.where-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Snapshot card */
+.hero-snapshot {
+  display: flex;
+  align-items: center;
   gap: 20px;
-
-  margin-top: 20px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-/* Responsive */
+.dashboard-gauge {
+  --p: 0;
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ffffff calc(var(--p) * 1%),
+    rgba(255, 255, 255, 0.22) 0
+  );
+}
 
-@media (max-width: 1023px) {
+.dashboard-gauge-inner {
+  width: 90px;
+  height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #4338ca;
+}
 
-  .dashboard-grid,
-  .dashboard-bottom-grid {
-    grid-template-columns: 1fr;
+html.dark .dashboard-gauge-inner {
+  background: #1e1b4b;
+}
+
+.dashboard-gauge-inner strong {
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dashboard-gauge-inner span {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+}
+
+.snap-list {
+  list-style: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.snap-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.snap-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.snap-row > div {
+  min-width: 0;
+}
+
+.snap-label {
+  display: block;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.snap-row strong {
+  display: block;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snap-row strong em {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* =========================================
+   LOADING
+========================================= */
+
+.dashboard-loading {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--dashboard-muted);
+  font-size: 14px;
+}
+
+.dashboard-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #dbeafe;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: dashboard-spin 0.8s linear infinite;
+}
+
+@keyframes dashboard-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
+/* =========================================
+   ERROR
+========================================= */
+
+.dashboard-error {
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #ef4444;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b91c1c;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+html.dark .dashboard-error {
+  background: #351d26;
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+/* =========================================
+   STATISTICS (4 boxes)
+   Left lining: sabki ek hi blue (funnel jaisi)
+========================================= */
+
+.dashboard-stats-section {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 22px;
+}
+
+.company-dashboard .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+.company-dashboard .stats-grid > * {
+  --hue: #3b82f6; /* funnel jaisi blue lining */
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--dashboard-border);
+  border-left: 5px solid var(--hue);
+  background-color: color-mix(in srgb, var(--hue) 9%, var(--dashboard-bg));
+  box-shadow: var(--dashboard-shadow);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* dark mode: stats boxes = common dark navy */
+html.dark .company-dashboard .stats-grid > * {
+  border-color: #1e293b;
+  border-left-color: var(--hue);
+  background-color: var(--dashboard-card-bg);
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.6);
+}
+
+.company-dashboard .stats-grid > *:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.25);
+}
+
+/* =========================================
+   MAIN GRID
+========================================= */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 22px;
+  align-items: stretch;
+}
+
+/* =========================================
+   BOTTOM GRID
+========================================= */
+
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+/* =========================================
+   PANELS: Funnel, College, Activity, Quick Actions
+   = same colour as the stats boxes
+========================================= */
+
+.dashboard-panel {
+  --hue: #3b82f6;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 24px;
+  color: var(--dashboard-text);
+  border: 1px solid var(--dashboard-border);
+  border-left: 5px solid var(--hue);
+  border-radius: 18px;
+  background-color: color-mix(in srgb, var(--hue) 9%, var(--dashboard-bg));
+  box-shadow: var(--dashboard-shadow);
+  transition: background 0.25s ease;
+}
+
+/* dark mode: exactly the same colour as the stats boxes */
+html.dark .company-dashboard .dashboard-panel {
+  border-color: #1e293b;
+  border-left-color: var(--hue);
+  background: var(--dashboard-card-bg) !important;
+  background-image: none !important;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.6);
+}
+
+.dashboard-panel > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dashboard-panel h2,
+.dashboard-panel h3 {
+  color: var(--dashboard-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dashboard-panel p {
+  color: var(--dashboard-muted);
+}
+
+.dashboard-panel img,
+.dashboard-panel canvas,
+.dashboard-panel svg {
+  max-width: 100%;
+}
+
+/* =========================================
+   SCROLLBAR (same as sidebar: thin, subtle, indigo)
+   Recent Activity + College Participation
+========================================= */
+
+.dashboard-panel ul {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.35) transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar {
+  width: 4px;
+  background: transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.3);
+  border-radius: 999px;
+}
+
+.dashboard-panel ul::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.6);
+}
+
+.dashboard-panel ul::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* =========================================
+   COLLEGE PANEL
+========================================= */
+
+.college-panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.college-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.college-panel th {
+  padding: 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--dashboard-border);
+  color: var(--dashboard-muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.college-panel td {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--dashboard-row-border);
+  color: var(--dashboard-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.college-panel tr:last-child td {
+  border-bottom: none;
+}
+
+/* =========================================
+   ACTIVITY
+========================================= */
+
+.activity-panel li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dashboard-row-border);
+}
+
+.activity-panel li:last-child {
+  border-bottom: none;
+}
+
+/* =========================================
+   TRAINING STATISTICS
+========================================= */
+
+.training-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.training-stats-grid > * {
+  min-width: 0;
+}
+
+/* =========================================
+   TABLET / SMALL DESKTOP
+========================================= */
+
+@media (max-width: 1100px) {
+  .dashboard-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .company-dashboard .stats-grid,
+  .training-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .dashboard-grid,
+  .dashboard-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .dashboard-panel {
+    padding: 20px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
 @media (max-width: 768px) {
   .company-dashboard {
-    padding: 16px;
+    padding-bottom: 22px;
+  }
+
+  .dashboard-header {
+    padding: 22px;
+    gap: 18px;
+    border-radius: 20px;
   }
 
   .dashboard-header h1 {
     font-size: 26px;
   }
-}
 
-@media (max-width: 768px) {
-  .company-dashboard {
-    overflow-x: hidden;
+  .dashboard-header p {
+    font-size: 13px;
+  }
+
+  .dashboard-stats-section {
+    margin-bottom: 18px;
+  }
+
+  .company-dashboard .stats-grid,
+  .training-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-grid {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .dashboard-bottom-grid {
+    gap: 14px;
+  }
+
+  .dashboard-panel {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .college-panel {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .college-panel table {
+    min-width: 420px;
   }
 }
 
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .dashboard-header {
+    padding: 18px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 23px;
+  }
+
+  .dashboard-header p {
+    font-size: 12px;
+  }
+
+  .hero-snapshot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .company-dashboard .stats-grid,
+  .training-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .dashboard-panel {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .dashboard-loading {
+    min-height: 250px;
+  }
+}
+
+/* =========================================
+   EXTRA SMALL SCREENS
+========================================= */
+
+@media (max-width: 360px) {
+  .dashboard-header h1 {
+    font-size: 21px;
+  }
+
+  .dashboard-panel {
+    padding: 12px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-panel,
+  .dashboard-spinner,
+  .hero-refresh,
+  .company-dashboard .stats-grid > * {
+    animation: none;
+    transition: none;
+  }
+}
+
+
+/* =========================================
+   COMPANY MESSAGES - THEME VARIABLES
+========================================= */
+
+.company-messages-page,
+.company-messages-page * {
+  box-sizing: border-box;
+}
+
+.company-messages-page {
+  --message-bg: #ffffff;
+  --message-card: #ffffff;
+  --message-soft: #f8fafc;
+  --message-input: #ffffff;
+
+  --message-text: #1e293b;
+  --message-heading: #0f172a;
+  --message-muted: #64748b;
+
+  --message-border: #e2e8f0;
+  --message-divider: #edf2f7;
+
+  --message-hover: #f1f5f9;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 28px;
+
+  color: var(--message-text);
+  overflow-x: clip;
+
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+/* =========================================
+   MESSAGES - DARK THEME
+========================================= */
+
+html.dark .company-messages-page {
+  --message-bg: #111827;
+  --message-card: #1e293b;
+  --message-soft: #263449;
+  --message-input: #263449;
+
+  --message-text: #e2e8f0;
+  --message-heading: #f8fafc;
+  --message-muted: #94a3b8;
+
+  --message-border: #334155;
+  --message-divider: #334155;
+
+  --message-hover: #334155;
+
+  color: var(--message-text);
+}
+
+/* =========================================
+   MESSAGES - HEADER
+========================================= */
+
+.company-messages-page h1,
+.company-messages-page h2,
+.company-messages-page h3,
+.company-messages-page h4 {
+  color: var(--message-heading);
+}
+
+.company-messages-page p {
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   MESSAGES - CARD BACKGROUNDS
+========================================= */
+
+.company-messages-page .bg-white {
+  background: var(--message-card) !important;
+}
+
+.company-messages-page .bg-slate-50,
+.company-messages-page .bg-slate-50\/50 {
+  background: var(--message-soft) !important;
+}
+
+.company-messages-page .bg-slate-100 {
+  background: var(--message-hover) !important;
+}
+
+.company-messages-page .bg-slate-200\/60 {
+  background: var(--message-hover) !important;
+}
+
+/* =========================================
+   MESSAGES - TEXT COLORS
+========================================= */
+
+.company-messages-page .text-slate-800,
+.company-messages-page .text-slate-700 {
+  color: var(--message-text) !important;
+}
+
+.company-messages-page .text-slate-600,
+.company-messages-page .text-slate-500,
+.company-messages-page .text-slate-400 {
+  color: var(--message-muted) !important;
+}
+
+/* =========================================
+   MESSAGES - BORDERS
+========================================= */
+
+.company-messages-page .border-slate-100,
+.company-messages-page .border-slate-200,
+.company-messages-page .divide-slate-50 {
+  border-color: var(--message-border) !important;
+}
+
+/* =========================================
+   MESSAGES - INPUTS AND SELECTS
+========================================= */
+
+.company-messages-page input,
+.company-messages-page select,
+.company-messages-page textarea {
+  max-width: 100%;
+  color: var(--message-text);
+  background-color: var(--message-input);
+  border-color: var(--message-border);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.company-messages-page input::placeholder,
+.company-messages-page textarea::placeholder {
+  color: var(--message-muted);
+  opacity: 0.8;
+}
+
+.company-messages-page input:focus,
+.company-messages-page select:focus,
+.company-messages-page textarea:focus {
+  outline: none;
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.12);
+}
+
+html.dark .company-messages-page input,
+html.dark .company-messages-page select,
+html.dark .company-messages-page textarea {
+  color-scheme: dark;
+}
+
+.company-messages-page select option {
+  color: var(--message-text);
+  background: var(--message-card);
+}
+
+/* =========================================
+   MESSAGES - EDITOR
+========================================= */
+
+.company-messages-page .border-slate-200.rounded-xl {
+  border-color: var(--message-border);
+}
+
+.company-messages-page textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+html.dark .company-messages-page .bg-slate-50.border-b {
+  border-bottom-color: var(--message-border);
+}
+
+.company-messages-page button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.company-messages-page button:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 3px;
+}
+
+.company-messages-page button.bg-\[\#06b6d4\] {
+  background: #06b6d4 !important;
+  color: #ffffff !important;
+}
+
+/* =========================================
+   MESSAGES - HISTORY TABLE
+========================================= */
+
+.company-history-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.company-history-scroll table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+}
+
+.company-history-scroll th {
+  color: var(--message-muted);
+  background: var(--message-soft);
+  white-space: nowrap;
+  padding: 13px 12px;
+}
+
+.company-history-scroll td {
+  color: var(--message-text);
+  border-bottom: 1px solid var(--message-divider);
+  vertical-align: middle;
+}
+
+.company-history-scroll tbody tr {
+  transition: background 0.2s ease;
+}
+
+.company-history-scroll tbody tr:hover {
+  background: var(--message-hover);
+}
+
+.company-history-scroll tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* =========================================
+   MESSAGES - STATUS BADGES
+========================================= */
+
+.company-messages-page .bg-emerald-50 {
+  background: #ecfdf5 !important;
+}
+
+.company-messages-page .text-emerald-700 {
+  color: #047857 !important;
+}
+
+.company-messages-page .border-emerald-100 {
+  border-color: #a7f3d0 !important;
+}
+
+.company-messages-page .bg-amber-50 {
+  background: #fffbeb !important;
+}
+
+.company-messages-page .text-amber-700 {
+  color: #b45309 !important;
+}
+
+.company-messages-page .animate-spin {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   MESSAGES - TABLET
+========================================= */
+
+@media (max-width: 1024px) {
+  .company-messages-page {
+    padding-bottom: 22px;
+  }
+
+  .company-messages-page .rounded-\[24px\] {
+    border-radius: 18px;
+  }
+}
+
+/* =========================================
+   MESSAGES - MOBILE
+========================================= */
+
 @media (max-width: 768px) {
-  .company-dashboard {
+  .company-messages-page {
+    padding-bottom: 18px;
+  }
+
+  .company-messages-page h1 {
+    font-size: 25px;
+    line-height: 1.3;
+  }
+
+  .company-messages-page .rounded-2xl {
+    border-radius: 15px;
+  }
+
+  .company-messages-page .shadow-\[0_8px_30px_rgb\(0\,0\,0\,0\.02\)\] {
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+  }
+
+  .company-messages-page input,
+  .company-messages-page select,
+  .company-messages-page textarea {
+    font-size: 14px;
+  }
+
+  .company-history-scroll table {
+    min-width: 800px;
+  }
+}
+
+/* =========================================
+   MESSAGES - SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .company-messages-page h1 {
+    font-size: 22px;
+  }
+
+  .company-messages-page h2 {
+    font-size: 16px;
+  }
+
+  .company-messages-page .rounded-2xl {
+    border-radius: 13px;
+  }
+
+  .company-messages-page button {
     max-width: 100%;
   }
-}
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
-}
 
-@media (max-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .company-messages-page .flex-wrap {
+    row-gap: 10px;
+  }
+
+  .company-messages-page .company-history-scroll {
+    margin-right: -2px;
   }
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
+/* =========================================
+   MESSAGES - EXTRA SMALL SCREENS
+========================================= */
+
+@media (max-width: 360px) {
+  .company-messages-page h1 {
+    font-size: 20px;
+  }
+
+  .company-messages-page {
+    font-size: 13px;
+  }
+
+  .company-messages-page .px-6 {
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }
-/* Training Cards */
 
-.training-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
-}
+/* =========================================
+   MESSAGES - ACCESSIBILITY
+========================================= */
 
-@media (max-width: 1024px) {
-  .training-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .training-stats-grid {
-    grid-template-columns: 1fr;
+@media (prefers-reduced-motion: reduce) {
+  .company-messages-page *,
+  .company-messages-page *::before,
+  .company-messages-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

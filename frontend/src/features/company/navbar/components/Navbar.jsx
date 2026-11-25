@@ -1,12 +1,16 @@
+
 import "./../styles/navbar.css";
-import { useState, useEffect, useRef } from "react";
+
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
+
 import { GlobalSearch } from "./GlobalSearch";
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 
 import { FiBell, FiSettings, FiSearch, FiMenu } from "react-icons/fi";
+
 import {
   X,
   User,
@@ -16,14 +20,16 @@ import {
   CheckCheck,
   Bell,
   Mail,
-  Moon,
-  Eye,
-  EyeOff,
   Edit2,
   Save,
+  Eye,
+  EyeOff,
+  ChevronDown,
 } from "lucide-react";
 
-// ─── Sample Notifications ────────────────────────────────────────────────────
+// ==========================================
+// INITIAL DATA
+// ==========================================
 
 const INITIAL_NOTIFICATIONS = [
   {
@@ -52,8 +58,6 @@ const INITIAL_NOTIFICATIONS = [
   },
 ];
 
-// ─── Initial Profile ─────────────────────────────────────────────────────────
-
 const INITIAL_PROFILE = {
   name: "Admin User",
   email: "admin@pragati.com",
@@ -62,581 +66,1248 @@ const INITIAL_PROFILE = {
   phone: "+91 98765 43210",
 };
 
-// ─── Helper: close on outside click ─────────────────────────────────────────
+// ==========================================
+// OUTSIDE CLICK HOOK
+// ==========================================
 
 function useOutsideClick(ref, callback) {
   useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) callback();
+    const handleClick = (event) => {
+      if (
+        ref.current &&
+        !ref.current.contains(event.target)
+      ) {
+        callback();
+      }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("touchstart", handleClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("touchstart", handleClick);
+    };
   }, [ref, callback]);
 }
 
-// ─── Notification Dropdown ───────────────────────────────────────────────────
+// ==========================================
+// NOTIFICATION DROPDOWN
+// ==========================================
 
-const NotificationDropdown = ({ notifications, onMarkRead, onMarkAllRead }) => (
-  <div className="navbar-notification-dropdown absolute right-0 top-[calc(100%+10px)] w-80 bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-2xl z-[2000] overflow-hidden">
-    {/* Header */}
-    <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
-      <span className="font-bold text-gray-900 dark:text-white text-[15px]">Notifications</span>
-      <button
-        onClick={onMarkAllRead}
-        className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-medium hover:text-blue-800 dark:hover:text-blue-300 transition"
-      >
-        <CheckCheck size={13} />
-        Mark all as read
-      </button>
-    </div>
-
-    {/* List */}
-    <div className="divide-y divide-gray-50 dark:divide-gray-800/60 max-h-72 overflow-y-auto">
-      {notifications.map((n) => (
-        <button
-          key={n.id}
-          onClick={() => onMarkRead(n.id)}
-          className={`w-full text-left px-5 py-3.5 flex items-start gap-3 transition hover:bg-gray-50 dark:hover:bg-gray-800/60 ${n.read ? "opacity-60" : ""
-            }`}
-        >
-          {/* Unread dot */}
-          <span
-            className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${n.read ? "bg-gray-200 dark:bg-gray-700" : "bg-blue-500"
-              }`}
-          />
-          <div>
-            <p
-              className={`text-sm leading-snug ${n.read ? "text-gray-500 dark:text-gray-400 font-normal" : "text-gray-800 dark:text-gray-100 font-semibold"
-                }`}
-            >
-              {n.title}
-            </p>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{n.timestamp}</p>
-          </div>
-        </button>
-      ))}
-    </div>
-
-    {/* Footer */}
-    <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-[#0f172a] text-center">
-      <span className="text-xs text-gray-400 dark:text-gray-500">
-        {notifications.filter((n) => !n.read).length} unread notification
-        {notifications.filter((n) => !n.read).length !== 1 ? "s" : ""}
-      </span>
-    </div>
-  </div>
-);
-
-// ─── Profile Dropdown ────────────────────────────────────────────────────────
-
-const ProfileDropdown = ({ onSelect }) => {
-  const items = [
-    { id: "profile", icon: User, label: "My Profile" },
-    { id: "settings", icon: Settings, label: "Account Settings" },
-    { id: "password", icon: Lock, label: "Change Password" },
-    { id: "logout", icon: LogOut, label: "Logout", danger: true },
-  ];
+const NotificationDropdown = ({
+  notifications,
+  onMarkRead,
+  onMarkAllRead,
+}) => {
+  const unreadCount = notifications.filter(
+    (item) => !item.read
+  ).length;
 
   return (
-    <div className="absolute right-0 top-[calc(100%+10px)] w-52 bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-2xl z-[2000] py-2 overflow-hidden">
-      {items.map((item, i) => (
-        <div key={item.id}>
-          {item.danger && <div className="my-1 border-t border-gray-100 dark:border-gray-800" />}
-          <button
-            onClick={() => onSelect(item.id)}
-            className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 dark:hover:bg-gray-800/60 text-left ${item.danger ? "text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30" : "text-gray-700 dark:text-gray-200"
-              }`}
-          >
-            <item.icon size={15} className="flex-shrink-0 opacity-70" />
-            {item.label}
-          </button>
+    <div className="navbar-notification-dropdown">
+
+      <div className="dropdown-header">
+        <div>
+          <h3>Notifications</h3>
+          <p>You have {unreadCount} unread notifications</p>
         </div>
-      ))}
+
+        <button
+          type="button"
+          className="mark-all-button"
+          onClick={onMarkAllRead}
+          disabled={unreadCount === 0}
+        >
+          <CheckCheck size={15} />
+          <span>Mark all read</span>
+        </button>
+      </div>
+
+      <div className="notification-list">
+
+        {notifications.length > 0 ? (
+          notifications.map((notification) => (
+            <button
+              type="button"
+              key={notification.id}
+              onClick={() => onMarkRead(notification.id)}
+              className={`notification-item ${
+                notification.read ? "is-read" : "is-unread"
+              }`}
+            >
+              <span
+                className={`notification-dot ${
+                  notification.read ? "read" : "unread"
+                }`}
+              />
+
+              <span className="notification-content">
+                <span className="notification-title">
+                  {notification.title}
+                </span>
+
+                <span className="notification-time">
+                  {notification.timestamp}
+                </span>
+              </span>
+            </button>
+          ))
+        ) : (
+          <div className="notification-empty">
+            <Bell size={25} />
+            <p>No notifications available</p>
+          </div>
+        )}
+
+      </div>
+
+      <div className="dropdown-footer">
+        {unreadCount} unread notification
+        {unreadCount !== 1 ? "s" : ""}
+      </div>
+
     </div>
   );
 };
 
-// ─── Modal Shell ─────────────────────────────────────────────────────────────
+// ==========================================
+// PROFILE DROPDOWN
+// ==========================================
 
-const Modal = ({ title, subtitle, onClose, children, footer }) => (
-  <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[3000] flex items-center justify-center p-4">
-    <div className="responsive-modal-panel bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      {/* Header */}
-      <div className="px-8 pt-8 pb-6 border-b border-gray-100 dark:border-gray-800 flex items-start justify-between">
-        <div>
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{title}</h3>
-          {subtitle && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>}
+const ProfileDropdown = ({ onSelect, profile }) => {
+
+  const items = [
+    {
+      id: "profile",
+      icon: User,
+      label: "My Profile",
+    },
+    {
+      id: "settings",
+      icon: Settings,
+      label: "Account Settings",
+    },
+    {
+      id: "password",
+      icon: Lock,
+      label: "Change Password",
+    },
+    {
+      id: "logout",
+      icon: LogOut,
+      label: "Logout",
+      danger: true,
+    },
+  ];
+
+  return (
+    <div className="navbar-profile-dropdown">
+
+      <div className="profile-dropdown-header">
+        <div className="profile-dropdown-avatar">
+          {profile.name.charAt(0).toUpperCase()}
         </div>
-        <button
-          onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition mt-1"
-        >
-          <X size={20} />
-        </button>
+
+        <div className="profile-dropdown-info">
+          <p>{profile.name}</p>
+          <span>{profile.email}</span>
+        </div>
       </div>
 
-      {/* Body */}
-      <div className="p-8 space-y-5">{children}</div>
+      <div className="profile-dropdown-items">
 
-      {/* Footer */}
-      {footer && (
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 dark:bg-[#0f172a] border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3">
-          {footer}
-        </div>
-      )}
+        {items.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className={`profile-dropdown-item ${
+                item.danger ? "danger" : ""
+              }`}
+              onClick={() => onSelect(item.id)}
+            >
+              <Icon size={17} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+
+      </div>
+
     </div>
-  </div>
-);
+  );
+};
 
-// ─── My Profile Modal ─────────────────────────────────────────────────────────
+// ==========================================
+// COMMON MODAL
+// ==========================================
 
-const ProfileModal = ({ profile, onClose, onSave }) => {
+const Modal = ({
+  title,
+  subtitle,
+  onClose,
+  children,
+  footer,
+  size = "default",
+}) => {
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="responsive-modal-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className={`responsive-modal-panel ${
+          size === "small" ? "modal-small" : ""
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+
+        <div className="responsive-modal-header">
+          <div>
+            <h3>{title}</h3>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+
+          <button
+            type="button"
+            className="modal-close-button"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="responsive-modal-body">
+          {children}
+        </div>
+
+        {footer && (
+          <div className="responsive-modal-footer">
+            {footer}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// PROFILE MODAL
+// ==========================================
+
+const ProfileModal = ({
+  profile,
+  onClose,
+  onSave,
+}) => {
+
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ ...profile });
 
+  const fields = [
+    { label: "Full Name", field: "name" },
+    { label: "Email Address", field: "email" },
+    { label: "Role", field: "role" },
+    { label: "Department", field: "department" },
+    { label: "Phone Number", field: "phone" },
+  ];
+
   const handleSave = () => {
+    if (!form.name.trim() || !form.email.trim()) {
+      toast.error("Name and email are required");
+      return;
+    }
+
     onSave(form);
     setEditing(false);
-    toast.success("Profile updated successfully");
+    toast.success("Profile updated locally");
   };
-
-  const Field = ({ label, value, field }) => (
-    <div>
-      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">
-        {label}
-      </p>
-      {editing ? (
-        <input
-          type="text"
-          value={form[field]}
-          onChange={(e) => setForm((p) => ({ ...p, [field]: e.target.value }))}
-          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
-        />
-      ) : (
-        <p className="text-gray-800 font-medium text-[15px]">{value}</p>
-      )}
-    </div>
-  );
 
   return (
     <Modal
       title="My Profile"
-      subtitle="Your account information"
+      subtitle="Manage your account information"
       onClose={onClose}
       footer={
         editing ? (
           <>
             <button
-              onClick={() => { setEditing(false); setForm({ ...profile }); }}
-              className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
+              type="button"
+              className="modal-button secondary"
+              onClick={() => {
+                setForm({ ...profile });
+                setEditing(false);
+              }}
             >
               Cancel
             </button>
+
             <button
+              type="button"
+              className="modal-button primary"
               onClick={handleSave}
-              className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition flex items-center gap-2"
             >
-              <Save size={14} />
+              <Save size={15} />
               Save Changes
             </button>
           </>
         ) : (
           <button
+            type="button"
+            className="modal-button primary"
             onClick={() => setEditing(true)}
-            className="px-5 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition flex items-center gap-2"
           >
-            <Edit2 size={14} />
+            <Edit2 size={15} />
             Edit Profile
           </button>
         )
       }
     >
-      {/* Avatar */}
-      <div className="flex items-center gap-4 pb-2">
-        <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-2xl flex-shrink-0">
-          {profile.name.charAt(0)}
+
+      <div className="profile-modal-avatar">
+        <div className="profile-large-avatar">
+          {profile.name.charAt(0).toUpperCase()}
         </div>
+
         <div>
-          <p className="font-bold text-gray-900 text-lg">{profile.name}</p>
-          <p className="text-sm text-gray-500">{profile.role}</p>
+          <h4>{profile.name}</h4>
+          <p>{profile.role}</p>
         </div>
       </div>
 
-      <Field label="Name" value={profile.name} field="name" />
-      <Field label="Email" value={profile.email} field="email" />
-      <Field label="Role" value={profile.role} field="role" />
-      <Field label="Department" value={profile.department} field="department" />
-      <Field label="Phone" value={profile.phone} field="phone" />
+      <div className="profile-form-grid">
+
+        {fields.map(({ label, field }) => (
+          <div className="profile-field" key={field}>
+            <label>{label}</label>
+
+            {editing ? (
+              <input
+                type={field === "email" ? "email" : "text"}
+                value={form[field] || ""}
+                onChange={(event) =>
+                  setForm((previous) => ({
+                    ...previous,
+                    [field]: event.target.value,
+                  }))
+                }
+              />
+            ) : (
+              <p>{profile[field] || "Not provided"}</p>
+            )}
+          </div>
+        ))}
+
+      </div>
     </Modal>
   );
 };
 
-// ─── Account Settings Modal ───────────────────────────────────────────────────
+// ==========================================
+// ACCOUNT SETTINGS MODAL
+// ==========================================
 
 const AccountSettingsModal = ({ onClose }) => {
+
   const [settings, setSettings] = useState({
     notifications: true,
     emailAlerts: true,
-    darkMode: false,
   });
+
   const [saved, setSaved] = useState(false);
 
-  const Toggle = ({ label, description, field, icon: Icon }) => (
-    <div className="flex items-center justify-between py-1">
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center">
-          <Icon size={16} className="text-gray-500" />
-        </div>
-        <div>
-          <p className="text-sm font-semibold text-gray-800">{label}</p>
-          {description && <p className="text-xs text-gray-400">{description}</p>}
-        </div>
-      </div>
-      <button
-        onClick={() => setSettings((p) => ({ ...p, [field]: !p[field] }))}
-        className={`relative w-11 h-6 rounded-full transition-colors duration-200 focus:outline-none ${settings[field] ? "bg-blue-600" : "bg-gray-200"
-          }`}
-      >
-        <span
-          className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${settings[field] ? "translate-x-5" : "translate-x-0"
-            }`}
-        />
-      </button>
-    </div>
-  );
+  const options = [
+    {
+      field: "notifications",
+      label: "Notifications",
+      description: "Receive in-app notifications",
+      icon: Bell,
+    },
+    {
+      field: "emailAlerts",
+      label: "Email Alerts",
+      description: "Receive updates through email",
+      icon: Mail,
+    },
+  ];
 
   const handleSave = () => {
+    // Connect this to your account preferences API.
+    toast("Settings are currently stored locally only.");
     setSaved(true);
-    toast.success("Settings saved successfully");
-    setTimeout(() => setSaved(false), 2000);
   };
 
   return (
     <Modal
       title="Account Settings"
-      subtitle="Manage your preferences"
+      subtitle="Manage your account preferences"
       onClose={onClose}
       footer={
         <button
+          type="button"
+          className="modal-button primary"
           onClick={handleSave}
-          className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition"
         >
-          {saved ? "Saved!" : "Save Settings"}
+          <Save size={15} />
+          {saved ? "Saved" : "Save Settings"}
         </button>
       }
     >
-      <div className="space-y-4">
-        <Toggle
-          label="Notifications"
-          description="Receive in-app notifications"
-          field="notifications"
-          icon={Bell}
-        />
-        <Toggle
-          label="Email Alerts"
-          description="Get updates via email"
-          field="emailAlerts"
-          icon={Mail}
-        />
-        <Toggle
-          label="Dark Mode"
-          description="UI appearance (state only)"
-          field="darkMode"
-          icon={Moon}
-        />
+
+      <div className="settings-options">
+
+        {options.map((option) => {
+          const Icon = option.icon;
+
+          return (
+            <div className="settings-option" key={option.field}>
+
+              <div className="settings-option-left">
+                <div className="settings-option-icon">
+                  <Icon size={18} />
+                </div>
+
+                <div>
+                  <h4>{option.label}</h4>
+                  <p>{option.description}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings[option.field]}
+                aria-label={option.label}
+                className={`settings-switch ${
+                  settings[option.field] ? "active" : ""
+                }`}
+                onClick={() => {
+                  setSettings((previous) => ({
+                    ...previous,
+                    [option.field]: !previous[option.field],
+                  }));
+                  setSaved(false);
+                }}
+              >
+                <span />
+              </button>
+
+            </div>
+          );
+        })}
+
       </div>
+
+      <div className="settings-theme-note">
+        <div className="settings-option-icon">
+          <Settings size={18} />
+        </div>
+        <div>
+          <h4>Appearance</h4>
+          <p>
+            Use the theme switch in the navbar to change
+            between light and dark mode.
+          </p>
+        </div>
+      </div>
+
     </Modal>
   );
 };
 
-// ─── Change Password Modal ────────────────────────────────────────────────────
+// ==========================================
+// CHANGE PASSWORD MODAL
+// ==========================================
 
 const ChangePasswordModal = ({ onClose }) => {
+
   const [form, setForm] = useState({
     current: "",
     newPass: "",
     confirm: "",
   });
-  const [show, setShow] = useState({ current: false, newPass: false, confirm: false });
+
+  const [show, setShow] = useState({
+    current: false,
+    newPass: false,
+    confirm: false,
+  });
+
   const [errors, setErrors] = useState({});
 
   const handleChange = (field, value) => {
-    setForm((p) => ({ ...p, [field]: value }));
-    if (errors[field]) setErrors((p) => ({ ...p, [field]: "" }));
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+
+    setErrors((previous) => ({
+      ...previous,
+      [field]: "",
+    }));
   };
 
   const validate = () => {
-    const e = {};
-    if (!form.current) e.current = "Current password is required";
-    if (!form.newPass) e.newPass = "New password is required";
-    else if (form.newPass.length < 6) e.newPass = "Must be at least 6 characters";
-    if (!form.confirm) e.confirm = "Please confirm your password";
-    else if (form.newPass !== form.confirm) e.confirm = "Passwords do not match";
-    return e;
+    const validationErrors = {};
+
+    if (!form.current) {
+      validationErrors.current = "Current password is required";
+    }
+
+    if (!form.newPass) {
+      validationErrors.newPass = "New password is required";
+    } else if (form.newPass.length < 8) {
+      validationErrors.newPass =
+        "Password must contain at least 8 characters";
+    }
+
+    if (!form.confirm) {
+      validationErrors.confirm =
+        "Please confirm your password";
+    } else if (form.newPass !== form.confirm) {
+      validationErrors.confirm = "Passwords do not match";
+    }
+
+    if (
+      form.current &&
+      form.newPass &&
+      form.current === form.newPass
+    ) {
+      validationErrors.newPass =
+        "New password must be different";
+    }
+
+    return validationErrors;
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
-    toast.success("Password updated successfully");
-    onClose();
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    const validationErrors = validate();
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    // IMPORTANT:
+    // Connect your authenticated password update API here.
+    // Do not show success until the backend confirms the update.
+
+    toast.error(
+      "Password update API is not connected yet."
+    );
   };
 
-  const PasswordField = ({ label, field }) => (
-    <div>
-      <label className="block text-sm font-semibold text-gray-700 mb-2">{label}</label>
-      <div className="relative">
-        <input
-          type={show[field] ? "text" : "password"}
-          value={form[field]}
-          onChange={(e) => handleChange(field, e.target.value)}
-          className={`w-full px-4 py-3 pr-10 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors[field] ? "border-red-400 bg-red-50" : "border-gray-200"
-            }`}
-          placeholder="••••••••"
-        />
-        <button
-          type="button"
-          onClick={() => setShow((p) => ({ ...p, [field]: !p[field] }))}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-        >
-          {show[field] ? <EyeOff size={16} /> : <Eye size={16} />}
-        </button>
-      </div>
-      {errors[field] && <p className="text-red-500 text-xs mt-1">{errors[field]}</p>}
-    </div>
-  );
+  const passwordFields = [
+    { label: "Current Password", field: "current" },
+    { label: "New Password", field: "newPass" },
+    { label: "Confirm New Password", field: "confirm" },
+  ];
 
   return (
     <Modal
       title="Change Password"
-      subtitle="Update your account password"
+      subtitle="Keep your account secure"
       onClose={onClose}
       footer={
         <>
           <button
             type="button"
+            className="modal-button secondary"
             onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
           >
             Cancel
           </button>
+
           <button
-            form="change-password-form"
             type="submit"
-            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition"
+            form="change-password-form"
+            className="modal-button primary"
           >
+            <Lock size={15} />
             Update Password
           </button>
         </>
       }
     >
-      <form id="change-password-form" onSubmit={handleSubmit} className="space-y-5">
-        <PasswordField label="Current Password" field="current" />
-        <PasswordField label="New Password" field="newPass" />
-        <PasswordField label="Confirm New Password" field="confirm" />
+
+      <form
+        id="change-password-form"
+        onSubmit={handleSubmit}
+        className="password-form"
+      >
+
+        {passwordFields.map(({ label, field }) => (
+          <div className="password-field" key={field}>
+
+            <label htmlFor={`password-${field}`}>
+              {label}
+            </label>
+
+            <div className="password-input-wrapper">
+              <input
+                id={`password-${field}`}
+                type={show[field] ? "text" : "password"}
+                value={form[field]}
+                onChange={(event) =>
+                  handleChange(field, event.target.value)
+                }
+                placeholder="Enter password"
+                autoComplete="off"
+                className={errors[field] ? "input-error" : ""}
+              />
+
+              <button
+                type="button"
+                aria-label={
+                  show[field] ? "Hide password" : "Show password"
+                }
+                onClick={() =>
+                  setShow((previous) => ({
+                    ...previous,
+                    [field]: !previous[field],
+                  }))
+                }
+              >
+                {show[field] ? (
+                  <EyeOff size={17} />
+                ) : (
+                  <Eye size={17} />
+                )}
+              </button>
+            </div>
+
+            {errors[field] && (
+              <p className="field-error">{errors[field]}</p>
+            )}
+
+          </div>
+        ))}
+
       </form>
+
     </Modal>
   );
 };
 
-// ─── Logout Modal ─────────────────────────────────────────────────────────────
+// ==========================================
+// LOGOUT MODAL
+// ==========================================
 
 const LogoutModal = ({ onClose }) => {
+
   const navigate = useNavigate();
   const { logout } = useAuth();
 
-  const handleLogout = () => {
-    logout();
-    toast.success("Logged out successfully");
-    onClose();
-    navigate("/login", { replace: true });
+  const [loading, setLoading] = useState(false);
+
+  const handleLogout = async () => {
+    if (loading) return;
+
+    try {
+      setLoading(true);
+
+      await Promise.resolve(logout());
+
+      toast.success("Logged out successfully");
+
+      onClose();
+      navigate("/login", { replace: true });
+
+    } catch (error) {
+      console.error("Logout error:", error);
+      toast.error("Unable to logout. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[3000] flex items-center justify-center p-4">
-      <div className="responsive-modal-panel bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="p-8">
-          <div className="w-12 h-12 bg-red-50 dark:bg-red-950/30 text-red-500 rounded-full flex items-center justify-center mb-6">
-            <LogOut size={22} />
-          </div>
-          <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Logout</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Are you sure you want to logout? You will need to sign in again to access
-            your account.
-          </p>
-        </div>
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 dark:bg-[#0f172a] border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3">
+    <Modal
+      title="Confirm Logout"
+      subtitle="You are about to sign out of your account."
+      onClose={onClose}
+      size="small"
+      footer={
+        <>
           <button
+            type="button"
+            className="modal-button secondary"
             onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            disabled={loading}
           >
             Cancel
           </button>
+
           <button
+            type="button"
+            className="modal-button danger"
             onClick={handleLogout}
-            className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition"
+            disabled={loading}
           >
-            Logout
+            <LogOut size={15} />
+            {loading ? "Logging out..." : "Logout"}
           </button>
+        </>
+      }
+    >
+
+      <div className="logout-content">
+        <div className="logout-icon">
+          <LogOut size={25} />
         </div>
+
+        <p>
+          Are you sure you want to logout? You will need to
+          sign in again to access your account.
+        </p>
       </div>
-    </div>
+
+    </Modal>
   );
 };
 
-// ─── Main Navbar ──────────────────────────────────────────────────────────────
+// ==========================================
+// MAIN NAVBAR
+// ==========================================
+const SEARCH_PAGES = [
+  { label: "Dashboard", path: "/company/dashboard", hint: "Overview and stats" },
+  { label: "Recruitment Drives", path: "/company/drives", hint: "Create and manage drives" },
+  { label: "Candidate Management", path: "/company/candidates", hint: "All candidates" },
+  { label: "Assessments", path: "/company/assessments", hint: "Tests and results" },
+  { label: "Interviews", path: "/company/interviews", hint: "Schedule and feedback" },
+  { label: "Training Management", path: "/company/training", hint: "Training programs" },
+  { label: "Messages", path: "/company/messages", hint: "Inbox" },
+  { label: "Offers", path: "/company/offers", hint: "Offer letters" },
+  { label: "Reports & Analytics", path: "/company/reports", hint: "Charts and exports" },
+  { label: "Settings", path: "/company/settings", hint: "Company settings" },
+];
+const RECENT_KEY = "company_recent_searches";
+const loadRecent = () => {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
+  catch { return []; }
+};
 
 const Navbar = ({ openSidebar, setOpenSidebar }) => {
+
   const navigate = useNavigate();
   const location = useLocation();
 
+  // ----------------------------------------
+  // PAGE TITLE
+  // ----------------------------------------
+
   const getPageTitle = () => {
     const path = location.pathname;
-    if (path.includes("/dashboard")) return "Dashboard";
-    if (path.includes("/drives")) return "Recruitment Drives";
-    if (path.includes("/candidates")) return "Candidate Management";
-    if (path.includes("/assessments")) return "Assessments";
-    if (path.includes("/interviews")) return "Interviews";
-    if (path.includes("/training")) return "Training Management";
-    if (path.includes("/messages")) return "Messages";
-    if (path.includes("/offers")) return "Offers";
-    if (path.includes("/reports")) return "Reports & Analytics";
-    if (path.includes("/settings")) return "Settings";
-    return "Company Portal";
+
+    const pages = [
+      ["/dashboard", "Dashboard"],
+      ["/drives", "Recruitment Drives"],
+      ["/candidates", "Candidate Management"],
+      ["/assessments", "Assessments"],
+      ["/interviews", "Interviews"],
+      ["/training", "Training Management"],
+      ["/messages", "Messages"],
+      ["/offers", "Offers"],
+      ["/reports", "Reports & Analytics"],
+      ["/settings", "Settings"],
+    ];
+
+    const currentPage = pages.find(([route]) =>
+      path.includes(route)
+    );
+
+    return currentPage?.[1] || "Company Portal";
   };
 
-  // Notifications
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  // ----------------------------------------
+  // STATES
+  // ----------------------------------------
+
+  const [notifications, setNotifications] = useState(
+    INITIAL_NOTIFICATIONS
+  );
+
   const [bellOpen, setBellOpen] = useState(false);
-  const bellRef = useRef(null);
-
-  // Profile dropdown
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] =
+    useState(false);
+
+  const [mobileSearchOpen, setMobileSearchOpen] =
+    useState(false);
+
+  const [activeModal, setActiveModal] = useState(null);
+
+  const [profileData, setProfileData] = useState(
+    INITIAL_PROFILE
+  );
+  const [recentSearches, setRecentSearches] = useState(loadRecent);
+const [recentOpen, setRecentOpen] = useState(false);
+
+  // ----------------------------------------
+  // REFS
+  // ----------------------------------------
+
+  const bellRef = useRef(null);
   const profileRef = useRef(null);
-
-  // Global search
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const searchInputRef = useRef(null);
+  const searchRef = useRef(null);
 
-  // Modals
-  const [activeModal, setActiveModal] = useState(null); // 'profile' | 'settings' | 'password' | 'logout'
+  // ----------------------------------------
+  // OUTSIDE CLICK
+  // ----------------------------------------
 
-  // Profile data (local state)
-  const [profileData, setProfileData] = useState(INITIAL_PROFILE);
+ const closeBell = useCallback(() => {
+  setBellOpen(false);
+}, []);
 
-  // Outside-click handlers
-  useOutsideClick(bellRef, () => setBellOpen(false));
-  useOutsideClick(profileRef, () => setProfileOpen(false));
+const closeProfile = useCallback(() => {
+  setProfileOpen(false);
+}, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+const closeSearchPanel = useCallback(() => {
+  setMobileSearchOpen(false);
+  setIsGlobalSearchOpen(false);
+  setRecentOpen(false);
+  setSearchQuery("");
+}, []);
+
+useOutsideClick(bellRef, closeBell);
+useOutsideClick(profileRef, closeProfile);
+useOutsideClick(searchRef, closeSearchPanel, ["click"]);
+
+  // ----------------------------------------
+  // ESCAPE KEY
+  // ----------------------------------------
+
+  useEffect(() => {
+  const handleEscape = (event) => {
+    if (event.key === "Escape") {
+      setBellOpen(false);
+      setProfileOpen(false);
+      setMobileSearchOpen(false);
+      setIsGlobalSearchOpen(false);
+      setRecentOpen(false);
+      setSearchQuery("");
+    }
+  };
+
+  document.addEventListener("keydown", handleEscape);
+
+  return () => {
+    document.removeEventListener("keydown", handleEscape);
+  };
+}, []);
+
+  // ----------------------------------------
+  // CLOSE DROPDOWNS ON NAVIGATION
+  // ----------------------------------------
+
+  useEffect(() => {
+    setBellOpen(false);
+    setProfileOpen(false);
+    setMobileSearchOpen(false);
+    setIsGlobalSearchOpen(false);
+    setSearchQuery("");
+  }, [location.pathname]);
+
+  // ----------------------------------------
+  // NOTIFICATIONS
+  // ----------------------------------------
+
+  const unreadCount = notifications.filter(
+    (notification) => !notification.read
+  ).length;
 
   const handleMarkRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    setNotifications((previous) =>
+      previous.map((notification) =>
+        notification.id === id
+          ? { ...notification, read: true }
+          : notification
+      )
     );
   };
 
   const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setNotifications((previous) =>
+      previous.map((notification) => ({
+        ...notification,
+        read: true,
+      }))
+    );
   };
+
+  // ----------------------------------------
+  // PROFILE
+  // ----------------------------------------
 
   const handleProfileSelect = (id) => {
     setProfileOpen(false);
     setActiveModal(id);
   };
 
-  const closeModal = () => setActiveModal(null);
+  const closeModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
 
-  const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearchQuery(value);
-    setIsGlobalSearchOpen(value.length > 0);
+  // ----------------------------------------
+  // SEARCH
+  // ----------------------------------------
+
+  
+  const saveRecent = (term) => {
+    const value = (term || "").trim();
+    if (value.length < 2) return;
+
+    setRecentSearches((previous) => {
+      const next = [
+        value,
+        ...previous.filter((item) => item.toLowerCase() !== value.toLowerCase()),
+      ].slice(0, 6);
+
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {}
+
+      return next;
+    });
   };
 
-  const handleSearchKeyDown = (e) => {
-    if (window.__globalSearchKeyDown) {
-      window.__globalSearchKeyDown(e);
-    }
+  const removeRecent = (term) => {
+    setRecentSearches((previous) => {
+      const next = previous.filter((item) => item !== term);
+
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {}
+
+      return next;
+    });
   };
 
-  const handleSearchFocus = () => {
-    if (searchQuery.length > 0) {
+  const clearRecent = () => {
+    setRecentSearches([]);
+
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {}
+  };
+
+  const showSuggestions = () => {
+    if (searchQuery.trim().length > 0) {
       setIsGlobalSearchOpen(true);
+      setRecentOpen(false);
+    } else if (recentSearches.length > 0) {
+      setRecentOpen(true);
     }
   };
+
+  const handleSearchChange = (event) => {
+    const value = event.target.value;
+    setSearchQuery(value);
+    setIsGlobalSearchOpen(value.trim().length > 0);
+    setRecentOpen(value.trim().length === 0 && recentSearches.length > 0);
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter") saveRecent(searchQuery);
+
+    if (window.__globalSearchKeyDown) {
+      window.__globalSearchKeyDown(event);
+    }
+  };
+
+  const handleSearchFocus = () => showSuggestions();
+
+  const pickRecent = (term) => {
+    setSearchQuery(term);
+    setRecentOpen(false);
+    setIsGlobalSearchOpen(true);
+    searchInputRef.current?.focus();
+  };
+
+  const closeSearch = () => {
+    saveRecent(searchQuery);
+    setIsGlobalSearchOpen(false);
+    setRecentOpen(false);
+    setSearchQuery("");
+    setMobileSearchOpen(false);
+  };
+
+  const searchResults = searchQuery.trim()
+    ? SEARCH_PAGES.filter((page) =>
+        `${page.label} ${page.hint}`
+          .toLowerCase()
+          .includes(searchQuery.trim().toLowerCase())
+      )
+    : [];
+
+  const openResult = (page) => {
+    saveRecent(page.label);
+    navigate(page.path);
+    setIsGlobalSearchOpen(false);
+    setRecentOpen(false);
+    setSearchQuery("");
+    setMobileSearchOpen(false);
+  };
+
+  const toggleMobileSearch = () => {
+    setBellOpen(false);
+    setProfileOpen(false);
+
+    if (mobileSearchOpen) {
+      setMobileSearchOpen(false);
+      setIsGlobalSearchOpen(false);
+      setRecentOpen(false);
+      return;
+    }
+
+    setMobileSearchOpen(true);
+  };
+
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      searchInputRef.current?.focus();
+
+      if (!searchQuery.trim() && recentSearches.length > 0) {
+        setRecentOpen(true);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    const value = searchQuery.trim();
+    if (value.length < 2) return;
+
+    const timer = setTimeout(() => saveRecent(value), 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+  // ----------------------------------------
+  // RENDER
+  // ----------------------------------------
 
   return (
     <>
       <header className="navbar">
-        {/* Left */}
+
+        {/* LEFT SECTION */}
+
         <div className="navbar-left">
+
           <button
-            onClick={() => setOpenSidebar && setOpenSidebar(!openSidebar)}
-            className="md:hidden text-gray-600 hover:text-gray-900 mr-2 p-1 hover:bg-gray-100 rounded-lg transition"
+            type="button"
+            className="navbar-menu-button"
+            onClick={() =>
+              setOpenSidebar?.((previous) => !previous)
+            }
+            aria-label="Toggle sidebar"
             title="Toggle Sidebar"
           >
-            <FiMenu size={20} />
+            <FiMenu size={21} />
           </button>
-          <div className="navbar-logo">P</div>
-          <h2>Pragati</h2>
-        </div>
 
-        {/* Center */}
-        <div className="navbar-center">
-          <div className="navbar-search-container">
-            <FiSearch size={16} className="navbar-search-icon" />
-            <input
-              type="text"
-              className="navbar-search-input"
-              placeholder="Search candidates, drives, assessments..."
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchKeyDown}
-              onFocus={handleSearchFocus}
-              ref={searchInputRef}
+          <div className="navbar-logo-area">
+            <img
+              src="https://uptoskills.com/logo.png"
+              alt="UptoSkills"
             />
-            {isGlobalSearchOpen && (
-              <GlobalSearch
-                isOpen={isGlobalSearchOpen}
-                searchQuery={searchQuery}
-                onClose={() => {
-                  setIsGlobalSearchOpen(false);
-                  setSearchQuery('');
-                }}
-                onKeyDown={handleSearchKeyDown}
-              />
-            )}
           </div>
+
+          <div className="navbar-page-title">
+            <span>{getPageTitle()}</span>
+          </div>
+
         </div>
 
-        {/* Right */}
+
+   {/* RIGHT SECTION */}
+               
+
         <div className="navbar-right">
 
-          {/* Bell */}
-          <div ref={bellRef} style={{ position: "relative" }}>
-            <div
-              className="nav-icon"
-              onClick={() => { setBellOpen((p) => !p); setProfileOpen(false); }}
-              style={{ position: "relative" }}
+          
+  {/* SEARCH (magnifying glass + dropdown) */}
+  
+          <div className="navbar-action-wrapper" ref={searchRef}>
+
+            <button
+              type="button"
+              className={`nav-icon mobile-search-toggle ${
+                mobileSearchOpen ? "active" : ""
+              }`}
+              onClick={toggleMobileSearch}
+              aria-label="Toggle search"
+              aria-expanded={mobileSearchOpen}
             >
-              <FiBell size={18} />
-              {unreadCount > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "6px",
-                    right: "6px",
-                    width: "8px",
-                    height: "8px",
-                    background: "#ef4444",
-                    borderRadius: "50%",
-                    border: "2px solid white",
-                  }}
-                />
+              {mobileSearchOpen ? (
+                <X size={19} />
+              ) : (
+                <FiSearch size={19} />
               )}
-            </div>
+            </button>
+
+            {mobileSearchOpen && (
+              <div className="gs-panel">
+                <div className="gs-inner">
+                  
+
+                  <div className="gs-box">
+                    <FiSearch size={17} className="gs-icon" />
+
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      className="gs-input"
+                      placeholder="Search candidates, drives, assessments..."
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      onKeyDown={handleSearchKeyDown}
+                      onFocus={handleSearchFocus}
+                      aria-label="Global search"
+                    />
+
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="gs-clear"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setIsGlobalSearchOpen(false);
+                          setRecentOpen(recentSearches.length > 0);
+                          searchInputRef.current?.focus();
+                        }}
+                        aria-label="Clear search"
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  </div>
+
+                                    {searchQuery.trim() && (
+                    <div className="gs-recent">
+                      <div className="gs-recent-header">
+                        <span>Results</span>
+                      </div>
+
+                      {searchResults.length > 0 ? (
+                        searchResults.map((page) => (
+                          <div className="gs-recent-item" key={page.path}>
+                            <button
+                              type="button"
+                              className="gs-recent-term"
+                              onClick={() => openResult(page)}
+                            >
+                              <FiSearch size={14} />
+                              <span>{page.label}</span>
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="gs-empty">
+                          No results for "{searchQuery}"
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {recentOpen && !searchQuery && recentSearches.length > 0 && (
+                    <div className="gs-recent">
+                      <div className="gs-recent-header">
+                        <span>Recent searches</span>
+                        <button type="button" onClick={clearRecent}>
+                          Clear all
+                        </button>
+                      </div>
+
+                      {recentSearches.map((term) => (
+                        <div className="gs-recent-item" key={term}>
+                          <button
+                            type="button"
+                            className="gs-recent-term"
+                            onClick={() => pickRecent(term)}
+                          >
+                            <FiSearch size={14} />
+                            <span>{term}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="gs-recent-remove"
+                            onClick={() => removeRecent(term)}
+                            aria-label={`Remove ${term}`}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                    {!searchQuery && recentSearches.length === 0 && (
+                    <div className="gs-empty">Start typing to search</div>
+                    )}
+                </div>
+              </div>
+            )}
+
+          </div>
+
+          {/* NOTIFICATIONS */}
+
+          <div className="navbar-action-wrapper" ref={bellRef}>
+
+            <button
+              type="button"
+              className={`nav-icon ${
+                bellOpen ? "active" : ""
+              }`}
+              onClick={() => {
+                setBellOpen((previous) => !previous);
+                setProfileOpen(false);
+                setMobileSearchOpen(false);
+              }}
+              aria-label="Notifications"
+              aria-expanded={bellOpen}
+            >
+              <FiBell size={19} />
+
+              {unreadCount > 0 && (
+                <span className="notification-badge">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+
+            </button>
 
             {bellOpen && (
               <NotificationDropdown
@@ -645,47 +1316,85 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                 onMarkAllRead={handleMarkAllRead}
               />
             )}
+
           </div>
 
-          {/* Theme Toggle */}
-          <div className="flex items-center">
+          {/* THEME */}
+
+          <div className="navbar-theme-wrapper">
             <ThemeToggle />
           </div>
 
-          {/* Settings icon */}
-          <div
-            className="nav-icon"
-            onClick={() => navigate("/company/settings")}
-            style={{ cursor: "pointer" }}
-          >
-            <FiSettings size={18} />
-          </div>
+          {/* SETTINGS */}
 
-          {/* Profile Avatar */}
-          <div ref={profileRef} style={{ position: "relative" }}>
-            <div
-              className="profile-circle"
-              style={{ cursor: "pointer" }}
-              onClick={() => { setProfileOpen((p) => !p); setBellOpen(false); }}
+          <button
+            type="button"
+            className="nav-icon navbar-settings-button"
+            onClick={() => navigate("/company/settings")}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <FiSettings size={19} />
+          </button>
+
+          {/* PROFILE */}
+
+          <div className="navbar-action-wrapper" ref={profileRef}>
+
+            <button
+              type="button"
+              className={`navbar-profile-trigger ${
+                profileOpen ? "active" : ""
+              }`}
+              onClick={() => {
+                setProfileOpen((previous) => !previous);
+                setBellOpen(false);
+                setMobileSearchOpen(false);
+              }}
+              aria-label="Open profile menu"
+              aria-expanded={profileOpen}
             >
-              {profileData.name.charAt(0)}
-            </div>
+              <span className="profile-circle">
+                {profileData.name.charAt(0).toUpperCase()}
+              </span>
+
+              <span className="profile-trigger-info">
+                <span className="profile-trigger-name">
+                  {profileData.name}
+                </span>
+                <span className="profile-trigger-role">
+                  {profileData.role}
+                </span>
+              </span>
+
+              <ChevronDown
+                size={15}
+                className="profile-chevron"
+              />
+            </button>
 
             {profileOpen && (
-              <ProfileDropdown onSelect={handleProfileSelect} />
+              <ProfileDropdown
+                profile={profileData}
+                onSelect={handleProfileSelect}
+              />
             )}
+
           </div>
 
         </div>
+
       </header>
 
-      {/* ── Modals ── */}
+      {/* ======================================
+          MODALS
+      ====================================== */}
 
       {activeModal === "profile" && (
         <ProfileModal
           profile={profileData}
           onClose={closeModal}
-          onSave={(updated) => setProfileData(updated)}
+          onSave={setProfileData}
         />
       )}
 
@@ -700,8 +1409,9 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
       {activeModal === "logout" && (
         <LogoutModal onClose={closeModal} />
       )}
+
     </>
   );
 };
-
 export default Navbar;
+ 

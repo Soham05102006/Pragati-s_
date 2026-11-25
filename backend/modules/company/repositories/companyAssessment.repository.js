@@ -4,20 +4,28 @@ const getAssessmentsRepo = async ({
   page = 1,
   limit = 10,
   search = "",
-  type = ""
+  type = "",
+  difficulty = ""
 }) => {
   const offset = (page - 1) * limit;
   const values = [];
-  const conditions = ["1=1"];
+  const conditions = ["archived = FALSE"];
 
   if (search) {
     values.push(`%${search}%`);
-    conditions.push(`(title ILIKE $${values.length} OR type ILIKE $${values.length})`);
+    conditions.push(
+      `(title ILIKE $${values.length} OR type ILIKE $${values.length})`
+    );
   }
 
   if (type) {
     values.push(type);
     conditions.push(`type = $${values.length}`);
+  }
+
+  if (difficulty) {
+    values.push(difficulty.toLowerCase());
+    conditions.push(`LOWER(difficulty) = $${values.length}`);
   }
 
   const whereClause = conditions.join(" AND ");
@@ -26,10 +34,13 @@ const getAssessmentsRepo = async ({
     `SELECT COUNT(*)::int AS total FROM assessments WHERE ${whereClause}`,
     values
   );
+
   const total = countResult.rows[0].total;
 
   const result = await pool.query(
-    `SELECT * FROM assessments WHERE ${whereClause} ORDER BY created_at DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    `SELECT * FROM assessments WHERE ${whereClause}
+     ORDER BY created_at DESC
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
     [...values, limit, offset]
   );
 
@@ -49,36 +60,70 @@ const getAssessmentsRepo = async ({
 };
 
 const getAssessmentByIdRepo = async (id) => {
-  const result = await pool.query(`SELECT * FROM assessments WHERE id = $1`, [id]);
+  const result = await pool.query(
+    `SELECT * FROM assessments WHERE id = $1`,
+    [id]
+  );
   return result.rows[0];
 };
 
 const createAssessmentRepo = async (data) => {
   const result = await pool.query(
-    `INSERT INTO assessments (title, type, description, questions, created_by, created_at, updated_at) 
-     VALUES ($1, $2, $3, $4, $5, NOW(), NOW()) RETURNING *`,
+    `INSERT INTO assessments (
+      title, type, difficulty, time_limit_minutes, total_marks,
+      status, description, questions, created_by, published_at,
+      created_at, updated_at
+    )
+    VALUES (
+      $1, $2, $3, $4, $5, $6, $7, $8, $9,
+      CASE WHEN $6::varchar = 'active' THEN NOW() ELSE NULL END,
+      NOW(), NOW()
+    )
+    RETURNING *`,
     [
       data.title,
-      data.type || 'quiz',
+      data.type || 'Technical',
+      data.difficulty || 'Medium',
+      Number(data.time_limit_minutes) || 60,
+      Number(data.total_marks) || 100,
+      data.status || 'draft',
       data.description || '',
-      data.questions ? JSON.stringify(data.questions) : '[]',
+      JSON.stringify(data.questions ?? []),
       data.createdBy
     ]
   );
+
   return result.rows[0];
 };
 
 const updateAssessmentRepo = async (id, data) => {
   const result = await pool.query(
-    `UPDATE assessments SET title = $1, type = $2, description = $3, questions = $4, updated_at = NOW() WHERE id = $5 RETURNING *`,
+    `UPDATE assessments
+     SET
+       title = COALESCE($1, title),
+       type = COALESCE($2, type),
+       difficulty = COALESCE($3, difficulty),
+       time_limit_minutes = COALESCE($4, time_limit_minutes),
+       total_marks = COALESCE($5, total_marks),
+       description = COALESCE($6, description),
+       questions = COALESCE($7, questions),
+       updated_at = NOW()
+     WHERE id = $8
+     RETURNING *`,
     [
-      data.title,
-      data.type || 'quiz',
-      data.description || '',
-      data.questions ? JSON.stringify(data.questions) : '[]',
+      data.title ?? null,
+      data.type ?? null,
+      data.difficulty ?? null,
+      data.time_limit_minutes ?? null,
+      data.total_marks ?? null,
+      data.description ?? null,
+      data.questions !== undefined
+        ? JSON.stringify(data.questions)
+        : null,
       id
     ]
   );
+
   return result.rows[0];
 };
 
@@ -87,7 +132,19 @@ const deleteAssessmentRepo = async (id) => {
 };
 
 const archiveAssessmentRepo = async (id) => {
-  await pool.query(`DELETE FROM assessments WHERE id = $1`, [id]);
+  const result = await pool.query(
+    `UPDATE assessments
+     SET status = 'archived',
+         archived = TRUE,
+         archived_at = COALESCE(archived_at, NOW()),
+         updated_at = NOW()
+     WHERE id = $1
+       AND archived = FALSE
+     RETURNING id`,
+    [id]
+  );
+
+  return result.rows[0];
 };
 
 const assignAssessmentRepo = async (assessmentId, driveId) => {

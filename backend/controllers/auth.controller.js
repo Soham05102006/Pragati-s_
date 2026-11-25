@@ -31,6 +31,7 @@ export const DUMMY_USERS = {
   "admin@pragati.edu": { role: "admin", password: "Pragati123", name: "Master System Admin", id: 17, studentId: null },
   "admin@pragati.com": { role: "admin", password: "admin123", name: "Demo Administrator", id: 17, studentId: null },
   "admin@example.com": { role: "admin", password: "password123", name: "Demo Administrator", id: 17, studentId: null },
+  "demo@pragati.com": { role: "admin", password: "Pragati123!", name: "Demo Administrator", id: 17, studentId: null },
 };
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();

@@ -1,3 +1,4 @@
+
 import pg from "pg";
 import dotenv from "dotenv";
 import dns from "dns";
@@ -8,7 +9,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dns.setDefaultResultOrder("ipv4first");
-// Use absolute path so .env is found regardless of the working directory
+
+// Load .env using an absolute path
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const { Pool } = pg;
@@ -23,9 +25,14 @@ export const pool = new Pool({
   connectionString,
   max: process.env.DB_POOL_MAX
     ? Number.parseInt(process.env.DB_POOL_MAX, 10)
-    : (process.env.PG_POOL_SIZE ? Number.parseInt(process.env.PG_POOL_SIZE, 10) : 10),
+    : process.env.PG_POOL_SIZE
+      ? Number.parseInt(process.env.PG_POOL_SIZE, 10)
+      : 10,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: Number.parseInt(process.env.DB_CONNECTION_TIMEOUT || "15000", 10),
+  connectionTimeoutMillis: Number.parseInt(
+    process.env.DB_CONNECTION_TIMEOUT || "15000",
+    10
+  ),
   ssl:
     connectionString.includes("supabase.co") ||
     connectionString.includes("supabase.com") ||
@@ -58,4 +65,5 @@ export const connectDB = async () => {
     }
   }
 };
+
 export default connectDB;

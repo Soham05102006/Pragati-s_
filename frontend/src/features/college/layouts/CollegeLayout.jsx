@@ -39,10 +39,10 @@ const CollegeLayout = () => {
 
   if (location.pathname === "/college/add-profile") {
     return (
-      <div className={`min-h-screen transition-all duration-300 flex items-center justify-center ${
+      <div className={`college-shell min-h-screen transition-all duration-300 flex items-center justify-center ${
         darkMode ? "bg-[#1A1A1A] text-white" : "bg-slate-100 text-black"
       }`}>
-        <div className="w-full max-w-4xl p-6">
+        <div className="w-full max-w-4xl p-4 sm:p-6">
           <Outlet context={{ darkMode }} />
         </div>
       </div>
@@ -51,7 +51,7 @@ const CollegeLayout = () => {
 
   return (
     <div
-      className={`min-h-screen transition-all duration-300 ${
+      className={`college-shell min-h-screen transition-all duration-300 ${
         darkMode ? "bg-[#1A1A1A] text-white" : "bg-slate-100 text-[#2D3436]"
       }`}
     >
@@ -63,7 +63,7 @@ const CollegeLayout = () => {
         setDarkMode={setDarkMode}
       />
 
-      <div className="flex">
+      <div className="flex min-w-0">
         {/* Desktop Sidebar */}
         <div className="hidden md:block">
           <CollegeSidebar
@@ -81,9 +81,9 @@ const CollegeLayout = () => {
         />
 
         {/* Main Section */}
-        <div className="flex-1 md:ml-64 flex flex-col h-screen overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col min-h-screen md:ml-64 md:h-screen md:overflow-hidden">
           {/* Page Content */}
-          <main className="flex-1 pt-16 sm:pt-20 p-3 sm:p-6 overflow-y-auto overflow-x-hidden min-w-0">
+          <main className="min-w-0 flex-1 pt-16 sm:pt-20 p-3 sm:p-6 overflow-y-auto overflow-x-hidden">
             <Outlet
               context={{
                 darkMode,

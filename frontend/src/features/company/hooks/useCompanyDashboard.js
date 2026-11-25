@@ -30,13 +30,13 @@ export const useCompanyDashboard = () => {
         });
 
         // Convert funnelDataRes object to chart array format
-        const formattedFunnel = [
-          { stage: 'Applied', count: funnelDataRes.applied },
-          { stage: 'Screened', count: funnelDataRes.screened },
-          { stage: 'Trained', count: funnelDataRes.trained },
-          { stage: 'Shortlisted', count: funnelDataRes.shortlisted },
-          { stage: 'Selected', count: funnelDataRes.selected }
-        ];
+        const formattedFunnel = Array.isArray(funnelDataRes)
+          ? funnelDataRes.map(item => ({
+              stage: item.stage,
+              count: Number(item.count) || 0
+            }))
+          : [];
+
         setFunnelData(formattedFunnel);
 
         // Map collegeData to college statistics format

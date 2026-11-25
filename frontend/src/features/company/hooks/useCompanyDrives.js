@@ -16,7 +16,8 @@ export const useCompanyDrives = () => {
         driveName: `${d.jobTitle} Hiring Drive`,
         role: d.jobTitle,
         candidates: d.candidateCount || 0,
-        stage: d.status, // e.g. ACTIVE, PAUSED, CLOSED
+        stage: d.currentStage, // Recruitment pipeline stage
+        status: d.status, // Drive lifecycle status
         deadline: d.deadline ? new Date(d.deadline).toLocaleDateString('en-US', {
           month: 'short', day: 'numeric', year: 'numeric'
         }) : 'TBD',
@@ -86,6 +87,17 @@ export const useCompanyDrives = () => {
     }
   };
 
+  const activateDrive = async (driveId) => {
+    try {
+      const response = await drivesService.activateDrive(driveId);
+      await fetchDrives();
+      return response;
+    } catch (err) {
+      console.error('Failed to activate drive:', err);
+      throw err;
+    }
+  };
+
   const fetchCandidates = async (driveId) => {
     try {
       return await drivesService.listCandidates(driveId);
@@ -104,6 +116,7 @@ export const useCompanyDrives = () => {
     closeDrive,
     pauseDrive,
     fetchCandidates,
+    activateDrive,
     refetch: fetchDrives
   };
 };

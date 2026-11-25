@@ -155,6 +155,7 @@ export default function AdminSidebar({
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight">
+              <span className="text-orange-500">Pragati</span>{" "}
               <span className={darkMode ? "text-white" : "text-gray-900"}>Admin</span>
             </h1>
             <p className="text-[11px] font-medium tracking-wider text-gray-400 uppercase">

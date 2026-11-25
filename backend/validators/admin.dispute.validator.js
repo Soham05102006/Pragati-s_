@@ -1,4 +1,4 @@
-// admin.dispute.validator.js
+﻿// admin.dispute.validator.js
 
 export const validateDisputeId = (req, res, next) => {
   const { id } = req.params;
@@ -7,7 +7,7 @@ export const validateDisputeId = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: "Valid numeric dispute id is required.",
-      error: "Valid dispute id is required.",
+      error: "Valid numeric dispute id is required.",
     });
   }
 

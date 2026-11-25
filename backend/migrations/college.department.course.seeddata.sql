@@ -10,14 +10,16 @@
 -- Departments
 INSERT INTO departments (name, code, hod) VALUES
   ('Computer Science Engineering', 'CSE', 'Dr. Rajesh Kumar'),
-  ('Information Technology', 'IT', 'Dr. Anil Sharma');
+  ('Information Technology', 'IT', 'Dr. Anil Sharma')
+  ON CONFLICT (code) DO NOTHING;
 
 -- Courses (looked up by department code via subquery, so we don't
 -- need to hardcode department ids)
 INSERT INTO college_courses (course_name, course_code, semester, credits, department_id)
 VALUES
   ('Data Structures', 'CS201', 3, 4, (SELECT id FROM departments WHERE code = 'CSE')),
-  ('Database Management Systems', 'CS301', 5, 4, (SELECT id FROM departments WHERE code = 'CSE'));
+  ('Database Management Systems', 'CS301', 5, 4, (SELECT id FROM departments WHERE code = 'CSE'))
+  ON CONFLICT (course_code) DO NOTHING;
 
 -- Department-course mapping (owning department relationship)
 INSERT INTO department_courses (department_id, course_id, is_elective)

@@ -1,430 +1,534 @@
 import "./Offers.css";
-import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useState, useEffect, useRef, useMemo } from "react";
 import toast from "react-hot-toast";
 import api from "../../../services/api";
 
 import {
   FiSearch,
   FiFilter,
-  FiDownload,
-  FiMoreVertical,
-  FiCalendar,
   FiFileText,
+  FiCalendar,
+  FiMoreVertical,
+  FiRefreshCw,
 } from "react-icons/fi";
-import { Eye, Pencil, Trash2, X, Download } from "lucide-react";
 
-// ─── Static Data ─────────────────────────────────────────────────────────────
-
-const initialOffersData = [
-  {
-    id: 1,
-    initials: "RP",
-    name: "Rahul Patil",
-    role: "Senior Software Engineer",
-    package: "₹18 LPA",
-    status: "Accepted",
-    joining: "Jul 1, 2026",
-  },
-  {
-    id: 2,
-    initials: "SR",
-    name: "Sneha Reddy",
-    role: "UI/UX Designer",
-    package: "₹12 LPA",
-    status: "Pending",
-    joining: "Jul 15, 2026",
-  },
-  {
-    id: 3,
-    initials: "AK",
-    name: "Amit Kumar",
-    role: "Product Manager",
-    package: "₹22 LPA",
-    status: "Accepted",
-    joining: "Jun 20, 2026",
-  },
-  {
-    id: 4,
-    initials: "PS",
-    name: "Priya Sharma",
-    role: "Data Analyst",
-    package: "₹14 LPA",
-    status: "Sent",
-    joining: "Jul 10, 2026",
-  },
-  {
-    id: 5,
-    initials: "RV",
-    name: "Ravi Verma",
-    role: "DevOps Engineer",
-    package: "₹16 LPA",
-    status: "Accepted",
-    joining: "Jul 5, 2026",
-  },
-  {
-    id: 6,
-    initials: "MI",
-    name: "Meera Iyer",
-    role: "Full Stack Developer",
-    package: "₹15 LPA",
-    status: "Declined",
-    joining: "Jun 25, 2026",
-  },
-];
+import {
+  Eye,
+  Pencil,
+  Trash2,
+  X,
+  Download,
+  RotateCcw,
+  FileText,
+} from "lucide-react";
 
 const OFFER_STATUSES = ["Accepted", "Pending", "Sent", "Declined"];
 
-// ─── Row Action Menu ──────────────────────────────────────────────────────────
+const getCandidateName = (offer) =>
+  offer?.name || offer?.candidateName || "Candidate";
 
-const OfferActionsMenu = ({ offer, onView, onEdit, onDownload, onDelete }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef(null);
+const getInitials = (name = "Candidate") =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-    if (isOpen) {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [isOpen]);
+const normalizeStatus = (status) => {
+  const value = String(status || "Pending").toLowerCase();
+  return OFFER_STATUSES.find((item) => item.toLowerCase() === value) || "Pending";
+};
 
-  const handleAction = (fn) => (e) => {
-    e.stopPropagation();
-    setIsOpen(false);
-    fn(offer);
-  };
+const toDateInput = (value) => {
+  if (!value) return "";
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return value;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const formatDate = (value) => {
+  if (!value) return "—";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const normalizeOffer = (offer) => ({
+  ...offer,
+  name: getCandidateName(offer),
+  initials: getInitials(getCandidateName(offer)),
+  status: normalizeStatus(offer.status),
+  package: offer.package ?? offer.salary ?? "",
+  joining: toDateInput(
+    offer.joining || offer.joiningDate || offer.joining_date
+  ),
+  role: offer.role || offer.jobTitle || offer.position || "—",
+});
+
+/* ---------- Header (same design as TrainingHeader) ---------- */
+
+const OffersHeader = ({ total, accepted, pending, onGenerate }) => {
+  const stats = [
+    { label: "Total offers", value: total },
+    { label: "Accepted", value: accepted },
+    { label: "Pending", value: pending },
+  ].filter((item) => typeof item.value === "number");
 
   return (
-    <div className="offer-actions-wrapper" ref={menuRef}>
-      <button
-        className="offer-menu-btn"
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsOpen((prev) => !prev);
+    <div
+      className="
+        relative mb-6 overflow-hidden rounded-3xl
+        bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
+        px-5 py-7 sm:px-8 sm:py-8
+        shadow-lg shadow-indigo-600/20
+        dark:border dark:border-indigo-900
+        dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
+        dark:shadow-black/30
+      "
+    >
+      {/* dotted pattern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 dark:opacity-60"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(255,255,255,0.16) 1.5px, transparent 1.5px)",
+          backgroundSize: "22px 22px",
         }}
-        aria-label="Open actions menu"
-      >
-        <FiMoreVertical size={20} />
-      </button>
+      />
 
-      {isOpen && (
-        <div className="offer-dropdown-menu">
-          <button className="offer-dropdown-item" onClick={handleAction(onView)}>
-            <Eye size={15} className="offer-dropdown-icon" />
-            View Offer
-          </button>
-          <button className="offer-dropdown-item" onClick={handleAction(onEdit)}>
-            <Pencil size={15} className="offer-dropdown-icon" />
-            Edit Offer
-          </button>
-          <button className="offer-dropdown-item" onClick={handleAction(onDownload)}>
-            <Download size={15} className="offer-dropdown-icon" />
-            Download Offer
-          </button>
-          <div className="offer-dropdown-divider" />
+      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: title */}
+        <div className="min-w-0">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
+            <FileText size={14} className="text-white" />
+            <span className="text-xs font-semibold text-white">
+              Offer center
+            </span>
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            Offer Management
+          </h1>
+
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
+            Track, manage, and review candidate offers.
+          </p>
+
           <button
-            className="offer-dropdown-item offer-dropdown-item--danger"
-            onClick={handleAction(onDelete)}
+            type="button"
+            onClick={onGenerate}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/25"
           >
-            <Trash2 size={15} className="offer-dropdown-icon" />
-            Delete Offer
+            <FileText size={16} />
+            Generate offer
           </button>
         </div>
-      )}
+
+        {/* Right: stat boxes */}
+        {stats.length > 0 && (
+          <div className="flex shrink-0 gap-3">
+            {stats.map((item) => (
+              <div
+                key={item.label}
+                className="min-w-[110px] flex-1 rounded-2xl border border-white/25 bg-white/15 px-4 py-4 text-center sm:flex-none sm:px-5"
+              >
+                <strong className="block text-3xl font-extrabold leading-tight text-white">
+                  {item.value}
+                </strong>
+                <span className="text-xs font-medium text-white/80">
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-// ─── View Offer Modal ─────────────────────────────────────────────────────────
+/* ---------- Modal components ---------- */
 
-const ViewOfferModal = ({ offer, onClose, onDownload }) => (
-  <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-    <div className="responsive-modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      {/* Header */}
-      <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
-        <div>
-          <h3 className="text-2xl font-bold text-gray-900">Offer Details</h3>
-          <p className="text-sm text-gray-500 mt-1">Full offer information</p>
-        </div>
-        <button
-          onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 transition"
-        >
-          <X size={20} />
-        </button>
-      </div>
+const Modal = ({ children, onClose, className = "" }) => {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
-      {/* Body */}
-      <div className="p-8 space-y-6">
-        {/* Candidate */}
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-green-400 to-sky-400 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
-            {offer.initials || (offer.name || offer.candidateName || "C").slice(0, 2).toUpperCase()}
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-0.5">
-              Candidate Name
-            </p>
-            <p className="text-gray-900 font-semibold text-[16px]">{offer.name || offer.candidateName}</p>
-          </div>
-        </div>
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
 
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
-              Role
-            </p>
-            <p className="text-gray-800 font-medium text-[15px]">{offer.role}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
-              Package
-            </p>
-            <p className="text-gray-800 font-semibold text-[15px]">{offer.package}</p>
-          </div>
-        </div>
+    document.addEventListener("keydown", handleKeyDown);
 
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
-              Status
-            </p>
-            <span className={`status-badge ${(offer.status || "pending").toLowerCase()}`}>
-              {offer.status}
-            </span>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
-              Joining Date
-            </p>
-            <div className="joining-date" style={{ marginTop: 2 }}>
-              <FiCalendar />
-              <span className="text-gray-800 font-medium text-[15px]">{offer.joining || "—"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
 
-      {/* Footer */}
-      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-        {onDownload && (
-          <button
-            onClick={() => onDownload(offer)}
-            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition flex items-center gap-2"
-          >
-            <Download size={16} />
-            Download Offer Letter
-          </button>
-        )}
-        <button
-          onClick={onClose}
-          className="px-6 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition"
-        >
-          Close
-        </button>
+  return (
+    <div
+      className="offers-modal-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`offers-modal ${className}`}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        {children}
       </div>
     </div>
+  );
+};
+
+const ModalHeader = ({ title, subtitle, onClose }) => (
+  <div className="offers-modal-header">
+    <div>
+      <h2>{title}</h2>
+      <p>{subtitle}</p>
+    </div>
+    <button
+      type="button"
+      className="offers-icon-btn"
+      onClick={onClose}
+      aria-label="Close modal"
+    >
+      <X size={19} />
+    </button>
   </div>
 );
 
-// ─── Edit Offer Modal ─────────────────────────────────────────────────────────
+const ModalFooter = ({ children }) => (
+  <div className="offers-modal-footer">{children}</div>
+);
 
-const EditOfferModal = ({ offer, onClose, onSave }) => {
+const FormField = ({ label, error, children, required = false }) => (
+  <div className="offers-form-field">
+    <label>
+      {label} {required && <span className="required-mark">*</span>}
+    </label>
+    {children}
+    {error && <span className="offers-field-error">{error}</span>}
+  </div>
+);
+
+const OfferActionsMenu = ({
+  offer,
+  onView,
+  onEdit,
+  onDownload,
+  onDelete,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+
+  const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const updateMenuPosition = () => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 180;
+    const menuWidth = 180;
+
+    const top =
+      rect.bottom + 5 + menuHeight > window.innerHeight
+        ? Math.max(8, rect.top - menuHeight - 5)
+        : rect.bottom + 5;
+
+    const left = Math.max(
+      8,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+    );
+
+    setMenuPosition({ top, left });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event) => {
+      if (
+        !menuRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
+    };
+  }, [open]);
+
+  const runAction = (callback) => {
+    setOpen(false);
+    callback(offer);
+  };
+
+  return (
+    <div className="offer-actions-wrapper">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="offer-menu-btn"
+        aria-label="Offer actions"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) updateMenuPosition();
+          setOpen((previous) => !previous);
+        }}
+      >
+        <FiMoreVertical size={19} />
+      </button>
+
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="offer-dropdown-menu"
+            style={{
+              position: "fixed",
+              top: menuPosition.top,
+              left: menuPosition.left,
+              width: 180,
+              zIndex: 9999,
+            }}
+          >
+            <button onClick={() => runAction(onView)}>
+              <Eye size={15} /> View offer
+            </button>
+            <button onClick={() => runAction(onEdit)}>
+              <Pencil size={15} /> Edit offer
+            </button>
+            <button onClick={() => runAction(onDownload)}>
+              <Download size={15} /> Download offer
+            </button>
+            <div className="offer-dropdown-divider" />
+            <button
+              className="danger-action"
+              onClick={() => runAction(onDelete)}
+            >
+              <Trash2 size={15} /> Delete offer
+            </button>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};
+
+const ViewOfferModal = ({ offer, onClose, onDownload }) => (
+  <Modal onClose={onClose}>
+    <ModalHeader
+      title="Offer details"
+      subtitle="View candidate offer information"
+      onClose={onClose}
+    />
+
+    <div className="offers-modal-body">
+      <div className="offer-candidate-profile">
+        <div className="offer-avatar offer-avatar-large">
+          {offer.initials || getInitials(offer.name)}
+        </div>
+        <div>
+          <span className="offers-field-label">Candidate name</span>
+          <h3>{offer.name}</h3>
+        </div>
+      </div>
+
+      <div className="offer-details-grid">
+        <div className="offer-detail">
+          <span className="offers-field-label">Role</span>
+          <strong>{offer.role || "—"}</strong>
+        </div>
+        <div className="offer-detail">
+          <span className="offers-field-label">Package</span>
+          <strong>{offer.package || "—"}</strong>
+        </div>
+        <div className="offer-detail">
+          <span className="offers-field-label">Status</span>
+          <span className={`status-badge ${offer.status.toLowerCase()}`}>
+            {offer.status}
+          </span>
+        </div>
+        <div className="offer-detail">
+          <span className="offers-field-label">Joining date</span>
+          <strong>{formatDate(offer.joining)}</strong>
+        </div>
+      </div>
+    </div>
+
+    <ModalFooter>
+      <button className="offers-btn offers-btn-secondary" onClick={onClose}>
+        Close
+      </button>
+      <button
+        className="offers-btn offers-btn-primary"
+        onClick={() => onDownload(offer)}
+      >
+        <Download size={16} /> Download offer
+      </button>
+    </ModalFooter>
+  </Modal>
+);
+
+const EditOfferModal = ({ offer, onClose, onSave, saving }) => {
   const [form, setForm] = useState({
     name: offer.name || "",
     role: offer.role || "",
     package: offer.package || "",
-    status: offer.status || "",
-    joining: offer.joining || "",
+    status: offer.status || "Pending",
+    joining: toDateInput(offer.joining),
   });
+
   const [errors, setErrors] = useState({});
 
-  const handleChange = (field, value) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
+  const updateField = (field, value) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+    setErrors((previous) => ({ ...previous, [field]: "" }));
   };
 
-  const validate = () => {
-    const newErrors = {};
-    if (!form.name.trim()) newErrors.name = "Candidate name is required";
-    if (!form.role.trim()) newErrors.role = "Role is required";
-    if (!form.package.trim()) newErrors.package = "Package is required";
-    if (!form.status) newErrors.status = "Status is required";
-    if (!form.joining.trim()) newErrors.joining = "Joining date is required";
-    return newErrors;
-  };
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const newErrors = validate();
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    const nextErrors = {};
+
+    if (!form.name.trim()) nextErrors.name = "Candidate name is required";
+    if (!form.role.trim()) nextErrors.role = "Role is required";
+    if (!form.package.trim()) nextErrors.package = "Package is required";
+    if (!form.status) nextErrors.status = "Select an offer status";
+    if (!form.joining) nextErrors.joining = "Joining date is required";
+
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
       return;
     }
+
     onSave({
       ...offer,
       name: form.name.trim(),
       role: form.role.trim(),
       package: form.package.trim(),
       status: form.status,
-      joining: form.joining.trim(),
-      initials: form.name.trim().slice(0, 2).toUpperCase(),
+      joining: form.joining,
+      initials: getInitials(form.name),
     });
   };
 
   return (
-    <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="responsive-modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-      >
-        {/* Header */}
-        <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
-          <div>
-            <h3 className="text-2xl font-bold text-gray-900">Edit Offer</h3>
-            <p className="text-sm text-gray-500 mt-1">Update offer information</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition mt-1"
-          >
-            <X size={20} />
-          </button>
-        </div>
+    <Modal onClose={onClose} className="offers-form-modal">
+      <form onSubmit={handleSubmit}>
+        <ModalHeader
+          title="Edit offer"
+          subtitle="Update the candidate's offer information"
+          onClose={onClose}
+        />
 
-        {/* Fields */}
-        <div className="p-8 space-y-5">
-          {/* Candidate Name */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Candidate <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => handleChange("name", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.name ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
-              placeholder="e.g. Rahul Patil"
-            />
-            {errors.name && (
-              <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-            )}
-          </div>
+        <div className="offers-modal-body offers-form-grid">
+          <FormField label="Candidate name">
+            <input value={form.name} readOnly />
+          </FormField>
 
-          {/* Role */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Role <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Role" required error={errors.role}>
             <input
-              type="text"
               value={form.role}
-              onChange={(e) => handleChange("role", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.role ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
-              placeholder="e.g. Software Engineer"
+              onChange={(e) => updateField("role", e.target.value)}
+              placeholder="Enter job role"
             />
-            {errors.role && (
-              <p className="text-red-500 text-xs mt-1">{errors.role}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Package */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Package <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Package" required error={errors.package}>
             <input
-              type="text"
               value={form.package}
-              onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
-              placeholder="e.g. ₹18 LPA"
+              onChange={(e) => updateField("package", e.target.value)}
+              placeholder="Example: 8 LPA"
             />
-            {errors.package && (
-              <p className="text-red-500 text-xs mt-1">{errors.package}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Status <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Status" required error={errors.status}>
             <select
               value={form.status}
-              onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
+              onChange={(e) => updateField("status", e.target.value)}
             >
-              <option value="">Select status</option>
-              {OFFER_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {OFFER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
                 </option>
               ))}
             </select>
-            {errors.status && (
-              <p className="text-red-500 text-xs mt-1">{errors.status}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Joining Date */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Joining Date <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Joining date" required error={errors.joining}>
             <input
-              type="text"
+              type="date"
               value={form.joining}
-              onChange={(e) => handleChange("joining", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.joining ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
-              placeholder="e.g. Jul 1, 2026"
+              onChange={(e) => updateField("joining", e.target.value)}
             />
-            {errors.joining && (
-              <p className="text-red-500 text-xs mt-1">{errors.joining}</p>
-            )}
-          </div>
+          </FormField>
         </div>
 
-        {/* Footer */}
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+        <ModalFooter>
           <button
             type="button"
+            className="offers-btn offers-btn-secondary"
             onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
+            disabled={saving}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition"
+            className="offers-btn offers-btn-primary"
+            disabled={saving}
           >
-            Save Changes
+            {saving ? "Saving..." : "Save changes"}
           </button>
-        </div>
+        </ModalFooter>
       </form>
-    </div>
+    </Modal>
   );
 };
 
-// ─── Create Offer Modal ─────────────────────────────────────────────────────────
-
-const CreateOfferModal = ({ onClose, onSave }) => {
+const CreateOfferModal = ({ onClose, onSave, saving }) => {
   const [candidates, setCandidates] = useState([]);
   const [loadingCandidates, setLoadingCandidates] = useState(true);
+  const [candidateError, setCandidateError] = useState("");
   const [form, setForm] = useState({
     candidateId: "",
-    name: "",
-    role: "",
     package: "",
     status: "Pending",
     joining: "",
@@ -432,225 +536,274 @@ const CreateOfferModal = ({ onClose, onSave }) => {
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
+    let active = true;
+
     const loadCandidates = async () => {
       try {
         setLoadingCandidates(true);
-        const res = await api.get('/v1/company/candidates');
-        const list = res.data.data || res.data.candidates || [];
-        setCandidates(list);
-      } catch (err) {
-        console.error("Failed to load candidates", err);
-        toast.error("Failed to load candidates list");
+        setCandidateError("");
+
+        const response = await api.get("/v1/company/candidates");
+        const data =
+          response.data?.data || response.data?.candidates || [];
+
+        if (active) setCandidates(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Candidate loading failed:", error);
+        if (active) {
+          setCandidateError("Unable to load candidates. Please try again.");
+          toast.error("Failed to load candidates");
+        }
       } finally {
-        setLoadingCandidates(false);
+        if (active) setLoadingCandidates(false);
       }
     };
+
     loadCandidates();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleChange = (field, value) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
+  const updateField = (field, value) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+    setErrors((previous) => ({ ...previous, [field]: "" }));
   };
 
-  const validate = () => {
-    const newErrors = {};
-    if (!form.candidateId) newErrors.candidateId = "Candidate selection is required";
-    if (!form.package.trim()) newErrors.package = "Package is required";
-    if (!form.status) newErrors.status = "Status is required";
-    return newErrors;
-  };
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const newErrors = validate();
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    const nextErrors = {};
+    if (!form.candidateId) nextErrors.candidateId = "Select a candidate";
+    if (!form.package.trim()) nextErrors.package = "Package is required";
+    if (!form.status) nextErrors.status = "Select a status";
+
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
       return;
     }
+
     onSave({
       candidateId: form.candidateId,
-      name: form.name,
       package: form.package.trim(),
       status: form.status,
-      joining: form.joining.trim(),
+      joining: form.joining,
     });
   };
 
   return (
-    <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="responsive-modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-      >
-        {/* Header */}
-        <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-start justify-between">
-          <div>
-            <h3 className="text-2xl font-bold text-gray-900">Generate Offer</h3>
-            <p className="text-sm text-gray-500 mt-1">Create a new offer</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition mt-1"
-          >
-            <X size={20} />
-          </button>
-        </div>
+    <Modal onClose={onClose} className="offers-form-modal">
+      <form onSubmit={handleSubmit}>
+        <ModalHeader
+          title="Generate offer"
+          subtitle="Create a new candidate offer"
+          onClose={onClose}
+        />
 
-        {/* Fields */}
-        <div className="p-8 space-y-5">
-          {/* Candidate Dropdown */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Candidate <span className="text-red-500">*</span>
-            </label>
+        <div className="offers-modal-body offers-form-grid">
+          <FormField label="Candidate" required error={errors.candidateId}>
             {loadingCandidates ? (
-              <p className="text-xs text-gray-400">Loading candidates...</p>
+              <div className="offers-input-message">Loading candidates...</div>
+            ) : candidateError ? (
+              <div className="offers-input-message offers-error-text">
+                {candidateError}
+                <button
+                  type="button"
+                  className="offers-text-btn"
+                  onClick={() => window.location.reload()}
+                >
+                  Reload
+                </button>
+              </div>
             ) : (
               <select
                 value={form.candidateId}
-                onChange={(e) => {
-                  const cand = candidates.find(c => String(c.id || c.studentId) === String(e.target.value));
-                  setForm(prev => ({
-                    ...prev,
-                    candidateId: e.target.value,
-                    name: cand ? (cand.name || cand.candidateName) : ""
-                  }));
-                  if (errors.candidateId) setErrors(prev => ({ ...prev, candidateId: "" }));
-                }}
-                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.candidateId ? "border-red-400 bg-red-50" : "border-gray-200"
-                  }`}
+                onChange={(e) => updateField("candidateId", e.target.value)}
               >
-                <option value="">-- Select Candidate --</option>
-                {candidates.map((c) => (
-                  <option key={c.id || c.studentId} value={c.id || c.studentId}>
-                    {c.name || c.candidateName} ({c.email || c.college || "Applied"})
-                  </option>
-                ))}
+                <option value="">Select candidate</option>
+                {candidates.map((candidate) => {
+                  const id =
+                    candidate.id ??
+                    candidate.studentId ??
+                    candidate.student_id;
+                  const name =
+                    candidate.name || candidate.candidateName || "Candidate";
+
+                  return (
+                    <option key={id} value={id}>
+                      {name} ({candidate.email || candidate.college || "Applied"})
+                    </option>
+                  );
+                })}
               </select>
             )}
-            {errors.candidateId && (
-              <p className="text-red-500 text-xs mt-1">{errors.candidateId}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Package */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Package <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Package" required error={errors.package}>
             <input
-              type="text"
               value={form.package}
-              onChange={(e) => handleChange("package", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm ${errors.package ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
-              placeholder="e.g. 8 LPA"
+              onChange={(e) => updateField("package", e.target.value)}
+              placeholder="Example: 8 LPA"
             />
-            {errors.package && (
-              <p className="text-red-500 text-xs mt-1">{errors.package}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Status <span className="text-red-500">*</span>
-            </label>
+          <FormField label="Status" required error={errors.status}>
             <select
               value={form.status}
-              onChange={(e) => handleChange("status", e.target.value)}
-              className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm bg-white ${errors.status ? "border-red-400 bg-red-50" : "border-gray-200"
-                }`}
+              onChange={(e) => updateField("status", e.target.value)}
             >
-              {OFFER_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {OFFER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
                 </option>
               ))}
             </select>
-            {errors.status && (
-              <p className="text-red-500 text-xs mt-1">{errors.status}</p>
-            )}
-          </div>
+          </FormField>
 
-          {/* Joining Date */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Joining Date
-            </label>
+          <FormField label="Joining date">
             <input
               type="date"
               value={form.joining}
-              onChange={(e) => handleChange("joining", e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
+              onChange={(e) => updateField("joining", e.target.value)}
             />
-          </div>
+          </FormField>
         </div>
 
-        {/* Footer */}
-        <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+        <ModalFooter>
           <button
             type="button"
+            className="offers-btn offers-btn-secondary"
             onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
+            disabled={saving}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition"
+            className="offers-btn offers-btn-primary"
+            disabled={saving || loadingCandidates || candidates.length === 0}
           >
-            Generate Offer
+            {saving ? "Generating..." : "Generate offer"}
           </button>
-        </div>
+        </ModalFooter>
       </form>
-    </div>
+    </Modal>
   );
 };
 
-// ─── Delete Confirmation Modal ────────────────────────────────────────────────
-
-const DeleteOfferModal = ({ offer, onClose, onDelete }) => (
-  <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-    <div className="responsive-modal-panel bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div className="p-8">
-        <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-6">
-          <Trash2 size={22} />
-        </div>
-        <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Offer</h3>
-        <p className="text-sm text-gray-500">
-          Are you sure you want to delete the offer for{" "}
-          <span className="font-semibold text-gray-700">{offer.name || offer.candidateName}</span>?
-          This action cannot be undone.
-        </p>
+const DeleteOfferModal = ({ offer, onClose, onDelete, deleting }) => (
+  <Modal onClose={onClose} className="offers-delete-modal">
+    <div className="offers-modal-body">
+      <div className="offers-delete-icon">
+        <Trash2 size={23} />
       </div>
-      <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition"
-        >
-          Delete
-        </button>
-      </div>
+      <h2>Delete offer?</h2>
+      <p>
+        Are you sure you want to delete the offer for{" "}
+        <strong>{offer.name}</strong>? This action cannot be undone.
+      </p>
     </div>
+
+    <ModalFooter>
+      <button
+        className="offers-btn offers-btn-secondary"
+        onClick={onClose}
+        disabled={deleting}
+      >
+        Cancel
+      </button>
+      <button
+        className="offers-btn offers-btn-danger"
+        onClick={onDelete}
+        disabled={deleting}
+      >
+        {deleting ? "Deleting..." : "Delete offer"}
+      </button>
+    </ModalFooter>
+  </Modal>
+);
+
+/* ---------- Mobile cards (phone view only) ---------- */
+
+const OfferMobileCards = ({ offers, onView, onEdit, onDownload, onDelete }) => (
+  <div className="p-3 space-y-3">
+    {offers.map((offer) => (
+      <div
+        key={offer.id}
+        className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#162033] p-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="offer-avatar shrink-0">{offer.initials}</div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold break-words">{offer.name}</p>
+            <p className="text-xs opacity-70 break-all mt-0.5">
+              {offer.email || "Candidate"}
+            </p>
+          </div>
+
+          <OfferActionsMenu
+            offer={offer}
+            onView={onView}
+            onEdit={onEdit}
+            onDownload={onDownload}
+            onDelete={onDelete}
+          />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Role
+            </p>
+            <p className="mt-0.5 text-sm font-medium break-words">{offer.role}</p>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Package
+            </p>
+            <p className="mt-0.5 text-sm font-medium break-words">
+              {offer.package || "—"}
+            </p>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Status
+            </p>
+            <div className="mt-1">
+              <span className={`status-badge ${offer.status.toLowerCase()}`}>
+                <span className="status-dot" />
+                {offer.status}
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Joining date
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium">
+              <FiCalendar size={14} />
+              {formatDate(offer.joining)}
+            </p>
+          </div>
+        </div>
+      </div>
+    ))}
   </div>
 );
 
-// ─── Main Offers Component ────────────────────────────────────────────────────
+/* ---------- Main page ---------- */
 
 const Offers = () => {
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const [filters, setFilters] = useState({
     search: "",
@@ -658,35 +811,22 @@ const Offers = () => {
     role: "",
   });
 
-  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
-  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
-
-  // Modal state: null | 'view' | 'edit' | 'delete' | 'create'
   const [activeModal, setActiveModal] = useState(null);
   const [selectedOffer, setSelectedOffer] = useState(null);
-
-  const statuses = OFFER_STATUSES;
-  const roles = [...new Set(offers.map((o) => o.role || ""))].filter(Boolean).sort();
 
   const fetchOffers = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/v1/company/offers');
-      const data = res.data.data || [];
-      // Normalize statuses to match OFFER_STATUSES titlecase formatting
-      const normalized = data.map(o => ({
-        ...o,
-        initials: (o.name || o.candidateName || "Candidate")
-          .split(" ")
-          .map((word) => word[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase(),
-        status: o.status ? (o.status[0] + o.status.slice(1).toLowerCase()) : "Pending"
-      }));
-      setOffers(normalized);
-    } catch (err) {
-      console.warn("Backend API unavailable, using local offer data:", err.message);
+      setLoadError("");
+
+      const response = await api.get("/v1/company/offers");
+      const data = response.data?.data || response.data?.offers || [];
+
+      setOffers(Array.isArray(data) ? data.map(normalizeOffer) : []);
+    } catch (error) {
+      console.error("Failed to fetch offers:", error);
+      setLoadError("Unable to load offers. Please try again.");
+      setOffers([]);
     } finally {
       setLoading(false);
     }
@@ -696,374 +836,482 @@ const Offers = () => {
     fetchOffers();
   }, []);
 
-  const filteredOffers = offers.filter((offer) => {
-    const matchSearch =
-      (offer.name || offer.candidateName || "").toLowerCase().includes(filters.search.toLowerCase()) ||
-      (offer.role || "").toLowerCase().includes(filters.search.toLowerCase());
-    const matchStatus = !filters.status || offer.status === filters.status;
-    const matchRole = !filters.role || offer.role === filters.role;
-    return matchSearch && matchStatus && matchRole;
-  });
+  const roles = useMemo(
+    () =>
+      [
+        ...new Set(
+          offers
+            .map((offer) => offer.role)
+            .filter((role) => role && role !== "—")
+        ),
+      ].sort(),
+    [offers]
+  );
 
-  const handleSearchChange = (e) => {
-    setFilters((prev) => ({ ...prev, search: e.target.value }));
+  const filteredOffers = useMemo(() => {
+    const query = filters.search.trim().toLowerCase();
+
+    return offers.filter((offer) => {
+      const matchesSearch =
+        !query ||
+        offer.name.toLowerCase().includes(query) ||
+        offer.role.toLowerCase().includes(query) ||
+        String(offer.package).toLowerCase().includes(query);
+
+      const matchesStatus =
+        !filters.status || offer.status === filters.status;
+
+      const matchesRole = !filters.role || offer.role === filters.role;
+
+      return matchesSearch && matchesStatus && matchesRole;
+    });
+  }, [offers, filters]);
+
+  const stats = useMemo(
+    () => ({
+      total: offers.length,
+      accepted: offers.filter((offer) => offer.status === "Accepted").length,
+      pending: offers.filter((offer) => offer.status === "Pending").length,
+    }),
+    [offers]
+  );
+
+  const resetFilters = () => {
+    setFilters({ search: "", status: "", role: "" });
   };
 
-  const handleStatusSelect = (status) => {
-    setFilters((prev) => ({ ...prev, status }));
-    setStatusDropdownOpen(false);
-  };
-
-  const handleRoleSelect = (role) => {
-    setFilters((prev) => ({ ...prev, role }));
-    setRoleDropdownOpen(false);
-  };
-
-  // ── Action handlers ──
-
-  const handleView = (offer) => {
-    setSelectedOffer(offer);
-    setActiveModal("view");
-  };
-
-  const handleEdit = (offer) => {
-    setSelectedOffer(offer);
-    setActiveModal("edit");
-  };
-
-  const handleDownload = async (offer) => {
-    const candidateName = offer.name || offer.candidateName || "Candidate";
-    const sanitizedName = candidateName.replace(/[^a-zA-Z0-9_-]/g, "_");
-    const filename = `Offer_Letter_${sanitizedName}.txt`;
-
-    try {
-      let fileBlob;
-      try {
-        const response = await api.get(`/v1/company/offers/${offer.id}/download`, {
-          responseType: "blob",
-        });
-        fileBlob = response.data;
-      } catch (apiErr) {
-        console.warn("Backend offer download API unnavailable or returned error, using fallback format", apiErr);
-        const dateStr = new Date().toISOString().split("T")[0];
-        const content = `OFFER LETTER
-==================================================
-Reference Number: OFFER-${offer.id || Date.now()}
-Date: ${dateStr}
-
-Dear ${candidateName},
-
-We are pleased to offer you the position of ${offer.role || "Software Engineer"} at Pragati Corporate Network.
-
-OFFER DETAILS:
---------------------------------------------------
-Candidate Name : ${candidateName}
-Position / Role: ${offer.role || "N/A"}
-Annual Package : ${offer.package || "N/A"}
-Joining Date   : ${offer.joining || "TBD"}
-Offer Status   : ${offer.status || "PENDING"}
-
-We look forward to having you on our team.
-
-Best Regards,
-Hiring Team
-==================================================
-`;
-        fileBlob = new Blob([content], { type: "text/plain;charset=utf-8" });
-      }
-
-      const url = window.URL.createObjectURL(fileBlob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-
-      toast.success(`Offer for ${candidateName} downloaded successfully`);
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to download offer letter");
-    }
-  };
-
-  const handleDeleteRequest = (offer) => {
-    setSelectedOffer(offer);
-    setActiveModal("delete");
-  };
-
-  const handleConfirmDelete = async () => {
-    try {
-      await api.delete(`/v1/company/offers/${selectedOffer.id}`);
-      toast.success("Offer deleted successfully");
-      setActiveModal(null);
-      setSelectedOffer(null);
-      fetchOffers();
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to delete offer");
-    }
-  };
-
-  const handleSaveEdit = async (updatedOffer) => {
-    try {
-      await api.patch(`/v1/company/offers/${updatedOffer.id}/status`, {
-        status: updatedOffer.status.toUpperCase()
-      });
-      toast.success("Offer updated successfully");
-      setActiveModal(null);
-      setSelectedOffer(null);
-      fetchOffers();
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to update offer status");
-    }
-  };
-
-  const handleCreateOffer = async (newOffer) => {
-    try {
-      await api.post('/v1/company/offers', {
-        candidateId: newOffer.candidateId,
-        package: newOffer.package,
-        joining: newOffer.joining,
-        status: newOffer.status
-      });
-
-      toast.success("Offer generated successfully");
-      setActiveModal(null);
-      fetchOffers();
-    } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.error || "Failed to generate offer");
-    }
-  };
-
-  const handleCloseModal = () => {
+  const closeModal = () => {
+    if (saving || deleting) return;
     setActiveModal(null);
     setSelectedOffer(null);
   };
 
+  const openView = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("view");
+  };
+
+  const openEdit = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("edit");
+  };
+
+  const openDelete = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("delete");
+  };
+
+  const handleDownload = async (offer) => {
+    const candidateName = getCandidateName(offer);
+    const safeName = candidateName.replace(/[^a-z0-9_-]/gi, "_");
+    const filename = `Offer_Letter_${safeName}`;
+
+    try {
+      const response = await api.get(
+        `/v1/company/offers/${offer.id}/download`,
+        { responseType: "blob" }
+      );
+
+      const blob = response.data;
+      const contentType =
+        response.headers?.["content-type"] || blob.type || "";
+
+      const extension = contentType.includes("pdf") ? "pdf" : "file";
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `${filename}.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      toast.success("Offer downloaded successfully");
+    } catch (error) {
+      console.error("Offer download failed:", error);
+      toast.error("Unable to download offer. Please try again.");
+    }
+  };
+
+  // const handleCreate = async (newOffer) => {
+  //   try {
+  //     setSaving(true);
+
+  //     await api.post("/v1/company/offers", {
+  //       candidateId: newOffer.candidateId,
+  //       package: newOffer.package,
+  //       joining: newOffer.joining || null,
+  //       status: newOffer.status.toUpperCase(),
+  //     });
+
+  //     toast.success("Offer generated successfully");
+  //     setActiveModal(null);
+  //     await fetchOffers();
+  //   } catch (error) {
+  //     console.error("Offer creation failed:", error);
+  //     toast.error(
+  //       error.response?.data?.error ||
+  //       error.response?.data?.message ||
+  //       "Failed to generate offer"
+  //     );
+  //   } finally {
+  //     setSaving(false);
+  //   }
+  // };
+
+
+  const handleCreate = async (newOffer) => {
+    try {
+      setSaving(true);
+
+      const payload = {
+        candidateId: Number(newOffer.candidateId),
+        package: newOffer.package,
+        joining: newOffer.joining || null,
+        status: newOffer.status.toUpperCase(),
+      };
+
+      console.log("Creating offer:", payload);
+
+      const response = await api.post(
+        "/v1/company/offers",
+        payload
+      );
+
+      console.log("Offer created:", response.data);
+
+      if (!response.data?.success) {
+        throw new Error(
+          response.data?.message || "Offer creation failed"
+        );
+      }
+
+      toast.success("Offer generated successfully");
+
+      setActiveModal(null);
+      setSelectedOffer(null);
+
+      await fetchOffers();
+    } catch (error) {
+      console.error(
+        "Offer creation failed:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to generate offer"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+
+  const handleEdit = async (updatedOffer) => {
+    try {
+      setSaving(true);
+
+      await api.put(`/v1/company/offers/${updatedOffer.id}`, {
+        role: updatedOffer.role,
+        package: updatedOffer.package,
+        status: updatedOffer.status.toUpperCase(),
+        joining: updatedOffer.joining || null,
+      });
+
+      toast.success("Offer updated successfully");
+      setActiveModal(null);
+      setSelectedOffer(null);
+      await fetchOffers();
+    } catch (error) {
+      console.error("Offer update failed:", error);
+      toast.error(
+        error.response?.data?.message ||
+        "Failed to update offer. Check the backend update endpoint."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedOffer?.id) return;
+
+    try {
+      setDeleting(true);
+
+      await api.delete(`/v1/company/offers/${selectedOffer.id}`);
+
+      toast.success("Offer deleted successfully");
+      setActiveModal(null);
+      setSelectedOffer(null);
+      await fetchOffers();
+    } catch (error) {
+      console.error("Offer deletion failed:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to delete offer"
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <div className="offers-page">
+    <main className="offers-page">
+      {/* ================= HERO ================= */}
+      <OffersHeader
+        total={stats.total}
+        accepted={stats.accepted}
+        pending={stats.pending}
+        onGenerate={() => setActiveModal("create")}
+      />
 
-      <div className="offers-header">
-        <div>
-          <h1>Offer Management</h1>
-          <p>Track and manage candidate offers</p>
+      {/* ================= TABLE CARD ================= */}
+      <section className="offers-table-card">
+        <div className="offers-section-heading">
+          <div>
+            <h2>Candidate offers</h2>
+            <p>View and manage all generated offers.</p>
+          </div>
+          <span className="offers-result-count">
+            {filteredOffers.length} result{filteredOffers.length !== 1 ? "s" : ""}
+          </span>
         </div>
-        <button onClick={() => setActiveModal("create")} className="generate-btn">
-          <FiFileText />
-          Generate Offer
-        </button>
-      </div>
-
-      <div className="offers-stats grid grid-cols-4">
-        <div className="stat-card">
-          <h2 style={{ color: "#101828" }}>{offers.length}</h2>
-          <p>Total Offers</p>
-        </div>
-        <div className="stat-card">
-          <h2 style={{ color: "#22c55e" }}>{offers.filter(o => o.status === 'Accepted').length}</h2>
-          <p>Accepted</p>
-        </div>
-        <div className="stat-card">
-          <h2 style={{ color: "#f59e0b" }}>{offers.filter(o => o.status === 'Pending').length}</h2>
-          <p>Pending</p>
-        </div>
-        <div className="stat-card">
-          <h2 style={{ color: "#ef4444" }}>{offers.filter(o => o.status === 'Declined').length}</h2>
-          <p>Declined</p>
-        </div>
-      </div>
-
-      <div className="offers-table-card">
 
         <div className="offers-filters">
-
-          <div className="search-box">
-            <FiSearch />
+          <div className="offers-search">
+            <FiSearch size={17} />
             <input
-              type="text"
-              placeholder="Search offers..."
+              type="search"
+              placeholder="Search candidate, role, package..."
               value={filters.search}
-              onChange={handleSearchChange}
+              onChange={(event) =>
+                setFilters((previous) => ({
+                  ...previous,
+                  search: event.target.value,
+                }))
+              }
             />
-          </div>
-
-          {/* Status Filter */}
-          <div className="filter-dropdown-wrapper">
-            <button
-              className={`filter-btn ${statusDropdownOpen ? 'active' : ''}`}
-              onClick={() => {
-                setStatusDropdownOpen(!statusDropdownOpen);
-                setRoleDropdownOpen(false);
-              }}
-            >
-              <FiFilter />
-              {filters.status || "Status"}
-            </button>
-            {statusDropdownOpen && (
-              <div className="filter-dropdown-menu">
-                <button
-                  className={`dropdown-item ${!filters.status ? "active" : ""}`}
-                  onClick={() => handleStatusSelect("")}
-                >
-                  All Statuses
-                </button>
-                {statuses.map((status) => (
-                  <button
-                    key={status}
-                    className={`dropdown-item ${filters.status === status ? "active" : ""
-                      }`}
-                    onClick={() => handleStatusSelect(status)}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
+            {filters.search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() =>
+                  setFilters((previous) => ({ ...previous, search: "" }))
+                }
+              >
+                <X size={15} />
+              </button>
             )}
           </div>
 
-          {/* Role Filter */}
-          <div className="filter-dropdown-wrapper role-filter-dropdown">
-            <button
-              className={`filter-btn ${roleDropdownOpen ? 'active' : ''}`}
-              onClick={() => {
-                setRoleDropdownOpen(!roleDropdownOpen);
-                setStatusDropdownOpen(false);
-              }}
+          <div className="offers-filter-control">
+            <FiFilter size={16} />
+            <select
+              aria-label="Filter by status"
+              value={filters.status}
+              onChange={(event) =>
+                setFilters((previous) => ({
+                  ...previous,
+                  status: event.target.value,
+                }))
+              }
             >
-              <FiFilter />
-              {filters.role || "Role"}
-            </button>
-            {roleDropdownOpen && (
-              <div className="filter-dropdown-menu role-dropdown-menu">
-                <button
-                  className={`dropdown-item ${!filters.role ? "active" : ""}`}
-                  onClick={() => handleRoleSelect("")}
-                >
-                  All Roles
-                </button>
-                {roles.map((role) => (
-                  <button
-                    key={role}
-                    className={`dropdown-item ${filters.role === role ? "active" : ""
-                      }`}
-                    onClick={() => handleRoleSelect(role)}
-                  >
-                    {role}
-                  </button>
-                ))}
-              </div>
-            )}
+              <option value="">All statuses</option>
+              {OFFER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
           </div>
 
+          <div className="offers-filter-control">
+            <FiFilter size={16} />
+            <select
+              aria-label="Filter by role"
+              value={filters.role}
+              onChange={(event) =>
+                setFilters((previous) => ({
+                  ...previous,
+                  role: event.target.value,
+                }))
+              }
+            >
+              <option value="">All roles</option>
+              {roles.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            className="offers-reset-btn"
+            onClick={resetFilters}
+            disabled={!filters.search && !filters.status && !filters.role}
+          >
+            <RotateCcw size={15} />
+            Reset
+          </button>
         </div>
 
-        <div className="table-wrapper">
+        <div className="offers-table-wrapper">
           {loading ? (
-            <div className="flex justify-center py-8">
-              <span className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
+            <div className="offers-state">
+              <span className="offers-spinner" />
+              <p>Loading offers...</p>
+            </div>
+          ) : loadError ? (
+            <div className="offers-state">
+              <p>{loadError}</p>
+              <button
+                className="offers-btn offers-btn-primary"
+                onClick={fetchOffers}
+              >
+                <FiRefreshCw /> Try again
+              </button>
             </div>
           ) : filteredOffers.length === 0 ? (
-            <div className="empty-state">
-              <p>No offers found</p>
+            <div className="offers-state">
+              <div className="offers-empty-icon">
+                <FiFileText size={25} />
+              </div>
+              <h3>No offers found</h3>
+              <p>
+                {offers.length
+                  ? "Try changing your search or filters."
+                  : "Generate an offer to get started."}
+              </p>
+              {offers.length > 0 ? (
+                <button
+                  className="offers-btn offers-btn-secondary"
+                  onClick={resetFilters}
+                >
+                  Clear filters
+                </button>
+              ) : (
+                <button
+                  className="offers-btn offers-btn-primary"
+                  onClick={() => setActiveModal("create")}
+                >
+                  Generate offer
+                </button>
+              )}
             </div>
           ) : (
-            <table className="offers-table">
+            <>
+              {/* Phone: cards */}
+              <div className="block md:hidden">
+                <OfferMobileCards
+                  offers={filteredOffers}
+                  onView={openView}
+                  onEdit={openEdit}
+                  onDownload={handleDownload}
+                  onDelete={openDelete}
+                />
+              </div>
 
-              <thead>
-                <tr>
-                  <th>CANDIDATE</th>
-                  <th>ROLE</th>
-                  <th>PACKAGE</th>
-                  <th>STATUS</th>
-                  <th>JOINING DATE</th>
-                  <th>ACTIONS</th>
-                </tr>
-              </thead>
+              {/* Desktop / tablet: table */}
+              <div className="hidden md:block">
+                <table className="offers-table">
+                  <thead>
+                    <tr>
+                      <th>Candidate</th>
+                      <th>Role</th>
+                      <th>Package</th>
+                      <th>Status</th>
+                      <th>Joining date</th>
+                      <th className="offers-actions-heading">Actions</th>
+                    </tr>
+                  </thead>
 
-              <tbody>
-                {filteredOffers.map((offer) => (
-                  <tr key={offer.id}>
-
-                    <td>
-                      <div className="candidate-cell">
-                        <div className="avatar">
-                          {offer.initials || (offer.name || offer.candidateName || "C").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()}
-                        </div>
-                        <span>{offer.name || offer.candidateName}</span>
-                      </div>
-                    </td>
-
-                    <td>{offer.role}</td>
-
-                    <td className="package">{offer.package}</td>
-
-                    <td>
-                      <span className={`status-badge ${(offer.status || "Pending").toLowerCase()}`}>
-                        {offer.status || "Pending"}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="joining-date">
-                        <FiCalendar />
-                        {offer.joining || "—"}
-                      </div>
-                    </td>
-
-                    <td>
-                      <OfferActionsMenu
-                        offer={offer}
-                        onView={handleView}
-                        onEdit={handleEdit}
-                        onDownload={handleDownload}
-                        onDelete={handleDeleteRequest}
-                      />
-                    </td>
-
-                  </tr>
-                ))}
-              </tbody>
-
-            </table>
+                  <tbody>
+                    {filteredOffers.map((offer) => (
+                      <tr key={offer.id}>
+                        <td>
+                          <div className="offers-candidate-cell">
+                            <div className="offer-avatar">{offer.initials}</div>
+                            <div className="offers-candidate-info">
+                              <strong>{offer.name}</strong>
+                              <small>{offer.email || "Candidate"}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{offer.role}</td>
+                        <td className="offers-package">{offer.package || "—"}</td>
+                        <td>
+                          <span
+                            className={`status-badge ${offer.status.toLowerCase()}`}
+                          >
+                            <span className="status-dot" />
+                            {offer.status}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="offers-joining-date">
+                            <FiCalendar size={15} />
+                            {formatDate(offer.joining)}
+                          </span>
+                        </td>
+                        <td className="offers-actions-cell">
+                          <OfferActionsMenu
+                            offer={offer}
+                            onView={openView}
+                            onEdit={openEdit}
+                            onDownload={handleDownload}
+                            onDelete={openDelete}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
-
-      </div>
-
-      {/* ── Modals ── */}
+      </section>
 
       {activeModal === "view" && selectedOffer && (
-        <ViewOfferModal offer={selectedOffer} onClose={handleCloseModal} onDownload={handleDownload} />
+        <ViewOfferModal
+          offer={selectedOffer}
+          onClose={closeModal}
+          onDownload={handleDownload}
+        />
       )}
 
       {activeModal === "edit" && selectedOffer && (
         <EditOfferModal
           offer={selectedOffer}
-          onClose={handleCloseModal}
-          onSave={handleSaveEdit}
+          onClose={closeModal}
+          onSave={handleEdit}
+          saving={saving}
+        />
+      )}
+
+      {activeModal === "create" && (
+        <CreateOfferModal
+          onClose={closeModal}
+          onSave={handleCreate}
+          saving={saving}
         />
       )}
 
       {activeModal === "delete" && selectedOffer && (
         <DeleteOfferModal
           offer={selectedOffer}
-          onClose={handleCloseModal}
-          onDelete={handleConfirmDelete}
+          onClose={closeModal}
+          onDelete={handleDelete}
+          deleting={deleting}
         />
       )}
-
-      {activeModal === 'create' && (
-        <CreateOfferModal
-          onClose={handleCloseModal}
-          onSave={handleCreateOffer}
-        />
-      )}
-
-    </div>
+    </main>
   );
 };
 

@@ -38,6 +38,9 @@ html.dark .card-header h2 {
 }
 
 .chart-wrapper {
-  height: 240px;
+  height: 210px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   margin-top: 16px;
 }

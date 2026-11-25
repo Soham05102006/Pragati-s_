@@ -72,6 +72,17 @@ export const candidateService = {
     }
   },
 
+    // Update candidate profile
+  updateCandidate: async (id, payload) => {
+    try {
+      const response = await api.patch(`/v1/company/candidates/${id}`, payload);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating candidate:', error);
+      throw error;
+    }
+  },
+
   // Update candidate status
   updateCandidateStatus: async (id, status) => {
     try {
@@ -101,17 +112,19 @@ export const candidateService = {
     }
   },
 
-  // Export candidates as CSV
+    // Export candidates as PDF
   exportCandidates: async (filters = {}) => {
     try {
       const response = await api.get('/v1/company/candidates/export', {
         params: filters,
         responseType: 'blob'
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(
+        new Blob([response.data], { type: 'application/pdf' })
+      );
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'candidates_list.csv');
+      link.setAttribute('download', 'candidates_list.pdf');
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -121,7 +134,6 @@ export const candidateService = {
       throw error;
     }
   },
-
   // Bulk Shortlist
   bulkShortlistCandidates: async (ids) => {
     try {

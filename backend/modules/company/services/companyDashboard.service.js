@@ -57,53 +57,19 @@ const getDashboardStats = async (companyId) => {
 };
 
 const getDashboardFunnel = async (companyId) => {
-  const appliedRes = await pool.query(
-    `SELECT COUNT(*) FROM student_drive_progress WHERE company_id = $1`,
+  const result = await pool.query(
+    `SELECT
+       INITCAP(LOWER(TRIM(stage))) AS stage,
+       COUNT(*)::int AS count
+     FROM student_drive_progress
+     WHERE company_id = $1
+       AND NULLIF(TRIM(stage), '') IS NOT NULL
+     GROUP BY LOWER(TRIM(stage))
+     ORDER BY LOWER(TRIM(stage))`,
     [companyId]
   );
-  const applied = parseInt(appliedRes.rows[0]?.count || 0, 10);
 
-  const screenedRes = await pool.query(
-    `SELECT COUNT(*) FROM student_drive_progress 
-     WHERE company_id = $1 AND stage IN ('tested', 'trained', 'selected')`,
-    [companyId]
-  );
-  const screened = parseInt(screenedRes.rows[0]?.count || 0, 10);
-
-  const trainedRes = await pool.query(
-    `SELECT COUNT(*) FROM student_drive_progress 
-     WHERE company_id = $1 AND stage IN ('trained', 'selected')`,
-    [companyId]
-  );
-  const trained = parseInt(trainedRes.rows[0]?.count || 0, 10);
-
-  const shortlistedRes = await pool.query(
-    `SELECT COUNT(*) FROM student_drive_progress 
-     WHERE company_id = $1 AND stage = 'selected'`,
-    [companyId]
-  );
-  const shortlisted = parseInt(shortlistedRes.rows[0]?.count || 0, 10);
-
-  const selected = shortlisted;
-
-  // Return realistic mock fallback if database records are empty
-  if (applied === 0) {
-    return {
-      applied: 1500,
-      screened: 900,
-      trained: 650,
-      shortlisted: 300,
-      selected: 80
-    };
-  }
-
-  return {
-    applied,
-    screened,
-    trained,
-    shortlisted,
-    selected
-  };
+  return result.rows;
 };
 
 const getCollegeStats = async (companyId) => {

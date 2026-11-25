@@ -136,7 +136,7 @@ const AssessmentTable = ({
                         Edit
                       </button>
 
-                      {assessment.status?.toLowerCase() !== "published" && (
+                      {assessment.status?.toLowerCase() !== "archived" && (
                         <button
                           onClick={() => onPublish && onPublish(assessment)}
                           className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${

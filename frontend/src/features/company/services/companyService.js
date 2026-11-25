@@ -1,11 +1,15 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL 
-    ? `${import.meta.env.VITE_API_URL}/api/v1/company` 
+  baseURL: import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api/v1/company`
     : "http://localhost:5001/api/v1/company",
 });
 
+const getBackendAssetUrl = (url) => {
+  if (!url || /^https?:\/\//i.test(url)) return url;
+  return `${new URL(API.defaults.baseURL).origin}${url.startsWith("/") ? "" : "/"}${url}`;
+};
 /* Add Token To Every Request */
 
 API.interceptors.request.use((config) => {
@@ -55,7 +59,7 @@ export const getActivityFeed = async () => {
 export const getCompanySettings = async () => {
   const response = await API.get("/settings");
 
-  return response.data;
+  return { ...response.data, companyLogo: getBackendAssetUrl(response.data.companyLogo) };
 };
 
 export const updateCompanySettings = async (settingsData) => {
@@ -64,20 +68,16 @@ export const updateCompanySettings = async (settingsData) => {
   return response.data;
 };
 
+/* Company Logo*/
 export const uploadCompanyLogo = async (file) => {
   const formData = new FormData();
 
   formData.append("logo", file);
 
-  const response = await API.post("/logo", formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
+  const response = await API.post("/logo", formData);
 
-  return response.data;
+  return { ...response.data, logoUrl: getBackendAssetUrl(response.data.logoUrl) };
 };
-
 /* Company Team Members */
 
 export const getCompanyTeam = async () => {

@@ -23,3 +23,7 @@ export const updateCompanyTeamMemberService = async (id, body) => {
 export const deleteCompanyTeamMemberService = async (id) => {
   return await repository.deleteTeamMemberRepo(id);
 };
+
+export const updateCompanyLogoService = async (companyId, logoUrl) => {
+  return await repository.updateCompanyLogoRepo(companyId, logoUrl);
+};

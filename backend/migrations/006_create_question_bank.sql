@@ -1,6 +1,8 @@
 -- ENUM: difficulty_level
+DO $$ BEGIN
 CREATE TYPE difficulty_level AS ENUM ('easy', 'medium', 'hard');
-
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 -- TABLE: question_bank
 CREATE TABLE IF NOT EXISTS question_bank (
   id              SERIAL PRIMARY KEY,
@@ -45,7 +47,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
 );
 
 -- INDEXES
-CREATE INDEX idx_question_bank_mentor_id ON question_bank(mentor_id);
-CREATE INDEX idx_question_tags_name ON question_tags(tag_name);
-CREATE INDEX idx_question_bank_type ON question_bank(type);
-CREATE INDEX idx_quiz_attempts_student ON quiz_attempts(student_id, assessment_id);
+CREATE INDEX IF NOT EXISTS idx_question_bank_mentor_id ON question_bank(mentor_id);
+CREATE INDEX IF NOT EXISTS idx_question_tags_name ON question_tags(tag_name);
+CREATE INDEX IF NOT EXISTS idx_question_bank_type ON question_bank(type);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_student ON quiz_attempts(student_id, assessment_id);

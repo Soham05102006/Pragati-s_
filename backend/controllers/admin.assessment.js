@@ -1,4 +1,4 @@
-import { pool } from '../config/db.js';
+﻿import { pool } from '../config/db.js';
 import Joi from 'joi';
 import { resolveStudentId } from '../utils/studentAssessmentIdentity.js';
 
@@ -38,8 +38,6 @@ export const createAssessment = async (req, res) => {
     const { title, description, type, difficulty, timeLimitMinutes, totalMarks, questions } = req.body;
     const userId = req.user?.id || req.user?.userId || null;
 
-    const normalizedType = (type && type.toLowerCase() === 'quiz') ? 'MCQ' : (type || 'MCQ');
-
     const result = await pool.query(
       `INSERT INTO assessments (title, description, type, difficulty, time_limit_minutes, total_marks, questions, created_by, status, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'draft', NOW(), NOW())
@@ -47,7 +45,7 @@ export const createAssessment = async (req, res) => {
       [
         title,
         description || '',
-        normalizedType,
+        (type && type.toLowerCase() === 'quiz') ? 'MCQ' : (type || 'MCQ'),
         difficulty || 'Medium',
         timeLimitMinutes || 30,
         totalMarks || 100,
@@ -748,3 +746,4 @@ export const assignAssessmentToDrive = async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 };
+

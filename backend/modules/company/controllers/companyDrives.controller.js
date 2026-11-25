@@ -129,6 +129,27 @@ const pauseDrive = async (req, res, next) => {
   }
 };
 
+const activateDrive = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const success = await service.activateCompanyDrive(companyId, req.params.id);
+    if (!success) {
+      return res.status(404).json({ success: false, error: 'Drive not found' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Drive activated successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const listCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
@@ -150,5 +171,6 @@ export {
   updateDrive,
   closeDrive,
   pauseDrive,
+  activateDrive,
   listCandidates
 };
