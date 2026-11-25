@@ -10,8 +10,12 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
     <aside
       className={`
         company-sidebar
-        fixed left-0 z-50
-        h-screen w-64
+        fixed left-0 top-0
+        z-[1100] md:z-50
+        h-[100dvh] md:h-[calc(100dvh-70px)]
+        w-[280px] max-w-[85vw]
+        md:top-[70px] md:w-[88px] md:max-w-none
+        lg:w-[280px]
         overflow-y-auto overflow-x-hidden
         transition-transform duration-300 ease-in-out
         ${
@@ -21,8 +25,6 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
         }
         ${openSidebar ? "translate-x-0" : "-translate-x-full"}
         md:translate-x-0
-        top-0 md:top-[70px]
-        md:h-[calc(100vh-70px)]
       `}
       style={{
         borderRight: darkMode
@@ -59,7 +61,7 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
         }
       `}</style>
 
-      {/* Mobile header */}
+      {/* Mobile header (drawer only) */}
       <div
         className={`md:hidden flex items-center justify-between px-4 py-4 border-b ${
           darkMode ? "border-indigo-500/15" : "border-indigo-100"
@@ -69,6 +71,7 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
           Navigation
         </span>
         <button
+          type="button"
           onClick={closeSidebar}
           className={`p-1.5 rounded-lg transition-colors ${
             darkMode
@@ -81,10 +84,10 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
         </button>
       </div>
 
-      {/* Brand card (same colours and dots as Reports hero) */}
+      {/* Brand card */}
       <div className="px-3 pt-4">
         <div
-          className="relative overflow-hidden rounded-2xl px-4 py-4 shadow-lg shadow-indigo-600/20"
+          className="relative overflow-hidden rounded-2xl px-4 py-4 shadow-lg shadow-indigo-600/20 md:max-lg:px-0"
           style={{
             background: darkMode
               ? "linear-gradient(to right, #1e1b4b, #2e2a7a, #3b1d6e)"
@@ -104,14 +107,16 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
             }}
           />
 
-          <div className="relative flex items-center gap-3">
+          <div className="relative flex items-center gap-3 md:max-lg:justify-center md:max-lg:gap-0">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/30"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/30"
               style={{ background: "rgba(255,255,255,0.15)" }}
             >
               <RiBuilding2Line size={20} style={{ color: "#ffffff" }} />
             </div>
-            <div className="min-w-0">
+
+            {/* Text hidden in the tablet icon rail */}
+            <div className="min-w-0 md:max-lg:hidden">
               <p className="truncate text-sm font-extrabold" style={{ color: "#ffffff" }}>
                 Company Portal
               </p>
@@ -131,18 +136,20 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
             <NavLink
               key={index}
               to={item.path}
+              title={item.name}
               onClick={closeSidebar}
               className={({ isActive }) => `
                 group relative flex items-center gap-3
                 px-3 py-2.5
                 rounded-2xl
                 transition-all duration-200
+                md:max-lg:justify-center md:max-lg:gap-0 md:max-lg:px-0
                 ${
                   isActive
                     ? "text-white font-bold shadow-none"
                     : darkMode
-                      ? "text-slate-400 hover:text-white hover:bg-slate-800/70 hover:translate-x-1 font-medium"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-indigo-50 hover:translate-x-1 font-medium"
+                      ? "text-slate-400 hover:text-white hover:bg-slate-800/70 hover:translate-x-1 md:max-lg:hover:translate-x-0 font-medium"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-indigo-50 hover:translate-x-1 md:max-lg:hover:translate-x-0 font-medium"
                 }
               `}
               style={({ isActive }) =>
@@ -172,13 +179,16 @@ export default function CompanySideBar({ openSidebar, setOpenSidebar, darkMode }
                     <Icon size={18} />
                   </div>
 
-                  <span className="flex-1 truncate text-[15px]">{item.name}</span>
+                  {/* label (hidden in tablet icon rail) */}
+                  <span className="flex-1 truncate text-[15px] md:max-lg:hidden">
+                    {item.name}
+                  </span>
 
-                  {/* active dot */}
+                  {/* active dot (hidden in tablet icon rail) */}
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="h-2 w-2 flex-shrink-0 rounded-full bg-white/90"
+                      className="h-2 w-2 flex-shrink-0 rounded-full bg-white/90 md:max-lg:hidden"
                     />
                   )}
                 </>

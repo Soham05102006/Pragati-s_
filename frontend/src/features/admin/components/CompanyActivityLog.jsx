@@ -3,7 +3,7 @@ export default function CompanyActivityLog({
   darkMode = false,
 }) {
   return (
-    <div className={`rounded-xl p-4 shadow-sm transition ${darkMode ? "bg-slate-950 border border-slate-700" : "bg-white border border-slate-200"}`}>
+    <div className={`rounded-2xl p-4 shadow-sm transition ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white border border-slate-200"}`}>
       <h2 className={`text-xl font-semibold mb-4 ${darkMode ? "text-white" : "text-slate-900"}`}>
         Recent Activity
       </h2>

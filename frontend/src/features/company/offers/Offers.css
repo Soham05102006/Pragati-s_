@@ -1,4 +1,3 @@
-
 /* =========================================================
    OFFERS PAGE — THEME VARIABLES
 ========================================================= */
@@ -515,7 +514,7 @@ html.dark .offers-page,
 }
 
 /* =========================================================
-   ACTION MENU
+   ACTION MENU (Training Management jaisa indigo style)
 ========================================================= */
 
 .offer-actions-wrapper {
@@ -547,10 +546,10 @@ html.dark .offers-page,
 .offer-dropdown-menu {
   width: 180px;
   padding: 6px;
-  border: 1px solid #374151;
-  background: #000000;
+  border: 1px solid #4338ca;
+  background: #1e1b4b;
   border-radius: 11px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.13);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
   animation: offersMenuIn 0.15s ease;
 }
 
@@ -582,11 +581,11 @@ html.dark .offers-page,
 }
 
 .offer-dropdown-menu button:hover {
-  background: #262626;
+  background: #312e81;
 }
 
 .offer-dropdown-menu button.danger-action {
-  color: #dc2626;
+  color: #f87171;
 }
 
 .offer-dropdown-menu button.danger-action:hover {
@@ -596,7 +595,7 @@ html.dark .offers-page,
 .offer-dropdown-divider {
   height: 1px;
   margin: 5px 0;
-  background: var(--offers-border);
+  background: #3730a3;
 }
 
 /* =========================================================

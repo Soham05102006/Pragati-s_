@@ -6,9 +6,9 @@ const listStudents = async (req, res) => {
 
         res.status(200).json({
             students,
-            total: students.length,
+            total: students.total !== undefined ? students.total : students.length,
             page: parseInt(req.query.page) || 1,
-            limit: parseInt(req.query.limit) || 20,
+            limit: parseInt(req.query.limit) || 100,
         });
     } catch (err) {
         res.status(500).json({

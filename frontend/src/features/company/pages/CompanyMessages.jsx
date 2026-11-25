@@ -52,6 +52,135 @@ const getLocalDateTime = (date) => {
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
 };
 
+// Pending / failed / kuch bhi ho -> sirf "sent" ya "scheduled" return karta h
+/* ---------- Schedule tracking (backend schedule time na bheje tab bhi kaam karta h) ---------- */
+
+const SCHEDULE_STORE_KEY = "company_scheduled_notifications";
+let scheduleStore = null;
+
+const loadScheduleStore = () => {
+  if (scheduleStore) return scheduleStore;
+  try {
+    const raw = localStorage.getItem(SCHEDULE_STORE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    scheduleStore = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    scheduleStore = [];
+  }
+  return scheduleStore;
+};
+
+const saveScheduleStore = (list) => {
+  scheduleStore = list;
+  try {
+    localStorage.setItem(SCHEDULE_STORE_KEY, JSON.stringify(list.slice(-200)));
+  } catch {
+    /* ignore */
+  }
+};
+
+// Jab user "Schedule" dabata h tab entry save hoti h (id ki zarurat nahi, title + message + time se match hota h)
+const addScheduledEntry = ({ title, message, scheduleTime }) => {
+  saveScheduleStore([
+    ...loadScheduleStore(),
+    { title, message, scheduleTime, savedAt: Date.now() },
+  ]);
+};
+
+const normalizeText = (v) => String(v || "").replace(/\s+/g, " ").trim();
+
+// Mail us hi waqt bani honi chahiye jab schedule dabaya tha (sirf 2 min ka fark, ya server time zone ka fark)
+const timeMatches = (diff) => {
+  const tolerance = 2 * 60 * 1000;
+  const tzShift = Math.abs(new Date().getTimezoneOffset()) * 60 * 1000;
+  return diff <= tolerance || Math.abs(diff - tzShift) <= tolerance;
+};
+
+const getStoredSchedule = (log) => {
+  const store = loadScheduleStore();
+  if (!store.length) return null;
+
+  const title = normalizeText(log.title || log.subject);
+  const message = normalizeText(log.message);
+  const created = new Date(
+    log.createdAt || log.created_at || log.sentAt || log.sent_at || 0
+  ).getTime();
+
+  let best = null;
+  let bestDiff = Infinity;
+
+  store.forEach((entry) => {
+    if (normalizeText(entry.title) !== title) return;
+    if (normalizeText(entry.message) !== message) return;
+
+    if (!created) {
+      if (bestDiff === Infinity) best = entry;
+      return;
+    }
+
+    const diff = Math.abs(created - entry.savedAt);
+    if (timeMatches(diff) && diff < bestDiff) {
+      best = entry;
+      bestDiff = diff;
+    }
+  });
+
+  return best ? best.scheduleTime : null;
+};
+
+// Log m se schedule time dhundta h (kisi bhi naam se: scheduledAt, schedule_time, scheduled_for, sendAt...)
+const getScheduleValue = (log) => {
+  if (!log || typeof log !== "object") return null;
+
+  const stored = getStoredSchedule(log);
+  if (stored) return stored;
+
+  const knownKeys = [
+    "scheduledAt", "scheduled_at", "scheduleTime", "schedule_time",
+    "scheduledFor", "scheduled_for", "scheduledTime", "scheduled_time",
+    "scheduleDate", "schedule_date", "scheduledDate", "scheduled_date",
+    "sendAt", "send_at", "sendTime", "send_time", "sendOn", "send_on",
+  ];
+  for (const k of knownKeys) {
+    if (log[k]) return log[k];
+  }
+
+  // koi bhi key jisme "schedul" ho aur value valid date ho
+  for (const k of Object.keys(log)) {
+    if (/schedul/i.test(k) && log[k] && !Number.isNaN(new Date(log[k]).getTime())) {
+      return log[k];
+    }
+  }
+  return null;
+};
+
+const getDisplayStatus = (log) => {
+  const st = String(log.status || "").toLowerCase();
+
+  // Jo mail is page se "Schedule for Later" se bheji gayi, jab tak time nahi aata tab tak Scheduled
+  const storedSchedule = getStoredSchedule(log);
+  if (storedSchedule) {
+    const sd = new Date(storedSchedule);
+    if (!Number.isNaN(sd.getTime()) && sd.getTime() > Date.now()) return "scheduled";
+  }
+
+  // Backend ne already sent bol diya
+  if (st === "sent" || st === "delivered" || st === "completed") return "sent";
+
+  // Backend ne scheduled bol diya
+  if (st === "scheduled" || st === "queued") return "scheduled";
+
+  // Pending / failed / unknown: schedule time dekho
+  const scheduledValue = getScheduleValue(log);
+  if (scheduledValue) {
+    const d = new Date(scheduledValue);
+    if (!Number.isNaN(d.getTime()) && d.getTime() > Date.now()) return "scheduled";
+  }
+
+  // Schedule time nahi h ya nikal chuka h
+  return "sent";
+};
+
 const cardClass =
   "w-full min-w-0 bg-white dark:bg-[#0b1220] rounded-3xl border border-slate-200 dark:border-slate-600/70 shadow-sm";
 
@@ -63,11 +192,11 @@ const labelClass =
 
 // ---------- Header (same design as TrainingHeader) ----------
 
-const MessagesHeader = ({ total, scheduled, failed }) => {
+const MessagesHeader = ({ total, sent, scheduled }) => {
   const stats = [
-    { label: "Total sent", value: total },
+    { label: "Total", value: total },
+    { label: "Sent", value: sent },
     { label: "Scheduled", value: scheduled },
-    { label: "Failed", value: failed },
   ].filter((item) => typeof item.value === "number");
 
   return (
@@ -172,22 +301,12 @@ const ChannelButton = ({ checked, onClick, label }) => (
 const StatusBadge = ({ status }) => {
   const s = String(status || "").toLowerCase();
   const isSent = s === "sent";
-  const isFailed = s === "failed";
-  const isScheduled = s === "scheduled";
 
-  const label = isSent
-    ? "Sent"
-    : isFailed
-      ? "Failed"
-      : isScheduled
-        ? "Scheduled"
-        : status || "Pending";
+  const label = isSent ? "Sent" : "Scheduled";
 
   const cls = isSent
     ? "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30"
-    : isFailed
-      ? "bg-red-50 text-red-600 border-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30"
-      : "bg-cyan-50 text-cyan-600 border-cyan-100 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/30";
+    : "bg-cyan-50 text-cyan-600 border-cyan-100 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/30";
 
   return (
     <span
@@ -214,6 +333,7 @@ const CompanyMessages = () => {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [tick, setTick] = useState(0); // har 30 sec m status dobara check karne ke liye
 
   const textareaRef = useRef(null);
 
@@ -224,7 +344,10 @@ const CompanyMessages = () => {
       setLoadingHistory(true);
       const res = await api.get("/v1/company/notifications");
       const data = res.data?.data;
-      setHistory(Array.isArray(data) ? data : []);
+      // TEMP DEBUG: browser console (F12) m dekho, sahi ho jaye to ye line hata dena
+      console.log("NOTIFICATION HISTORY SAMPLE:", Array.isArray(data) ? data.slice(0, 3) : data);
+      const list = Array.isArray(data) ? data : [];
+      setHistory(list);
     } catch (err) {
       console.error("Error loading notification history:", err);
       toast.error("Unable to load notification history.");
@@ -238,33 +361,38 @@ const CompanyMessages = () => {
     fetchHistory();
   }, []);
 
+  // Har 30 second m Scheduled -> Sent apne aap update hota rahe
+  useEffect(() => {
+    const timer = setInterval(() => setTick((t) => t + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   const stats = useMemo(() => {
-    const count = (st) =>
-      history.filter((h) => String(h.status || "").toLowerCase() === st).length;
+    const count = (st) => history.filter((h) => getDisplayStatus(h) === st).length;
     return {
       total: history.length,
+      sent: count("sent"),
       scheduled: count("scheduled"),
-      failed: count("failed"),
     };
-  }, [history]);
+  }, [history, tick]);
 
   const filteredHistory = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return history.filter((log) => {
-      const st = String(log.status || "").toLowerCase();
+      const st = getDisplayStatus(log);
       if (statusFilter !== "all" && st !== statusFilter) return false;
       if (!term) return true;
       const text = `${log.title || log.subject || ""} ${log.message || ""}`.toLowerCase();
       return text.includes(term);
     });
-  }, [history, searchTerm, statusFilter]);
+  }, [history, searchTerm, statusFilter, tick]);
 
   const formatNotificationDate = (log) => {
-    const status = String(log.status || "").toLowerCase();
+    const status = getDisplayStatus(log);
     const dateValue =
       status === "sent"
         ? log.sentAt || log.sent_at || log.createdAt || log.created_at
-        : log.scheduledAt || log.scheduled_at || log.createdAt || log.created_at;
+        : getScheduleValue(log) || log.createdAt || log.created_at;
 
     if (!dateValue) return "Date not available";
     const date = new Date(dateValue);
@@ -377,13 +505,21 @@ const CompanyMessages = () => {
         });
         toast.success("Notification sent successfully!");
       } else {
-        await api.post("/v1/company/notifications/schedule", {
+        const scheduleRes = await api.post("/v1/company/notifications/schedule", {
           title: subject,
           message,
           recipientGroup,
           channels: activeChannels,
           scheduleTime,
         });
+
+        console.log("SCHEDULE RESPONSE:", scheduleRes?.data);
+        addScheduledEntry({
+          title: subject,
+          message,
+          scheduleTime,
+        });
+
         toast.success("Notification scheduled successfully!");
       }
 
@@ -409,8 +545,8 @@ const CompanyMessages = () => {
       {/* ================= HERO ================= */}
       <MessagesHeader
         total={stats.total}
+        sent={stats.sent}
         scheduled={stats.scheduled}
-        failed={stats.failed}
       />
 
       {/* ================= COMPOSE CARD ================= */}
@@ -661,7 +797,6 @@ const CompanyMessages = () => {
               <option value="all">Status</option>
               <option value="sent">Sent</option>
               <option value="scheduled">Scheduled</option>
-              <option value="failed">Failed</option>
             </select>
             <span className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
               <ChevronDown size={16} />
@@ -704,7 +839,7 @@ const CompanyMessages = () => {
                           {log.message || "No message available"}
                         </p>
                       </div>
-                      <StatusBadge status={log.status} />
+                      <StatusBadge status={getDisplayStatus(log)} />
                     </div>
 
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 min-w-0">
@@ -742,7 +877,7 @@ const CompanyMessages = () => {
                         </td>
 
                         <td className="py-4 px-3">
-                          <StatusBadge status={log.status} />
+                          <StatusBadge status={getDisplayStatus(log)} />
                         </td>
 
                         <td className="py-4 px-3 text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">

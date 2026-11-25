@@ -111,6 +111,7 @@ export const DriveRow = ({
         createPortal(
           <div
             ref={menuRef}
+            role="menu"
             style={{
               position: "fixed",
               top: menuPosition.top,
@@ -118,25 +119,30 @@ export const DriveRow = ({
               width: 192,
               zIndex: 9999,
             }}
-            className="overflow-hidden rounded-xl border border-gray-700 bg-black py-1.5 text-white shadow-xl"
+            className="overflow-hidden rounded-xl border border-indigo-700 bg-[#1e1b4b] py-1.5 shadow-xl"
           >
             {actions.map((action) => {
               const Icon = action.icon;
 
               return (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={() => handleAction(action.callback)}
-                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition ${
-                    action.danger
-                      ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                      : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
-                  }`}
-                >
-                  <Icon size={15} />
-                  {action.label}
-                </button>
+                <div key={action.label}>
+                  {action.danger && (
+                    <div className="my-1 border-t border-indigo-800" />
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleAction(action.callback)}
+                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition ${
+                      action.danger
+                        ? "text-red-400 hover:bg-red-500/10"
+                        : "text-white hover:bg-indigo-900"
+                    }`}
+                  >
+                    <Icon size={15} />
+                    {action.label}
+                  </button>
+                </div>
               );
             })}
           </div>,

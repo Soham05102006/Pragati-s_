@@ -117,7 +117,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Question Text"
           required
         />
@@ -129,7 +129,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Option A"
           required
         />
@@ -141,7 +141,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Option B"
           required
         />
@@ -153,7 +153,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Option C"
           required
         />
@@ -165,7 +165,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Option D"
           required
         />
@@ -197,7 +197,7 @@ function MCQQuestionForm() {
               e.target.value
             )
           }
-          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 md:p-3 md:text-base"
+          className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 md:p-3 md:text-base"
           placeholder="Marks"
           min="1"
           required
@@ -209,14 +209,14 @@ function MCQQuestionForm() {
             onClick={() =>
               navigate(-1)
             }
-            className="px-3 py-2 text-sm md:px-4 md:text-base border focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 rounded-lg"
+            className="px-3 py-2 text-sm md:px-4 md:text-base border focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 rounded-lg"
           >
             Cancel
           </button>
 
           <button
             type="submit"
-            className="px-3 py-2 text-sm md:px-4 md:text-base bg-blue-600 text-white rounded-lg border focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" 
+            className="px-3 py-2 text-sm md:px-4 md:text-base bg-orange-500 hover:bg-orange-600 text-white rounded-lg border border-orange-600 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 cursor-pointer" 
           >
             {isEdit
               ? "Update Question"

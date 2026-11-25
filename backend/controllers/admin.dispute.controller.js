@@ -1,3 +1,5 @@
+// backend/controllers/admin.dispute.controller.js
+
 import {
   listDisputes,
   getDisputeById as getDisputeByIdService,
@@ -7,70 +9,39 @@ import {
   addInternalNote,
 } from "../services/admin.dispute.service.js";
 
+const getActorId = (user) => {
+  if (!user) return null;
+  const rawId = user.id ?? user.userId ?? user.uid;
+  const numId = Number(rawId);
+  return Number.isInteger(numId) && numId > 0 ? numId : null;
+};
+
 // GET /api/v1/admin/disputes
 export const getDisputes = async (req, res) => {
   try {
-    const { type, status, priority, page, limit } = req.query;
+    const { type, status, priority, search, page, limit } = req.query;
 
-    // Temporary dummy data as requested by Tarak
-    const dummyDisputes = {
-      disputes: [
-        {
-          id: 1,
-          filed_by_id: 3,
-          filed_by_role: 'student',
-          filed_by_name: 'Rahul Sharma',
-          against_id: 10,
-          against_role: 'mentor',
-          against_name: 'Priya Patel',
-          dispute_type: 'mentor',
-          description: 'Mentor was not responding to queries for 2 weeks.',
-          status: 'open',
-          priority: 'high',
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 2,
-          filed_by_id: 4,
-          filed_by_role: 'student',
-          filed_by_name: 'Sneha Gupta',
-          against_id: 15,
-          against_role: 'college',
-          against_name: 'NIT Trichy',
-          dispute_type: 'fraud',
-          description: 'College charged extra fee for placement drive.',
-          status: 'in_review',
-          priority: 'medium',
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 3,
-          filed_by_id: 5,
-          filed_by_role: 'admin',
-          filed_by_name: 'Super Admin',
-          against_id: 12,
-          against_role: 'mentor',
-          against_name: 'Vikram Singh',
-          dispute_type: 'drive',
-          description: 'Mentor missed 3 scheduled sessions consecutively.',
-          status: 'resolved',
-          priority: 'low',
-          resolution: 'Mentor warned and suspended for 1 month.',
-          created_at: new Date().toISOString()
-        }
-      ],
-      total: 3,
-      page: 1,
-      limit: 10,
-      totalPages: 1
-    };
+    const result = await listDisputes({
+      type,
+      status,
+      priority,
+      search,
+      page,
+      limit,
+    });
 
     return res.status(200).json({
       success: true,
-      data: dummyDisputes,
+      data: {
+        disputes: result.disputes,
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: Math.ceil(result.total / result.limit) || 1,
+      },
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in getDisputes:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -97,7 +68,7 @@ export const getDispute = async (req, res) => {
       data: dispute,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in getDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -109,7 +80,7 @@ export const getDispute = async (req, res) => {
 export const reviewDispute = async (req, res) => {
   try {
     const { id } = req.params;
-    const reviewerId = req.user.uid;
+    const reviewerId = getActorId(req.user);
 
     const result = await markInReview(id, reviewerId);
 
@@ -133,7 +104,7 @@ export const reviewDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in reviewDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -146,7 +117,7 @@ export const resolveDispute = async (req, res) => {
   try {
     const { id } = req.params;
     const { resolution } = req.body;
-    const resolverId = req.user.uid;
+    const resolverId = getActorId(req.user);
 
     const result = await resolveDisputeService(id, resolution, resolverId);
 
@@ -170,7 +141,7 @@ export const resolveDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in resolveDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -183,7 +154,7 @@ export const escalateDispute = async (req, res) => {
   try {
     const { id } = req.params;
     const { reason } = req.body;
-    const escalatorId = req.user.uid;
+    const escalatorId = getActorId(req.user);
 
     const result = await escalateDisputeService(id, reason, escalatorId);
 
@@ -207,7 +178,7 @@ export const escalateDispute = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in escalateDispute:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -220,7 +191,7 @@ export const addDisputeNote = async (req, res) => {
   try {
     const { id } = req.params;
     const { note } = req.body;
-    const adminId = req.user.uid;
+    const adminId = getActorId(req.user);
 
     const result = await addInternalNote(id, note, adminId);
 
@@ -237,7 +208,7 @@ export const addDisputeNote = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Error in addDisputeNote:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",

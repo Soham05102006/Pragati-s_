@@ -724,6 +724,78 @@ const DeleteOfferModal = ({ offer, onClose, onDelete, deleting }) => (
   </Modal>
 );
 
+/* ---------- Mobile cards (phone view only) ---------- */
+
+const OfferMobileCards = ({ offers, onView, onEdit, onDownload, onDelete }) => (
+  <div className="p-3 space-y-3">
+    {offers.map((offer) => (
+      <div
+        key={offer.id}
+        className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#162033] p-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="offer-avatar shrink-0">{offer.initials}</div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold break-words">{offer.name}</p>
+            <p className="text-xs opacity-70 break-all mt-0.5">
+              {offer.email || "Candidate"}
+            </p>
+          </div>
+
+          <OfferActionsMenu
+            offer={offer}
+            onView={onView}
+            onEdit={onEdit}
+            onDownload={onDownload}
+            onDelete={onDelete}
+          />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Role
+            </p>
+            <p className="mt-0.5 text-sm font-medium break-words">{offer.role}</p>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Package
+            </p>
+            <p className="mt-0.5 text-sm font-medium break-words">
+              {offer.package || "—"}
+            </p>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Status
+            </p>
+            <div className="mt-1">
+              <span className={`status-badge ${offer.status.toLowerCase()}`}>
+                <span className="status-dot" />
+                {offer.status}
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+              Joining date
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium">
+              <FiCalendar size={14} />
+              {formatDate(offer.joining)}
+            </p>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 /* ---------- Main page ---------- */
 
 const Offers = () => {
@@ -812,6 +884,21 @@ const Offers = () => {
     if (saving || deleting) return;
     setActiveModal(null);
     setSelectedOffer(null);
+  };
+
+  const openView = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("view");
+  };
+
+  const openEdit = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("edit");
+  };
+
+  const openDelete = (item) => {
+    setSelectedOffer(item);
+    setActiveModal("delete");
   };
 
   const handleDownload = async (offer) => {
@@ -1118,68 +1205,75 @@ const Offers = () => {
               )}
             </div>
           ) : (
-            <table className="offers-table">
-              <thead>
-                <tr>
-                  <th>Candidate</th>
-                  <th>Role</th>
-                  <th>Package</th>
-                  <th>Status</th>
-                  <th>Joining date</th>
-                  <th className="offers-actions-heading">Actions</th>
-                </tr>
-              </thead>
+            <>
+              {/* Phone: cards */}
+              <div className="block md:hidden">
+                <OfferMobileCards
+                  offers={filteredOffers}
+                  onView={openView}
+                  onEdit={openEdit}
+                  onDownload={handleDownload}
+                  onDelete={openDelete}
+                />
+              </div>
 
-              <tbody>
-                {filteredOffers.map((offer) => (
-                  <tr key={offer.id}>
-                    <td>
-                      <div className="offers-candidate-cell">
-                        <div className="offer-avatar">{offer.initials}</div>
-                        <div className="offers-candidate-info">
-                          <strong>{offer.name}</strong>
-                          <small>{offer.email || "Candidate"}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{offer.role}</td>
-                    <td className="offers-package">{offer.package || "—"}</td>
-                    <td>
-                      <span
-                        className={`status-badge ${offer.status.toLowerCase()}`}
-                      >
-                        <span className="status-dot" />
-                        {offer.status}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="offers-joining-date">
-                        <FiCalendar size={15} />
-                        {formatDate(offer.joining)}
-                      </span>
-                    </td>
-                    <td className="offers-actions-cell">
-                      <OfferActionsMenu
-                        offer={offer}
-                        onView={(item) => {
-                          setSelectedOffer(item);
-                          setActiveModal("view");
-                        }}
-                        onEdit={(item) => {
-                          setSelectedOffer(item);
-                          setActiveModal("edit");
-                        }}
-                        onDownload={handleDownload}
-                        onDelete={(item) => {
-                          setSelectedOffer(item);
-                          setActiveModal("delete");
-                        }}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              {/* Desktop / tablet: table */}
+              <div className="hidden md:block">
+                <table className="offers-table">
+                  <thead>
+                    <tr>
+                      <th>Candidate</th>
+                      <th>Role</th>
+                      <th>Package</th>
+                      <th>Status</th>
+                      <th>Joining date</th>
+                      <th className="offers-actions-heading">Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredOffers.map((offer) => (
+                      <tr key={offer.id}>
+                        <td>
+                          <div className="offers-candidate-cell">
+                            <div className="offer-avatar">{offer.initials}</div>
+                            <div className="offers-candidate-info">
+                              <strong>{offer.name}</strong>
+                              <small>{offer.email || "Candidate"}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{offer.role}</td>
+                        <td className="offers-package">{offer.package || "—"}</td>
+                        <td>
+                          <span
+                            className={`status-badge ${offer.status.toLowerCase()}`}
+                          >
+                            <span className="status-dot" />
+                            {offer.status}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="offers-joining-date">
+                            <FiCalendar size={15} />
+                            {formatDate(offer.joining)}
+                          </span>
+                        </td>
+                        <td className="offers-actions-cell">
+                          <OfferActionsMenu
+                            offer={offer}
+                            onView={openView}
+                            onEdit={openEdit}
+                            onDownload={handleDownload}
+                            onDelete={openDelete}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </section>

@@ -1,69 +1,92 @@
 import { useEffect, useState } from "react";
-import { getAdminProfile, updateAdminProfile } from "../services/adminService";
+import toast from "react-hot-toast";
+
 export const useAdminProfile = () => {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    // FETCH PROFILE
-   
 
-    // UPDATE PROFILE
-    const saveProfile = async (updatedData) => {
-        try {
-            // simulate API delay
-            await new Promise((resolve) =>
-                setTimeout(resolve, 1000)
-            );
-            // update local frontend state
-            setProfile(updatedData);
-            return {
-                success: true,
-            };
-        } catch (err) {
-            return {
-                success: false,
-                error: "Failed to update profile",
-            };
-        }
-    };
-    useEffect(() => {
-         const fetchProfile = async () => {
+    const fetchProfile = () => {
         try {
             setLoading(true);
-            //   const data = await getAdminProfile();
-            const data = {
-                adminId: "adm_001",
-                fullName: "Priya Mehta",
-                email: "priya@pragati.dev",
-                avatarUrl: "https://via.placeholder.com/150",
-                role: "super_admin",
+            const storedUserStr = localStorage.getItem("user");
+            let user = storedUserStr ? JSON.parse(storedUserStr) : null;
+
+            if (!user) {
+                const token = localStorage.getItem("token");
+                if (token) {
+                    try {
+                        const parts = token.split('.');
+                        if (parts.length === 3) {
+                            user = JSON.parse(atob(parts[1]));
+                        }
+                    } catch {}
+                }
+            }
+
+            const profileData = {
+                adminId: user?.id || user?.userId || "adm_001",
+                fullName: user?.name || user?.fullName || "Master System Admin",
+                email: user?.email || "admin@pragati.edu",
+                avatarUrl: user?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+                role: user?.role || "admin",
                 permissions: [
+                    "manage_colleges",
+                    "manage_companies",
+                    "manage_students",
                     "manage_mentors",
                     "manage_drives",
+                    "manage_assessments",
                     "view_reports"
                 ],
                 verified: true,
-                bio: "",
+                bio: user?.bio || "Chief System Administrator for Pragati Placement Ecosystem.",
                 contactInfo: {
-                    phone: "+91-9876543210",
+                    phone: user?.phone || "+91-9876543210",
                     timezone: "Asia/Kolkata",
                 },
             };
-            setProfile(data);
+
+            setProfile(profileData);
             setError("");
         } catch (err) {
-            console.log(err);
+            console.error("Error loading admin profile:", err);
             setError("Failed to load profile");
         } finally {
             setLoading(false);
         }
     };
+
+    const saveProfile = async (updatedData) => {
+        try {
+            setProfile(updatedData);
+            const storedUserStr = localStorage.getItem("user");
+            const existing = storedUserStr ? JSON.parse(storedUserStr) : {};
+            const updated = {
+                ...existing,
+                name: updatedData.fullName,
+                email: updatedData.email,
+                phone: updatedData.contactInfo?.phone,
+                bio: updatedData.bio
+            };
+            localStorage.setItem("user", JSON.stringify(updated));
+            toast.success("Profile updated successfully");
+            return { success: true };
+        } catch (err) {
+            toast.error("Failed to update profile");
+            return { success: false, error: err.message };
+        }
+    };
+
+    useEffect(() => {
         fetchProfile();
     }, []);
+
     return {
         profile,
         loading,
         error,
         saveProfile,
+        fetchProfile
     };
 };

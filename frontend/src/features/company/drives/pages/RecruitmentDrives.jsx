@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { X, Mail, Phone } from 'lucide-react';
+import { X } from 'lucide-react';
 import { DrivesHeader } from '../components/DrivesHeader';
 import { DriveFilters } from '../components/DriveFilters';
 import { DrivesTable } from '../components/DrivesTable';
@@ -9,11 +9,25 @@ import { CreateDriveDrawer } from '../components/CreateDriveDrawer';
 import { StageBadge } from '../components/StageBadge';
 import { useCompanyDrives } from '../../hooks/useCompanyDrives';
 
+// The only three statuses a drive can have (used by the filter AND the Change Status modal)
+const DRIVE_STATUSES = ['ACTIVE', 'PAUSED', 'COMPLETED'];
+
+const STATUS_FILTER_OPTIONS = DRIVE_STATUSES.map((status) => ({
+  value: status,
+  label: status.charAt(0) + status.slice(1).toLowerCase(), // "Active", "Paused", "Completed"
+}));
+
+// Normalizes whatever the API returns ("Completed", "FROZEN", "paused"...) to ACTIVE | PAUSED | COMPLETED
+const normalizeStatus = (value) => {
+  const upper = (value || '').toString().toUpperCase();
+  return upper === 'FROZEN' ? 'PAUSED' : upper;
+};
+
 // Helper to extract year from driveName or deadline
 const getDriveYear = (drive) => {
   const match = drive.driveName.match(/\b(202[4-7])\b/);
   if (match) return match[1];
-  
+
   if (drive.rawDeadline) {
     const deadlineMatch = drive.rawDeadline.match(/\b(202[4-7])\b/);
     if (deadlineMatch) return deadlineMatch[1];
@@ -45,7 +59,6 @@ export const RecruitmentDrives = () => {
     department: '',
     year: '',
   });
-
 
   const [sortColumn, setSortColumn] = useState(null);
   const [sortDirection, setSortDirection] = useState('asc');
@@ -95,13 +108,14 @@ export const RecruitmentDrives = () => {
 
   const filteredDrives = drives.filter(drive => {
     const matchSearch = drive.driveName.toLowerCase().includes(filters.search.toLowerCase());
-    const matchStatus =!filters.status || drive.stage?.toUpperCase() === filters.status.toUpperCase();
+    // Filter on the drive STATUS (same field the table shows), not the old pipeline "stage"
+    const matchStatus =
+      !filters.status || normalizeStatus(drive.status) === normalizeStatus(filters.status);
     const matchDepartment = !filters.department || drive.role === filters.department;
     const driveYear = getDriveYear(drive);
     const matchYear = !filters.year || driveYear === filters.year;
     return matchSearch && matchStatus && matchDepartment && matchYear;
   });
-
 
   const sortedDrives = [...filteredDrives].sort((a, b) => {
     if (!sortColumn) return 0;
@@ -149,6 +163,7 @@ export const RecruitmentDrives = () => {
           filters={filters}
           updateFilter={updateFilter}
           getUniqueValues={getUniqueValues}
+          statusOptions={STATUS_FILTER_OPTIONS}
         />
         <DrivesTable
           drives={sortedDrives}
@@ -226,7 +241,7 @@ export const RecruitmentDrives = () => {
                 <div>
                   <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">Status</label>
                   <div className="mt-1">
-                    <StageBadge stage={selectedDrive.stage} />
+                    <StageBadge stage={selectedDrive.status} />
                   </div>
                 </div>
                 <div>
@@ -281,7 +296,7 @@ export const RecruitmentDrives = () => {
         />
       )}
 
-      {/* Change Stage Modal */}
+      {/* Change Status Modal */}
       {activeModal === 'changeStage' && selectedDrive && (
         <ChangeStageModal
           drive={selectedDrive}
@@ -290,7 +305,7 @@ export const RecruitmentDrives = () => {
             try {
               if (newStage === 'COMPLETED') {
                 await closeDrive(selectedDrive.id);
-              } else if (newStage === 'FROZEN') {
+              } else if (newStage === 'PAUSED') {
                 await pauseDrive(selectedDrive.id);
               } else if (newStage === 'ACTIVE') {
                 await activateDrive(selectedDrive.id);
@@ -364,7 +379,7 @@ const EditDriveModal = ({ drive, onClose, onSave }) => {
             <X size={20} />
           </button>
         </div>
-        
+
         <div className="p-8 space-y-5 max-h-[450px] overflow-y-auto">
           {/* Job Title */}
           <div>
@@ -526,7 +541,7 @@ const ViewCandidatesModal = ({ drive, fetchCandidates, onClose }) => {
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-800">{c.name}</h4>
-                      <p className="text-xs text-gray-505 font-medium mt-1">Status: {c.status}</p>
+                      <p className="text-xs text-gray-500 font-medium mt-1">Status: {c.status}</p>
                     </div>
                   </div>
                 </div>
@@ -548,10 +563,10 @@ const ViewCandidatesModal = ({ drive, fetchCandidates, onClose }) => {
   );
 };
 
-// Change Stage Modal Component
+// Change Status Modal Component
 const ChangeStageModal = ({ drive, onClose, onSave }) => {
-  const [selectedStage, setSelectedStage] = useState(drive.status);
-  const stages = ['ACTIVE', 'FROZEN', 'COMPLETED'];
+  // Normalize so "Completed" from the API matches "COMPLETED" and FROZEN maps to PAUSED
+  const [selectedStage, setSelectedStage] = useState(normalizeStatus(drive.status));
 
   return (
     <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
@@ -565,13 +580,13 @@ const ChangeStageModal = ({ drive, onClose, onSave }) => {
             <X size={20} />
           </button>
         </div>
-        
+
         <div className="p-8 space-y-4">
           <p className="text-sm text-gray-500 mb-4">
             Select a new drive status for <span className="font-semibold text-gray-700">{drive.driveName}</span>:
           </p>
           <div className="grid grid-cols-1 gap-2.5">
-            {stages.map((stage) => (
+            {DRIVE_STATUSES.map((stage) => (
               <button
                 key={stage}
                 type="button"
@@ -626,7 +641,7 @@ const DeleteConfirmationModal = ({ drive, onClose, onDelete }) => {
             </svg>
           </div>
           <h3 className="text-xl font-bold text-gray-900 mb-2">Close Drive</h3>
-          <p className="text-sm text-gray-505">
+          <p className="text-sm text-gray-500">
             Are you sure you want to close this recruitment drive? This will freeze registrations.
           </p>
         </div>
@@ -641,7 +656,7 @@ const DeleteConfirmationModal = ({ drive, onClose, onDelete }) => {
           <button
             type="button"
             onClick={onDelete}
-            className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-750 transition"
+            className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition"
           >
             Close Drive
           </button>

@@ -9,7 +9,7 @@ const getAssessmentsRepo = async ({
 }) => {
   const offset = (page - 1) * limit;
   const values = [];
-  const conditions = ["1=1"];
+  const conditions = ["archived = FALSE"];
 
   if (search) {
     values.push(`%${search}%`);
@@ -132,7 +132,19 @@ const deleteAssessmentRepo = async (id) => {
 };
 
 const archiveAssessmentRepo = async (id) => {
-  await pool.query(`DELETE FROM assessments WHERE id = $1`, [id]);
+  const result = await pool.query(
+    `UPDATE assessments
+     SET status = 'archived',
+         archived = TRUE,
+         archived_at = COALESCE(archived_at, NOW()),
+         updated_at = NOW()
+     WHERE id = $1
+       AND archived = FALSE
+     RETURNING id`,
+    [id]
+  );
+
+  return result.rows[0];
 };
 
 const assignAssessmentRepo = async (assessmentId, driveId) => {

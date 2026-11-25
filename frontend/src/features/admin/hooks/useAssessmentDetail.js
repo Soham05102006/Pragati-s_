@@ -1,65 +1,53 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import { getAssessmentById } from "../services/adminService";
 
-const mockAssessment = {
-  id: "assess_401",
-  title: "Python Basics Q1",
-  type: "MCQ",
-  difficulty: "Easy",
-  timeLimitMinutes: 30,
-  totalMarks: 50,
-  status: "active",
-  questions: [
-    {
-      id: "q_001",
-      type: "MCQ",
-      text: "What is a Python list?",
-      options: [
-        "Mutable sequence",
-        "Immutable sequence",
-        "Dictionary",
-        "Set",
-      ],
-      correctOption: 0,
-      marks: 2,
-    },
-    {
-      id: "q_002",
-      type: "Coding",
-      problemStatement: "Print Hello World",
-      languages: ["Python", "Java", "C++"],
-      sampleInput: "None",
-      sampleOutput: "Hello World",
-      marks: 10,
-    },
-  ],
-};
+const useAssessmentDetail = () => {
+  const { id } = useParams();
+  const [assessment, setAssessment] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-export default function useAssessmentDetail(id) {
-  const [assessment, setAssessment] =
-    useState(null);
-
-  const [loading, setLoading] =
-    useState(true);
+  const fetchDetail = useCallback(async () => {
+    if (!id) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await getAssessmentById(id);
+      const a = data?.assessment || data;
+      if (a) {
+        setAssessment({
+          id: a.id,
+          title: a.title,
+          description: a.description || "",
+          type: a.type || "MCQ",
+          difficulty: a.difficulty || "Medium",
+          timeLimitMinutes: a.time_limit_minutes ?? a.timeLimitMinutes ?? 30,
+          totalMarks: a.total_marks ?? a.totalMarks ?? 100,
+          status: a.status || "active",
+          questions: Array.isArray(a.questions) ? a.questions : [],
+          createdByName: a.created_by_name || "Admin",
+          createdAt: a.created_at
+        });
+      }
+    } catch (err) {
+      console.error("Failed to fetch assessment detail:", err);
+      setError(err?.message || "Assessment not found");
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
-    setLoading(true);
-
-    const timer = setTimeout(() => {
-      if (id === mockAssessment.id) {
-        setAssessment(mockAssessment);
-      } else {
-        setAssessment(null);
-      }
-
-      setLoading(false);
-    }, 500);
-
-    return () =>
-      clearTimeout(timer);
-  }, [id]);
+    fetchDetail();
+  }, [fetchDetail]);
 
   return {
     assessment,
     loading,
+    error,
+    refreshAssessment: fetchDetail
   };
-}
+};
+
+export default useAssessmentDetail;

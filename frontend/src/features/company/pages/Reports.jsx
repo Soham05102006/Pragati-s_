@@ -13,14 +13,9 @@ const TABLE_COLUMNS = [
 
 const PAGE_SIZE = 8;
 
-const PERIOD_OPTIONS = [
-  "Q1 2026",
-  "Q2 2026",
-  "Year to Date",
-  "Custom",
-];
+const PERIOD_OPTIONS = ["Q1 2026", "Q2 2026", "Year to Date", "Custom"];
 
-// HEADER (same design as TrainingHeader)
+// HEADER (same design as Offer Management header)
 function ReportsHeader({ totalApplied, totalHired, selectionRatio }) {
   const stats = [
     { label: "Total applied", value: totalApplied },
@@ -33,13 +28,49 @@ function ReportsHeader({ totalApplied, totalHired, selectionRatio }) {
       className="
         relative overflow-hidden rounded-3xl
         bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
-        px-5 py-7 sm:px-8 sm:py-8
+        px-4 py-6 sm:px-8 sm:py-8
         shadow-lg shadow-indigo-600/20
         dark:border dark:border-indigo-900
         dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
         dark:shadow-black/30
       "
     >
+      {/* Stat row layout: plain CSS so global styles can't stack the boxes */}
+      <style>{`
+        .rp-stats {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+          width: 100% !important;
+        }
+        .rp-stat {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          min-width: 0 !important;
+          min-height: 82px !important;
+          padding: 12px 4px !important;
+          text-align: center !important;
+          border-radius: 16px !important;
+          border: 1px solid rgba(255,255,255,0.25) !important;
+          background: rgba(255,255,255,0.15) !important;
+        }
+        @media (min-width: 640px) {
+          .rp-stats {
+            display: flex !important;
+            width: auto !important;
+            flex-shrink: 0 !important;
+            gap: 12px !important;
+          }
+          .rp-stat {
+            min-width: 110px !important;
+            min-height: 0 !important;
+            padding: 16px 20px !important;
+          }
+        }
+      `}</style>
+
       {/* dotted pattern */}
       <div
         aria-hidden="true"
@@ -51,7 +82,7 @@ function ReportsHeader({ totalApplied, totalHired, selectionRatio }) {
         }}
       />
 
-      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative flex flex-col gap-5 sm:gap-6 sm:flex-row sm:items-center sm:justify-between">
         {/* Left: title */}
         <div className="min-w-0">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
@@ -70,17 +101,14 @@ function ReportsHeader({ totalApplied, totalHired, selectionRatio }) {
           </p>
         </div>
 
-        {/* Right: stat boxes */}
-        <div className="flex shrink-0 gap-3">
+        {/* Right: stat boxes, side by side like Offer Management */}
+        <div className="rp-stats">
           {stats.map((item) => (
-            <div
-              key={item.label}
-              className="min-w-[110px] flex-1 rounded-2xl border border-white/25 bg-white/15 px-4 py-4 text-center sm:flex-none sm:px-5"
-            >
-              <strong className="block text-3xl font-extrabold leading-tight text-white">
+            <div key={item.label} className="rp-stat">
+              <strong className="block whitespace-nowrap text-[22px] font-extrabold leading-tight text-white sm:text-3xl">
                 {item.value}
               </strong>
-              <span className="text-xs font-medium text-white/80">
+              <span className="mt-1 text-[10px] font-medium leading-tight text-white/80 sm:text-xs">
                 {item.label}
               </span>
             </div>
@@ -162,11 +190,7 @@ function PeriodDropdown({ period, setPeriod }) {
           strokeWidth="2"
           viewBox="0 0 24 24"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="m19 9-7 7-7-7"
-          />
+          <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
         </svg>
       </button>
 
@@ -187,9 +211,7 @@ function PeriodDropdown({ period, setPeriod }) {
               }`}
             >
               {option}
-              {period === option && (
-                <span className="text-blue-600">✓</span>
-              )}
+              {period === option && <span className="text-blue-600">✓</span>}
             </button>
           ))}
         </div>
@@ -221,10 +243,7 @@ function KpiCard({ label, value, description, color }) {
 function FunnelBar({ stage, maxCount }) {
   const count = Number(stage.count) || 0;
 
-  const width =
-    maxCount > 0
-      ? Math.min((count / maxCount) * 100, 100)
-      : 0;
+  const width = maxCount > 0 ? Math.min((count / maxCount) * 100, 100) : 0;
 
   return (
     <div className="mb-6 last:mb-0">
@@ -238,12 +257,11 @@ function FunnelBar({ stage, maxCount }) {
             {count.toLocaleString()} ({stage.pct ?? 0}%)
           </span>
 
-          {stage.drop !== null &&
-            stage.drop !== undefined && (
-              <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded-full whitespace-nowrap">
-                ↓ {stage.drop}%
-              </span>
-            )}
+          {stage.drop !== null && stage.drop !== undefined && (
+            <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded-full whitespace-nowrap">
+              ↓ {stage.drop}%
+            </span>
+          )}
         </div>
       </div>
 
@@ -271,9 +289,7 @@ function KeyInsight({ funnelStages }) {
   if (stagesWithDrop.length === 0) return null;
 
   const worst = stagesWithDrop.reduce((previous, current) =>
-    Number(current.drop) > Number(previous.drop)
-      ? current
-      : previous
+    Number(current.drop) > Number(previous.drop) ? current : previous
   );
 
   const index = funnelStages.indexOf(worst);
@@ -290,10 +306,7 @@ function KeyInsight({ funnelStages }) {
           viewBox="0 0 24 24"
         >
           <circle cx="12" cy="12" r="10" />
-          <path
-            strokeLinecap="round"
-            d="M12 16v-4m0-4h.01"
-          />
+          <path strokeLinecap="round" d="M12 16v-4m0-4h.01" />
         </svg>
       </span>
 
@@ -305,9 +318,8 @@ function KeyInsight({ funnelStages }) {
         <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
           The largest drop-off occurs between{" "}
           <strong>{previousStage?.label || "Applied"}</strong> and{" "}
-          <strong>{worst.label}</strong> stages ({worst.drop}%).
-          Review this stage to identify opportunities to improve
-          candidate conversion.
+          <strong>{worst.label}</strong> stages ({worst.drop}%). Review this
+          stage to identify opportunities to improve candidate conversion.
         </p>
       </div>
     </div>
@@ -316,10 +328,7 @@ function KeyInsight({ funnelStages }) {
 
 // PIE CHART
 function PieChart({ data }) {
-  const total = data.reduce(
-    (sum, item) => sum + (Number(item.value) || 0),
-    0
-  );
+  const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
 
   const cx = 110;
   const cy = 110;
@@ -397,13 +406,7 @@ function PieChart({ data }) {
         {Math.round(total)}%
       </text>
 
-      <text
-        x={cx}
-        y={cy + 15}
-        textAnchor="middle"
-        fontSize="10"
-        fill="#6B7280"
-      >
+      <text x={cx} y={cy + 15} textAnchor="middle" fontSize="10" fill="#6B7280">
         Distribution
       </text>
     </svg>
@@ -449,9 +452,7 @@ function LineChart({ data }) {
       : chartW / 2);
 
   const yPosition = (value) =>
-    padT +
-    chartH -
-    ((Number(value) || 0) / maxValue) * chartH;
+    padT + chartH - ((Number(value) || 0) / maxValue) * chartH;
 
   const yTicks = Array.from({ length: 5 }, (_, index) =>
     Math.round((maxValue / 4) * index)
@@ -568,10 +569,7 @@ export default function ReportsAnalyticsFull() {
   // CLOSE FILTER WHEN CLICKING OUTSIDE
   useEffect(() => {
     const handleOutsideClick = (event) => {
-      if (
-        filterRef.current &&
-        !filterRef.current.contains(event.target)
-      ) {
+      if (filterRef.current && !filterRef.current.contains(event.target)) {
         setFilterDropdownOpen(false);
       }
     };
@@ -587,20 +585,14 @@ export default function ReportsAnalyticsFull() {
   const filtered = useMemo(() => {
     return [...collegeData]
       .filter((row) =>
-        (row.college || "")
-          .toLowerCase()
-          .includes(search.toLowerCase().trim())
+        (row.college || "").toLowerCase().includes(search.toLowerCase().trim())
       )
-      .filter(
-        (row) => (Number(row.rate) || 0) >= minRateFilter
-      )
+      .filter((row) => (Number(row.rate) || 0) >= minRateFilter)
       .sort((a, b) => {
         const first = Number(a[sortCol]) || 0;
         const second = Number(b[sortCol]) || 0;
 
-        return sortDir === "desc"
-          ? second - first
-          : first - second;
+        return sortDir === "desc" ? second - first : first - second;
       });
   }, [collegeData, search, minRateFilter, sortCol, sortDir]);
 
@@ -609,10 +601,7 @@ export default function ReportsAnalyticsFull() {
     setPage(1);
   }, [search, minRateFilter, sortCol, sortDir]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / PAGE_SIZE)
-  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
   const currentPage = Math.min(page, totalPages);
 
@@ -624,9 +613,7 @@ export default function ReportsAnalyticsFull() {
   // SORT HANDLER
   const handleSort = (column) => {
     if (sortCol === column) {
-      setSortDir((previous) =>
-        previous === "desc" ? "asc" : "desc"
-      );
+      setSortDir((previous) => (previous === "desc" ? "asc" : "desc"));
     } else {
       setSortCol(column);
       setSortDir("desc");
@@ -649,19 +636,13 @@ export default function ReportsAnalyticsFull() {
 
   // FUNNEL CALCULATIONS
   const totalApplied =
-    Number(
-      funnelData.find((item) => item.label === "Applied")?.count
-    ) || 0;
+    Number(funnelData.find((item) => item.label === "Applied")?.count) || 0;
 
   const totalSelected =
-    Number(
-      funnelData.find((item) => item.label === "Selected")?.count
-    ) || 0;
+    Number(funnelData.find((item) => item.label === "Selected")?.count) || 0;
 
   const selectionPercentage =
-    totalApplied > 0
-      ? Math.round((totalSelected / totalApplied) * 100)
-      : 0;
+    totalApplied > 0 ? Math.round((totalSelected / totalApplied) * 100) : 0;
 
   // PIE CHART DATA
   // Rejected is currently a fixed placeholder because the hook
@@ -671,29 +652,14 @@ export default function ReportsAnalyticsFull() {
   const processPct = Math.max(0, 100 - hiredPct - rejectedPct);
 
   const pieData = [
-    {
-      label: "In Process",
-      value: processPct,
-      color: "#3B82F6",
-    },
-    {
-      label: "Hired",
-      value: hiredPct,
-      color: "#10B981",
-    },
-    {
-      label: "Rejected",
-      value: rejectedPct,
-      color: "#94A3B8",
-    },
+    { label: "In Process", value: processPct, color: "#3B82F6" },
+    { label: "Hired", value: hiredPct, color: "#10B981" },
+    { label: "Rejected", value: rejectedPct, color: "#94A3B8" },
   ];
 
   const maxFunnelCount =
     funnelData.length > 0
-      ? Math.max(
-          ...funnelData.map((item) => Number(item.count) || 0),
-          1
-        )
+      ? Math.max(...funnelData.map((item) => Number(item.count) || 0), 1)
       : 1;
 
   // KPI DATA
@@ -736,7 +702,6 @@ export default function ReportsAnalyticsFull() {
 
       {/* MAIN CONTENT */}
       <main className="w-full min-w-0 px-4 sm:px-6 lg:px-9 py-5 sm:py-6 space-y-5 sm:space-y-6">
-
         {/* HERO HEADER */}
         <ReportsHeader
           totalApplied={totalApplied.toLocaleString()}
@@ -746,10 +711,7 @@ export default function ReportsAnalyticsFull() {
 
         {/* PERIOD + EXPORT */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:justify-end items-center gap-2 sm:gap-3 w-full">
-          <PeriodDropdown
-            period={period}
-            setPeriod={setPeriod}
-          />
+          <PeriodDropdown period={period} setPeriod={setPeriod} />
 
           <button
             type="button"
@@ -829,7 +791,6 @@ export default function ReportsAnalyticsFull() {
 
         {/* CHARTS SECTION */}
         <section className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 min-w-0">
-
           {/* HIRING SUCCESS RATE */}
           <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 lg:p-6 shadow-sm min-w-0">
             <div>
@@ -859,9 +820,7 @@ export default function ReportsAnalyticsFull() {
                         style={{ backgroundColor: item.color }}
                       />
 
-                      <span className="text-sm text-gray-600">
-                        {item.label}
-                      </span>
+                      <span className="text-sm text-gray-600">{item.label}</span>
                     </div>
 
                     <span className="text-sm font-bold text-gray-900">
@@ -898,9 +857,7 @@ export default function ReportsAnalyticsFull() {
                   >
                     <span
                       className="w-5 h-1 rounded-full flex-shrink-0"
-                      style={{
-                        backgroundColor: series.color || "#3B82F6",
-                      }}
+                      style={{ backgroundColor: series.color || "#3B82F6" }}
                     />
 
                     <span className="text-xs text-gray-600 font-medium">
@@ -915,7 +872,6 @@ export default function ReportsAnalyticsFull() {
 
         {/* COLLEGE-WISE HIRING REPORT */}
         <section className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden min-w-0">
-
           {/* TABLE HEADER */}
           <div className="p-4 sm:p-5 lg:p-6 border-b border-gray-100">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -931,7 +887,6 @@ export default function ReportsAnalyticsFull() {
 
               {/* TABLE CONTROLS */}
               <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] xl:flex items-stretch sm:items-center gap-2 sm:gap-3 w-full xl:w-auto">
-
                 {/* SEARCH */}
                 <div className="relative min-w-0">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -951,9 +906,7 @@ export default function ReportsAnalyticsFull() {
                 <div className="relative min-w-0" ref={filterRef}>
                   <button
                     type="button"
-                    onClick={() =>
-                      setFilterDropdownOpen((previous) => !previous)
-                    }
+                    onClick={() => setFilterDropdownOpen((previous) => !previous)}
                     className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                   >
                     <svg
@@ -969,13 +922,9 @@ export default function ReportsAnalyticsFull() {
                         d="M3 4h18l-7 8v7l-4 2v-9L3 4z"
                       />
                     </svg>
-
                     Filter
-
                     {minRateFilter > 0 && (
-                      <span className="text-blue-600">
-                        {minRateFilter}%+
-                      </span>
+                      <span className="text-blue-600">{minRateFilter}%+</span>
                     )}
                   </button>
 
@@ -1005,10 +954,7 @@ export default function ReportsAnalyticsFull() {
                           }`}
                         >
                           {option.label}
-
-                          {minRateFilter === option.value && (
-                            <span>✓</span>
-                          )}
+                          {minRateFilter === option.value && <span>✓</span>}
                         </button>
                       ))}
                     </div>
@@ -1028,8 +974,8 @@ export default function ReportsAnalyticsFull() {
             </div>
           </div>
 
-          {/* RESPONSIVE TABLE */}
-          <div className="w-full overflow-x-auto">
+          {/* DESKTOP / TABLET: TABLE */}
+          <div className="hidden md:block w-full overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm text-left">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
@@ -1121,10 +1067,7 @@ export default function ReportsAnalyticsFull() {
                   ))
                 ) : (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="text-center py-12 px-4"
-                    >
+                    <td colSpan={7} className="text-center py-12 px-4">
                       <div className="flex flex-col items-center text-gray-400">
                         <SearchIcon />
 
@@ -1156,21 +1099,96 @@ export default function ReportsAnalyticsFull() {
             </table>
           </div>
 
+          {/* PHONE: CARDS */}
+          <div className="block md:hidden p-3 space-y-3">
+            {paginatedData.length > 0 ? (
+              paginatedData.map((row, index) => {
+                const rate = Math.min(100, Math.max(0, Number(row.rate) || 0));
+
+                return (
+                  <div
+                    key={row.id || row.college || index}
+                    className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[15px] font-semibold text-gray-900 break-words min-w-0">
+                        {row.college || "Unknown College"}
+                      </p>
+                      <span className="shrink-0 text-xs font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 px-2.5 py-1 rounded-full">
+                        {Number(row.rate || 0).toFixed(1)}%
+                      </span>
+                    </div>
+
+                    <div className="mt-3 w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-cyan-500 rounded-full"
+                        style={{ width: `${rate}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 gap-3 border-t border-gray-100 pt-3">
+                      {[
+                        { label: "Applied", value: row.applied },
+                        { label: "Screened", value: row.screened },
+                        { label: "Trained", value: row.trained },
+                        { label: "Shortlisted", value: row.shortlisted },
+                        { label: "Selected", value: row.selected, strong: true },
+                      ].map((item) => (
+                        <div key={item.label} className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                            {item.label}
+                          </p>
+                          <p
+                            className={`mt-0.5 text-sm ${
+                              item.strong
+                                ? "font-bold text-gray-900"
+                                : "font-medium text-gray-700"
+                            }`}
+                          >
+                            {item.value ?? 0}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="flex flex-col items-center text-gray-400 py-10 text-center">
+                <SearchIcon />
+
+                <p className="text-sm font-medium mt-3">No colleges found</p>
+
+                <p className="text-xs mt-1">
+                  Try changing your search or filter.
+                </p>
+
+                {(search || minRateFilter > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setMinRateFilter(0);
+                    }}
+                    className="mt-3 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* TABLE FOOTER / PAGINATION */}
           <div className="px-4 sm:px-6 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-xs sm:text-sm text-gray-500 text-center sm:text-left">
               Showing{" "}
               <strong className="text-gray-700">
-                {filtered.length === 0
-                  ? 0
-                  : (currentPage - 1) * PAGE_SIZE + 1}
+                {filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}
                 {" - "}
                 {Math.min(currentPage * PAGE_SIZE, filtered.length)}
               </strong>{" "}
-              of{" "}
-              <strong className="text-gray-700">
-                {filtered.length}
-              </strong>{" "}
+              of <strong className="text-gray-700">{filtered.length}</strong>{" "}
               colleges
             </p>
 
@@ -1178,19 +1196,14 @@ export default function ReportsAnalyticsFull() {
               <button
                 type="button"
                 disabled={currentPage === 1}
-                onClick={() =>
-                  setPage((previous) => Math.max(1, previous - 1))
-                }
+                onClick={() => setPage((previous) => Math.max(1, previous - 1))}
                 className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Previous page"
               >
                 ←
               </button>
 
-              {Array.from(
-                { length: totalPages },
-                (_, index) => index + 1
-              )
+              {Array.from({ length: totalPages }, (_, index) => index + 1)
                 .filter(
                   (number) =>
                     number === 1 ||
@@ -1199,12 +1212,9 @@ export default function ReportsAnalyticsFull() {
                 )
                 .map((number, index, visiblePages) => (
                   <span key={number} className="contents">
-                    {index > 0 &&
-                      number - visiblePages[index - 1] > 1 && (
-                        <span className="px-1 text-gray-400">
-                          ...
-                        </span>
-                      )}
+                    {index > 0 && number - visiblePages[index - 1] > 1 && (
+                      <span className="px-1 text-gray-400">...</span>
+                    )}
 
                     <button
                       type="button"
@@ -1224,9 +1234,7 @@ export default function ReportsAnalyticsFull() {
                 type="button"
                 disabled={currentPage === totalPages}
                 onClick={() =>
-                  setPage((previous) =>
-                    Math.min(totalPages, previous + 1)
-                  )
+                  setPage((previous) => Math.min(totalPages, previous + 1))
                 }
                 className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Next page"

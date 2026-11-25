@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Search,
@@ -15,15 +14,12 @@ export const DriveFilters = ({
   const [activeDropdown, setActiveDropdown] = useState(null);
   const filterRef = useRef(null);
 
-  // Filter options
+  // Filter options (only the three drive statuses)
   const statuses = [
     "All Statuses",
-    "Application",
-    "Screening",
-    "Training",
-    "Shortlist",
-    "Interviews",
-    "Selection",
+    "Active",
+    "Paused",
+    "Completed",
   ];
 
   const years = [

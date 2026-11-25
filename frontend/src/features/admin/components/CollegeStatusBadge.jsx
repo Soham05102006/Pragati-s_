@@ -1,19 +1,22 @@
+import React from "react";
 
-export default function CollegeStatusButtons({ status }){
-    
-  const statusStyles = {
-    pending: "bg-yellow-100 text-yellow-700",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-red-100 text-red-700",
-    suspended: "bg-gray-200 text-gray-700",
+export default function CollegeStatusBadge({ status }) {
+  const normalized = String(status || "pending").toLowerCase();
+  const styles = {
+    pending: "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+    approved: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+    rejected: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+    suspended: "bg-orange-500/10 text-orange-500 border border-orange-500/20",
   };
 
-return(
-        <div
-      className={`px-4 py-1 rounded-full text-sm font-semibold inline-flex items-center gap-2 ${statusStyles[status]}`}
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
+        styles[normalized] || "bg-gray-500/10 text-gray-400 border border-gray-500/20"
+      }`}
     >
-      <span className="w-2 h-2 rounded-full bg-current"></span>
+      <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
       {status}
-    </div>
-    )
+    </span>
+  );
 }

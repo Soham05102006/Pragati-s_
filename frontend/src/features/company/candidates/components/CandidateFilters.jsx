@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import {
   Search,
@@ -55,7 +54,7 @@ const FilterDropdown = ({
         <div
           role="listbox"
           aria-label={label}
-          className="absolute left-0 top-[calc(100%+8px)] z-50 max-h-60 w-full min-w-[190px] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800"
+          className="absolute left-0 top-[calc(100%+8px)] z-50 max-h-96 w-full min-w-[190px] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800"
         >
           {options.map((option) => {
             const optionValue = option.startsWith('All ') ? '' : option;
@@ -115,12 +114,16 @@ export const CandidateFilters = ({
     };
   }, []);
 
+  // Same statuses as Edit Candidate modal
   const statuses = [
     'All Statuses',
     'Shortlisted',
     'Assessment',
     'Interview',
+    'Training',
+    'Selection',
     'Rejected',
+    'Offered',
   ];
 
   const colleges = [

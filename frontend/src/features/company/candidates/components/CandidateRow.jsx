@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiMoreVertical } from 'react-icons/fi';
@@ -159,15 +158,17 @@ export const CandidateRow = ({
             createPortal(
               <div
                 ref={menuRef}
+                role="menu"
+                aria-label="Candidate actions"
                 className="fixed w-48 bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-[9999]"
                 style={{
                   top: menuPosition.top,
                   left: menuPosition.left
                 }}
               >
-
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMenuOpen(false);
@@ -181,6 +182,7 @@ export const CandidateRow = ({
 
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMenuOpen(false);
@@ -191,7 +193,6 @@ export const CandidateRow = ({
                   <Pencil size={16} className="text-gray-500 dark:text-gray-300" />
                   Edit Candidate
                 </button>
-
               </div>,
               document.body
             )}

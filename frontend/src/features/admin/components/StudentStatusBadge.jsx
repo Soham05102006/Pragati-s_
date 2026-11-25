@@ -1,13 +1,20 @@
+import React from "react";
 
 const StudentStatusBadge = ({ status }) => {
-  const colors = {
-    Verified: "bg-green-100 text-green-700",
-    Pending: "bg-yellow-100 text-yellow-700",
-    Blocked: "bg-red-100 text-red-700",
+  const normalized = String(status || "pending").toLowerCase();
+  const styles = {
+    verified: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+    pending: "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+    blocked: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
   };
 
   return (
-    <span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[status]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
+        styles[normalized] || "bg-gray-500/10 text-gray-400 border border-gray-500/20"
+      }`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
       {status}
     </span>
   );

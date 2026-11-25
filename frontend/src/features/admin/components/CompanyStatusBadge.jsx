@@ -1,17 +1,22 @@
+import React from "react";
+
 export default function CompanyStatusBadge({ status, darkMode = false }) {
-  const statusStyles = {
-    Approved: darkMode ? "bg-emerald-700 text-white" : "bg-green-100 text-green-700",
-    Pending: darkMode ? "bg-amber-700 text-white" : "bg-yellow-100 text-yellow-700",
-    Suspended: darkMode ? "bg-red-700 text-white" : "bg-red-100 text-red-700",
-    Rejected: darkMode ? "bg-slate-700 text-slate-100" : "bg-gray-200 text-gray-700",
+  const normalized = String(status || "pending").toLowerCase();
+  const styles = {
+    approved: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+    active: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+    pending: "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+    rejected: "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+    suspended: "bg-orange-500/10 text-orange-500 border border-orange-500/20",
   };
 
   return (
     <span
-      className={`px-3 py-1 rounded-full text-sm font-medium ${
-        statusStyles[status] || "bg-gray-100 text-gray-700"
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
+        styles[normalized] || "bg-gray-500/10 text-gray-400 border border-gray-500/20"
       }`}
     >
+      <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
       {status}
     </span>
   );
