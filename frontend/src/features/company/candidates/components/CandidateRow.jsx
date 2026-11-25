@@ -160,7 +160,7 @@ export const CandidateRow = ({
                 ref={menuRef}
                 role="menu"
                 aria-label="Candidate actions"
-                className="fixed w-48 bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-[9999]"
+                className="fixed w-48 bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-9999"
                 style={{
                   top: menuPosition.top,
                   left: menuPosition.left
