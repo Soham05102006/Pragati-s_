@@ -15,6 +15,7 @@ export const getAllAnnouncements = async (queryParams = {}) => {
     status,
     priority,
     category_id,
+    collegeId,
   } = queryParams;
 
   // Sanitize & Clamp pagination parameters
@@ -51,6 +52,12 @@ export const getAllAnnouncements = async (queryParams = {}) => {
   if (category_id) {
     conditions.push(`a.category_id = $${paramIndex++}`);
     values.push(parseInt(category_id, 10));
+  }
+
+  // Scope: only this college's announcements
+  if (collegeId) {
+    conditions.push(`a.college_id = $${paramIndex++}`);
+    values.push(Number(collegeId));
   }
 
   const whereClause =
@@ -158,13 +165,14 @@ export const createAnnouncement = async ({
   expiry_date = null,
   attachment_url = null,
   image_url = null,
+  college_id = null,
 }) => {
   const resolvedCategoryId = await resolveCategory(category_id);
 
   const { rows } = await pool.query(
     `INSERT INTO announcements
-      (title, description, category_id, created_by, priority, target_audience, announcement_type, visibility, tags, expiry_date, attachment_url, image_url)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      (title, description, category_id, created_by, priority, target_audience, announcement_type, visibility, tags, expiry_date, attachment_url, image_url, college_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      RETURNING id`,
     [
       title,
@@ -179,6 +187,7 @@ export const createAnnouncement = async ({
       expiry_date,
       attachment_url,
       image_url,
+      college_id,
     ]
   );
 

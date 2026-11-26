@@ -32,9 +32,9 @@ export const getAnnouncements = async (queryParams) => {
   };
 };
 
-export const getAnnouncement = async (id) => {
+export const getAnnouncement = async (id, collegeId) => {
   const announcement = await announcementModel.getAnnouncementById(id);
-  if (!announcement) {
+  if (!announcement || Number(announcement.college_id) !== Number(collegeId)) {
     const err = new Error(`Announcement with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
@@ -42,7 +42,7 @@ export const getAnnouncement = async (id) => {
   return formatAnnouncement(announcement);
 };
 
-export const addAnnouncement = async (payload, userId) => {
+export const addAnnouncement = async (payload, userId, collegeId) => {
   const createdBy = parseInt(userId || payload.created_by, 10);
 
   const created = await announcementModel.createAnnouncement({
@@ -50,13 +50,14 @@ export const addAnnouncement = async (payload, userId) => {
     title: payload.title?.trim(),
     description: payload.description?.trim(),
     created_by: isNaN(createdBy) ? 1 : createdBy,
+    college_id: collegeId,
   });
   return formatAnnouncement(created);
 };
 
-export const editAnnouncement = async (id, payload) => {
+export const editAnnouncement = async (id, payload, collegeId) => {
   const existing = await announcementModel.getAnnouncementById(id);
-  if (!existing) {
+  if (!existing || Number(existing.college_id) !== Number(collegeId)) {
     const err = new Error(`Announcement with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
@@ -65,9 +66,9 @@ export const editAnnouncement = async (id, payload) => {
   return formatAnnouncement(updated);
 };
 
-export const removeAnnouncement = async (id) => {
+export const removeAnnouncement = async (id, collegeId) => {
   const existing = await announcementModel.getAnnouncementById(id);
-  if (!existing) {
+  if (!existing || Number(existing.college_id) !== Number(collegeId)) {
     const err = new Error(`Announcement with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
@@ -76,9 +77,9 @@ export const removeAnnouncement = async (id) => {
   return { id: Number(id) };
 };
 
-export const publishAnnouncement = async (id, userId = null) => {
+export const publishAnnouncement = async (id, userId = null, collegeId = null) => {
   const existing = await announcementModel.getAnnouncementById(id);
-  if (!existing) {
+  if (!existing || Number(existing.college_id) !== Number(collegeId)) {
     const err = new Error(`Announcement with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
@@ -87,9 +88,9 @@ export const publishAnnouncement = async (id, userId = null) => {
   return formatAnnouncement(published);
 };
 
-export const unpublishAnnouncement = async (id) => {
+export const unpublishAnnouncement = async (id, collegeId) => {
   const existing = await announcementModel.getAnnouncementById(id);
-  if (!existing) {
+  if (!existing || Number(existing.college_id) !== Number(collegeId)) {
     const err = new Error(`Announcement with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
