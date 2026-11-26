@@ -1,4 +1,18 @@
 import * as service from "../services/collegeAnnouncements.service.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
+
+const requireCollegeId = async (req, res) => {
+  const collegeId = await resolveCollegeId(req.user);
+  if (!collegeId) {
+    res.status(403).json({
+      success: false,
+      message: "No college is linked to this account",
+      data: null,
+    });
+    return null;
+  }
+  return collegeId;
+};
 
 export const getCategories = async (req, res) => {
   try {
@@ -11,7 +25,9 @@ export const getCategories = async (req, res) => {
 
 export const getAnnouncements = async (req, res) => {
   try {
-    const result = await service.getAnnouncements(req.query);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const result = await service.getAnnouncements({ ...req.query, collegeId });
     res.status(200).json({
       success: true,
       message: "Announcements fetched",
@@ -28,7 +44,9 @@ export const getAnnouncements = async (req, res) => {
 
 export const getAnnouncementById = async (req, res) => {
   try {
-    const announcement = await service.getAnnouncement(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const announcement = await service.getAnnouncement(req.params.id, collegeId);
     res.status(200).json({
       success: true,
       message: "Announcement fetched successfully",
@@ -45,7 +63,9 @@ export const getAnnouncementById = async (req, res) => {
 
 export const createAnnouncement = async (req, res) => {
   try {
-    const newAnnouncement = await service.addAnnouncement(req.body, req.user?.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const newAnnouncement = await service.addAnnouncement(req.body, req.user?.id, collegeId);
     res.status(201).json({
       success: true,
       message: "Announcement created successfully",
@@ -62,7 +82,9 @@ export const createAnnouncement = async (req, res) => {
 
 export const updateAnnouncement = async (req, res) => {
   try {
-    const announcement = await service.editAnnouncement(req.params.id, req.body);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const announcement = await service.editAnnouncement(req.params.id, req.body, collegeId);
     res.status(200).json({
       success: true,
       message: "Announcement updated successfully",
@@ -79,7 +101,9 @@ export const updateAnnouncement = async (req, res) => {
 
 export const deleteAnnouncement = async (req, res) => {
   try {
-    const result = await service.removeAnnouncement(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const result = await service.removeAnnouncement(req.params.id, collegeId);
     res.status(200).json({
       success: true,
       message: "Announcement deleted successfully",
@@ -96,7 +120,9 @@ export const deleteAnnouncement = async (req, res) => {
 
 export const publishAnnouncement = async (req, res) => {
   try {
-    const announcement = await service.publishAnnouncement(req.params.id, req.user?.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const announcement = await service.publishAnnouncement(req.params.id, req.user?.id, collegeId);
     res.status(200).json({
       success: true,
       message: "Announcement published successfully",
@@ -113,7 +139,9 @@ export const publishAnnouncement = async (req, res) => {
 
 export const unpublishAnnouncement = async (req, res) => {
   try {
-    const announcement = await service.unpublishAnnouncement(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const announcement = await service.unpublishAnnouncement(req.params.id, collegeId);
     res.status(200).json({
       success: true,
       message: "Announcement unpublished successfully",
