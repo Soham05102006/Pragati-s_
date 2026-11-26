@@ -1,7 +1,7 @@
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -50,13 +50,13 @@ const PlacementChart = ({ data, darkMode }) => {
         </div>
       ) : (
         <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={250}>
-          <LineChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 0 }}>
+          <BarChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#E5E7EB"} vertical={false} />
-            <XAxis dataKey="month" tick={{ fill: darkMode ? "#808080" : "#6B7280", fontSize: 12 }} axisLine={false} tickLine={false} dy={8} />
-            <YAxis tick={{ fill: darkMode ? "#808080" : "#6B7280", fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
-            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#00bea3", strokeWidth: 1, strokeDasharray: "4 4" }} />
-            <Line type="monotone" dataKey="placements" stroke="#00bea3" strokeWidth={3} dot={{ r: 4, fill: "#00bea3", stroke: darkMode ? "#2D2D2D" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />
-          </LineChart>
+            <XAxis interval={0} dataKey="month" tick={{ fill: darkMode ? "#808080" : "#6B7280", fontSize: 12 }} axisLine={false} tickLine={false} dy={8} />
+            <YAxis allowDecimals={false} tick={{ fill: darkMode ? "#808080" : "#6B7280", fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)" }} />
+            <Bar dataKey="placements" fill="#00bea3" radius={[6, 6, 0, 0]} maxBarSize={56} />
+          </BarChart>
         </ResponsiveContainer>
       )}
     </ChartWrapper>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Eye, Edit2, Trash2, Calendar, DollarSign } from "lucide-react";
+import { Eye, Edit2, Trash2, Calendar } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
 import { formatDate } from "../../utils/placementDriveHelpers";
 
@@ -26,7 +26,6 @@ const DriveRow = ({ drive, onView, onEdit, onDelete, darkMode }) => {
       {/* Package */}
       <td className="px-6 py-4.5 whitespace-nowrap">
         <div className={`flex items-center gap-1 text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-800'}`}>
-          <DollarSign size={14} className={`shrink-0 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`} />
           <span>{drive.package}</span>
         </div>
       </td>
