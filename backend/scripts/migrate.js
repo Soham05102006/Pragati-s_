@@ -50,7 +50,6 @@ export const migrationFiles = [
   "022_seed_college_modules.sql",
   "015_upgrade_announcements_saas_fields.sql",
   "016_upgrade_companies_job_postings.sql",
-  "016_add_college_id_to_announcements.sql",
   "017_create_job_posting_departments.sql",
   "018_add_job_postings_updated_at.sql",
 
@@ -101,7 +100,8 @@ export const migrationFiles = [
   "065_create_support_tickets.sql",
   "066_persist_placement_drive_form_fields.sql",
   "067_preserve_legacy_placement_drive_locations.sql",
-  "064_add_admin_profile_and_settings.sql"
+  "064_add_admin_profile_and_settings.sql",
+  "068_backfill_configured_departments.sql"
 ];
 
 export async function runMigrationsFresh(options = {}) {
