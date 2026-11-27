@@ -41,8 +41,12 @@ test('DBI-015: Migration runner registration and deterministic ordering', () => 
 
   // 3. Deterministic dependency order checks
   const idx002 = migrationFiles.indexOf('002_create_content_tables.sql');
+  const idx028 = migrationFiles.indexOf('028_create_student_learning_engine.sql');
+  const idx051 = migrationFiles.indexOf('051_bridge_mentor_courses_to_student_learning.sql');
   const idx003 = migrationFiles.indexOf('003_create_lesson_resource_tables.sql');
   assert.ok(idx003 > idx002, '003_create_lesson_resource_tables must execute after 002_create_content_tables');
+  assert.ok(idx003 > idx028, '003_create_lesson_resource_tables must execute after 028_create_student_learning_engine to resolve lessons schema dependency');
+  assert.ok(idx003 > idx051, '003_create_lesson_resource_tables must execute after 051_bridge_mentor_courses_to_student_learning to ensure prerequisites and status columns exist before index creation');
 
   const idx013Placement = migrationFiles.indexOf('013_create_placement_drives.sql');
   const idx014Cert = migrationFiles.indexOf('014_create_certificates.sql');

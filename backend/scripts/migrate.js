@@ -12,7 +12,6 @@ const migrationsDir = path.join(__dirname, "../migrations");
 export const migrationFiles = [
   "001_create_users_mentors.sql",
   "002_create_content_tables.sql",
-  "003_create_lesson_resource_tables.sql",
   "005_create_company_management.sql",
   "004_create_college_management.sql",
   "005_create_student_management.sql",
@@ -88,6 +87,7 @@ export const migrationFiles = [
   "049_add_course_metadata.sql",
   "050_add_course_settings.sql",
   "051_bridge_mentor_courses_to_student_learning.sql",
+  "003_create_lesson_resource_tables.sql",
   "052_persist_mentor_activity_details.sql",
   "047_create_mentor_projects.sql",
   "053_activity_configuration.sql",

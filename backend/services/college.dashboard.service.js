@@ -36,28 +36,54 @@ export const getCollegeByUser = async (userId) => {
 
   if (isNaN(parsedId)) return null;
 
-  // 1. Prioritize matching authenticated users.id -> users.auth_user_id = colleges.user_id
-  const result = await pool.query(
+  // Step 1: Prioritize matching authenticated user's auth_user_id against colleges.user_id.
+  // This correctly resolves asymmetric Supabase auth mappings (e.g. User 229 -> College 113).
+  // Strictly enforces u.role = 'college' to prevent cross-role ID collisions.
+  const authMatch = await pool.query(
     `SELECT c.*
      FROM colleges c
-     JOIN users u ON u.auth_user_id::text = c.user_id::text
+     JOIN users u ON c.user_id::text = u.auth_user_id::text
      WHERE u.id = $1
-     LIMIT 1`,
+       AND u.role = 'college'`,
     [parsedId]
   );
 
-  if (result.rows[0]) return result.rows[0];
+  // Ambiguous multiple colleges matching auth identity (e.g. Colleges 96 & 97 sharing user_id): fail closed
+  if (authMatch.rows.length > 1) {
+    console.error(
+      `[SECURITY] Ambiguous college identity: User ${parsedId} resolved to ${authMatch.rows.length} colleges: [${authMatch.rows.map(r => r.id).join(', ')}]. Failing closed.`
+    );
+    return null;
+  }
 
-  // 2. Fallback to direct colleges.user_id match (for test tokens carrying auth_users.id directly)
-  const directResult = await pool.query(
-    `SELECT *
-     FROM colleges
-     WHERE user_id = $1
-     LIMIT 1`,
+  if (authMatch.rows.length === 1) {
+    return authMatch.rows[0];
+  }
+
+  // Step 2: Fallback to direct c.user_id = u.id ONLY if Step 1 returned 0 rows (for unified seed colleges).
+  // Strictly enforces u.role = 'college' to ensure non-college accounts never resolve.
+  const directMatch = await pool.query(
+    `SELECT c.*
+     FROM colleges c
+     JOIN users u ON c.user_id = u.id
+     WHERE u.id = $1
+       AND u.role = 'college'`,
     [parsedId]
   );
 
-  return directResult.rows[0] || null;
+  if (directMatch.rows.length > 1) {
+    console.error(
+      `[SECURITY] Ambiguous college identity in direct match: User ${parsedId} resolved to ${directMatch.rows.length} colleges: [${directMatch.rows.map(r => r.id).join(', ')}]. Failing closed.`
+    );
+    return null;
+  }
+
+  if (directMatch.rows.length === 1) {
+    return directMatch.rows[0];
+  }
+
+  // Zero matches or non-college role: fail closed (unsafe fallback eliminated)
+  return null;
 };
 
 // Get college-specific department count.

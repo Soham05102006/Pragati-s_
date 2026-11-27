@@ -79,13 +79,20 @@ export const getTopStudents = async (mentorId) => {
 
 export const getRecentNotifications = async (mentorId) => {
   try {
+    const parsedId = parseInt(mentorId, 10);
+    if (isNaN(parsedId)) return [];
+
     const result = await pool.query(
-      `SELECT type, message
-       FROM notifications
-       WHERE mentor_id = $1
-       ORDER BY created_at DESC
+      `SELECT n.type, n.message
+       FROM notifications n
+       WHERE n.user_id IN (
+         SELECT user_id FROM mentors WHERE id = $1
+         UNION
+         SELECT id FROM users WHERE id = $1 AND role = 'mentor'
+       )
+       ORDER BY n.created_at DESC
        LIMIT 10`,
-      [mentorId]
+      [parsedId]
     );
     return result.rows.length ? result.rows : [];
   } catch (error) {

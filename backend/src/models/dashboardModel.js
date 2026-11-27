@@ -95,21 +95,52 @@ export const getPendingTasks = async (mentorId) => {
 
 export const getNotifications = async (userId) => {
   try {
-    const result = await pool.query(
-      `SELECT
-         id AS "notificationId",
-         title,
-         message,
-         type,
-         is_read AS "isRead",
-         created_at AS "createdAt"
-       FROM notifications
-       WHERE user_id = $1 OR student_auth_user_id = $1
-       ORDER BY created_at DESC
-       LIMIT 20`,
-      [userId],
-    );
+    const parsedId = parseInt(userId, 10);
+    if (isNaN(parsedId)) return [];
 
+    // Resolve the authentic auth_user_id for this specific user to prevent cross-namespace collisions
+    const userRes = await pool.query(
+      `SELECT auth_user_id FROM users WHERE id = $1 LIMIT 1`,
+      [parsedId]
+    );
+    const authUserId = userRes.rows[0]?.auth_user_id;
+
+    let queryText;
+    let queryParams;
+
+    if (authUserId) {
+      queryText = `
+        SELECT
+           id AS "notificationId",
+           title,
+           message,
+           type,
+           is_read AS "isRead",
+           created_at AS "createdAt"
+         FROM notifications
+         WHERE user_id = $1 OR student_auth_user_id = $2
+         ORDER BY created_at DESC
+         LIMIT 20
+      `;
+      queryParams = [parsedId, authUserId];
+    } else {
+      queryText = `
+        SELECT
+           id AS "notificationId",
+           title,
+           message,
+           type,
+           is_read AS "isRead",
+           created_at AS "createdAt"
+         FROM notifications
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 20
+      `;
+      queryParams = [parsedId];
+    }
+
+    const result = await pool.query(queryText, queryParams);
     return result.rows;
   } catch (error) {
     console.error("Error in getNotifications:", error);
