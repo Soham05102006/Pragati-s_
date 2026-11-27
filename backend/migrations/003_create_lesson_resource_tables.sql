@@ -1,4 +1,5 @@
-BEGIN;
+-- 003_create_lesson_resource_tables.sql
+-- Lessons and resources for courses and modules
 
 CREATE TABLE IF NOT EXISTS lessons (
   id                   SERIAL PRIMARY KEY,
@@ -40,5 +41,3 @@ CREATE INDEX IF NOT EXISTS idx_lessons_prerequisites
 
 CREATE INDEX IF NOT EXISTS idx_lessons_status
   ON lessons(status);
-
-COMMIT;

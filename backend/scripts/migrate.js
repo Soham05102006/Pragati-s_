@@ -12,6 +12,7 @@ const migrationsDir = path.join(__dirname, "../migrations");
 export const migrationFiles = [
   "001_create_users_mentors.sql",
   "002_create_content_tables.sql",
+  "003_create_lesson_resource_tables.sql",
   "005_create_company_management.sql",
   "004_create_college_management.sql",
   "005_create_student_management.sql",
@@ -39,6 +40,7 @@ export const migrationFiles = [
   "012_create_jobs_table.sql",
   "013_create_reports_management_tables.sql",
   "013_create_placement_drives.sql",
+  "014_create_certificates.sql",
   "014_create_college_communication_announcements.sql",
   "019_create_notifications.sql",
   "college.department.course.seeddata.sql",
@@ -47,10 +49,13 @@ export const migrationFiles = [
   "student_module.sql",
   "020_drive_student_nominations.sql",
   "020_update_student_drive_progress.sql",
+  "021_create_student_certifications.sql",
   "021_fix_drive_data_redundancy.sql",
   "021_update_interviews_table.sql",
+  "022_add_interviewer_name.sql",
   "022_seed_college_modules.sql",
   "015_upgrade_announcements_saas_fields.sql",
+  "016_add_college_id_to_announcements.sql",
   "016_upgrade_companies_job_postings.sql",
   "017_create_job_posting_departments.sql",
   "018_add_job_postings_updated_at.sql",
@@ -181,6 +186,38 @@ export async function verifyMigrationPostconditions(client, file, schema = 'publ
     `);
     if (res.rows.length === 0) {
       throw new Error(`Postcondition failed for ${file}: colleges.social_links column missing`);
+    }
+  } else if (file === '003_create_lesson_resource_tables.sql') {
+    const resLessons = await client.query(`SELECT to_regclass('public.lessons') AS tbl`);
+    const resResources = await client.query(`SELECT to_regclass('public.resources') AS tbl`);
+    if (!resLessons.rows[0]?.tbl || !resResources.rows[0]?.tbl) {
+      throw new Error(`Postcondition failed for ${file}: lessons or resources table missing`);
+    }
+  } else if (file === '014_create_certificates.sql') {
+    const res = await client.query(`SELECT to_regclass('public.certificates') AS tbl`);
+    if (!res.rows[0]?.tbl) {
+      throw new Error(`Postcondition failed for ${file}: certificates table missing`);
+    }
+  } else if (file === '016_add_college_id_to_announcements.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns
+      WHERE table_name = 'announcements' AND column_name = 'college_id'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: announcements.college_id column missing`);
+    }
+  } else if (file === '021_create_student_certifications.sql') {
+    const res = await client.query(`SELECT to_regclass('public.student_certifications') AS tbl`);
+    if (!res.rows[0]?.tbl) {
+      throw new Error(`Postcondition failed for ${file}: student_certifications table missing`);
+    }
+  } else if (file === '022_add_interviewer_name.sql') {
+    const res = await client.query(`
+      SELECT 1 FROM information_schema.columns
+      WHERE table_name = 'interviews' AND column_name = 'interviewer_name'
+    `);
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: interviews.interviewer_name column missing`);
     }
   }
 }

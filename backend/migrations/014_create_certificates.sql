@@ -28,8 +28,8 @@ CREATE TABLE IF NOT EXISTS certificates (
     UNIQUE(student_id, drive_id)
 );
 
-CREATE INDEX idx_certificates_verify_uuid
+CREATE INDEX IF NOT EXISTS idx_certificates_verify_uuid
 ON certificates(verify_uuid);
 
-CREATE INDEX idx_certificates_student_id
+CREATE INDEX IF NOT EXISTS idx_certificates_student_id
 ON certificates(student_id);

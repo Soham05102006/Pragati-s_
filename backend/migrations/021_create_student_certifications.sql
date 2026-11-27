@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS student_certifications (
     id SERIAL PRIMARY KEY,
     student_id INTEGER NOT NULL,
-    certification_name VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NOT NULL,
     issuing_organization VARCHAR(255),
     issue_date DATE,
     expiry_date DATE,
