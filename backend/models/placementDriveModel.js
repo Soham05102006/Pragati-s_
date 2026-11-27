@@ -4,11 +4,6 @@ export const SQL_DRIVE_STATUS_CASE = `
 CASE 
   WHEN pd.status IN ('Active', 'Open', 'Upcoming') 
        AND pd.drive_date < CURRENT_DATE 
-       AND NOT EXISTS (
-         SELECT 1 FROM interviews i 
-         WHERE i.drive_id = pd.id 
-           AND COALESCE(i.status, 'Scheduled') NOT IN ('Completed', 'Finished', 'Concluded')
-       )
   THEN 'Completed'
   ELSE pd.status
 END`;
@@ -23,17 +18,7 @@ const BASE_DRIVE_QUERY = `
     TO_CHAR(pd.deadline, 'YYYY-MM-DD') AS deadline,
     pd.location,
     pd.hiring_process,
-    CASE 
-      WHEN pd.status IN ('Active', 'Open', 'Upcoming') 
-           AND pd.drive_date < CURRENT_DATE 
-           AND NOT EXISTS (
-             SELECT 1 FROM interviews i 
-             WHERE i.drive_id = pd.id 
-               AND COALESCE(i.status, 'Scheduled') NOT IN ('Completed', 'Finished', 'Concluded')
-           )
-      THEN 'Completed'
-      ELSE pd.status
-    END AS status,
+    ${SQL_DRIVE_STATUS_CASE} AS status,
     pd.created_at,
     pd.updated_at,
     de.cgpa_cutoff,

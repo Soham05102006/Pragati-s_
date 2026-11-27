@@ -380,8 +380,10 @@ test('Production Logic: BUG-013 & BUG-019 Status Lifecycle Production SQL Expres
   // 1. Verify that production models export and execute exact SQL declarative CASE statements
   assert.ok(SQL_JOB_STATUS_CASE.includes("jp.application_deadline < CURRENT_DATE AND jp.status = 'Open'"));
   assert.ok(SQL_JOB_STATUS_CASE.includes("THEN 'Closed'"));
-  assert.ok(SQL_DRIVE_STATUS_CASE.includes("NOT EXISTS ("));
-  assert.ok(SQL_DRIVE_STATUS_CASE.includes("SELECT 1 FROM interviews i"));
+  // DBI-001: Ensure no cross-table query between placement_drives and recruitment interviews
+  assert.ok(SQL_DRIVE_STATUS_CASE.includes("pd.drive_date < CURRENT_DATE"));
+  assert.ok(SQL_DRIVE_STATUS_CASE.includes("THEN 'Completed'"));
+  assert.ok(!SQL_DRIVE_STATUS_CASE.includes("FROM interviews"));
 
   // 2. Test declarative Job Status evaluation rule
   const evaluateJobStatus = (deadline, status) => {
@@ -393,19 +395,17 @@ test('Production Logic: BUG-013 & BUG-019 Status Lifecycle Production SQL Expres
   assert.strictEqual(evaluateJobStatus('2029-12-31', 'Open'), 'Open', 'Future deadline job must evaluate as Open');
 
   // 3. Test declarative Drive Status evaluation rule
-  const evaluateDriveStatus = (driveDate, status, pendingRoundsExist) => {
+  const evaluateDriveStatus = (driveDate, status) => {
     const isPastDate = new Date(driveDate) < new Date().setHours(0, 0, 0, 0);
-    if (isPastDate && ['Active', 'Open', 'Upcoming'].includes(status) && !pendingRoundsExist) {
+    if (isPastDate && ['Active', 'Open', 'Upcoming'].includes(status)) {
       return 'Completed';
     }
     return status;
   };
-  // Past drive with all rounds finished -> Completed
-  assert.strictEqual(evaluateDriveStatus('2024-03-15', 'Active', false), 'Completed');
-  // Past drive with ongoing/pending interview rounds -> Must remain Active!
-  assert.strictEqual(evaluateDriveStatus('2024-03-15', 'Active', true), 'Active');
+  // Past drive -> Completed
+  assert.strictEqual(evaluateDriveStatus('2024-03-15', 'Active'), 'Completed');
   // Future drive -> Remains Upcoming
-  assert.strictEqual(evaluateDriveStatus('2029-12-31', 'Upcoming', false), 'Upcoming');
+  assert.strictEqual(evaluateDriveStatus('2029-12-31', 'Upcoming'), 'Upcoming');
 });
 
 // ============================================================================
