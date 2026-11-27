@@ -104,7 +104,7 @@ export const getNotifications = async (userId) => {
          is_read AS "isRead",
          created_at AS "createdAt"
        FROM notifications
-       WHERE student_auth_user_id = $1
+       WHERE user_id = $1 OR student_auth_user_id = $1
        ORDER BY created_at DESC
        LIMIT 20`,
       [userId],

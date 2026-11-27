@@ -1,4 +1,4 @@
-﻿import fs from "fs";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool } from "../config/db.js";
@@ -104,7 +104,8 @@ export const migrationFiles = [
   "067_preserve_legacy_placement_drive_locations.sql",
   "064_add_admin_profile_and_settings.sql",
   "068_backfill_configured_departments.sql",
-  "069_remediate_batch1_database_integrity.sql"
+  "069_remediate_batch1_database_integrity.sql",
+  "070_remediate_batch2_data_models.sql"
 ];
 
 export async function runMigrationsFresh(options = {}) {

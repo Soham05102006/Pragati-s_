@@ -46,28 +46,24 @@ const resolveTrainingCourseId = async (courseId) => {
   );
   if (res.rows.length > 0) return res.rows[0].id;
 
-  // 2. Legacy check: is there a training_courses row where id = courseId and source_mentor_course_id is NULL?
-  const legacyRes = await pool.query(
-    'SELECT id FROM training_courses WHERE id = $1 AND source_mentor_course_id IS NULL LIMIT 1',
-    [numId]
-  );
-  if (legacyRes.rows.length > 0) {
-    await pool.query(
-      'UPDATE training_courses SET source_mentor_course_id = $1, updated_at = NOW() WHERE id = $1',
-      [numId]
-    );
-    return legacyRes.rows[0].id;
-  }
-
-  // 3. Otherwise, create / sync from courses table
+  // 2. Otherwise, create / sync from courses table
   const syncRes = await pool.query(
     `INSERT INTO training_courses (
        source_mentor_course_id, title, category, level, duration, description, status
      )
-     SELECT id, title, COALESCE(NULLIF(category, ''), 'General'), 'Beginner', estimated_duration, description,
+     SELECT id, title, COALESCE(NULLIF(category, ''), 'General'), COALESCE(NULLIF(level, ''), 'Beginner'),
+            COALESCE(NULLIF(estimated_duration, ''), '4 weeks'),
+            COALESCE(NULLIF(short_description, ''), description, 'No description provided'),
             CASE WHEN status IN ('draft', 'published', 'archived') THEN status ELSE 'draft' END
      FROM courses WHERE id = $1
-     ON CONFLICT (source_mentor_course_id) DO UPDATE SET updated_at = NOW()
+     ON CONFLICT (source_mentor_course_id) DO UPDATE SET
+       title = EXCLUDED.title,
+       category = EXCLUDED.category,
+       level = EXCLUDED.level,
+       duration = EXCLUDED.duration,
+       description = EXCLUDED.description,
+       status = EXCLUDED.status,
+       updated_at = NOW()
      RETURNING id`,
     [numId]
   );

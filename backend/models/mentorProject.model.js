@@ -332,6 +332,7 @@ const normalizeProjectRow = (row) => {
     avatars: parseJson(row.avatars, []),
     showIssuesButton: Boolean(row.show_issues_button || unresolvedCount > 0),
     createdBy: row.created_by,
+    mentorUserId: row.mentor_user_id ? Number(row.mentor_user_id) : null,
     createdAt,
   };
 };
@@ -401,13 +402,14 @@ export const ensureMentorProjectsSchema = async () => {
 
 export const listMentorProjectsFromDb = async ({ userId, isAdmin = false } = {}) => {
   try {
+    const numericUserId = Number.isSafeInteger(Number(userId)) ? Number(userId) : null;
     const res = await pool.query(
       `SELECT *
        FROM mentor_projects
-       WHERE ($1::boolean OR created_by = $2)
+       WHERE ($1::boolean OR created_by = $2 OR (mentor_user_id IS NOT NULL AND mentor_user_id = $3))
          AND status <> 'archived'
        ORDER BY created_at DESC`,
-      [isAdmin, userId === undefined || userId === null ? null : String(userId)],
+      [isAdmin, userId === undefined || userId === null ? null : String(userId), numericUserId],
     );
     return res.rows.map(normalizeProjectRow);
   } catch (error) {
@@ -426,13 +428,14 @@ export const listMentorProjectsFromDb = async ({ userId, isAdmin = false } = {})
 
 export const getMentorProjectByIdFromDb = async (id, { userId, isAdmin = false } = {}) => {
   try {
+    const numericUserId = Number.isSafeInteger(Number(userId)) ? Number(userId) : null;
     const res = await pool.query(
       `SELECT *
        FROM mentor_projects
        WHERE id = $1
-         AND ($2::boolean OR created_by = $3)
+         AND ($2::boolean OR created_by = $3 OR (mentor_user_id IS NOT NULL AND mentor_user_id = $4))
        LIMIT 1`,
-      [id, isAdmin, userId === undefined || userId === null ? null : String(userId)],
+      [id, isAdmin, userId === undefined || userId === null ? null : String(userId), numericUserId],
     );
     return res.rows.length > 0 ? normalizeProjectRow(res.rows[0]) : null;
   } catch (error) {
@@ -452,12 +455,18 @@ export const getMentorProjectByIdFromDb = async (id, { userId, isAdmin = false }
 
 export const insertMentorProjectToDb = async (project) => {
   try {
+    const mentorUserId = Number.isSafeInteger(Number(project.mentorUserId))
+      ? Number(project.mentorUserId)
+      : Number.isSafeInteger(Number(project.createdBy))
+        ? Number(project.createdBy)
+        : null;
+
     const res = await pool.query(
       `INSERT INTO mentor_projects (
         id, title, status, progress, students, tasks, deadline, category, skills,
         type, description, problem_statement, deliverables, rubrics, settings,
-        issues, milestones, student_list, avatars, show_issues_button, updated_at, created_by, created_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+        issues, milestones, student_list, avatars, show_issues_button, updated_at, created_by, mentor_user_id, created_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
       RETURNING *`,
       [
         project.id,
@@ -484,6 +493,7 @@ export const insertMentorProjectToDb = async (project) => {
         project.createdBy === undefined || project.createdBy === null
           ? null
           : String(project.createdBy),
+        mentorUserId,
         project.createdAt ? new Date(project.createdAt) : new Date(),
       ]
     );
