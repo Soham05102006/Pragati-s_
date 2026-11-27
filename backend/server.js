@@ -177,6 +177,7 @@ app.use("/api/v1/company/jobs", collegeJobsRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/v1/drives", drivesRoutes);
 app.use("/api/college/profile", collegeProfileRoutes);
+app.use("/api/v1/college/profile", collegeProfileRoutes);
 app.use("/api/college/support-tickets", collegeSupportRoutes);
 app.use("/api/support/tickets", collegeSupportRoutes);
 app.use("/api/college/dashboard", collegeDashboardRoutes);

@@ -39,18 +39,46 @@ const parseRowSocialLinks = (row) => {
   };
 };
 
-export const getProfile = async (id) => { 
-    const result = await pool.query(
-        `SELECT
-            *
-        FROM colleges
-        WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
-        LIMIT 1`,[id]
-    );
+export const getProfile = async (id) => {
+  // Step 1: Prioritize matching auth_user_id for college role
+  let result = await pool.query(
+    `SELECT c.* FROM colleges c
+     JOIN users u ON u.auth_user_id::text = c.user_id::text
+     WHERE u.id = $1 AND u.role = 'college'`,
+    [id]
+  );
+  if (result.rows.length === 1) {
     return parseRowSocialLinks(result.rows[0]);
+  }
+  if (result.rows.length > 1) {
+    console.error(`[CollegeProfile] Multi-tenant ambiguity: User ${id} matches multiple colleges.`);
+    return null; // Fail closed to preserve data integrity (e.g. Colleges 96 and 97)
+  }
+
+  // Step 2: Fallback to direct user_id match for college role
+  result = await pool.query(
+    `SELECT c.* FROM colleges c
+     JOIN users u ON u.id = c.user_id
+     WHERE u.id = $1 AND u.role = 'college'`,
+    [id]
+  );
+  if (result.rows.length === 1) {
+    return parseRowSocialLinks(result.rows[0]);
+  }
+  if (result.rows.length > 1) {
+    console.error(`[CollegeProfile] Multi-tenant ambiguity: User ${id} matches multiple colleges.`);
+    return null; // Fail closed
+  }
+
+  return null;
 };
 
 export const updateProfile = async (id, data) => {
+  const existing = await getProfile(id);
+  if (!existing) {
+    return null;
+  }
+
   const preparedData = { ...data };
   if (preparedData.socialLinks && !preparedData.social_links) {
     preparedData.social_links = preparedData.socialLinks;
@@ -68,7 +96,7 @@ export const updateProfile = async (id, data) => {
 
   const fields = Object.keys(sanitizedData);
   if (fields.length === 0) {
-    return await getProfile(id);
+    return existing;
   }
 
   const values = Object.values(sanitizedData);
@@ -77,14 +105,14 @@ export const updateProfile = async (id, data) => {
     .map((field, index) => `${field} = $${index + 1}`)
     .join(", ");
 
-    const query = `
+  const query = `
     UPDATE colleges
     SET ${setClause}
-    WHERE user_id = $${fields.length + 1} OR user_id IN (SELECT auth_user_id FROM users WHERE id = $${fields.length + 1})
+    WHERE id = $${fields.length + 1}
     RETURNING *;
   `;
-    const result = await pool.query(query, [...values, id]);
-    return parseRowSocialLinks(result.rows[0]);
+  const result = await pool.query(query, [...values, existing.id]);
+  return parseRowSocialLinks(result.rows[0]);
 };
 
 export const createProfile = async (data) => {
