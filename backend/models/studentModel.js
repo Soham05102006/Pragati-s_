@@ -147,7 +147,7 @@ export const checkDuplicate = async (enrollmentNo, email, excludeId = null) => {
 };
 
 // ─── Resolve department_id from department name/code (text param only) ────────
-const resolveDepartmentId = async (clientOrPool, department, collegeId = null) => {
+export const resolveDepartmentId = async (clientOrPool, department, collegeId = null) => {
   if (department == null || String(department).trim() === '') return null;
 
   const dept = String(department).trim();
@@ -162,7 +162,7 @@ const resolveDepartmentId = async (clientOrPool, department, collegeId = null) =
        LIMIT 1`,
       [dept, collegeId]
     );
-    if (result.rows[0]) return result.rows[0].id;
+    return result.rows[0]?.id ?? null;
   }
 
   const result = await clientOrPool.query(
@@ -258,10 +258,15 @@ export const updateStudent = async (id, data, skills) => {
       data.department !== undefined ? data.department : null;
     let departmentId = undefined;
     if (data.department !== undefined) {
+      let targetCollegeId = data.collegeId;
+      if (targetCollegeId === undefined) {
+        const existingStudent = await client.query('SELECT college_id FROM students WHERE id = $1', [id]);
+        targetCollegeId = existingStudent.rows[0]?.college_id ?? null;
+      }
       departmentId = await resolveDepartmentId(
         client,
         department,
-        data.collegeId !== undefined ? data.collegeId : null
+        targetCollegeId
       );
     }
 

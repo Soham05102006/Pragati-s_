@@ -7,7 +7,7 @@ import { pool } from '../config/db.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const resolveCollegeId = async (user) => {
+export const resolveCollegeId = async (user) => {
   if (!user) return null;
   try {
     const rawId = user.id ?? user.userId ?? user.uid;
@@ -19,18 +19,18 @@ const resolveCollegeId = async (user) => {
         return Number(user.collegeId);
       }
 
-      // Check colleges by user_id
-      const resByUser = await pool.query('SELECT id FROM colleges WHERE user_id = $1 LIMIT 1', [numericId]);
-      if (resByUser.rows[0]) return resByUser.rows[0].id;
-
-      // Check if user is linked via users table -> auth_user_id
+      // Check if user is linked via users table -> auth_user_id (prevents asymmetric ID collisions)
       const resViaUser = await pool.query(
         `SELECT c.id FROM colleges c
-         JOIN users u ON u.auth_user_id = c.user_id OR u.id = c.user_id
+         JOIN users u ON u.auth_user_id::text = c.user_id::text
          WHERE u.id = $1 LIMIT 1`,
         [numericId]
       );
       if (resViaUser.rows[0]) return resViaUser.rows[0].id;
+
+      // Fallback: check colleges by direct user_id (for tokens carrying auth_users.id directly)
+      const resByUser = await pool.query('SELECT id FROM colleges WHERE user_id = $1 LIMIT 1', [numericId]);
+      if (resByUser.rows[0]) return resByUser.rows[0].id;
     }
 
     if (user.email) {

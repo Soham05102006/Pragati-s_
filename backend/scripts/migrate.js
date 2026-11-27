@@ -103,7 +103,8 @@ export const migrationFiles = [
   "066_persist_placement_drive_form_fields.sql",
   "067_preserve_legacy_placement_drive_locations.sql",
   "064_add_admin_profile_and_settings.sql",
-  "068_backfill_configured_departments.sql"
+  "068_backfill_configured_departments.sql",
+  "069_remediate_batch1_database_integrity.sql"
 ];
 
 export async function runMigrationsFresh(options = {}) {

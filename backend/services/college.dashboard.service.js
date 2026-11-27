@@ -31,23 +31,33 @@ const mergeByTimestamp = (items, limit) =>
     .slice(0, limit);
 
 // Get college details using logged-in user ID.
-const getCollegeByUser = async (userId) => {
+export const getCollegeByUser = async (userId) => {
   const parsedId = parseInt(userId, 10);
 
   if (isNaN(parsedId)) return null;
 
+  // 1. Prioritize matching authenticated users.id -> users.auth_user_id = colleges.user_id
   const result = await pool.query(
-    `SELECT *
-     FROM colleges
-     WHERE user_id = $1
-        OR user_id IN (
-          SELECT auth_user_id FROM users WHERE id = $1
-        )
+    `SELECT c.*
+     FROM colleges c
+     JOIN users u ON u.auth_user_id::text = c.user_id::text
+     WHERE u.id = $1
      LIMIT 1`,
     [parsedId]
   );
 
-  return result.rows[0] || null;
+  if (result.rows[0]) return result.rows[0];
+
+  // 2. Fallback to direct colleges.user_id match (for test tokens carrying auth_users.id directly)
+  const directResult = await pool.query(
+    `SELECT *
+     FROM colleges
+     WHERE user_id = $1
+     LIMIT 1`,
+    [parsedId]
+  );
+
+  return directResult.rows[0] || null;
 };
 
 // Get college-specific department count.
