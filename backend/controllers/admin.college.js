@@ -1,6 +1,4 @@
-import CollegeProfile from '../models/CollegeProfile.js';
-import StudentProfile from '../models/StudentProfile.js';
-import User from '../models/User.js';
+import { pool } from '../config/db.js';
 import Joi from 'joi';
 
 // @desc    List all colleges
@@ -8,23 +6,22 @@ import Joi from 'joi';
 // @access  Private (Admin only)
 export const listColleges = async (req, res) => {
   try {
-    const colleges = await CollegeProfile.findAll({
-      include: [{
-        model: User,
-        as: 'user',
-        attributes: ['name', 'email']
-      }]
-    });
+    const result = await pool.query(`
+      SELECT c.*,
+             json_build_object('name', COALESCE(u.full_name, c.name), 'email', COALESCE(u.email, c.email)) AS "user"
+      FROM colleges c
+      LEFT JOIN users u ON (c.user_id = u.id OR c.user_id = u.auth_user_id)
+      ORDER BY c.id ASC
+    `);
     res.status(200).json({
       success: true,
-      count: colleges.length,
-      colleges
+      count: result.rows.length,
+      colleges: result.rows
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 };
-
 // @desc    Verify student profile onboarding status
 // @route   POST /api/v1/admin/colleges/verify
 // @access  Private (Admin or College)
@@ -42,32 +39,50 @@ export const verifyStudentProfile = async (req, res) => {
   const { studentId, onboardingComplete } = req.body;
 
   try {
-    const profile = await StudentProfile.findOne({ where: { userId: studentId } });
-    if (!profile) {
+    const studentRes = await pool.query(
+      'SELECT id, user_id, college_id, profile_verified FROM students WHERE id = $1 OR user_id = $1',
+      [studentId]
+    );
+    if (studentRes.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Student profile not found' });
     }
+    const student = studentRes.rows[0];
 
     // If request user is college, verify they own this student
-    if (req.user.role === 'college') {
-      const collegeProfile = await CollegeProfile.findOne({ where: { userId: req.user.id } });
-      if (!collegeProfile || profile.college.toString() !== collegeProfile.id.toString()) {
+    if (req.user && req.user.role === 'college') {
+      const collegeRes = await pool.query(
+        'SELECT id FROM colleges WHERE user_id = $1 OR user_id = (SELECT auth_user_id FROM users WHERE id = $1)',
+        [req.user.id]
+      );
+      const college = collegeRes.rows[0];
+      if (!college || String(student.college_id) !== String(college.id)) {
         return res.status(403).json({ success: false, error: 'Not authorized to verify student from another college' });
       }
     }
 
-    profile.onboardingComplete = onboardingComplete;
-    await profile.save();
+    const updateRes = await pool.query(
+      `UPDATE students
+       SET profile_verified = $1, updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, user_id, college_id, profile_verified`,
+      [onboardingComplete, student.id]
+    );
+    const updated = updateRes.rows[0];
 
     res.status(200).json({
       success: true,
       message: `Student onboarding profile status updated to ${onboardingComplete}`,
-      profile
+      profile: {
+        id: updated.id,
+        userId: updated.user_id,
+        college: updated.college_id,
+        onboardingComplete: updated.profile_verified
+      }
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 };
-
 // @desc    Register a list/roster of student emails that belong to the college
 // @route   POST /api/v1/admin/colleges/roster
 // @access  Private (College only)
@@ -87,40 +102,46 @@ export const registerStudentRoster = async (req, res) => {
   }
 
   try {
-    const collegeProfile = await CollegeProfile.findOne({ where: { userId: req.user.id } });
-    if (!collegeProfile) {
+    const collegeRes = await pool.query(
+      'SELECT id, name FROM colleges WHERE user_id = $1 OR user_id = (SELECT auth_user_id FROM users WHERE id = $1)',
+      [req.user.id]
+    );
+    if (collegeRes.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'College profile not found' });
     }
+    const college = collegeRes.rows[0];
 
     const newStudents = req.body.students;
-    const studentRosterCopy = JSON.parse(JSON.stringify(collegeProfile.studentRoster || []));
+    const roster = [];
 
-    // Check if students in list are already registered in system
-    for (let student of newStudents) {
-      const isRegistered = await User.findOne({ where: { email: student.email, role: 'student' } }) !== null;
-      
-      // Push or update roster
-      const existsInRoster = studentRosterCopy.some(s => s.email === student.email);
-      if (!existsInRoster) {
-        studentRosterCopy.push({
-          name: student.name,
-          email: student.email,
-          isRegistered: !!isRegistered
-        });
-      } else {
-        // Update registration status
-        const item = studentRosterCopy.find(s => s.email === student.email);
-        item.isRegistered = !!isRegistered;
+    for (const student of newStudents) {
+      const userCheck = await pool.query(
+        "SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND role = 'student'",
+        [student.email]
+      );
+      const isRegistered = userCheck.rows.length > 0;
+
+      // Update or link student record in students table
+      if (isRegistered) {
+        await pool.query(
+          `INSERT INTO students (name, email, user_id, college_id, status, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, 'active', NOW(), NOW())
+           ON CONFLICT (email) DO UPDATE SET college_id = EXCLUDED.college_id, updated_at = NOW()`,
+          [student.name, student.email, userCheck.rows[0].id, college.id]
+        );
       }
-    }
 
-    collegeProfile.studentRoster = studentRosterCopy;
-    await collegeProfile.save();
+      roster.push({
+        name: student.name,
+        email: student.email,
+        isRegistered
+      });
+    }
 
     res.status(200).json({
       success: true,
       message: 'Student roster updated successfully',
-      roster: collegeProfile.studentRoster
+      roster
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

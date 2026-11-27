@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import { pool } from '../config/db.js';
 
 // Protect routes
 export const protect = async (req, res, next) => {
@@ -21,13 +21,26 @@ export const protect = async (req, res, next) => {
   try {
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const userId = Number(decoded.id ?? decoded.uid ?? decoded.userId);
 
-    // Attach user to request
-    req.user = await User.findByPk(decoded.id);
-    
-    if (!req.user) {
+    // Look up real user in PostgreSQL users table
+    const userRes = await pool.query(
+      'SELECT id, email, full_name, role FROM users WHERE id = $1',
+      [userId]
+    );
+
+    if (userRes.rows.length === 0) {
       return res.status(401).json({ success: false, error: 'User no longer exists' });
     }
+
+    const row = userRes.rows[0];
+    req.user = {
+      id: row.id,
+      email: row.email,
+      name: row.full_name,
+      role: row.role,
+      ...decoded
+    };
 
     next();
   } catch (err) {
