@@ -1,6 +1,8 @@
 // AdminProfileCard.jsx
 // Sidebar component — has its OWN background colors, no logo
 
+import { useState } from "react";
+
 const StatBox = ({ icon, label, value, bg, color }) => (
   <div style={{
     background: bg, borderRadius: 14, padding: "14px 16px",
@@ -18,7 +20,10 @@ const StatBox = ({ icon, label, value, bg, color }) => (
 );
 
 const AdminProfileCard = ({ profile, onEditClick }) => {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+
   const initial = profile?.fullName?.charAt(0)?.toUpperCase() || "A";
+  const showAvatar = Boolean(profile?.avatarUrl) && failedAvatarUrl !== profile?.avatarUrl;
 
   return (
     <div style={{
@@ -41,15 +46,15 @@ const AdminProfileCard = ({ profile, onEditClick }) => {
 
         <div style={{
           width: 80, height: 80, borderRadius: "50%",
-          background: profile?.avatarUrl ? "transparent" : "linear-gradient(135deg,#818cf8,#a78bfa)",
+          background: showAvatar ? "transparent" : "linear-gradient(135deg,#818cf8,#a78bfa)",
           margin: "0 auto 12px",
           border: "3px solid rgba(255,255,255,.25)",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 30, fontWeight: 800, color: "#fff", overflow: "hidden",
           boxShadow: "0 8px 24px rgba(0,0,0,.3)",
         }}>
-          {profile?.avatarUrl
-            ? <img src={profile.avatarUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+          {showAvatar
+            ? <img src={profile.avatarUrl} onError={() => setFailedAvatarUrl(profile.avatarUrl)} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={profile?.fullName || "Admin avatar"} />
             : initial}
         </div>
 

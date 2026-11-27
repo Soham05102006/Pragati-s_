@@ -1,22 +1,23 @@
-export default function MentorStatusBadge({
-  isActive,
-  onToggle = () => {},
-}) {
+export default function MentorStatusBadge({ isActive, darkMode = false }) {
+  const active = Boolean(isActive);
   return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors duration-300 ${
-        isActive ? "bg-green-500" : "bg-red-500"
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
+        active
+          ? darkMode
+            ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+            : "bg-emerald-50 border-emerald-200 text-emerald-700"
+          : darkMode
+            ? "bg-red-500/15 border-red-500/30 text-red-400"
+            : "bg-red-50 border-red-200 text-red-700"
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-300 ${
-          isActive ? "translate-x-8" : "translate-x-1"
+        className={`w-1.5 h-1.5 rounded-full ${
+          active ? "bg-emerald-500" : "bg-red-500"
         }`}
       />
-    </button>
+      {active ? "Active" : "Inactive"}
+    </span>
   );
 }

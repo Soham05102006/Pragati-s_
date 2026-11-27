@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     BookOpen,
     Users,
@@ -12,24 +13,48 @@ const ProgramCard = ({
     onManage,
     darkMode = false,
 }) => {
+    const thumbnailSrc = program?.thumbnailUrl || program?.thumbnail || "";
+    const [failedThumbnailSrc, setFailedThumbnailSrc] = useState(null);
+    const imgError = Boolean(thumbnailSrc) && failedThumbnailSrc === thumbnailSrc;
+
     return (
         <div className={`border rounded-2xl p-5 shadow-sm transition-all duration-200 ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
         }`}>
 
+            {/* Thumbnail (when available, with graceful fallback) */}
+            {thumbnailSrc && (
+                <div className={`mb-4 h-36 w-full overflow-hidden rounded-xl border ${
+                    darkMode ? "border-[#383838] bg-[#1E1E1E]" : "border-gray-100 bg-slate-50"
+                }`}>
+                    {!imgError ? (
+                        <img
+                            src={thumbnailSrc}
+                            alt={program?.title || "Training program thumbnail"}
+                            onError={() => setFailedThumbnailSrc(thumbnailSrc)}
+                            className="h-full w-full object-cover"
+                        />
+                    ) : (
+                        <div className="flex h-full w-full items-center justify-center text-orange-500/70">
+                            <BookOpen size={32} />
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Header */}
             <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
                     <h3 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
-                        {program?.title}
+                        {program?.title || "Untitled Program"}
                     </h3>
 
                     <p className={`text-xs mt-1 ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
-                        {program?.targetRole}
+                        {program?.targetRole || "General"}
                     </p>
                 </div>
 
-                <ProgramStatusBadge status={program?.status} />
+                <ProgramStatusBadge status={program?.status || "draft"} />
             </div>
 
             {/* Mentor */}
