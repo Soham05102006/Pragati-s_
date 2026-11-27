@@ -13,21 +13,21 @@ import {
 router.get(
   "/",
   authMiddleware,
-  roleMiddleware("college", "admin"),
+  roleMiddleware("college"),
   getCollegeProfile
 );
 
 router.put(
   "/",
   authMiddleware,
-  roleMiddleware("college", "admin"),
+  roleMiddleware("college"),
   updateCollegeProfile
 );
 
 router.post(
   "/",
   authMiddleware,
-  roleMiddleware("college", "admin"),
+  roleMiddleware("college"),
   createCollegeProfile
 );
 

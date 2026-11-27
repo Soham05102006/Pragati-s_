@@ -20,7 +20,7 @@ const createToken = (payload) => jwt.sign(payload, JWT_SECRET, { expiresIn: '1h'
 // SUITE: DBI-006 COLLEGE PROFILE AUTHORIZATION & IDENTITY ENFORCEMENT
 // ============================================================================
 
-test('DBI-006 Route: Non-college roles (student, mentor) are rejected with 403 Forbidden on /api/college/profile', async () => {
+test('DBI-006 Route: Student role is rejected with 403 Forbidden on /api/college/profile', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/college/profile', collegeProfileRoutes);
@@ -46,17 +46,17 @@ test('DBI-006 Route: Non-college roles (student, mentor) are rejected with 403 F
   }
 });
 
-test('DBI-006 Route: Non-college roles are rejected with 403 Forbidden on /api/v1/college/profile alias', async () => {
+test('DBI-006 Route: Mentor role is rejected with 403 Forbidden on /api/college/profile', async () => {
   const app = express();
   app.use(express.json());
-  app.use('/api/v1/college/profile', collegeProfileRoutes);
+  app.use('/api/college/profile', collegeProfileRoutes);
 
   const server = app.listen(0);
   const port = server.address().port;
 
   try {
     const mentorToken = createToken({ id: 5, uid: 5, userId: 5, role: 'mentor' });
-    const res = await fetch(`http://127.0.0.1:${port}/api/v1/college/profile`, {
+    const res = await fetch(`http://127.0.0.1:${port}/api/college/profile`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${mentorToken}`,
@@ -66,6 +66,111 @@ test('DBI-006 Route: Non-college roles are rejected with 403 Forbidden on /api/v
     assert.strictEqual(res.status, 403, 'Mentor token must be rejected with 403 Forbidden');
     const json = await res.json();
     assert.strictEqual(json.success, false);
+    assert.match(json.message, /forbidden|permissions/i);
+  } finally {
+    server.close();
+  }
+});
+
+test('DBI-006 Route: Administrator role is rejected with 403 Forbidden on /api/college/profile (preventing arbitrary college mutation)', async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/college/profile', collegeProfileRoutes);
+
+  const server = app.listen(0);
+  const port = server.address().port;
+
+  try {
+    const adminToken = createToken({ id: 14, uid: 14, userId: 14, role: 'admin' });
+    // GET check
+    const getRes = await fetch(`http://127.0.0.1:${port}/api/college/profile`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    assert.strictEqual(getRes.status, 403, 'Administrator token must be rejected with 403 Forbidden on self-service college profile');
+    const getJson = await getRes.json();
+    assert.strictEqual(getJson.success, false);
+    assert.match(getJson.message, /forbidden|permissions/i);
+
+    // PUT check
+    const putRes = await fetch(`http://127.0.0.1:${port}/api/college/profile`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ name: 'Malicious College Name' }),
+    });
+
+    assert.strictEqual(putRes.status, 403, 'Administrator cannot modify college profile via /api/college/profile');
+  } finally {
+    server.close();
+  }
+});
+
+test('DBI-006 Route: Non-college roles are rejected with 403 Forbidden on /api/v1/college/profile alias', async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1/college/profile', collegeProfileRoutes);
+
+  const server = app.listen(0);
+  const port = server.address().port;
+
+  try {
+    const adminToken = createToken({ id: 14, uid: 14, userId: 14, role: 'admin' });
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/college/profile`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+
+    assert.strictEqual(res.status, 403, 'Admin token must be rejected with 403 Forbidden on /api/v1/college/profile');
+    const json = await res.json();
+    assert.strictEqual(json.success, false);
+  } finally {
+    server.close();
+  }
+});
+
+test('DBI-006 Route: Authorized college user successfully accesses /api/college/profile (200 OK)', async () => {
+  let dbAccessible = true;
+  try {
+    await pool.query('SELECT 1');
+  } catch {
+    dbAccessible = false;
+  }
+
+  if (!dbAccessible) {
+    console.log('Skipping live DB check (no database access)');
+    return;
+  }
+
+  const app = express();
+  app.use(express.json());
+  app.use('/api/college/profile', collegeProfileRoutes);
+
+  const server = app.listen(0);
+  const port = server.address().port;
+
+  try {
+    // User 1 is a known college user linked to College 1
+    const collegeToken = createToken({ id: 1, uid: 1, userId: 1, role: 'college' });
+    const res = await fetch(`http://127.0.0.1:${port}/api/college/profile`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${collegeToken}`,
+      },
+    });
+
+    assert.strictEqual(res.status, 200, 'Authorized college user must receive 200 OK');
+    const json = await res.json();
+    assert.strictEqual(json.success, true);
+    assert.ok(json.data, 'College profile data must be returned');
+    assert.strictEqual(json.data.id, 1, 'Profile ID must match College 1');
   } finally {
     server.close();
   }
@@ -84,7 +189,7 @@ test('DBI-006 Service: getProfile rejects non-college roles and prevents cross-r
     return;
   }
 
-  // Find a known non-college user (e.g. student or mentor)
+  // Find a known non-college user (e.g. student or mentor or admin)
   const nonCollegeRes = await pool.query(
     `SELECT id, role FROM users WHERE role != 'college' LIMIT 1`
   );
