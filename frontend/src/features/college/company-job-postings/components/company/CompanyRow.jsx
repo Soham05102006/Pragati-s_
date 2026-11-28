@@ -3,6 +3,7 @@ import {
   Pencil,
   Trash2,
   MapPin,
+  Mail,
 } from "lucide-react";
 
 const CompanyRow = ({
@@ -43,6 +44,15 @@ const CompanyRow = ({
         }`}
       >
         {company.package || "-"}
+      </td>
+
+      <td className={`px-4 sm:px-6 py-4 text-sm ${darkMode ? "text-gray-300" : "text-slate-600"}`}>
+        <div className="flex items-center gap-2 min-w-[180px]">
+          <Mail size={16} className="shrink-0 text-blue-500" />
+          <a href={company.email ? `mailto:${company.email}` : undefined} className="break-all hover:underline">
+            {company.email || "-"}
+          </a>
+        </div>
       </td>
 
       <td className="px-4 sm:px-6 py-4">
