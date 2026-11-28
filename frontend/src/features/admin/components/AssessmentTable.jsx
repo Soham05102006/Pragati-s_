@@ -10,6 +10,7 @@ const AssessmentTable = ({
   onEdit,
   onArchive,
   onPublish,
+  onRestore,
   darkMode = false,
 }) => {
   const navigate = useNavigate();
@@ -136,30 +137,41 @@ const AssessmentTable = ({
                         Edit
                       </button>
 
-                      {assessment.status?.toLowerCase() !== "archived" && (
+                      {assessment.status?.toLowerCase() === "archived" ? (
                         <button
-                          onClick={() => onPublish && onPublish(assessment)}
+                          onClick={() => onRestore && onRestore(assessment)}
                           className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${
                             darkMode
                               ? "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
                               : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                           }`}
                         >
-                          Publish
+                          Restore
                         </button>
-                      )}
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => onPublish && onPublish(assessment)}
+                            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${
+                              darkMode
+                                ? "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                                : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            }`}
+                          >
+                            Publish
+                          </button>
 
-                      {assessment.status?.toLowerCase() !== "archived" && (
-                        <button
-                          onClick={() => onArchive && onArchive(assessment)}
-                          className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${
-                            darkMode
-                              ? "border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
-                              : "border-rose-200 text-rose-600 hover:bg-rose-50"
-                          }`}
-                        >
-                          Archive
-                        </button>
+                          <button
+                            onClick={() => onArchive && onArchive(assessment)}
+                            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${
+                              darkMode
+                                ? "border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+                                : "border-rose-200 text-rose-600 hover:bg-rose-50"
+                            }`}
+                          >
+                            Archive
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>

@@ -1152,6 +1152,11 @@ export const archiveAssessment = async (assessmentId) => {
   return response.data;
 };
 
+export const restoreAssessment = async (assessmentId) => {
+  const response = await API.patch(`/api/v1/admin/assessments/${assessmentId}/restore`, {}, getConfig());
+  return response.data;
+};
+
 export const createAssessment = async (payload) => {
   const response = await API.post("/api/v1/admin/assessments", payload, getConfig());
   return response.data;

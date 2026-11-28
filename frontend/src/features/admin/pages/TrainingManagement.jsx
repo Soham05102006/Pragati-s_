@@ -63,7 +63,7 @@ const TrainingManagement = () => {
           Search & Filters
   ===================================== */
   const roleOptions = [
-    "All",
+    "All Roles",
     ...new Set(programs.map((program) => program.targetRole).filter(Boolean)),
   ];
 
@@ -233,7 +233,7 @@ const TrainingManagement = () => {
                 : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-orange-400"
             }`}
           >
-            <option value="All" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>All</option>
+            <option value="All" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>All status</option>
             <option value="active" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>Active</option>
             <option value="published" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>Published</option>
             <option value="draft" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>Draft</option>

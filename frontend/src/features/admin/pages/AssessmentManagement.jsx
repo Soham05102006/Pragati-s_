@@ -7,6 +7,7 @@ import AssessmentTable from "../components/AssessmentTable";
 import AssessmentCreateModal from "../components/AssessmentCreateModal";
 import AssessmentEditModal from "../components/AssessmentEditModal";
 import ArchiveAssessmentModal from "../components/ArchiveAssessmentModal";
+import RestoreAssessmentModal from "../components/RestoreAssessmentModal";
 import PublishAssessmentModal from "../components/PublishAssessmentModal";
 
 import useAssessments from "../hooks/useAssessments";
@@ -15,6 +16,7 @@ import {
   updateAssessment,
   publishAssessment,
   archiveAssessment,
+  restoreAssessment,
 } from "../services/adminService";
 
 const AssessmentManagement = () => {
@@ -41,6 +43,9 @@ const AssessmentManagement = () => {
 
   const [openArchiveModal, setOpenArchiveModal] = useState(false);
   const [selectedArchiveAssessment, setSelectedArchiveAssessment] = useState(null);
+
+  const [openRestoreModal, setOpenRestoreModal] = useState(false);
+  const [selectedRestoreAssessment, setSelectedRestoreAssessment] = useState(null);
 
   const [openPublishModal, setOpenPublishModal] = useState(false);
   const [selectedPublishAssessment, setSelectedPublishAssessment] = useState(null);
@@ -118,6 +123,32 @@ const AssessmentManagement = () => {
     } catch (err) {
       console.error("Archive assessment failed:", err);
       toast.error(err?.response?.data?.error || err?.message || "Failed to archive assessment");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* =========================
+     RESTORE
+  ========================= */
+
+  const handleRestoreClick = (assessment) => {
+    setSelectedRestoreAssessment(assessment);
+    setOpenRestoreModal(true);
+  };
+
+  const handleRestoreAssessment = async (assessmentId) => {
+    if (submitting || !assessmentId) return;
+    try {
+      setSubmitting(true);
+      await restoreAssessment(assessmentId);
+      toast.success("Assessment restored successfully");
+      setOpenRestoreModal(false);
+      setSelectedRestoreAssessment(null);
+      await refreshAssessments();
+    } catch (err) {
+      console.error("Restore assessment failed:", err);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to restore assessment");
     } finally {
       setSubmitting(false);
     }
@@ -207,7 +238,7 @@ const AssessmentManagement = () => {
       />
 
       {/* Search & Filters */}
-      <div className={`p-4 rounded-2xl border shadow-sm ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"} grid grid-cols-1 md:grid-cols-4 gap-4`}>
+      <div className={`mt-4 p-4 rounded-2xl border shadow-sm ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"} grid grid-cols-1 md:grid-cols-4 gap-4`}>
         <input
           type="text"
           placeholder="Search Assessment"
@@ -221,9 +252,9 @@ const AssessmentManagement = () => {
           onChange={(e) => setType(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>MCQ</option>
-          <option>Coding</option>
+          <option value="All">All Types</option>
+          <option value="MCQ">MCQ</option>
+          <option value="Coding">Coding</option>
         </select>
 
         <select
@@ -231,10 +262,10 @@ const AssessmentManagement = () => {
           onChange={(e) => setDifficulty(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>Easy</option>
-          <option>Medium</option>
-          <option>Hard</option>
+          <option value="All">All Difficulty</option>
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
         </select>
 
         <select
@@ -242,15 +273,15 @@ const AssessmentManagement = () => {
           onChange={(e) => setStatus(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>Active</option>
-          <option>Draft</option>
-          <option>Archived</option>
+          <option value="All">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Draft">Draft</option>
+          <option value="Archived">Archived</option>
         </select>
       </div>
 
       {/* Count */}
-      <p className="mb-4 text-sm font-medium md:text-base">
+      <p className=" mt-4 mb-4 text-sm font-medium md:text-base">
         Showing {displayedAssessments.length} of {assessments.length} assessments
       </p>
 
@@ -260,6 +291,7 @@ const AssessmentManagement = () => {
         onEdit={handleEditClick}
         onArchive={handleArchiveClick}
         onPublish={handlePublishClick}
+        onRestore={handleRestoreClick}
       />
 
       {/* Create Modal */}
@@ -289,6 +321,17 @@ const AssessmentManagement = () => {
         }}
         assessment={selectedArchiveAssessment}
         onArchive={handleArchiveAssessment}
+      />
+
+      {/* Restore Modal */}
+      <RestoreAssessmentModal
+        isOpen={openRestoreModal}
+        onClose={() => {
+          setOpenRestoreModal(false);
+          setSelectedRestoreAssessment(null);
+        }}
+        assessment={selectedRestoreAssessment}
+        onRestore={handleRestoreAssessment}
       />
 
       {/* Publish Modal */}
