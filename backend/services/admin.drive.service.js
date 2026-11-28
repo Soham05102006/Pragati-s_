@@ -36,13 +36,21 @@ export const listDrives = async ({ search, company, status, stage, page = 1, lim
     conditions.push(`c.name ILIKE $${i++}`);
     values.push(`%${company}%`);
   }
-  if (status) {
-    conditions.push(`d.status = $${i++}`);
-    values.push(status);
+  const normalizedStatus = status ? String(status).trim().toLowerCase() : '';
+  if (normalizedStatus && normalizedStatus !== 'all' && normalizedStatus !== 'all statuses') {
+    if (normalizedStatus === 'frozen') {
+      conditions.push(`(LOWER(d.status) = 'frozen' OR COALESCE(d.frozen, FALSE) = TRUE)`);
+    } else if (normalizedStatus === 'active') {
+      conditions.push(`(LOWER(d.status) = 'active' AND COALESCE(d.frozen, FALSE) = FALSE)`);
+    } else {
+      conditions.push(`LOWER(d.status) = $${i++}`);
+      values.push(normalizedStatus);
+    }
   }
-  if (stage) {
-    conditions.push(`d.current_stage = $${i++}`);
-    values.push(stage);
+  const normalizedStage = stage ? String(stage).trim().toLowerCase() : '';
+  if (normalizedStage && normalizedStage !== 'all' && normalizedStage !== 'all stages') {
+    conditions.push(`LOWER(d.current_stage) = $${i++}`);
+    values.push(normalizedStage);
   }
 
   const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -57,7 +65,7 @@ export const listDrives = async ({ search, company, status, stage, page = 1, lim
 
   const dataResult = await pool.query(
     `SELECT
-        d.id, d.title, d.status, d.current_stage, d.created_at,
+        d.id, d.title, d.status, d.frozen, d.current_stage, d.created_at,
         c.id AS company_id, c.name AS company_name,
         (SELECT COUNT(*) FROM student_drive_progress sdp WHERE sdp.drive_id = d.id) AS candidate_count
      FROM recruitment_drives d
@@ -73,7 +81,8 @@ export const listDrives = async ({ search, company, status, stage, page = 1, lim
       id: `drive_${row.id}`,
       title: row.title,
       company: { id: `comp_${row.company_id}`, name: row.company_name },
-      status: row.status,
+      status: row.frozen ? 'frozen' : row.status,
+      frozen: Boolean(row.frozen),
       currentStage: row.current_stage,
       candidates: parseInt(row.candidate_count, 10),
       createdAt: row.created_at,
@@ -163,7 +172,8 @@ export const getDriveById = async (id) => {
     id: `drive_${drive.id}`,
     title: drive.title,
     company: { id: `comp_${drive.company_id}`, name: drive.company_name },
-    status: drive.status,
+    status: drive.frozen ? 'frozen' : drive.status,
+    frozen: Boolean(drive.frozen),
     currentStage: drive.current_stage,
     criteria: { minGpa: drive.min_gpa, maxOpenings: drive.max_openings },
     pipeline,
@@ -215,7 +225,7 @@ export const advanceDrive = async (id, adminId) => {
     await client.query('BEGIN');
 
     const result = await client.query(
-      `SELECT current_stage, frozen FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
+      `SELECT current_stage, frozen, status FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
       [id]
     );
 
@@ -224,9 +234,9 @@ export const advanceDrive = async (id, adminId) => {
       return { error: 'NOT_FOUND' };
     }
 
-    const { current_stage, frozen } = result.rows[0];
+    const { current_stage, frozen, status } = result.rows[0];
 
-    if (frozen) {
+    if (frozen || (status || '').toLowerCase() === 'frozen') {
       await client.query('ROLLBACK');
       return { error: 'FROZEN' };
     }
@@ -276,7 +286,7 @@ export const freezeDrive = async (id, adminId) => {
     const frozenByIntId = await resolveUserIntId(adminId);
 
     const result = await client.query(
-      `SELECT frozen FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
+      `SELECT frozen, status FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
       [id]
     );
 
@@ -284,22 +294,26 @@ export const freezeDrive = async (id, adminId) => {
       await client.query('ROLLBACK');
       return { error: 'NOT_FOUND' };
     }
-    if (result.rows[0].frozen) {
+    const isAlreadyFrozen =
+      Boolean(result.rows[0].frozen) ||
+      (result.rows[0].status || '').toLowerCase() === 'frozen';
+    if (isAlreadyFrozen) {
       await client.query('ROLLBACK');
       return { error: 'ALREADY_FROZEN' };
     }
 
     const updateResult = await client.query(
       `UPDATE recruitment_drives
-       SET frozen = TRUE, status = 'active', frozen_at = NOW(), frozen_by = $1, updated_at = NOW()
+       SET frozen = TRUE, status = 'frozen', frozen_at = NOW(), frozen_by = $1, updated_at = NOW()
        WHERE id = $2
-       RETURNING frozen_at`,
+       RETURNING frozen_at, status`,
       [frozenByIntId, id]
     );
 
     await client.query('COMMIT');
 
     return {
+      status: updateResult.rows[0].status,
       frozen: true,
       frozenAt: updateResult.rows[0].frozen_at,
       frozenBy: adminId,
@@ -321,7 +335,7 @@ export const unfreezeDrive = async (id) => {
     await client.query('BEGIN');
 
     const result = await client.query(
-      `SELECT frozen FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
+      `SELECT frozen, status FROM recruitment_drives WHERE id = $1 FOR UPDATE`,
       [id]
     );
 
@@ -329,7 +343,10 @@ export const unfreezeDrive = async (id) => {
       await client.query('ROLLBACK');
       return { error: 'NOT_FOUND' };
     }
-    if (!result.rows[0].frozen) {
+    const isCurrentlyFrozen =
+      Boolean(result.rows[0].frozen) ||
+      (result.rows[0].status || '').toLowerCase() === 'frozen';
+    if (!isCurrentlyFrozen) {
       await client.query('ROLLBACK');
       return { error: 'NOT_FROZEN' };
     }
@@ -343,7 +360,7 @@ export const unfreezeDrive = async (id) => {
 
     await client.query('COMMIT');
 
-    return { frozen: false, unfrozenAt: new Date().toISOString() };
+    return { status: 'active', frozen: false, unfrozenAt: new Date().toISOString() };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

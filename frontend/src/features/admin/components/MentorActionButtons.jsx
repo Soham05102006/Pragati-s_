@@ -15,10 +15,21 @@ export default function MentorActionButtons({
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
 
   const handleToggle = onToggleStatus || onStatusToggle;
   const isMentorActive =
     mentor.isActive !== undefined ? Boolean(mentor.isActive) : Boolean(mentor.is_active);
+
+  const handleStatusChange = async () => {
+    if (!handleToggle || isTogglingStatus) return;
+    setIsTogglingStatus(true);
+    try {
+      await handleToggle(mentor.id);
+    } finally {
+      setIsTogglingStatus(false);
+    }
+  };
 
   // Assign form state
   const [courseId, setCourseId] = useState("");
@@ -125,20 +136,35 @@ export default function MentorActionButtons({
         </button>
 
         {isMentorActive ? (
-          <button
-            type="button"
-            onClick={() => setIsRemoveModalOpen(true)}
-            className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
-          >
-            Remove
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={isTogglingStatus}
+              onClick={handleStatusChange}
+              title="Temporarily deactivate mentor without replacing active batches"
+              className="bg-slate-600 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isTogglingStatus ? "Updating..." : "Deactivate"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsRemoveModalOpen(true)}
+              title="Remove mentor and replace active batch assignments"
+              className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
+            >
+              Remove
+            </button>
+          </>
         ) : (
           <button
             type="button"
-            onClick={() => handleToggle && handleToggle(mentor.id)}
-            className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition cursor-pointer text-xs font-medium"
+            disabled={isTogglingStatus}
+            onClick={handleStatusChange}
+            title="Reactivate mentor on platform"
+            className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Activate
+            {isTogglingStatus ? "Updating..." : "Activate"}
           </button>
         )}
       </div>
@@ -356,10 +382,10 @@ export default function MentorActionButtons({
             {isRemoving ? (
               <>
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Deactivating...</span>
+                <span>Removing...</span>
               </>
             ) : (
-              "Deactivate Mentor"
+              "Remove Mentor"
             )}
           </button>
         </div>

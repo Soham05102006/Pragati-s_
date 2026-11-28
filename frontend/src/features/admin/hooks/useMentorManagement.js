@@ -146,6 +146,9 @@ export default function useMentorManagement() {
         prev.map((m) => (m.id === mentorId ? { ...m, isActive: nextStatus } : m))
       );
       toast.success(`Mentor status updated to ${nextStatus ? "active" : "inactive"}`);
+      if (status !== "all") {
+        await fetchMentors();
+      }
     } catch (err) {
       const errorMsg = err?.response?.data?.error || err?.message || "Failed to toggle status";
       toast.error(errorMsg);

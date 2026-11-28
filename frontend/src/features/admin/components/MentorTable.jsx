@@ -174,11 +174,11 @@ export default function MentorTable({
                   </td>
 
                   {/* Status */}
-                  <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-4 py-3.5">
                     <div className="flex justify-center">
                       <MentorStatusBadge
                         isActive={mentor.isActive !== undefined ? mentor.isActive : mentor.is_active}
-                        onToggle={() => handleStatusToggle(mentor.id)}
+                        darkMode={darkMode}
                       />
                     </div>
                   </td>

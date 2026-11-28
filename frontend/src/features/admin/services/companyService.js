@@ -7,12 +7,15 @@ const normalizeCompany = (company) => {
   return {
     ...company,
     id: Number(company.id ?? company.companyId),
-    name: company.name ?? company.company ?? "",
-    location: company.location ?? "",
+    name: company.name ?? company.company ?? "Unknown Company",
+    industry: company.industry || "",
+    location: company.location || "",
+    website: company.website || "",
+    logo: company.logo ?? company.logoUrl ?? company.logo_url ?? "",
     package: company.package ?? company.packageOffered ?? "",
     status: company.status || "Pending",
-    activityLogs: company.activityLogs || [],
-    activeDrives: company.activeDrives || [],
+    activityLogs: Array.isArray(company.activityLogs) ? company.activityLogs : [],
+    activeDrives: Array.isArray(company.activeDrives) ? company.activeDrives : [],
   };
 };
 

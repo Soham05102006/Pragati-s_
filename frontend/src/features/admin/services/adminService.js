@@ -757,8 +757,12 @@ export const publishAssessment = async (assessmentId) => {
   return response.data;
 };
 
-export const getDrives = async () => {
+export const getDrives = async (params = {}) => {
   const response = await API.get("/api/v1/admin/drives", {
+    params: {
+      limit: 500,
+      ...params,
+    },
     headers: {
       Authorization: `Bearer ${getToken()}`,
     },

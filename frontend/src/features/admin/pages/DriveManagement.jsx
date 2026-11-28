@@ -26,6 +26,7 @@ export default function DriveManagement() {
     setShowModal,
     addDrive,
     loading,
+    actionLoadingId,
     error,
     deleteDrive,
     freezeDrive,
@@ -155,7 +156,9 @@ export default function DriveManagement() {
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
+          <option value="frozen">Frozen</option>
           <option value="completed">Completed</option>
+          <option value="closed">Closed</option>
           <option value="cancelled">Cancelled</option>
         </select>
 
@@ -182,6 +185,7 @@ export default function DriveManagement() {
       <DriveTable
         drives={currentDrives}
         loading={loading}
+        actionLoadingId={actionLoadingId}
         darkMode={darkMode}
         totalDrives={filteredDrives.length}
         currentPage={currentPage}

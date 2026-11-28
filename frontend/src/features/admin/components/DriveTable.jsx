@@ -1,4 +1,3 @@
-import React from "react";
 import DriveStatusBadge from "./DriveStatusBadge";
 import DriveStageBadge from "./DriveStageBadge";
 import AdminTableEmptyState from "./AdminTableEmptyState";
@@ -7,7 +6,12 @@ import { useNavigate } from "react-router-dom";
 export default function DriveTable({
   drives = [],
   loading = false,
+  actionLoadingId = null,
   darkMode = false,
+  totalDrives = 0,
+  currentPage = 1,
+  setCurrentPage,
+  totalPages = 1,
   onDelete,
   onFreeze,
   onUnfreeze,
@@ -52,22 +56,19 @@ export default function DriveTable({
               </td>
             </tr>
           ) : driveList.length === 0 ? (
-            <tr>
-              <td colSpan={6}>
-                <AdminTableEmptyState
-                  colSpan={6}
-                  title="No recruitment drives found"
-                  description="No active or scheduled hiring campaigns match your criteria."
-                  darkMode={darkMode}
-                />
-              </td>
-            </tr>
+            <AdminTableEmptyState
+              colSpan={6}
+              title="No recruitment drives found"
+              description="No active or scheduled hiring campaigns match your criteria."
+              darkMode={darkMode}
+            />
           ) : (
             driveList.map((drive) => {
               // Ensure we fallback correctly to id or _id
               const driveId = drive._id || drive.id;
               const companyName = drive.company?.name || drive.companyName || drive.company || "-";
-              const isFrozen = (drive.status || "").toLowerCase() === "frozen";
+              const isFrozen = Boolean(drive.frozen) || (drive.status || "").toLowerCase() === "frozen";
+              const isActionLoading = actionLoadingId === driveId;
 
               return (
                 <tr
@@ -134,32 +135,34 @@ export default function DriveTable({
                       {isFrozen ? (
                         <button
                           type="button"
+                          disabled={isActionLoading}
                           onClick={(e) => {
                             e.stopPropagation();
                             if (onUnfreeze) onUnfreeze(driveId);
                           }}
-                          className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer ${
+                          className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                             darkMode
                               ? "border-[#383838] text-emerald-400 hover:bg-[#333333]"
                               : "border-gray-200 text-emerald-600 hover:bg-gray-100"
                           }`}
                         >
-                          Unfreeze
+                          {isActionLoading ? "Unfreezing..." : "Unfreeze"}
                         </button>
                       ) : (
                         <button
                           type="button"
+                          disabled={isActionLoading}
                           onClick={(e) => {
                             e.stopPropagation();
                             if (onFreeze) onFreeze(driveId);
                           }}
-                          className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer ${
+                          className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                             darkMode
                               ? "border-[#383838] text-amber-400 hover:bg-[#333333]"
                               : "border-gray-200 text-amber-600 hover:bg-gray-100"
                           }`}
                         >
-                          Freeze
+                          {isActionLoading ? "Freezing..." : "Freeze"}
                         </button>
                       )}
 
@@ -187,6 +190,49 @@ export default function DriveTable({
           )}
         </tbody>
       </table>
+
+      {/* Pagination Footer */}
+      {totalDrives > 0 && setCurrentPage && (
+        <div
+          className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t text-xs ${
+            darkMode
+              ? "border-[#383838] bg-[#1c1c1c] text-gray-400"
+              : "border-gray-200 bg-gray-50 text-gray-600"
+          }`}
+        >
+          <span>
+            Showing {driveList.length} of {totalDrives} drives (Page {currentPage} of {Math.max(1, totalPages)})
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              className={`px-3 py-1.5 rounded-lg border font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                darkMode
+                  ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]"
+                  : "border-gray-200 text-gray-700 hover:bg-white"
+              }`}
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              className={`px-3 py-1.5 rounded-lg border font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                darkMode
+                  ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]"
+                  : "border-gray-200 text-gray-700 hover:bg-white"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
