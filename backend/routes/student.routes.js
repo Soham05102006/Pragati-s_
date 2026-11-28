@@ -15,6 +15,7 @@ import {
   getStudentSkills,
   addStudentSkill,
   deleteStudentSkill,
+  getStudentPlacement,
 } from '../controllers/student.controller.js';
 
 const router = Router();
@@ -43,5 +44,8 @@ router.put('/:id/academic', updateAcademicDetails);
 router.get('/:id/skills', getStudentSkills);
 router.post('/:id/skills', addStudentSkill);
 router.delete('/:id/skills/:skillId', deleteStudentSkill);
+
+// ─── Placement History ────────────────────────────────────────────────────────
+router.get('/:id/placement', getStudentPlacement);
 
 export default router;

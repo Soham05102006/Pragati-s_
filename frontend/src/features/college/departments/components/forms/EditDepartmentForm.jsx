@@ -8,30 +8,46 @@ const EditDepartmentForm = ({
   darkMode,
 }) => {
   const [formData, setFormData] = useState({
-    ...department ?? {},
+    name: department?.name || "",
+    code: department?.code || "",
+    hod: department?.hod || "",
+    totalStudents: department?.totalStudents ?? 0,
+    totalCourses: department?.totalCourses ?? 0,
+    ...department,
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   useEffect(() => {
-  setFormData({
-    ...department,
-  });
-}, [department]);
+    setFormData({
+      ...department,
+      name: department?.name || "",
+      code: department?.code || "",
+      hod: department?.hod || "",
+      totalStudents: department?.totalStudents ?? 0,
+      totalCourses: department?.totalCourses ?? 0,
+    });
+    setErrors({});
+    setSubmitError("");
+  }, [department]);
 
   const handleChange = (e) => {
+    const { name, value, type } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]:
-  e.target.type === "number"
-    ? Number(e.target.value)
-    : e.target.value,
+      [name]:
+        type === "number"
+          ? (value === "" ? "" : Number(value))
+          : value,
     }));
 
     setErrors((prev) => ({
       ...prev,
-      [e.target.name]: "",
+      [name]: "",
     }));
+    setSubmitError("");
   };
 
   const handleSubmit = async (e) => {
@@ -47,18 +63,21 @@ const EditDepartmentForm = ({
 
     try {
       setIsSubmitting(true);
-      await onSubmit?.(formData);
+      setSubmitError("");
+      const result = await onSubmit?.(formData);
+      if (result === false) {
+        setSubmitError("Failed to update department. Please try again.");
+      }
+    } catch (err) {
+      setSubmitError(err?.response?.data?.message || err?.message || "Failed to update department.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className={`w-full min-h-screen p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
-      <form
-        onSubmit={handleSubmit}
-        className={`w-full min-h-screen p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}
-      >
+    <div className={`w-full p-6 sm:p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
+      <form onSubmit={handleSubmit}>
         {/* Header */}
         <div className={`border-b pb-5 mb-8 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
           <h2 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
@@ -75,7 +94,7 @@ const EditDepartmentForm = ({
             label="Department Name"
             name="name"
             placeholder="Enter department name"
-            value={formData.name}
+            value={formData.name || ""}
             onChange={handleChange}
             error={errors.name}
             darkMode={darkMode}
@@ -85,7 +104,7 @@ const EditDepartmentForm = ({
             label="Department Code"
             name="code"
             placeholder="Enter department code"
-            value={formData.code}
+            value={formData.code || ""}
             onChange={handleChange}
             error={errors.code}
             darkMode={darkMode}
@@ -95,7 +114,7 @@ const EditDepartmentForm = ({
             label="Head of Department"
             name="hod"
             placeholder="Enter HOD name"
-            value={formData.hod}
+            value={formData.hod || ""}
             onChange={handleChange}
             error={errors.hod}
             darkMode={darkMode}
@@ -105,8 +124,9 @@ const EditDepartmentForm = ({
             label="Total Students"
             name="totalStudents"
             type="number"
+            min="0"
             placeholder="Enter total students"
-            value={formData.totalStudents}
+            value={formData.totalStudents ?? ""}
             onChange={handleChange}
             error={errors.totalStudents}
             darkMode={darkMode}
@@ -116,19 +136,28 @@ const EditDepartmentForm = ({
             label="Total Courses"
             name="totalCourses"
             type="number"
+            min="0"
             placeholder="Enter total courses"
-            value={formData.totalCourses}
+            value={formData.totalCourses ?? ""}
             onChange={handleChange}
             error={errors.totalCourses}
             darkMode={darkMode}
           />
         </div>
 
+        {/* Error message */}
+        {submitError && (
+          <div className="mt-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {submitError}
+          </div>
+        )}
+
         {/* Buttons */}
         <div className="flex justify-end gap-4 mt-10">
           <button
             type="button"
             onClick={onCancel}
+            disabled={isSubmitting}
             className={`px-6 py-3 rounded-lg border font-medium transition duration-200 ${darkMode ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
           >
             Cancel
@@ -139,7 +168,7 @@ const EditDepartmentForm = ({
             disabled={isSubmitting}
             className={`px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
           >
-            {isSubmitting ? "Updating..." : "Update Department"}
+            {isSubmitting ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </form>

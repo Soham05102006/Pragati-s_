@@ -17,6 +17,7 @@ import DeleteDepartmentModal from "../components/forms/DeleteDepartmentModal";
 
 import SearchFilter from "../components/filters/SearchFilter";
 import DepartmentFilter from "../components/filters/DepartmentFilter";
+import CourseFilter from "../components/filters/CourseFilter";
 
 import {
   SEARCH_PLACEHOLDER,
@@ -42,6 +43,8 @@ const DepartmentsPage = () => {
     setSearch,
     filter,
     setFilter,
+    courseFilter,
+    setCourseFilter,
 
     selectedDepartment,
     departmentToDelete,
@@ -119,8 +122,8 @@ const DepartmentsPage = () => {
         darkMode={darkMode}
       />
 
-      {/* Search */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 my-8">
+      {/* Search & Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-8">
         <SearchFilter
           value={search}
           onChange={setSearch}
@@ -132,6 +135,13 @@ const DepartmentsPage = () => {
           value={filter}
           onChange={setFilter}
           options={departments}
+          darkMode={darkMode}
+        />
+
+        <CourseFilter
+          value={courseFilter}
+          onChange={setCourseFilter}
+          options={courses}
           darkMode={darkMode}
         />
       </div>

@@ -27,6 +27,10 @@ export const useAcademicPerformance = (studentId) => {
         academicsArray = result.academicPerformance;
       } else if (result && result.data && Array.isArray(result.data.academicPerformance)) {
         academicsArray = result.data.academicPerformance;
+      } else if (result && Array.isArray(result.semesters)) {
+        academicsArray = result.semesters;
+      } else if (result && result.data && Array.isArray(result.data.semesters)) {
+        academicsArray = result.data.semesters;
       }
 
       academicsArray.forEach((sem) => {

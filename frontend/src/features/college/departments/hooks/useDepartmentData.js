@@ -15,6 +15,7 @@ import { DEFAULT_FILTER } from "../constants/departmentConstants";
 import {
   searchDepartments,
   filterDepartments,
+  filterDepartmentsByCourse,
 } from "../utils/departmentHelpers";
 
 import { fetchDashboardData } from "../../dashboard/services/dashboardService";
@@ -96,7 +97,8 @@ export const useDepartmentData = () => {
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState(DEFAULT_FILTER);
+  const [filter, setFilter] = useState("");
+  const [courseFilter, setCourseFilter] = useState("");
 
   const [selectedDepartment, setSelectedDepartment] = useState(null);
   const [departmentToDelete, setDepartmentToDelete] = useState(null);
@@ -171,13 +173,11 @@ export const useDepartmentData = () => {
   }, []);
 
   const filteredDepartments = useMemo(() => {
-    const searchedDepartments = searchDepartments(
-      departments,
-      search
-    );
-
-    return filterDepartments(searchedDepartments, filter);
-  }, [departments, search, filter]);
+    let result = searchDepartments(departments, search);
+    result = filterDepartments(result, filter);
+    result = filterDepartmentsByCourse(result, courseFilter, courses);
+    return result;
+  }, [departments, search, filter, courseFilter, courses]);
 
   // Department handlers
   const handleViewDepartment = (department) => {
@@ -360,6 +360,8 @@ export const useDepartmentData = () => {
     setSearch,
     filter,
     setFilter,
+    courseFilter,
+    setCourseFilter,
 
     selectedDepartment,
     departmentToDelete,

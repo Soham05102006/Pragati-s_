@@ -6,9 +6,11 @@ const DepartmentFilter = ({
   options = [],
   darkMode,
 }) => {
+  const normalizedValue = value === "ALL" ? "" : (value || "");
+
   return (
     <select
-      value={value}
+      value={normalizedValue}
       onChange={(e) => onChange(e.target.value)}
       className={`rounded-lg px-4 py-3 outline-none transition-all duration-200 focus:ring-2 ${
         darkMode
@@ -20,8 +22,8 @@ const DepartmentFilter = ({
 
       {options.map((department) => (
         <option
-          key={department.id}
-          value={department.code}
+          key={department.id || department.code}
+          value={department.code || department.name}
         >
           {department.name}
         </option>
