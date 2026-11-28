@@ -16,12 +16,13 @@ const CompanyTable = ({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px]">
+        <table className="w-full min-w-[760px]">
           <thead className={darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}>
             <tr>
               <th className={`text-left px-4 sm:px-6 py-3 whitespace-nowrap ${darkMode ? 'text-gray-300' : ''}`}>Company</th>
               <th className={`text-left px-4 sm:px-6 py-3 whitespace-nowrap ${darkMode ? 'text-gray-300' : ''}`}>Location</th>
               <th className={`text-left px-4 sm:px-6 py-3 whitespace-nowrap ${darkMode ? 'text-gray-300' : ''}`}>Package</th>
+              <th className={`text-left px-4 sm:px-6 py-3 whitespace-nowrap ${darkMode ? 'text-gray-300' : ''}`}>Email</th>
               <th className={`text-center px-4 sm:px-6 py-3 whitespace-nowrap ${darkMode ? 'text-gray-300' : ''}`}>Actions</th>
             </tr>
           </thead>
