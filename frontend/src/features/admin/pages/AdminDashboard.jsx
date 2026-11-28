@@ -82,7 +82,7 @@ const AdminDashboard = () => {
 
   return (
     <div
-      className={`min-h-screen p-4 sm:p-6 space-y-6 ${
+      className={`min-h-screen min-w-0 overflow-x-hidden p-4 sm:p-6 space-y-6 ${
         darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"
       }`}
     >
@@ -153,7 +153,7 @@ const AdminDashboard = () => {
       {/* ============================================================ */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recruitment & Application Trend Area Chart (2 Cols) */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
           <ActivityTrendsChart
             trends={analytics?.trends || []}
             darkMode={darkMode}
@@ -164,7 +164,7 @@ const AdminDashboard = () => {
 
         {/* Candidate Placement Funnel (1 Col) */}
         <div
-          className={`rounded-2xl border p-5 sm:p-6 shadow-sm transition-all duration-300 flex flex-col justify-between ${
+          className={`min-w-0 rounded-2xl border p-5 sm:p-6 shadow-sm transition-all duration-300 flex flex-col justify-between ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
@@ -199,16 +199,20 @@ const AdminDashboard = () => {
       {/* ============================================================ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Specialization Donut Chart */}
-        <DepartmentDonutChart
-          data={analytics?.departmentDistribution || []}
-          darkMode={darkMode}
-        />
+        <div className="min-w-0">
+          <DepartmentDonutChart
+            data={analytics?.departmentDistribution || []}
+            darkMode={darkMode}
+          />
+        </div>
 
         {/* Stakeholder Ecosystem Composition */}
-        <StakeholderPieChart
-          data={analytics?.stakeholderDistribution || []}
-          darkMode={darkMode}
-        />
+        <div className="min-w-0">
+          <StakeholderPieChart
+            data={analytics?.stakeholderDistribution || []}
+            darkMode={darkMode}
+          />
+        </div>
       </div>
 
       {/* ============================================================ */}
@@ -216,16 +220,20 @@ const AdminDashboard = () => {
       {/* ============================================================ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Company Hiring Performance Bar Chart */}
-        <CompanyPerformanceBarChart
-          companies={companies}
-          darkMode={darkMode}
-        />
+        <div className="min-w-0">
+          <CompanyPerformanceBarChart
+            companies={companies}
+            darkMode={darkMode}
+          />
+        </div>
 
         {/* College Participation & Selection Chart */}
-        <CollegeParticipationChart
-          colleges={colleges}
-          darkMode={darkMode}
-        />
+        <div className="min-w-0">
+          <CollegeParticipationChart
+            colleges={colleges}
+            darkMode={darkMode}
+          />
+        </div>
       </div>
 
       {/* ============================================================ */}
@@ -234,19 +242,19 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Company Hiring Statistics */}
         <div
-          className={`rounded-2xl border p-5 shadow-sm overflow-x-auto ${
+          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <h2
-              className={`text-base font-bold ${
+              className={`text-sm sm:text-base font-bold ${
                 darkMode ? "text-white" : "text-gray-900"
               }`}
             >
               Enterprise Hiring Leaderboard
             </h2>
-            <span className="text-xs font-medium text-gray-400">
+            <span className="text-xs font-medium text-gray-400 shrink-0">
               Sorted by offers made
             </span>
           </div>
@@ -256,19 +264,19 @@ const AdminDashboard = () => {
 
         {/* College Performance Rankings */}
         <div
-          className={`rounded-2xl border p-5 shadow-sm overflow-x-auto ${
+          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <h2
-              className={`text-base font-bold ${
+              className={`text-sm sm:text-base font-bold ${
                 darkMode ? "text-white" : "text-gray-900"
               }`}
             >
               Institutional Performance Rankings
             </h2>
-            <span className="text-xs font-medium text-gray-400">
+            <span className="text-xs font-medium text-gray-400 shrink-0">
               Sorted by selection rate
             </span>
           </div>
@@ -281,7 +289,7 @@ const AdminDashboard = () => {
       {/* Section 6: Audit & Activity Stream */}
       {/* ============================================================ */}
       <div
-        className={`rounded-2xl border p-5 sm:p-6 shadow-sm ${
+        className={`min-w-0 overflow-hidden rounded-2xl border p-5 sm:p-6 shadow-sm ${
           darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
         }`}
       >

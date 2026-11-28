@@ -7,6 +7,8 @@ import {sendRejectionEmail} from '../services/admin.company.email.service.js';
 import {sendSuspensionEmail} from '../services/admin.company.email.service.js';
 import {sendReinstatementEmail} from '../services/admin.company.email.service.js';
 
+const getActorId = (req) => req.user?.id ?? req.admin?.id ?? null;
+
 const getAllCompanies = async (req, res) => {
     try {
         const data = await service.getAllCompanies(req.query);
@@ -89,7 +91,10 @@ const getCompanyDrives = async (req, res) => {
 
 const approveCompany = async (req, res) => {
     try {
-        const company = await service.approveCompany(req.params.id);
+        const company = await service.approveCompany(
+            req.params.id,
+            getActorId(req)
+        );
         if (!company) {
             return res.status(404).json({
                 message: 'Company not found',
@@ -124,6 +129,7 @@ const approveCompany = async (req, res) => {
             },
         });
     } catch (err) {
+        console.error('approveCompany error:', err);
         res.status(500).json({
         error: err.message,
         });
@@ -137,7 +143,8 @@ const rejectCompany = async (req, res) => {
 
     const company = await service.rejectCompany(
       req.params.id,
-      reason
+      reason || 'Rejected by admin',
+      getActorId(req)
     );
 
     if (!company) {
@@ -171,6 +178,7 @@ const rejectCompany = async (req, res) => {
       },
     });
   } catch (err) {
+    console.error('rejectCompany error:', err);
     res.status(500).json({
       error: err.message,
     });
@@ -183,7 +191,8 @@ const suspendCompany = async (req, res) => {
 
     const company = await service.suspendCompany(
       req.params.id,
-      reason
+      reason || 'Suspended by admin',
+      getActorId(req)
     );
 
     if (!company) {
@@ -217,6 +226,7 @@ const suspendCompany = async (req, res) => {
       },
     });
   } catch (err) {
+    console.error('suspendCompany error:', err);
     res.status(500).json({
       error: err.message,
     });
@@ -225,10 +235,10 @@ const suspendCompany = async (req, res) => {
 
 const reinstateCompany = async (req, res) => {
   try {
-    const company =
-      await service.reinstateCompany(
-        req.params.id
-      );
+    const company = await service.reinstateCompany(
+      req.params.id,
+      getActorId(req)
+    );
 
     if (!company) {
       return res.status(404).json({
@@ -258,6 +268,7 @@ const reinstateCompany = async (req, res) => {
       },
     });
   } catch (err) {
+    console.error('reinstateCompany error:', err);
     res.status(500).json({
       error: err.message,
     });

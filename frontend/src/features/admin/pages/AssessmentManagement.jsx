@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -19,6 +19,8 @@ import {
   restoreAssessment,
 } from "../services/adminService";
 
+const ITEMS_PER_PAGE = 5;
+
 const AssessmentManagement = () => {
   const { darkMode } = useOutletContext();
   const {
@@ -36,6 +38,7 @@ const AssessmentManagement = () => {
   const [difficulty, setDifficulty] = useState("All");
   const [status, setStatus] = useState("All");
   const [submitting, setSubmitting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [openCreateModal, setOpenCreateModal] = useState(false);
   const [openEditModal, setOpenEditModal] = useState(false);
@@ -199,6 +202,28 @@ const AssessmentManagement = () => {
     });
   }, [filteredAssessments, type, difficulty, status]);
 
+  // Tab ya filter change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, search, type, difficulty, status]);
+
+  const totalDisplayed = displayedAssessments.length;
+  const totalPages = Math.max(1, Math.ceil(totalDisplayed / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedAssessments = displayedAssessments.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE
+  );
+  const showingFrom = totalDisplayed === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + ITEMS_PER_PAGE, totalDisplayed);
+
   /* =========================
      LOADING
   ========================= */
@@ -281,18 +306,70 @@ const AssessmentManagement = () => {
       </div>
 
       {/* Count */}
-      <p className=" mt-4 mb-4 text-sm font-medium md:text-base">
-        Showing {displayedAssessments.length} of {assessments.length} assessments
-      </p>
+      <div className="mt-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p className="text-sm font-medium md:text-base">
+          Showing {showingFrom}–{showingTo} of {totalDisplayed} filtered assessments ({assessments.length} total)
+        </p>
+        {totalDisplayed > 0 && (
+          <p className="text-xs text-gray-400">
+            Page {currentPage} of {totalPages}
+          </p>
+        )}
+      </div>
 
       {/* Table */}
       <AssessmentTable
-        assessments={displayedAssessments}
+        assessments={paginatedAssessments}
         onEdit={handleEditClick}
         onArchive={handleArchiveClick}
         onPublish={handlePublishClick}
         onRestore={handleRestoreClick}
       />
+
+      {/* Pagination Controls (5 records per page) */}
+      {totalDisplayed > 0 && (
+        <div
+          className={`mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${
+            darkMode
+              ? "bg-[#242424] border-[#383838]"
+              : "bg-white border-gray-100"
+          }`}
+        >
+          <p className="text-xs text-gray-400">
+            Showing {paginatedAssessments.length} of {totalDisplayed} assessments (Page {currentPage} of {totalPages})
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                currentPage === 1
+                  ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                  : darkMode
+                  ? "bg-[#2C2C2C] border-[#404040] text-white hover:bg-[#383838] cursor-pointer"
+                  : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+              }`}
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                currentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                  : "bg-orange-500 hover:bg-orange-600 border-orange-500 text-white cursor-pointer"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create Modal */}
       <AssessmentCreateModal

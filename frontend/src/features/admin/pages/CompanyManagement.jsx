@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
 import useCompanyManagement from "../hooks/useCompanyManagement";
 import CompanyTable from "../components/CompanyTable";
@@ -8,19 +8,19 @@ import toast from "react-hot-toast";
 import { Rocket, Trophy, Building2, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
 
+const ITEMS_PER_PAGE = 5;
+
 export default function CompanyManagement() {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const { darkMode } = useOutletContext();
   const navigate = useNavigate();
 
   const {
     loading,
+    setCompanies,
     filteredCompanies,
-    currentCompanies,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     search,
     setSearch,
     industry,
@@ -29,16 +29,61 @@ export default function CompanyManagement() {
     setLocation,
     status,
     setStatus,
-    fetchCompanies,
   } = useCompanyManagement();
 
-  const handleStatusChange = async (companyId, newStatus) => {
+  // Filter change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, industry, location, status]);
+
+  const totalItems = filteredCompanies.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+
+  // Agar total pages kam ho jaayein toh currentPage clamp karo
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedCompanies = filteredCompanies.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + ITEMS_PER_PAGE, totalItems);
+
+  const applyLocalStatus = (companyId, normalizedStatus, reason = "") => {
+    setCompanies((prev) =>
+      prev.map((comp) => {
+        const sameId =
+          String(comp.id) === String(companyId) ||
+          String(comp.companyId) === String(companyId);
+        if (!sameId) return comp;
+
+        return {
+          ...comp,
+          status: normalizedStatus,
+          ...(reason ? { reason } : {}),
+        };
+      })
+    );
+  };
+
+  const handleStatusChange = async (companyId, newStatus, reason = "") => {
+    const normalizedStatus = (newStatus || "").toLowerCase();
+
     try {
       setActionLoading(true);
       setError(null);
-      await updateCompanyStatus(companyId, { status: newStatus, reason: "" });
-      fetchCompanies();
-      toast.success(`Company ${newStatus} successfully`);
+
+      // Turant UI status update taaki button/badge "approved" dikhe
+      applyLocalStatus(companyId, normalizedStatus, reason);
+
+      await updateCompanyStatus(companyId, {
+        status: normalizedStatus,
+        reason,
+      });
+
+      toast.success(`Company ${normalizedStatus} successfully`);
     } catch (err) {
       const errorMsg =
         err?.response?.data?.message || err.message || "Failed to update company status";
@@ -175,9 +220,14 @@ export default function CompanyManagement() {
 
       {/* Main Table / State */}
       <div className="space-y-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Showing {filteredCompanies.length} Registered Companies
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+            Showing {showingFrom}–{showingTo} of {totalItems} Registered Companies
+          </p>
+          <p className="text-xs text-gray-400">
+            Page {currentPage} of {totalPages}
+          </p>
+        </div>
 
         {loading ? (
           <div
@@ -195,12 +245,59 @@ export default function CompanyManagement() {
             ))}
           </div>
         ) : (
-          <CompanyTable
-            companies={currentCompanies}
-            onStatusChange={handleStatusChange}
-            darkMode={darkMode}
-            actionLoading={actionLoading}
-          />
+          <>
+            <CompanyTable
+              companies={paginatedCompanies}
+              onStatusChange={handleStatusChange}
+              darkMode={darkMode}
+              actionLoading={actionLoading}
+            />
+
+            {/* Pagination Controls (5 records per page) */}
+            {totalItems > 0 && (
+              <div
+                className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${
+                  darkMode
+                    ? "bg-[#242424] border-[#383838]"
+                    : "bg-white border-gray-100"
+                }`}
+              >
+                <p className="text-xs text-gray-400">
+                  Showing {paginatedCompanies.length} of {totalItems} companies (Page {currentPage} of {totalPages})
+                </p>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                      currentPage === 1
+                        ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                        : darkMode
+                        ? "bg-[#2C2C2C] border-[#404040] text-white hover:bg-[#383838] cursor-pointer"
+                        : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+                    }`}
+                  >
+                    Previous
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                      currentPage === totalPages
+                        ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                        : "bg-orange-500 hover:bg-orange-600 border-orange-500 text-white cursor-pointer"
+                    }`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

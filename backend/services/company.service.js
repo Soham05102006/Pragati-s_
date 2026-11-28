@@ -127,31 +127,38 @@ const getCompanyDrives = async (id) => {
 };
 
 const createAuditLog = async (client,{entity_type,entity_id,action,performed_by,reason = null,}) => {
-
-    await client.query(
-        `
-        INSERT INTO audit_logs
-        (
-            entity_type,
-            entity_id,
-            action,
-            performed_by,
-            reason,
-            created_at
-        )
-        VALUES ($1, $2, $3, $4, $5, NOW())
-        `,
-        [
-            entity_type,
-            entity_id,
-            action,
-            performed_by,
-            reason,
-        ]
-    );
+    try {
+        await client.query(
+            `
+            INSERT INTO audit_logs
+            (
+                entity_type,
+                entity_id,
+                action,
+                performed_by,
+                reason,
+                created_at
+            )
+            VALUES ($1, $2, $3, $4, $5, NOW())
+            `,
+            [
+                entity_type,
+                entity_id,
+                action,
+                performed_by,
+                reason,
+            ]
+        );
+    } catch (err) {
+        if (err.code === '42P01') {
+            console.warn('[audit_logs] Table does not exist yet; skipping audit log insert.');
+            return;
+        }
+        throw err;
+    }
 };
 
-const approveCompany = async (id,adminId) => {
+const approveCompany = async (id, adminId = null) => {
 
     const client = await pool.connect();
 
@@ -174,8 +181,9 @@ const approveCompany = async (id,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status === 'approved') {
+        if (currentStatus === 'approved') {
             await client.query('ROLLBACK');
 
             return {
@@ -183,10 +191,10 @@ const approveCompany = async (id,adminId) => {
             };
         }
 
-        if (company.status !== 'pending') {
+        if (currentStatus !== 'pending' && currentStatus !== 'rejected') {
             await client.query('ROLLBACK');
             throw new Error(
-                'Only pending companies can be approved.'
+                'Only pending or rejected companies can be approved.'
             );
         }
 
@@ -222,13 +230,20 @@ const approveCompany = async (id,adminId) => {
     }
     catch (err) {
         await client.query('ROLLBACK');
+        console.error('[company.service] approveCompany failed:', {
+            id,
+            adminId,
+            message: err.message,
+            code: err.code,
+            detail: err.detail,
+        });
         throw err;
     } finally {
         client.release();
     }
 };
 
-const rejectCompany = async (id,reason,adminId) => {
+const rejectCompany = async (id, reason, adminId = null) => {
 
     const client = await pool.connect();
     try {
@@ -247,12 +262,24 @@ const rejectCompany = async (id,reason,adminId) => {
             return null;
         }
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'pending') {
+        if (currentStatus === 'rejected') {
+            await client.query('ROLLBACK');
+            return {
+                companyId: company.id,
+                name: company.name,
+                email: company.email,
+                status: 'rejected',
+                rejectionReason: reason || company.rejection_reason,
+            };
+        }
+
+        if (currentStatus !== 'pending' && currentStatus !== 'approved') {
             await client.query('ROLLBACK');
 
             throw new Error(
-                'Only pending companies can be rejected.'
+                'Only pending or approved companies can be rejected.'
             );
         }
 
@@ -290,13 +317,20 @@ const rejectCompany = async (id,reason,adminId) => {
 
     } catch (err) {
         await client.query('ROLLBACK');
+        console.error('[company.service] rejectCompany failed:', {
+            id,
+            adminId,
+            message: err.message,
+            code: err.code,
+            detail: err.detail,
+        });
         throw err;
     } finally {
         client.release();
     }
 };
 
-const suspendCompany = async (id,reason,adminId) => {
+const suspendCompany = async (id, reason, adminId = null) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -315,8 +349,9 @@ const suspendCompany = async (id,reason,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'approved') {
+        if (currentStatus !== 'approved') {
             await client.query('ROLLBACK');
             throw new Error(
                 'Only approved companies can be suspended.'
@@ -361,7 +396,7 @@ const suspendCompany = async (id,reason,adminId) => {
     }
 };
 
-const reinstateCompany = async (id,adminId) => {
+const reinstateCompany = async (id, adminId = null) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -380,8 +415,9 @@ const reinstateCompany = async (id,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'suspended') {
+        if (currentStatus !== 'suspended') {
             await client.query('ROLLBACK');
 
             throw new Error(

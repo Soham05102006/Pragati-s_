@@ -1,26 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import CollegeTable from "../components/CollegeTable";
 import useCollegeManagement from "../hooks/useCollegeManagement";
 import CollegeRankingTable from "../components/CollegeRankingsTable";
 import NeedsRecruitmentList from "../components/NeedsRecruitmentList";
-import { Search, GraduationCap, Users, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
+import { Search, GraduationCap, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+
+const ITEMS_PER_PAGE = 5;
 
 export default function CollegeManagement() {
   const { darkMode } = useOutletContext();
   const [activeTab, setActiveTab] = useState("directory");
+  const [currentPage, setCurrentPage] = useState(1);
+
   const {
-    currentColleges,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     search,
     setSearch,
     status,
     setStatus,
-    department,
-    setDepartment,
     filteredColleges,
     needsRecruitment,
     rankings,
@@ -28,10 +26,27 @@ export default function CollegeManagement() {
     fetchColleges,
   } = useCollegeManagement();
 
-  // Contextual calculations
+  // Filter change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, status]);
+
   const totalColleges = filteredColleges.length;
+  const totalPages = Math.max(1, Math.ceil(totalColleges / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedColleges = filteredColleges.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const showingFrom = totalColleges === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + ITEMS_PER_PAGE, totalColleges);
+
+  // Contextual calculations
   const verifiedColleges = filteredColleges.filter((c) => (c.status || "").toLowerCase() === "approved").length;
-  const totalStudents = filteredColleges.reduce((acc, curr) => acc + (parseInt(curr.studentStrength) || 0), 0);
 
   return (
     <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
@@ -200,12 +215,69 @@ export default function CollegeManagement() {
             </select>
           </div>
 
+          {/* Count Summary */}
+          {totalColleges > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                Showing {showingFrom}–{showingTo} of {totalColleges} Colleges
+              </p>
+              <p className="text-xs text-gray-400">
+                Page {currentPage} of {totalPages}
+              </p>
+            </div>
+          )}
+
           {/* Main Table */}
           <CollegeTable
-            colleges={currentColleges}
+            colleges={paginatedColleges}
             loading={loading}
             refreshColleges={fetchColleges}
           />
+
+          {/* Pagination Controls (5 records per page) */}
+          {totalColleges > 0 && (
+            <div
+              className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${
+                darkMode
+                  ? "bg-[#242424] border-[#383838]"
+                  : "bg-white border-gray-100"
+              }`}
+            >
+              <p className="text-xs text-gray-400">
+                Showing {paginatedColleges.length} of {totalColleges} colleges (Page {currentPage} of {totalPages})
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    currentPage === 1
+                      ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                      : darkMode
+                      ? "bg-[#2C2C2C] border-[#404040] text-white hover:bg-[#383838] cursor-pointer"
+                      : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  }`}
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    currentPage === totalPages
+                      ? "opacity-40 cursor-not-allowed border-gray-700 text-gray-400"
+                      : "bg-orange-500 hover:bg-orange-600 border-orange-500 text-white cursor-pointer"
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -113,10 +113,10 @@ export const updateCompanyStatus = async (companyId, payload) => {
     }
 
     const company = response.data?.company ?? response.data;
-    return normalizeCompany(company) ?? applyMockStatusUpdate(companyId, payload);
+    return normalizeCompany(company);
   } catch (error) {
-    console.warn("Company status API error:", error?.message);
-    return applyMockStatusUpdate(companyId, payload);
+    console.error("Company status API error:", error);
+    throw error;
   }
 };
 
