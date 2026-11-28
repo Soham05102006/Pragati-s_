@@ -124,6 +124,25 @@ const StudentNominationContent = () => {
     refreshShortlists,
   } = useShortlistedStudents();
 
+  // Nominated table "Mark Selected": finds the shortlist entry for this
+  // student + company and marks it selected (the backend then syncs the nomination).
+  const handleMarkNominationSelected = async (nomination) => {
+    const match = shortlistedStudents.find(
+      (s) =>
+        Number(s.student_id) === Number(nomination.student_id) &&
+        Number(s.company_id) === Number(nomination.company_id)
+    );
+    if (!match) {
+      return {
+        isValid: false,
+        errors: { service: "Shortlist this student for the company first, then mark as selected." },
+      };
+    }
+    const res = await markStudentSelected(match.id);
+    refreshData();
+    return res;
+  };
+
   const companyOptions = useMemo(() => {
     const names = new Set();
     (allCompanies || []).forEach((c) => {
@@ -407,7 +426,7 @@ const StudentNominationContent = () => {
               setNominatingStudent(s);
               setShowNominationForm(true);
             }}
-            onMarkSelected={() => refreshData()}
+            onMarkSelected={handleMarkNominationSelected}
             selectedIds={selectedStudentIds}
             onToggleSelect={selectedDriveId ? toggleStudentSelect : null}
           />
@@ -666,7 +685,7 @@ const StudentNominationContent = () => {
                 setNominatingStudent(s);
                 setShowNominationForm(true);
               }}
-              onMarkSelected={() => refreshData()}
+              onMarkSelected={handleMarkNominationSelected}
               getStudentActions={(s) => {
                 switch (s.status) {
                   case "Waiting":

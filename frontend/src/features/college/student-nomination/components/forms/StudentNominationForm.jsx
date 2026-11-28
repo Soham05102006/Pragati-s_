@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import api from "../../../../../services/api";
 import { useOutletContext } from "react-router-dom";
 import { UserPlus, Briefcase } from "lucide-react";
 
@@ -24,7 +25,25 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   // When a drive is pre-selected, pre-fill and lock company/role/package
   const driveMode = !!selectedDrive;
 
+  const [companies, setCompanies] = useState([]);
+  const [companiesError, setCompaniesError] = useState("");
+
+  useEffect(() => {
+    if (driveMode) return;
+    let active = true;
+    api
+      .get("/companies/list")
+      .then((res) => {
+        if (active) setCompanies(res.data?.data || []);
+      })
+      .catch(() => {
+        if (active) setCompaniesError("Could not load companies.");
+      });
+    return () => { active = false; };
+  }, [driveMode]);
+
   const [formData, setFormData] = useState({
+    companyId: "",
     company: "",
     role: driveMode ? (selectedDrive?.role || "") : "",
     package: driveMode ? (selectedDrive?.package || "") : "",
@@ -36,7 +55,10 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   /* ── Validation ─────────────────────────────────────────────────── */
   const validate = () => {
     const e = {};
-    if (!driveMode && !formData.company?.trim()) {
+    if (!driveMode) {
+      e.drive = "Select a placement drive at the top of the page before nominating.";
+    }
+    if (!driveMode && !formData.companyId) {
       e.company = "Company is required.";
     }
     if (!formData.role.trim()) {
@@ -69,8 +91,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       // API fields
       student_id: student?.id,
       studentId: student?.id,
-      company_id: driveMode ? selectedDrive?.id || 1 : 1,
-      companyId: driveMode ? selectedDrive?.id || 1 : 1,
+      company_id: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
+      companyId: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
       company_name: driveMode ? selectedDrive?.company || "" : formData.company || "",
       companyName: driveMode ? selectedDrive?.company || "" : formData.company || "",
       drive_id: driveMode ? selectedDrive?.id : null,
@@ -215,6 +237,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           </div>
         </div>
 
+        {errors.drive && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{errors.drive}</p>}
+
         {/* ── Nomination Details ──────────────────────────────────── */}
         <div>
           <h3 className="mb-4 text-base font-semibold">Nomination Details</h3>
@@ -223,15 +247,20 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
             {!driveMode && (
               <div>
                 <label className={labelCls}>Company *</label>
-                <input
-                  type="text"
-                  value={formData.company || ""}
-                  onChange={(e) =>
-                    setFormData((p) => ({ ...p, company: e.target.value }))
-                  }
-                  placeholder="e.g. Google"
+                <select
+                  value={formData.companyId}
+                  onChange={(e) => {
+                    const picked = companies.find((c) => String(c.id) === e.target.value);
+                    setFormData((p) => ({ ...p, companyId: e.target.value, company: picked?.name || "" }));
+                  }}
                   className={inputCls("company")}
-                />
+                >
+                  <option value="">Select a company</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                {companiesError && <p className="mt-1 text-xs text-red-500">{companiesError}</p>}
                 {errors.company && (
                   <p className="mt-1 text-xs text-red-500">{errors.company}</p>
                 )}

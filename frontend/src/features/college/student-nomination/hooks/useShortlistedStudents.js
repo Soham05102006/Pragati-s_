@@ -97,7 +97,7 @@ const useShortlistedStudents = (queryParams = {}) => {
       const res = await markSelectedMutation.mutateAsync({
         shortlistId: studentId,
         payload: {
-          status: "SELECTED",
+          status: "Selected",
           selected: true,
           selected_date: new Date().toISOString(),
         },
