@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   Building2,
   BriefcaseBusiness,
   CircleCheckBig,
   CircleX,
+  X,
 } from "lucide-react";
  
 import useCompanyData from "../hooks/useCompanyData";
@@ -63,6 +64,19 @@ const CompanyJobPostingsPage = () => {
   const [editingJob, setEditingJob] = useState(null);
   const [editingCompany, setEditingCompany] = useState(null);
   const [viewCompany, setViewCompany] = useState(null);
+
+  useEffect(() => {
+    if (!viewCompany) return;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setViewCompany(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [viewCompany]);
 
   // States for confirmation modals
   const [companyToDelete, setCompanyToDelete] = useState(null);
@@ -353,10 +367,36 @@ const CompanyJobPostingsPage = () => {
         </div>
 
       </div>
-
       {viewCompany && (
-        <div className="mb-10">
-          <CompanyDetails company={viewCompany} darkMode={darkMode} />
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setViewCompany(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Company details"
+            className={`relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl ${
+              darkMode ? "bg-[#202020] border border-[#3D3D3D]" : "bg-white"
+            }`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setViewCompany(null)}
+              aria-label="Close company details"
+              title="Close"
+              className={`absolute right-4 top-4 z-10 rounded-lg p-2 ${
+                darkMode ? "text-gray-300 hover:bg-[#3D3D3D]" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <X size={22} />
+            </button>
+
+            <div className="p-2 sm:p-4">
+              <CompanyDetails company={viewCompany} darkMode={darkMode} />
+            </div>
+          </div>
         </div>
       )}
 
