@@ -79,6 +79,29 @@ const useTrainingPrograms = () => {
   };
 
   /* ------------------------------
+      Update Program Status
+  ------------------------------ */
+
+  const updateProgramStatus = async (programId, status) => {
+    try {
+      const response = await adminService.updateTrainingProgramStatus(programId, status);
+      const updated = response?.course || response;
+      setPrograms((prev) =>
+        prev.map((p) =>
+          p.id === programId || p.courseId === programId
+            ? { ...p, ...(updated || {}), status: updated?.status || status }
+            : p
+        )
+      );
+      fetchPrograms(true);
+      return updated;
+    } catch (err) {
+      console.error("Failed to update program status:", err);
+      throw err;
+    }
+  };
+
+  /* ------------------------------
       Archive Program
   ------------------------------ */
 
@@ -110,6 +133,7 @@ const useTrainingPrograms = () => {
     error,
     createProgram,
     updateProgram,
+    updateProgramStatus,
     archiveProgram,
     refetch: fetchPrograms,
   };

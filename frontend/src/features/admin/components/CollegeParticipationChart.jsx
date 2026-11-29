@@ -45,14 +45,14 @@ const CollegeParticipationChart = ({ colleges = [], darkMode = false }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigate("/admin/colleges")}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition whitespace-nowrap cursor-pointer"
           >
             View Colleges <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 whitespace-nowrap">
             {safeData.length} Campus Partners
           </span>
         </div>

@@ -63,18 +63,18 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Chart-to-record Navigation */}
           <button
             onClick={() => navigate("/admin/drives")}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition whitespace-nowrap cursor-pointer"
           >
             Manage Drives <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
 
           {/* Time-range filter pills */}
           <div
-            className={`flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${
+            className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border ${
               darkMode
                 ? "bg-[#1E1E1E] border-[#383838]/60"
                 : "bg-gray-100 border-gray-200"
@@ -86,7 +86,7 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
                 <button
                   key={range.value}
                   onClick={() => setTimeRange && setTimeRange(range.value)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
                     isSelected
                       ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
                       : darkMode

@@ -43,8 +43,8 @@ const CompanyStatsTable = ({
 
   return (
     <div className="min-w-0">
-      <div className="overflow-x-auto rounded-xl">
-        <table className="min-w-full border-collapse">
+      <div className="rounded-xl">
+        <table className="w-full border-collapse">
           {/* Table Head */}
           <thead>
             <tr
@@ -55,7 +55,7 @@ const CompanyStatsTable = ({
               }`}
             >
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`text-left py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -65,7 +65,7 @@ const CompanyStatsTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`text-left py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -75,7 +75,7 @@ const CompanyStatsTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`text-left py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -85,7 +85,7 @@ const CompanyStatsTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`hidden sm:table-cell text-left py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -148,7 +148,7 @@ const CompanyStatsTable = ({
 
                     {/* Company Name */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                      className={`py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-medium truncate max-w-[140px] sm:max-w-[220px] ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"
@@ -160,7 +160,7 @@ const CompanyStatsTable = ({
 
                     {/* Total Hired */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
+                      className={`py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"
@@ -175,7 +175,7 @@ const CompanyStatsTable = ({
 
                     {/* Active Drives */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
+                      className={`hidden sm:table-cell py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"

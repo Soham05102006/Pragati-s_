@@ -217,54 +217,104 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
   };
 };
 
-export const sendNotification = async ({ to, channel, subject, message }) => {
-  const group = to?.group || 'all';
-  const specificUserId = to?.specificUserId || null;
-  const channels = Array.isArray(channel) ? channel : String(channel || 'in-app').split(',').map((item) => item.trim().toLowerCase());
+const ROLE_GROUP_MAP = {
+  all: 'all',
+  all_users: 'all',
+  student: 'student',
+  students: 'student',
+  mentor: 'mentor',
+  mentors: 'mentor',
+  college: 'college',
+  colleges: 'college',
+  company: 'company',
+  companies: 'company',
+  recruiter: 'company',
+  recruiters: 'company',
+  admin: 'admin',
+  admins: 'admin',
+};
 
-  let countRes;
-  if (specificUserId) countRes = { rows: [{ count: '1' }] };
-  else if (group === 'all') countRes = await pool.query(`SELECT COUNT(*) FROM users`);
-  else countRes = await pool.query(`SELECT COUNT(*) FROM users WHERE role = $1`, [group]);
-  const recipientCount = parseInt(countRes.rows[0].count, 10);
+const normalizeRecipientGroup = (group) => {
+  const key = String(group || 'all').trim().toLowerCase();
+  return ROLE_GROUP_MAP[key] || key;
+};
+
+const resolveTargetUsers = async (to = {}) => {
+  const specificUserId = to?.specificUserId || null;
+  const rawGroups = Array.isArray(to?.groups) && to.groups.length > 0
+    ? to.groups
+    : [to?.group || 'all'];
+  const normalizedGroups = [...new Set(rawGroups.map(normalizeRecipientGroup).filter(Boolean))];
+
+  if (specificUserId) {
+    const numericId = Number(specificUserId);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      const res = await pool.query(`SELECT id, role FROM users WHERE id = $1`, [numericId]);
+      return { groupLabel: 'individual', specificUserId: numericId, users: res.rows };
+    }
+    const res = await pool.query(
+      `SELECT id, role FROM users WHERE LOWER(email) = LOWER($1) OR full_name ILIKE $2 LIMIT 1`,
+      [String(specificUserId).trim(), `%${String(specificUserId).trim()}%`]
+    );
+    return {
+      groupLabel: 'individual',
+      specificUserId: res.rows[0]?.id || null,
+      users: res.rows,
+    };
+  }
+
+  if (normalizedGroups.includes('all')) {
+    const res = await pool.query(`SELECT id, role FROM users`);
+    return { groupLabel: 'all', specificUserId: null, users: res.rows };
+  }
+
+  const res = await pool.query(`SELECT id, role FROM users WHERE role = ANY($1::text[])`, [normalizedGroups]);
+  return {
+    groupLabel: normalizedGroups.join(','),
+    specificUserId: null,
+    users: res.rows,
+  };
+};
+
+export const sendNotification = async ({ to, channel, subject, message, senderId = null }) => {
+  const channels = (Array.isArray(channel)
+    ? channel
+    : String(channel || 'in-app').split(',')
+  ).map((item) => item.trim().toLowerCase()).filter(Boolean);
+
+  const { groupLabel, specificUserId, users: targetUsers } = await resolveTargetUsers(to);
+  const recipientCount = targetUsers.length;
 
   const res = await pool.query(
     `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, recipient_count, sent_at)
      VALUES ($1, $2, $3, $4, $5, 'sent', $6, NOW()) RETURNING id`,
-    [group, specificUserId, channels, subject, message, recipientCount]
+    [groupLabel, specificUserId, channels, subject, message, recipientCount]
   );
   const notifId = res.rows[0].id;
 
-  if (channels.includes('in-app')) {
-    let users;
-    if (specificUserId) users = await pool.query(`SELECT id FROM users WHERE id = $1`, [specificUserId]);
-    else if (group === 'all') users = await pool.query(`SELECT id FROM users LIMIT 500`);
-    else users = await pool.query(`SELECT id FROM users WHERE role = $1 LIMIT 500`, [group]);
-    for (const user of users.rows) {
+  if (channels.includes('in-app') && targetUsers.length > 0) {
+    for (const user of targetUsers) {
       await pool.query(
         `INSERT INTO notification_deliveries (notification_id, user_id, channel, delivery_status, delivered_at)
          VALUES ($1, $2, 'in-app', 'delivered', NOW())`,
         [notifId, user.id]
       );
     }
-  }
 
-  // Bridge administrator broadcasts into the student-facing notification centre.
-  // The generic admin notification audit trail remains intact above.
-  if (group === 'student' || group === 'students' || group === 'all' || specificUserId) {
+    // Bridge administrator broadcasts into public.notifications for ALL resolved users regardless of role
     try {
-      const payload = {
+      await notificationService.sendNotification({
+        userIds: targetUsers.map((u) => u.id),
         title: subject,
         message,
         type: notificationService.NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT,
-        linkUrl: '/student/notifications',
+        linkUrl: null,
         sendEmail: channels.includes('email'),
         sendPush: channels.includes('push'),
-      };
-      if (specificUserId) await notificationService.sendNotification({ userIds: [specificUserId], ...payload });
-      else await notificationService.sendNotification({ role: group === 'all' ? 'student' : 'student', ...payload });
+        senderId,
+      });
     } catch (error) {
-      console.error('[admin.notification] Failed to bridge student announcement:', error.message);
+      console.error('[admin.notification] Failed to bridge in-app notifications:', error.message);
     }
   }
 
@@ -296,10 +346,49 @@ export const createTemplate = async (payload) => {
   return { id: res.rows[0].id, name, subject, body };
 };
 
+export const deleteTemplate = async (id) => {
+  const res = await pool.query(
+    `DELETE FROM notification_templates WHERE id = $1 RETURNING id`,
+    [id]
+  );
+  if (res.rows.length === 0) return null;
+  return { id: res.rows[0].id };
+};
+
 export const getNotificationById = async (id) => {
   const realId = id.replace('notif_', '');
   const res = await pool.query(`SELECT id, recipient_group, channels, subject, message, status, sent_at, created_at FROM admin_notifications WHERE id = $1`, [realId]);
   if (res.rows.length === 0) return null;
   const n = res.rows[0];
   return { id: `notif_${n.id}`, to: { group: n.recipient_group }, channel: n.channels, subject: n.subject, message: n.message, status: n.status, sentAt: n.sent_at, createdAt: n.created_at };
+};
+
+export const searchNotificationUsers = async ({ q = '', role = 'all' }) => {
+  const queryText = String(q || '').trim();
+  if (!queryText) return [];
+
+  const normalizedRole = normalizeRecipientGroup(role);
+  const pattern = `%${queryText}%`;
+
+  if (normalizedRole && normalizedRole !== 'all') {
+    const res = await pool.query(
+      `SELECT id, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name, email, role
+       FROM users
+       WHERE role = $1 AND (full_name ILIKE $2 OR email ILIKE $2)
+       ORDER BY full_name ASC NULLS LAST, id ASC
+       LIMIT 15`,
+      [normalizedRole, pattern]
+    );
+    return res.rows;
+  }
+
+  const res = await pool.query(
+    `SELECT id, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name, email, role
+     FROM users
+     WHERE full_name ILIKE $1 OR email ILIKE $1
+     ORDER BY full_name ASC NULLS LAST, id ASC
+     LIMIT 15`,
+    [pattern]
+  );
+  return res.rows;
 };

@@ -173,6 +173,16 @@ export const adminService = {
     return response.data;
   },
 
+  async updateTrainingProgramStatus(programId, status) {
+    const response = await API.put(
+      `/api/v1/admin/courses/${programId}/status`,
+      { status },
+      getConfig(),
+    );
+
+    return response.data;
+  },
+
   async assignMentor(programId, mentorId) {
     const response = await API.patch(
       `/api/v1/admin/courses/${programId}/assign-mentor`,
@@ -1044,6 +1054,14 @@ export const sendNotification = async (payload) => {
   }
 };
 
+export const searchNotificationUsers = async ({ q, role = "all" }) => {
+  const response = await API.get("/api/v1/admin/notifications/users/search", {
+    ...getConfig(),
+    params: { q, role },
+  });
+  return response.data?.users || [];
+};
+
 export const scheduleNotification = async (payload) => {
   if (USE_MOCK_DATA) {
     return {
@@ -1119,6 +1137,16 @@ export const createNotificationTemplate = async (payload) => {
   }
 };
 
+export const deleteNotificationTemplate = async (id) => {
+  if (USE_MOCK_DATA) {
+    return { success: true, id };
+  }
+  const response = await API.delete(
+    `/api/v1/admin/notifications/templates/${id}`,
+    getConfig(),
+  );
+  return response.data;
+};
 
 export const getColleges = async (params = {}) => {
   const response = await API.get("/api/v1/admin/colleges", {
