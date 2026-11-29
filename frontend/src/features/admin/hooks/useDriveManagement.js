@@ -6,6 +6,7 @@ import {
   freezeDrive as apiFreezeDrive,
   unfreezeDrive as apiUnfreezeDrive
 } from "../services/adminService";
+import { getPreferredItemsPerPage } from "./useItemsPerPagePreference";
 
 export default function useDriveManagement() {
   const [drives, setDrives] = useState([]);
@@ -16,7 +17,7 @@ export default function useDriveManagement() {
   const [stage, setStage] = useState("all");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = getPreferredItemsPerPage();
 
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);

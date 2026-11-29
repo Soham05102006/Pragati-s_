@@ -5,12 +5,13 @@ import DriveCreateModal from "../components/DriveCreateModal";
 import useDriveManagement from "../hooks/useDriveManagement";
 import { Search, Plus, Rocket, CheckCircle2, Briefcase } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function DriveManagement() {
   const { darkMode } = useOutletContext();
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const [currentPage, setCurrentPage] = useState(1);
 
   const {

@@ -1201,3 +1201,11 @@ export const getNotifications = async (params = {}) => {
   });
   return response.data;
 };
+
+export const getNotificationRecipients = async (id) => {
+  const response = await API.get(
+    `/api/v1/admin/notifications/${id}/recipients`,
+    getConfig()
+  );
+  return response.data?.recipients || [];
+};

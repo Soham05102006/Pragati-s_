@@ -17,6 +17,7 @@ import adminCollegeRoutes from "./routes/admin.college.routes.js";
 import adminAssessmentRoutes from "./routes/admin.assessment.routes.js";
 import adminDriveRoutes from "./routes/admin.drive.routes.js";
 import adminNotificationRoutes from "./routes/admin.notification.routes.js";
+import { startScheduledNotificationDispatcher } from "./services/admin.notification.service.js";
 import adminDisputeRoutes from "./routes/admin.dispute.routes.js";
 import adminCourseRoutes from "./routes/admin.course.routes.js";
 import adminStudentRoutes from "./routes/admin.student.routes.js";
@@ -212,6 +213,8 @@ connectDB()
     catch (error) { console.error("⚠️ Assignment module initialization failed:", error.message); }
     startNotificationDigestScheduler();
     console.log("✅ Student notification digest scheduler started");
+    startScheduledNotificationDispatcher();
+    console.log("✅ Scheduled admin notification dispatcher started");
     certificateAutoGenerationJob.start();
     console.log("✅ Certificate auto-generation scheduler started");
     app.listen(PORT, '0.0.0.0', () => console.log(`✅ Server running on PORT : ${PORT}`));

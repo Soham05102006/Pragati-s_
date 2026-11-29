@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import useCompanyRankings from "../hooks/useCompanyRankings";
 import RankingsTable from "../components/RankingsTable";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -9,7 +10,7 @@ export default function CompanyRankings() {
     const { darkMode } = useOutletContext();
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(5);
+    const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
 
     const {
         rankings,

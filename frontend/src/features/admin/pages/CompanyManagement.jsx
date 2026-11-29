@@ -7,6 +7,7 @@ import { updateCompanyStatus } from "../services/companyService";
 import toast from "react-hot-toast";
 import { Rocket, Trophy, Building2, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -14,7 +15,7 @@ export default function CompanyManagement() {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const { darkMode } = useOutletContext();
   const navigate = useNavigate();
 

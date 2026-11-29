@@ -6,13 +6,14 @@ import NotificationDetailDrawer from "../components/NotificationDetailDrawer";
 import NotificationCompose from "../components/NotificationCompose";
 import useNotifications from "../hooks/useNotifications";
 import { Plus, Search } from "lucide-react";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function NotificationCenter() {
   const { darkMode } = useOutletContext();
   const [isComposeOpen, setIsComposeOpen] = useState(false);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const [localPage, setLocalPage] = useState(1);
 
   const {

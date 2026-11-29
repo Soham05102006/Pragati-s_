@@ -5,13 +5,14 @@ import StudentTable from "../components/StudentTable";
 import StudentExportButton from "../components/StudentExportButton";
 import { Search, UserCheck, Award, Users } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function StudentManagement() {
   const { darkMode } = useOutletContext();
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
 
   const {
     loading,
