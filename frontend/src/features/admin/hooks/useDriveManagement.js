@@ -74,7 +74,10 @@ export default function useDriveManagement() {
 
     const normalizedFilterStatus = String(status || "all").toLowerCase();
     const driveStatus = String(drive.status || "").toLowerCase();
-    const isDriveFrozen = Boolean(drive.frozen) || driveStatus === "frozen";
+    const isDriveFrozen =
+      drive.frozen === true ||
+      drive.frozen === "true" ||
+      driveStatus === "frozen";
     const matchStatus =
       normalizedFilterStatus === "all" ||
       (normalizedFilterStatus === "frozen"

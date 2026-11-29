@@ -4,7 +4,6 @@ import toast from "react-hot-toast";
 
 export default function MentorActionButtons({
   mentor,
-  onRemove,
   onAssign,
   onReplace,
   onToggleStatus,
@@ -13,8 +12,6 @@ export default function MentorActionButtons({
 }) {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
-  const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
-  const [isRemoving, setIsRemoving] = useState(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
 
   const handleToggle = onToggleStatus || onStatusToggle;
@@ -95,27 +92,6 @@ export default function MentorActionButtons({
     }
   };
 
-  const handleRemoveSubmit = async () => {
-    if (isRemoving) return;
-    setIsRemoving(true);
-    try {
-      if (onRemove) {
-        await onRemove(mentor.id);
-      }
-      setIsRemoveModalOpen(false);
-    } catch (err) {
-      // If mentor was already removed or inactive (404), close the modal
-      if (
-        err?.response?.status === 404 ||
-        err?.message?.toLowerCase().includes("already removed")
-      ) {
-        setIsRemoveModalOpen(false);
-      }
-    } finally {
-      setIsRemoving(false);
-    }
-  };
-
   return (
     <>
       <div className="flex items-center gap-2 whitespace-nowrap">
@@ -136,26 +112,15 @@ export default function MentorActionButtons({
         </button>
 
         {isMentorActive ? (
-          <>
-            <button
-              type="button"
-              disabled={isTogglingStatus}
-              onClick={handleStatusChange}
-              title="Temporarily deactivate mentor without replacing active batches"
-              className="bg-slate-600 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isTogglingStatus ? "Updating..." : "Deactivate"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsRemoveModalOpen(true)}
-              title="Remove mentor and replace active batch assignments"
-              className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium"
-            >
-              Remove
-            </button>
-          </>
+          <button
+            type="button"
+            disabled={isTogglingStatus}
+            onClick={handleStatusChange}
+            title="Deactivate mentor on platform"
+            className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isTogglingStatus ? "Updating..." : "Deactivate"}
+          </button>
         ) : (
           <button
             type="button"
@@ -333,60 +298,6 @@ export default function MentorActionButtons({
             className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-sm font-medium cursor-pointer"
           >
             Confirm Replacement
-          </button>
-        </div>
-      </Modal>
-
-      {/* Remove Mentor Modal */}
-      <Modal
-        isOpen={isRemoveModalOpen}
-        onRequestClose={() => !isRemoving && setIsRemoveModalOpen(false)}
-        ariaHideApp={false}
-        className={`p-6 rounded-2xl max-w-md w-full mx-auto mt-20 outline-none shadow-2xl ${
-          darkMode
-            ? "bg-[#242424] border border-[#383838] text-white shadow-black/60"
-            : "bg-white text-slate-900 border border-gray-200"
-        }`}
-        overlayClassName="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-start z-50 p-4"
-      >
-        <h2 className="text-xl font-bold mb-2 text-red-500">Remove Mentor</h2>
-
-        <p className={`mb-6 text-sm leading-relaxed ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
-          Are you sure you want to deactivate{" "}
-          <span className={`font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
-            {mentor.name}
-          </span>
-          ? Active batch assignments will be replaced and platform access will be revoked.
-        </p>
-
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            disabled={isRemoving}
-            onClick={() => setIsRemoveModalOpen(false)}
-            className={`px-4 py-2 border rounded-xl text-sm font-medium transition cursor-pointer ${
-              darkMode
-                ? "border-[#383838] bg-[#2A2A2A] text-gray-300 hover:bg-[#333333] hover:text-white"
-                : "border-slate-300 text-slate-900 hover:bg-gray-100"
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            disabled={isRemoving}
-            onClick={handleRemoveSubmit}
-            className="px-4 py-2 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white rounded-xl text-sm font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isRemoving ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Removing...</span>
-              </>
-            ) : (
-              "Remove Mentor"
-            )}
           </button>
         </div>
       </Modal>

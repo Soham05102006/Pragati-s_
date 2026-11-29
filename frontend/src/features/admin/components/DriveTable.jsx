@@ -67,7 +67,10 @@ export default function DriveTable({
               // Ensure we fallback correctly to id or _id
               const driveId = drive._id || drive.id;
               const companyName = drive.company?.name || drive.companyName || drive.company || "-";
-              const isFrozen = Boolean(drive.frozen) || (drive.status || "").toLowerCase() === "frozen";
+              const isFrozen =
+                drive.frozen === true ||
+                drive.frozen === "true" ||
+                (drive.status || "").toLowerCase() === "frozen";
               const isActionLoading = actionLoadingId === driveId;
 
               return (
