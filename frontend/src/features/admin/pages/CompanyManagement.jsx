@@ -20,6 +20,7 @@ export default function CompanyManagement() {
   const {
     loading,
     setCompanies,
+    fetchCompanies,
     filteredCompanies,
     search,
     setSearch,
@@ -70,25 +71,33 @@ export default function CompanyManagement() {
 
   const handleStatusChange = async (companyId, newStatus, reason = "") => {
     const normalizedStatus = (newStatus || "").toLowerCase();
+    const displayStatus =
+      normalizedStatus === "reinstate" || normalizedStatus === "reinstated"
+        ? "approved"
+        : normalizedStatus;
 
     try {
       setActionLoading(true);
       setError(null);
 
       // Turant UI status update taaki button/badge "approved" dikhe
-      applyLocalStatus(companyId, normalizedStatus, reason);
+      applyLocalStatus(companyId, displayStatus, reason);
 
-      await updateCompanyStatus(companyId, {
+      const updated = await updateCompanyStatus(companyId, {
         status: normalizedStatus,
         reason,
       });
 
-      toast.success(`Company ${normalizedStatus} successfully`);
+      const serverStatus = String(updated?.status || normalizedStatus).toLowerCase();
+      applyLocalStatus(companyId, serverStatus, reason);
+      await fetchCompanies();
+      toast.success(`Company ${serverStatus} successfully`);
     } catch (err) {
       const errorMsg =
         err?.response?.data?.message || err.message || "Failed to update company status";
       setError(errorMsg);
       toast.error(errorMsg);
+      await fetchCompanies();
     } finally {
       setActionLoading(false);
     }

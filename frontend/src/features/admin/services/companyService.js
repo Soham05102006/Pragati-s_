@@ -25,12 +25,6 @@ const normalizeCompanies = (companies) => {
     : [];
 };
 
-const fallbackGetCompanyById = (id) => {
-  return normalizeCompany(
-    mockCompanies.find((company) => company.id === Number(id))
-  );
-};
-
 const applyMockStatusUpdate = (companyId, payload) => {
   const company = mockCompanies.find((c) => c.id === Number(companyId));
   if (!company) return null;
@@ -77,8 +71,8 @@ export const getCompanies = async (filters = {}) => {
 console.log("Companies:", companies);
     return normalizeCompanies(companies);
   } catch (error) {
-    console.warn("Company API unavailable, using mock data", error?.message);
-    return normalizeCompanies(mockCompanies);
+    console.error("Company list API error:", error?.message);
+    throw error;
   }
 };
 
@@ -87,10 +81,10 @@ export const getCompanyById = async (id) => {
     // const response = await api.get(`/companies/${id}`);
     const response = await api.get(`/v1/admin/company/${id}`);
     const company = response.data?.company ?? response.data;
-    return normalizeCompany(company) ?? fallbackGetCompanyById(id);
+    return normalizeCompany(company);
   } catch (error) {
-    console.warn("Company detail API unavailable, using mock data", error?.message);
-    return fallbackGetCompanyById(id);
+    console.error("Company detail API error:", error?.message);
+    throw error;
   }
 };
 

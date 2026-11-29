@@ -10,7 +10,7 @@ const getAllCompanies = async ({name,industry,size,location,status,page = 1,limi
 
     const offset = (page - 1) * limit;
 
-    let query = ` SELECT * FROM companies WHERE 1=1`;
+    let query = `SELECT * FROM companies WHERE 1=1`;
     let values = [];
 
     if (name) {
@@ -128,6 +128,7 @@ const getCompanyDrives = async (id) => {
 
 const createAuditLog = async (client,{entity_type,entity_id,action,performed_by,reason = null,}) => {
     try {
+        await client.query('SAVEPOINT sp_audit_log');
         await client.query(
             `
             INSERT INTO audit_logs
@@ -149,12 +150,13 @@ const createAuditLog = async (client,{entity_type,entity_id,action,performed_by,
                 reason,
             ]
         );
+        await client.query('RELEASE SAVEPOINT sp_audit_log');
     } catch (err) {
-        if (err.code === '42P01') {
-            console.warn('[audit_logs] Table does not exist yet; skipping audit log insert.');
-            return;
-        }
-        throw err;
+        try {
+            await client.query('ROLLBACK TO SAVEPOINT sp_audit_log');
+        } catch (_) {}
+        console.warn('[audit_logs] Audit log insert failed; status update preserved:', err.message);
+        return;
     }
 };
 

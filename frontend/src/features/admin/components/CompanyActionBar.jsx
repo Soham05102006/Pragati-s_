@@ -115,7 +115,7 @@ export default function CompanyActionBar({ company, onStatusChange, actionLoadin
                     company={company}
                     onClose={() => setModalType(null)}
                     onConfirm={() => {
-                        onStatusChange(company.id, "approved");
+                        onStatusChange(company.id, "reinstate");
                         setModalType(null);
                     }}
                 />

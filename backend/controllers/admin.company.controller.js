@@ -11,6 +11,7 @@ const getActorId = (req) => req.user?.id ?? req.admin?.id ?? null;
 
 const getAllCompanies = async (req, res) => {
     try {
+        res.set('Cache-Control', 'no-store');
         const data = await service.getAllCompanies(req.query);
 
         res.status(200).json({
@@ -29,6 +30,7 @@ const getAllCompanies = async (req, res) => {
 
 const getCompanyById = async (req, res) => {
     try {
+        res.set('Cache-Control', 'no-store');
         const company = await service.getCompanyById(
         req.params.id
         );
