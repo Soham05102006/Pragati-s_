@@ -91,7 +91,7 @@ export default function DisputeManagement() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       {/* Header */}
       <div>
         <h1
@@ -107,12 +107,12 @@ export default function DisputeManagement() {
 
       {/* Tabs & Filters */}
       <div className="space-y-4">
-        <div className="flex gap-2 border-b border-gray-200 dark:border-[#383838] pb-3 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 dark:border-[#383838] pb-3">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.key}
               onClick={() => handleTabClick(tab.key)}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap ${activeTab === tab.key
+              className={`inline-flex items-center justify-center shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all cursor-pointer ${activeTab === tab.key
                   ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
                   : darkMode
                     ? "text-gray-400 hover:bg-[#282828] hover:text-white"

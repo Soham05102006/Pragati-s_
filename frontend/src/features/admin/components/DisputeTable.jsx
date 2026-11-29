@@ -134,11 +134,11 @@ const DisputeTable = ({
 
                 {/* Middle: Type + Priority + Date */}
                 <div
-                  className={`grid grid-cols-2 gap-2 pt-2 border-t text-xs ${
+                  className={`flex items-end justify-between gap-2 pt-2 border-t text-xs ${
                     isDark ? "border-[#333333]" : "border-gray-100"
                   }`}
                 >
-                  <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="space-y-1 min-w-0" onClick={(e) => e.stopPropagation()}>
                     <span className="text-gray-400 block text-[11px]">Type & Priority</span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <DisputeTypeBadge type={dispute.type} />
@@ -146,7 +146,7 @@ const DisputeTable = ({
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <span className="text-gray-400 block text-[11px]">Filed Date</span>
                     <span className={isDark ? "text-gray-300" : "text-gray-600"}>
                       {formatDate(dispute.createdAt)}
@@ -156,7 +156,7 @@ const DisputeTable = ({
 
                 {/* Bottom: Inspect Button */}
                 <div
-                  className={`pt-2 border-t flex justify-end ${
+                  className={`pt-3 border-t flex justify-end ${
                     isDark ? "border-[#333333]" : "border-gray-100"
                   }`}
                   onClick={(e) => e.stopPropagation()}
@@ -164,7 +164,7 @@ const DisputeTable = ({
                   <button
                     type="button"
                     onClick={() => navigate(`/admin/disputes/${dispute.id}`)}
-                    className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition text-xs font-semibold cursor-pointer shadow-xs active:scale-95"
+                    className="w-full sm:w-auto flex items-center justify-center px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition text-xs font-semibold cursor-pointer shadow-xs active:scale-95"
                   >
                     Inspect
                   </button>

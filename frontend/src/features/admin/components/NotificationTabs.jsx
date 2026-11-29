@@ -17,7 +17,7 @@ function NotificationTabs({
   return (
     <div className="w-full min-w-0">
       <div
-        className={`flex flex-row flex-nowrap w-full gap-1 sm:gap-3 border-b pb-3 ${
+        className={`flex flex-wrap gap-2 sm:gap-3 border-b pb-3 ${
           darkMode ? "border-[#383838]" : "border-gray-200"
         }`}
       >
@@ -29,9 +29,9 @@ function NotificationTabs({
               key={tab.name}
               type="button"
               onClick={() => setActiveTab(tab.name)}
-              className={`flex-1 min-w-0 flex items-center justify-center
-                gap-1 sm:gap-2 px-1 sm:px-4 py-2.5 rounded-lg
-                sm:rounded-xl text-[10px] sm:text-xs font-semibold
+              className={`inline-flex items-center justify-center
+                gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg
+                sm:rounded-xl text-xs sm:text-sm font-semibold
                 whitespace-nowrap ${
                   isActive
                     ? "bg-orange-500 text-white shadow-sm"
@@ -40,7 +40,7 @@ function NotificationTabs({
                     : "bg-gray-100 text-gray-700 border border-transparent"
                 }`}
             >
-              <span className="truncate">{tab.name}</span>
+              <span>{tab.name}</span>
 
               <span
                 className={`shrink-0 px-1.5 py-0.5 rounded-full text-[10px] ${

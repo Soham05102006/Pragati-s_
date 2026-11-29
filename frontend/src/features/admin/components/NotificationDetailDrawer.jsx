@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { formatNotificationDateTime } from "../utils/notificationDate";
 
 export default function NotificationDetailDrawer({
   isOpen,
@@ -191,7 +192,7 @@ export default function NotificationDetailDrawer({
           >
             <p className="text-xs font-semibold text-gray-400">Dispatched At</p>
             <p className={`font-mono text-sm mt-1 font-semibold ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
-              {notification.sentAt || "-"}
+              {formatNotificationDateTime(notification.sentAt)}
             </p>
           </section>
         </div>

@@ -72,8 +72,8 @@ export default function NotificationCenter() {
     notificationList.length > itemsPerPage
       ? notificationList.length
       : activeTabCount && activeTabCount > notificationList.length
-      ? activeTabCount
-      : notificationList.length;
+        ? activeTabCount
+        : notificationList.length;
 
   const computedTotalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const totalPages =
@@ -129,13 +129,12 @@ export default function NotificationCenter() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-            darkMode ? "text-white" : "text-[#2D3436]"
-          }`}>
+          <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${darkMode ? "text-white" : "text-[#2D3436]"
+            }`}>
             Notification Center
           </h1>
           <p className="mt-1 text-xs text-gray-400">
@@ -154,9 +153,8 @@ export default function NotificationCenter() {
 
       {/* Tabs & Search */}
       <div
-        className={`p-4 rounded-2xl border shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 ${
-          darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
-        }`}
+        className={`p-4 rounded-2xl border shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 ${darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
+          }`}
       >
         <NotificationTabs
           activeTab={activeTab}
@@ -172,11 +170,10 @@ export default function NotificationCenter() {
             placeholder="Search subjects..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={`w-full text-xs pl-10 pr-4 py-2 rounded-xl border outline-none transition ${
-              darkMode
+            className={`w-full text-xs pl-10 pr-4 py-2 rounded-xl border outline-none transition ${darkMode
                 ? "bg-[#1E1E1E] border-[#383838] text-white placeholder:text-gray-500 focus:border-orange-500"
                 : "bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-orange-500"
-            }`}
+              }`}
           />
         </div>
       </div>
@@ -190,9 +187,8 @@ export default function NotificationCenter() {
       {/* Notification Table */}
       <div className="space-y-4">
         {loading ? (
-          <div className={`rounded-2xl border p-6 space-y-4 animate-pulse ${
-            darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
-          }`}>
+          <div className={`rounded-2xl border p-6 space-y-4 animate-pulse ${darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
+            }`}>
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-12 bg-gray-200 dark:bg-[#333333] rounded-xl"></div>
             ))}
@@ -217,11 +213,10 @@ export default function NotificationCenter() {
                 value={itemsPerPage}
                 onChange={(e) => setItemsPerPage(Number(e.target.value))}
                 aria-label="Records per page"
-                className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
-                  darkMode
+                className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${darkMode
                     ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
                     : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
-                }`}
+                  }`}
               >
                 {PAGE_SIZE_OPTIONS.map((size) => (
                   <option
@@ -245,13 +240,12 @@ export default function NotificationCenter() {
                 type="button"
                 onClick={handlePrevPage}
                 disabled={localPage === 1}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
-                  localPage === 1
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${localPage === 1
                     ? "opacity-40 cursor-not-allowed text-gray-500"
                     : darkMode
-                    ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
-                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
-                }`}
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                  }`}
               >
                 &lt; Prev
               </button>
@@ -266,13 +260,12 @@ export default function NotificationCenter() {
                     key={pageNum}
                     type="button"
                     onClick={() => setActivePage(pageNum)}
-                    className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
-                      localPage === pageNum
+                    className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${localPage === pageNum
                         ? "bg-orange-500 text-white shadow-sm"
                         : darkMode
-                        ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
-                        : "text-gray-700 hover:bg-gray-100 cursor-pointer"
-                    }`}
+                          ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                          : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                      }`}
                   >
                     {pageNum}
                   </button>
@@ -283,13 +276,12 @@ export default function NotificationCenter() {
                 type="button"
                 onClick={handleNextPage}
                 disabled={localPage === totalPages}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
-                  localPage === totalPages
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${localPage === totalPages
                     ? "opacity-40 cursor-not-allowed text-gray-500"
                     : darkMode
-                    ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
-                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
-                }`}
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                  }`}
               >
                 Next &gt;
               </button>
