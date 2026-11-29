@@ -45,7 +45,12 @@ export default function DriveTable({
       >
         <table className="w-full text-left border-collapse">
           <tbody>
-            <AdminTableEmptyState colSpan="{6}" darkMode="{darkMode}" description="No active or scheduled hiring campaigns match your criteria." title="No recruitment drives found"/>
+            <AdminTableEmptyState
+              colSpan={6}
+              darkMode={darkMode}
+              description="No active or scheduled hiring campaigns match your criteria."
+              title="No recruitment drives found"
+            />
           </tbody>
         </table>
       </div>
@@ -61,7 +66,10 @@ export default function DriveTable({
           const companyName =
             drive.company?.name || drive.companyName || drive.company || "-";
           const isFrozen =
-            Boolean(drive.frozen) || (drive.status || "").toLowerCase() === "frozen";
+            drive.frozen === true ||
+            drive.frozen === "true" ||
+            (drive.status || "").toLowerCase() === "frozen";
+          const isActionLoading = actionLoadingId === driveId;
 
           return (
             <div
@@ -88,7 +96,7 @@ export default function DriveTable({
                 </div>
 
                 <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                  <DriveStatusBadge status="{drive.status}"/>
+                  <DriveStatusBadge status={drive.status} />
                 </div>
               </div>
 
@@ -110,7 +118,7 @@ export default function DriveTable({
 
                 <div className="min-w-0" onClick={(e) => e.stopPropagation()}>
                   <span className="text-gray-400 block text-[11px] mb-0.5">Stage</span>
-                  <DriveStageBadge stage="{drive.currentStage}"/>
+                  <DriveStageBadge stage={drive.currentStage} />
                 </div>
               </div>
 
@@ -138,32 +146,34 @@ export default function DriveTable({
                 {isFrozen ? (
                   <button
                     type="button"
+                    disabled={isActionLoading}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (onUnfreeze) onUnfreeze(driveId);
                     }}
-                    className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer ${
+                    className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       darkMode
                         ? "border-[#383838] text-emerald-400 hover:bg-[#333333]"
                         : "border-gray-200 text-emerald-600 hover:bg-gray-100"
                     }`}
                   >
-                    Unfreeze
+                    {isActionLoading ? "Unfreezing..." : "Unfreeze"}
                   </button>
                 ) : (
                   <button
                     type="button"
+                    disabled={isActionLoading}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (onFreeze) onFreeze(driveId);
                     }}
-                    className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer ${
+                    className={`px-3 py-1.5 font-semibold rounded-xl border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       darkMode
                         ? "border-[#383838] text-amber-400 hover:bg-[#333333]"
                         : "border-gray-200 text-amber-600 hover:bg-gray-100"
                     }`}
                   >
-                    Freeze
+                    {isActionLoading ? "Freezing..." : "Freeze"}
                   </button>
                 )}
 
@@ -223,7 +233,9 @@ export default function DriveTable({
               const companyName =
                 drive.company?.name || drive.companyName || drive.company || "-";
               const isFrozen =
-                Boolean(drive.frozen) || (drive.status || "").toLowerCase() === "frozen";
+                drive.frozen === true ||
+                drive.frozen === "true" ||
+                (drive.status || "").toLowerCase() === "frozen";
               const isActionLoading = actionLoadingId === driveId;
 
               return (
@@ -268,14 +280,14 @@ export default function DriveTable({
                     className="px-3.5 py-3.5 cursor-pointer whitespace-nowrap"
                     onClick={() => navigate(`/admin/drives/${driveId}`)}
                   >
-                    <DriveStatusBadge status="{drive.status}"/>
+                    <DriveStatusBadge status={drive.status} />
                   </td>
 
                   <td
                     className="px-3.5 py-3.5 cursor-pointer whitespace-nowrap"
                     onClick={() => navigate(`/admin/drives/${driveId}`)}
                   >
-                    <DriveStageBadge stage="{drive.currentStage}"/>
+                    <DriveStageBadge stage={drive.currentStage} />
                   </td>
 
                   <td className="px-3.5 py-3.5 text-right whitespace-nowrap">

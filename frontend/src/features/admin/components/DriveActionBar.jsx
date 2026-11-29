@@ -18,7 +18,10 @@ const DriveActionBar = ({
 
   if (!drive) return null;
 
-  const isFrozen = Boolean(drive.frozen) || (drive.status || "").toLowerCase() === "frozen";
+  const isFrozen =
+    drive.frozen === true ||
+    drive.frozen === "true" ||
+    (drive.status || "").toLowerCase() === "frozen";
   const currentIndex = PIPELINE_STAGES.indexOf(drive.currentStage);
 
   const nextStage =
