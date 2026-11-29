@@ -29,33 +29,33 @@ const CollegeSidebar = ({
 
   const theme = darkMode
     ? {
-        background: "bg-[#090F1E]/95 border-white/[0.08] text-white",
-        header: "border-white/[0.08]",
-        muted: "text-slate-500",
-        inactive:
-          "text-slate-400 hover:text-white hover:bg-white/[0.06]",
-        portal: "bg-[#142342]/60 border-blue-400/20",
-        footer: "border-white/[0.08]",
-        profile: "bg-white/[0.035] border-white/[0.06]",
-        portalTitle: "text-blue-400",
-        sectionLine: "bg-white/[0.07]",
-        logout:
-          "text-slate-400 hover:text-red-400 hover:bg-red-500/[0.07]",
-      }
+      background: "bg-[#090F1E]/95 border-white/[0.08] text-white",
+      header: "border-white/[0.08]",
+      muted: "text-slate-500",
+      inactive:
+        "text-slate-400 hover:text-white hover:bg-white/[0.06]",
+      portal: "bg-[#142342]/60 border-blue-400/20",
+      footer: "border-white/[0.08]",
+      profile: "bg-white/[0.035] border-white/[0.06]",
+      portalTitle: "text-blue-400",
+      sectionLine: "bg-white/[0.07]",
+      logout:
+        "text-slate-400 hover:text-red-400 hover:bg-red-500/[0.07]",
+    }
     : {
-        background: "bg-white/95 border-slate-200 text-slate-800",
-        header: "border-slate-200",
-        muted: "text-slate-400",
-        inactive:
-          "text-slate-600 hover:text-[#245BDB] hover:bg-blue-50",
-        portal: "bg-[#EFF5FF]/80 border-blue-200",
-        footer: "border-slate-200",
-        profile: "bg-slate-50/80 border-slate-200",
-        portalTitle: "text-blue-600",
-        sectionLine: "bg-slate-200",
-        logout:
-          "text-slate-500 hover:text-red-500 hover:bg-red-500/[0.07]",
-      };
+      background: "bg-white/95 border-slate-200 text-slate-800",
+      header: "border-slate-200",
+      muted: "text-slate-400",
+      inactive:
+        "text-slate-600 hover:text-[#245BDB] hover:bg-blue-50",
+      portal: "bg-[#EFF5FF]/80 border-blue-200",
+      footer: "border-slate-200",
+      profile: "bg-slate-50/80 border-slate-200",
+      portalTitle: "text-blue-600",
+      sectionLine: "bg-slate-200",
+      logout:
+        "text-slate-500 hover:text-red-500 hover:bg-red-500/[0.07]",
+    };
 
   return (
     <>
@@ -66,10 +66,9 @@ const CollegeSidebar = ({
           fixed inset-0 z-40 md:hidden
           bg-[#050B18]/60 backdrop-blur-sm
           transition-opacity duration-300
-          ${
-            openSidebar
-              ? "visible opacity-100"
-              : "invisible opacity-0 pointer-events-none"
+          ${openSidebar
+            ? "visible opacity-100"
+            : "invisible opacity-0 pointer-events-none"
           }
         `}
       />
@@ -84,10 +83,9 @@ const CollegeSidebar = ({
           shadow-[8px_0_35px_rgba(15,23,42,0.08)]
           transition-transform duration-300 ease-in-out
           ${theme.background}
-          ${
-            openSidebar
-              ? "translate-x-0"
-              : "-translate-x-full md:translate-x-0"
+          ${openSidebar
+            ? "translate-x-0"
+            : "-translate-x-full md:translate-x-0"
           }
         `}
       >
@@ -126,10 +124,9 @@ const CollegeSidebar = ({
             onClick={() => setOpenSidebar(false)}
             className={`
               md:hidden p-2 rounded-lg transition-colors
-              ${
-                darkMode
-                  ? "text-slate-300 hover:bg-blue-500/10"
-                  : "text-slate-600 hover:bg-blue-50"
+              ${darkMode
+                ? "text-slate-300 hover:bg-blue-500/10"
+                : "text-slate-600 hover:bg-blue-50"
               }
             `}
             aria-label="Close sidebar"
@@ -191,10 +188,9 @@ const CollegeSidebar = ({
                           px-3 py-2.5 rounded-xl
                           text-[13px] font-medium
                           transition-all duration-200
-                          ${
-                            isActive
-                              ? "bg-linear-to-r from-[#245BDB] to-[#3678F6] text-white shadow-[0_5px_16px_rgba(37,99,235,0.22)]"
-                              : theme.inactive
+                          ${isActive
+                            ? "bg-linear-to-r from-[#245BDB] to-[#3678F6] text-white shadow-[0_5px_16px_rgba(37,99,235,0.22)]"
+                            : theme.inactive
                           }
                         `}
                       >
@@ -205,12 +201,11 @@ const CollegeSidebar = ({
                                 h-8 w-8 shrink-0 rounded-lg
                                 flex items-center justify-center
                                 transition-colors
-                                ${
-                                  isActive
-                                    ? "bg-white/15"
-                                    : darkMode
-                                      ? "bg-white/4 group-hover:bg-blue-500/10"
-                                      : "bg-slate-100 group-hover:bg-blue-100"
+                                ${isActive
+                                  ? "bg-white/15"
+                                  : darkMode
+                                    ? "bg-white/4 group-hover:bg-blue-500/10"
+                                    : "bg-slate-100 group-hover:bg-blue-100"
                                 }
                               `}
                             >
@@ -223,18 +218,6 @@ const CollegeSidebar = ({
                             <span className="flex-1 truncate">
                               {item.name}
                             </span>
-
-                            <ChevronRight
-                              size={15}
-                              className={`
-                                shrink-0 transition-all
-                                ${
-                                  isActive
-                                    ? "opacity-100 text-white/80"
-                                    : "opacity-0 group-hover:opacity-60"
-                                }
-                              `}
-                            />
                           </>
                         )}
                       </NavLink>
