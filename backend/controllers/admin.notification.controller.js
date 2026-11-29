@@ -6,6 +6,7 @@ import {
   createTemplate,
   deleteTemplate,
   getNotificationById,
+  getNotificationRecipients,
   searchNotificationUsers,
 } from '../services/admin.notification.service.js';
 
@@ -99,6 +100,17 @@ export const getNotificationByIdController = async (req, res) => {
     return res.status(200).json(data);
   } catch (err) {
     console.error('getNotificationById error:', err.message);
+    return res.status(500).json({ error: 'Something went wrong.' });
+  }
+};
+
+export const getNotificationRecipientsController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const recipients = await getNotificationRecipients(id);
+    return res.status(200).json({ recipients });
+  } catch (err) {
+    console.error('getNotificationRecipients error:', err.message);
     return res.status(500).json({ error: 'Something went wrong.' });
   }
 };

@@ -4,6 +4,7 @@ import useDisputes from "../hooks/useDisputes";
 import DisputeFilters from "../components/DisputeFilters";
 import DisputeTable from "../components/DisputeTable";
 import ResolveDisputeModal from "../components/ResolveDisputeModal";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -31,7 +32,7 @@ export default function DisputeManagement() {
     resolveDispute,
   } = useDisputes();
 
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
 

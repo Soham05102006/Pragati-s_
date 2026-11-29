@@ -121,10 +121,13 @@ export default function useNotifications() {
         id: String(n.id),
         subject: n.subject || n.title || "Notification",
         recipientGroup: n.recipientGroup || n.recipient_group || n.recipient_role || "All",
+        sender: n.sender_name || n.senderName || n.sender || null,
+        senderEmail: n.sender_email || n.senderEmail || null,
         channels: Array.isArray(n.channels) ? n.channels : ["In-App"],
         recipientCount: n.recipientCount ?? n.recipient_count ?? 1,
         status: (n.status || "Sent").charAt(0).toUpperCase() + (n.status || "Sent").slice(1).toLowerCase(),
         sentAt: n.sent_at || n.sentAt || n.created_at || "Recent",
+        scheduledAt: n.scheduledAt || n.scheduled_at || null,
         message: n.message || n.body || n.content || "",
         deliveryStats: n.deliveryStats || {
           emailDelivered: n.recipient_count || 0,
@@ -275,7 +278,7 @@ export default function useNotifications() {
   */
 
   return {
-    notifications: paginatedNotifications,
+    notifications: sortedNotifications,
     counts,
     refresh: fetchNotifications,
 

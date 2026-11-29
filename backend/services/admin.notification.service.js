@@ -3,23 +3,34 @@ import notificationService from './notification.service.js';
 
 export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', search = '', userId = null }) => {
   const offset = (page - 1) * limit;
+  const searchPattern = search ? `%${search}%` : null;
 
-  // Calculate live dynamic counts for all 4 tabs
+  // Calculate live dynamic counts for all 4 tabs (same filters as the row queries)
   const [inboxCountRes, sentCountRes, scheduledCountRes, templateCountRes] = await Promise.all([
     pool.query(
       `SELECT COUNT(*)::int as count FROM (
-        SELECT an.id FROM admin_notifications an
+        SELECT an.id, an.subject, an.message FROM admin_notifications an
         JOIN notification_deliveries nd ON nd.notification_id = an.id
-        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
-        UNION
-        SELECT n.id FROM notifications n
-        WHERE ($1::int IS NOT NULL AND n.user_id = $1::int)
-      ) inbox_items`,
-      [userId || null]
+        WHERE $1::int IS NOT NULL AND nd.user_id = $1::int
+        UNION ALL
+        SELECT n.id, n.title AS subject, n.message FROM notifications n
+        WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+      ) inbox_items
+      WHERE 1=1 ${searchPattern ? 'AND (subject ILIKE $2 OR message ILIKE $2)' : ''}`,
+      searchPattern ? [userId || null, searchPattern] : [userId || null]
     ),
-    pool.query(`SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'sent'`),
-    pool.query(`SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'scheduled'`),
-    pool.query(`SELECT COUNT(*)::int as count FROM notification_templates`),
+    pool.query(
+      `SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'sent' ${searchPattern ? "AND (subject ILIKE $1 OR message ILIKE $1)" : ''}`,
+      searchPattern ? [searchPattern] : []
+    ),
+    pool.query(
+      `SELECT COUNT(*)::int as count FROM admin_notifications WHERE status = 'scheduled' ${searchPattern ? "AND (subject ILIKE $1 OR message ILIKE $1)" : ''}`,
+      searchPattern ? [searchPattern] : []
+    ),
+    pool.query(
+      `SELECT COUNT(*)::int as count FROM notification_templates ${searchPattern ? "WHERE (name ILIKE $1 OR subject ILIKE $1 OR body ILIKE $1)" : ''}`,
+      searchPattern ? [searchPattern] : []
+    ),
   ]);
 
   const counts = {
@@ -31,8 +42,6 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
 
   let rows = [];
   let total = 0;
-
-  const searchPattern = search ? `%${search}%` : null;
 
   if (tab === 'inbox') {
     const whereSearch = searchPattern
@@ -52,10 +61,13 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           'Delivered' AS status,
           COALESCE(nd.delivered_at, an.sent_at, an.created_at) AS sent_at,
           an.message,
-          an.created_at
+          an.created_at,
+          COALESCE(NULLIF(TRIM(su.full_name), ''), su.email, 'Admin') AS sender_name,
+          su.email AS sender_email
         FROM admin_notifications an
         JOIN notification_deliveries nd ON nd.notification_id = an.id
-        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
+        LEFT JOIN users su ON su.id = an.created_by
+        WHERE $1::int IS NOT NULL AND nd.user_id = $1::int
         UNION ALL
         SELECT
           n.id,
@@ -66,8 +78,11 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           CASE WHEN n.is_read THEN 'Read' ELSE 'Unread' END AS status,
           n.created_at AS sent_at,
           n.message,
-          n.created_at
+          n.created_at,
+          COALESCE(NULLIF(TRIM(snu.full_name), ''), snu.email, 'System') AS sender_name,
+          snu.email AS sender_email
         FROM notifications n
+        LEFT JOIN users snu ON snu.id = n.sender_id
         WHERE $1::int IS NOT NULL AND n.user_id = $1::int
       )
       SELECT * FROM inbox_data
@@ -85,7 +100,7 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           an.message
         FROM admin_notifications an
         JOIN notification_deliveries nd ON nd.notification_id = an.id
-        WHERE ($1::int IS NOT NULL AND nd.user_id = $1::int) OR an.recipient_group = 'individual'
+        WHERE $1::int IS NOT NULL AND nd.user_id = $1::int
         UNION ALL
         SELECT
           n.id,
@@ -132,7 +147,7 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
     const limitOffsetClauses = searchPattern ? `LIMIT $2 OFFSET $3` : `LIMIT $1 OFFSET $2`;
 
     const res = await pool.query(
-      `SELECT id, subject, recipient_group, channels, recipient_count, status, scheduled_at as sent_at, message, created_at
+      `SELECT id, subject, recipient_group, channels, recipient_count, status, scheduled_at as sent_at, scheduled_at, message, created_at
        FROM admin_notifications
        WHERE status = 'scheduled' ${whereSearch}
        ORDER BY created_at DESC
@@ -208,6 +223,7 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
       recipientCount: n.recipient_count,
       status: n.status,
       sentAt: n.sent_at,
+      scheduledAt: n.scheduled_at || null,
       message: n.message,
     })),
     total,
@@ -286,9 +302,9 @@ export const sendNotification = async ({ to, channel, subject, message, senderId
   const recipientCount = targetUsers.length;
 
   const res = await pool.query(
-    `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, recipient_count, sent_at)
-     VALUES ($1, $2, $3, $4, $5, 'sent', $6, NOW()) RETURNING id`,
-    [groupLabel, specificUserId, channels, subject, message, recipientCount]
+    `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, recipient_count, sent_at, created_by)
+     VALUES ($1, $2, $3, $4, $5, 'sent', $6, NOW(), $7) RETURNING id`,
+    [groupLabel, specificUserId, channels, subject, message, recipientCount, senderId || null]
   );
   const notifId = res.rows[0].id;
 
@@ -324,13 +340,98 @@ export const sendNotification = async ({ to, channel, subject, message, senderId
   };
 };
 
+const resolveScheduledTargetUsers = async (recipientGroup, specificUserId) => {
+  if (recipientGroup === 'individual' || specificUserId) {
+    return resolveTargetUsers({ specificUserId });
+  }
+  const groups = String(recipientGroup || 'all')
+    .split(',')
+    .map((g) => g.trim())
+    .filter(Boolean);
+  return resolveTargetUsers({ groups: groups.length ? groups : ['all'] });
+};
+
+export const processDueScheduledNotifications = async () => {
+  const due = await pool.query(
+    `SELECT id, recipient_group, specific_user_id, channels, subject, message, created_by
+     FROM admin_notifications
+     WHERE status = 'scheduled'
+       AND scheduled_at IS NOT NULL
+       AND scheduled_at <= NOW()
+     ORDER BY scheduled_at ASC
+     LIMIT 20`
+  );
+
+  for (const n of due.rows) {
+    try {
+      const channels = Array.isArray(n.channels) ? n.channels : [];
+      const { users: targetUsers } = await resolveScheduledTargetUsers(
+        n.recipient_group,
+        n.specific_user_id
+      );
+
+      if (channels.includes('in-app') && targetUsers.length > 0) {
+        for (const user of targetUsers) {
+          await pool.query(
+            `INSERT INTO notification_deliveries (notification_id, user_id, channel, delivery_status, delivered_at)
+             VALUES ($1, $2, 'in-app', 'delivered', NOW())`,
+            [n.id, user.id]
+          );
+        }
+
+        try {
+          await notificationService.sendNotification({
+            userIds: targetUsers.map((u) => u.id),
+            title: n.subject,
+            message: n.message,
+            type: notificationService.NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT,
+            linkUrl: null,
+            sendEmail: channels.includes('email'),
+            sendPush: channels.includes('push'),
+            senderId: n.created_by || null,
+          });
+        } catch (error) {
+          console.error('[admin.notification] Scheduled in-app bridge failed for id', n.id, ':', error.message);
+        }
+      }
+
+      await pool.query(
+        `UPDATE admin_notifications SET status = 'sent', sent_at = NOW(), recipient_count = $2 WHERE id = $1`,
+        [n.id, targetUsers.length]
+      );
+    } catch (err) {
+      console.error('[admin.notification] Failed to dispatch scheduled notification id', n.id, ':', err.message);
+    }
+  }
+
+  return due.rows.length;
+};
+
+export const startScheduledNotificationDispatcher = () => {
+  const run = () =>
+    processDueScheduledNotifications().catch((err) =>
+      console.error('[admin.notification] Scheduled dispatcher error:', err.message)
+    );
+  run();
+  setInterval(run, 15 * 1000);
+};
+
 export const scheduleNotification = async ({ to, channel, subject, message, scheduledAt }) => {
   const group = to?.group || 'all';
   const specificUserId = to?.specificUserId || null;
+
+  let recipientCount = 0;
+  try {
+    const { users } = await resolveScheduledTargetUsers(group, specificUserId);
+    recipientCount = users.length;
+  } catch (err) {
+    console.warn('[admin.notification] Could not resolve scheduled recipient count:', err.message);
+  }
+
   const res = await pool.query(
-    `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, scheduled_at)
-     VALUES ($1, $2, $3, $4, $5, 'scheduled', $6) RETURNING id`,
-    [group, specificUserId, channel, subject, message, scheduledAt]
+    `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, scheduled_at, recipient_count)
+     VALUES ($1, $2, $3, $4, $5, 'scheduled', $6, $7) RETURNING id`,
+    [group, specificUserId, channel, subject, message, scheduledAt, recipientCount]
   );
   return { message: 'Notification scheduled.', notification: { id: `notif_${res.rows[0].id}`, status: 'scheduled', scheduledAt } };
 };
@@ -353,6 +454,43 @@ export const deleteTemplate = async (id) => {
   );
   if (res.rows.length === 0) return null;
   return { id: res.rows[0].id };
+};
+
+export const getNotificationRecipients = async (id) => {
+  const realId = String(id).replace('notif_', '');
+  const res = await pool.query(
+    `SELECT u.id, COALESCE(NULLIF(TRIM(u.full_name), ''), u.email) AS name, u.email, u.role,
+            nd.channel, nd.delivery_status, nd.delivered_at
+     FROM notification_deliveries nd
+     JOIN users u ON u.id = nd.user_id
+     WHERE nd.notification_id = $1
+     ORDER BY u.full_name ASC NULLS LAST, u.id ASC`,
+    [realId]
+  );
+  if (res.rows.length > 0) return res.rows;
+
+  // Scheduled notifications have no deliveries yet — resolve targets live
+  const n = await pool.query(
+    `SELECT recipient_group, specific_user_id, status FROM admin_notifications WHERE id = $1`,
+    [realId]
+  );
+  if (n.rows.length === 0) return [];
+  const row = n.rows[0];
+  const { users } = await resolveScheduledTargetUsers(row.recipient_group, row.specific_user_id);
+  if (users.length === 0) return [];
+
+  const ids = users.map((u) => u.id);
+  const details = await pool.query(
+    `SELECT id, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name, email, role
+     FROM users WHERE id = ANY($1::int[]) ORDER BY full_name ASC NULLS LAST, id ASC`,
+    [ids]
+  );
+  return details.rows.map((u) => ({
+    ...u,
+    channel: null,
+    delivery_status: row.status === 'scheduled' ? 'scheduled' : 'pending',
+    delivered_at: null,
+  }));
 };
 
 export const getNotificationById = async (id) => {

@@ -6,6 +6,7 @@ import CollegeRankingTable from "../components/CollegeRankingsTable";
 import NeedsRecruitmentList from "../components/NeedsRecruitmentList";
 import { Search, GraduationCap, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -13,7 +14,7 @@ export default function CollegeManagement() {
   const { darkMode } = useOutletContext();
   const [activeTab, setActiveTab] = useState("directory");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
 
   const {
     search,

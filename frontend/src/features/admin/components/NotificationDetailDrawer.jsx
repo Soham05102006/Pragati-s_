@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { getNotificationRecipients } from "../services/adminService";
 
 export default function NotificationDetailDrawer({
   isOpen,
@@ -6,6 +7,13 @@ export default function NotificationDetailDrawer({
   onClose,
   darkMode = false,
 }) {
+  const [recipients, setRecipients] = useState(null);
+  const [recipientsLoading, setRecipientsLoading] = useState(false);
+
+  useEffect(() => {
+    setRecipients(null);
+    setRecipientsLoading(false);
+  }, [notification?.id, isOpen]);
   useEffect(() => {
     if (!isOpen) return;
 
@@ -25,6 +33,19 @@ export default function NotificationDetailDrawer({
   }, [isOpen, onClose]);
 
   if (!isOpen || !notification) return null;
+
+  const handleShowRecipients = async () => {
+    if (recipients !== null || recipientsLoading) return;
+    setRecipientsLoading(true);
+    try {
+      const list = await getNotificationRecipients(notification.id);
+      setRecipients(list);
+    } catch {
+      setRecipients([]);
+    } finally {
+      setRecipientsLoading(false);
+    }
+  };
 
   return (
     <>
@@ -88,6 +109,9 @@ export default function NotificationDetailDrawer({
             <h3 className={`text-xl font-bold mt-1.5 ${darkMode ? "text-white" : "text-gray-900"}`}>
               {notification.subject || "No Subject"}
             </h3>
+            <p className="text-xs text-gray-400 mt-2">
+              From: <span className="font-semibold text-gray-300">{notification.sender || "System"}</span>
+            </p>
           </section>
 
           {/* Recipient Information */}
@@ -103,17 +127,75 @@ export default function NotificationDetailDrawer({
               </p>
             </div>
 
-            <div
-              className={`border rounded-2xl p-4 shadow-xs ${
+            <button
+              type="button"
+              onClick={handleShowRecipients}
+              className={`border rounded-2xl p-4 shadow-xs text-left w-full transition cursor-pointer hover:border-orange-500/50 ${
                 darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-white border-gray-200"
               }`}
+              title="Click to view recipient list"
             >
               <p className="text-xs font-semibold text-gray-400">Total Recipients</p>
               <p className="font-bold text-base mt-1 text-orange-500">
                 {notification.recipientCount ? Number(notification.recipientCount).toLocaleString() : 0}
               </p>
-            </div>
+              <p className="text-[10px] text-gray-400 mt-1">
+                {recipients === null ? "Click to view list" : `${recipients.length} listed`}
+              </p>
+            </button>
           </section>
+
+          {/* Recipient List */}
+          {recipients !== null && (
+            <section>
+              <p className="text-xs font-semibold text-gray-400 mb-2">Recipients</p>
+              <div
+                className={`border rounded-2xl overflow-hidden ${
+                  darkMode ? "border-[#383838]" : "border-gray-200"
+                }`}
+              >
+                {recipientsLoading ? (
+                  <p className="p-4 text-xs text-gray-400">Loading recipients...</p>
+                ) : recipients.length === 0 ? (
+                  <p className="p-4 text-xs text-gray-400">
+                    No individual recipient records for this notification.
+                  </p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto">
+                    <table className="w-full text-xs">
+                      <thead
+                        className={`sticky top-0 ${
+                          darkMode ? "bg-[#1E1E1E] text-gray-400" : "bg-gray-50 text-gray-500"
+                        }`}
+                      >
+                        <tr>
+                          <th className="text-left px-3 py-2 font-semibold">Name</th>
+                          <th className="text-left px-3 py-2 font-semibold">Email</th>
+                          <th className="text-left px-3 py-2 font-semibold">Role</th>
+                          <th className="text-left px-3 py-2 font-semibold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recipients.map((r) => (
+                          <tr
+                            key={`${r.id}-${r.channel}`}
+                            className={`border-t ${
+                              darkMode ? "border-[#333333] text-gray-300" : "border-gray-100 text-gray-700"
+                            }`}
+                          >
+                            <td className="px-3 py-2 font-medium">{r.name}</td>
+                            <td className="px-3 py-2">{r.email}</td>
+                            <td className="px-3 py-2 capitalize">{r.role}</td>
+                            <td className="px-3 py-2 capitalize">{r.delivery_status || "-"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Delivery Channels */}
           <section>
@@ -189,9 +271,11 @@ export default function NotificationDetailDrawer({
               darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-white border-gray-200"
             }`}
           >
-            <p className="text-xs font-semibold text-gray-400">Dispatched At</p>
+            <p className="text-xs font-semibold text-gray-400">
+              {(notification.status || "").toLowerCase() === "scheduled" ? "Scheduled For" : "Dispatched At"}
+            </p>
             <p className={`font-mono text-sm mt-1 font-semibold ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
-              {notification.sentAt || "-"}
+              {notification.scheduledAt || notification.sentAt || "-"}
             </p>
           </section>
         </div>

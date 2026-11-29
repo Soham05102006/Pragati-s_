@@ -4,6 +4,7 @@ import Modal from "react-modal";
 import useMentorManagement from "../hooks/useMentorManagement";
 import MentorTable from "../components/MentorTable";
 import toast from "react-hot-toast";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 Modal.setAppElement("#root");
 
@@ -37,7 +38,7 @@ export default function MentorManagement() {
     toggleMentorStatus,
   } = useMentorManagement();
 
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",

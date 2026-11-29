@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
 import { getActiveDrives } from "../services/companyService";
 import ActiveDrivesTable from "../components/ActiveDrivesTable";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -10,7 +11,7 @@ export default function ActiveDrives() {
     const [drives, setDrives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(5);
+    const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
     const navigate = useNavigate();
 
     useEffect(() => {

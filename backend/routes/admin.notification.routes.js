@@ -9,6 +9,7 @@ import {
   createTemplateController,
   deleteTemplateController,
   getNotificationByIdController,
+  getNotificationRecipientsController,
   searchNotificationUsersController,
 } from '../controllers/admin.notification.controller.js';
 import {
@@ -29,5 +30,6 @@ router.post('/templates', validateTemplate, createTemplateController);
 router.delete('/templates/:id', deleteTemplateController);
 router.get('/users/search', searchNotificationUsersController);
 router.get('/:id', getNotificationByIdController);
+router.get('/:id/recipients', getNotificationRecipientsController);
 
 export default router;

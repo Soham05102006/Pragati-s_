@@ -7,6 +7,7 @@ import {
   Pie,
   Cell,
   Sector,
+  Tooltip,
 } from "recharts";
 import { GraduationCap, ArrowUpRight } from "lucide-react";
 
@@ -144,6 +145,31 @@ const DepartmentDonutChart = ({ data = [], darkMode = false }) => {
             <div className="relative w-full h-[220px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: darkMode ? "#242424" : "#FFFFFF",
+                      borderColor: darkMode ? "#383838" : "#E5E7EB",
+                      borderRadius: "12px",
+                      color: darkMode ? "#FFFFFF" : "#111827",
+                      fontSize: "12px",
+                      boxShadow: "0 10px 25px -5px rgba(0,0,0,0.35)",
+                      padding: "8px 12px",
+                    }}
+                    labelStyle={{
+                      color: darkMode ? "#FFFFFF" : "#111827",
+                      fontWeight: 600,
+                      marginBottom: "4px",
+                    }}
+                    itemStyle={{
+                      color: darkMode ? "#D1D5DB" : "#374151",
+                      fontSize: "12px",
+                      padding: 0,
+                    }}
+                    formatter={(val, name) => [
+                      `${val} Candidates (${totalStudents > 0 ? Math.round((val / totalStudents) * 100) : 0}%)`,
+                      name,
+                    ]}
+                  />
                   <Pie
                     activeIndex={activeIndex}
                     activeShape={renderActiveShape}

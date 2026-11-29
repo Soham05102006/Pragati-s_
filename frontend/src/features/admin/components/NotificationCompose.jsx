@@ -136,7 +136,7 @@ const NotificationCompose = ({ onClose, onSuccess, darkMode = false }) => {
       } else {
         await scheduleNotification({
           ...payload,
-          scheduledAt: schedule.date,
+          scheduledAt: new Date(schedule.date).toISOString(),
         });
 
         toast.success("Notification scheduled successfully");
