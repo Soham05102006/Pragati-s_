@@ -45,7 +45,7 @@ const PlacementChart = ({ data, darkMode }) => {
       badge={chartData.length ? "Live data" : "No data"}
     >
       {chartData.length === 0 ? (
-        <div className={`h-full min-h-[250px] flex items-center justify-center text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+        <div className={`h-full min-h-62.5 flex items-center justify-center text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
           No placement records are available for this college yet.
         </div>
       ) : (

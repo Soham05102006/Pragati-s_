@@ -18,7 +18,7 @@ const AdmissionsChart = ({ data, darkMode }) => {
   return (
     <ChartWrapper darkMode={darkMode} title="Admissions Analytics" subtitle="Monthly admission trends" badge={chartData.length ? "Live data" : "No data"}>
       {chartData.length === 0 ? (
-        <div className={`h-full min-h-[250px] flex items-center justify-center text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>No admission records are available for the selected period.</div>
+        <div className={`h-full min-h-62.5 flex items-center justify-center text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>No admission records are available for the selected period.</div>
       ) : (
         <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={250} initialDimension={{ width: 600, height: 250 }}>
           <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 0 }}>
