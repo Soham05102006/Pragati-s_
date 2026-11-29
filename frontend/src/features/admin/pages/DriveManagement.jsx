@@ -1,13 +1,18 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import DriveTable from "../components/DriveTable";
 import DriveCreateModal from "../components/DriveCreateModal";
 import useDriveManagement from "../hooks/useDriveManagement";
-import { Search, Plus, Rocket, CheckCircle2, Users, Briefcase } from "lucide-react";
+import { Search, Plus, Rocket, CheckCircle2, Briefcase } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function DriveManagement() {
   const { darkMode } = useOutletContext();
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const {
     search,
     setSearch,
@@ -19,26 +24,63 @@ export default function DriveManagement() {
     setStage,
     currentDrives,
     filteredDrives,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     showModal,
     setShowModal,
     addDrive,
     loading,
     actionLoadingId,
-    error,
     deleteDrive,
     freezeDrive,
     unfreezeDrive,
   } = useDriveManagement();
 
+  // Filter ya per-page limit change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, company, status, stage, itemsPerPage]);
+
+  const allDrives = Array.isArray(filteredDrives)
+    ? filteredDrives
+    : Array.isArray(currentDrives)
+    ? currentDrives
+    : [];
+
+  const totalItems = allDrives.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedDrives = allDrives.slice(startIndex, startIndex + itemsPerPage);
+  const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + itemsPerPage, totalItems);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
+  };
+
   // Contextual Analytics calculations
-  const totalCount = filteredDrives.length;
-  const activeCount = filteredDrives.filter((d) => (d.status || "").toLowerCase() === "active").length;
-  const completedCount = filteredDrives.filter((d) => (d.status || "").toLowerCase() === "completed").length;
+  const totalCount = allDrives.length;
+  const activeCount = allDrives.filter((d) => (d.status || "").toLowerCase() === "active").length;
+  const completedCount = allDrives.filter((d) => (d.status || "").toLowerCase() === "completed").length;
   const activePercent = totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 0;
-  const totalOpenings = filteredDrives.reduce((acc, curr) => acc + (parseInt(curr.maxOpenings) || 0), 0);
+  const totalOpenings = allDrives.reduce((acc, curr) => acc + (parseInt(curr.maxOpenings) || 0), 0);
 
   return (
     <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
@@ -183,11 +225,11 @@ export default function DriveManagement() {
 
       {/* Main Table with proper pagination connection */}
       <DriveTable
-        drives={currentDrives}
+        drives={paginatedDrives}
         loading={loading}
         actionLoadingId={actionLoadingId}
         darkMode={darkMode}
-        totalDrives={filteredDrives.length}
+        totalDrives={totalItems}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalPages={totalPages}
@@ -195,6 +237,95 @@ export default function DriveManagement() {
         onFreeze={freezeDrive}
         onUnfreeze={unfreezeDrive}
       />
+
+      {/* Pagination Controls: Show [5 v] per page • Showing X-Y of Z  |  < Prev 1 2 Next > */}
+      {totalItems > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap text-gray-400">
+            <span>Show</span>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => setItemsPerPage(Number(e.target.value))}
+              aria-label="Records per page"
+              className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                darkMode
+                  ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                  : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+              }`}
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option
+                  key={size}
+                  value={size}
+                  className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                >
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>per page</span>
+            <span>•</span>
+            <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+              Showing {showingFrom}–{showingTo} of {totalItems}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === 1
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              &lt; Prev
+            </button>
+
+            {getPageNumbers().map((pageNum, idx) =>
+              pageNum === "..." ? (
+                <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                    currentPage === pageNum
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : darkMode
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              Next &gt;
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create Modal */}
       {showModal && (

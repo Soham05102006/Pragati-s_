@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import useDisputes from "../hooks/useDisputes";
 import DisputeFilters from "../components/DisputeFilters";
 import DisputeTable from "../components/DisputeTable";
 import ResolveDisputeModal from "../components/ResolveDisputeModal";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 const STATUS_TABS = [
   { key: "", label: "All Disputes" },
@@ -21,7 +23,7 @@ export default function DisputeManagement() {
     error,
     page,
     setPage,
-    totalPages,
+    totalPages: hookTotalPages,
     total,
     filters,
     setFilters,
@@ -29,6 +31,7 @@ export default function DisputeManagement() {
     resolveDispute,
   } = useDisputes();
 
+  const [itemsPerPage, setItemsPerPage] = useState(5);
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
 
@@ -42,6 +45,49 @@ export default function DisputeManagement() {
       status: key,
     }));
     setPage(1);
+  };
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters, itemsPerPage, setPage]);
+
+  const disputeList = Array.isArray(disputes) ? disputes : [];
+  const totalItems = typeof total === "number" && total > 0 ? total : disputeList.length;
+  const computedTotalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const totalPages =
+    disputeList.length > itemsPerPage
+      ? computedTotalPages
+      : Math.min(computedTotalPages, Math.max(1, hookTotalPages || computedTotalPages));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages, setPage]);
+
+  const startIndex = (page - 1) * itemsPerPage;
+  const paginatedDisputes =
+    disputeList.length > itemsPerPage
+      ? disputeList.slice(startIndex, startIndex + itemsPerPage)
+      : disputeList;
+
+  const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + paginatedDisputes.length, totalItems);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, page - 1, page, page + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
   };
 
   return (
@@ -95,10 +141,6 @@ export default function DisputeManagement() {
 
       {/* Table & Content */}
       <div className="space-y-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Total Grievances: {total}
-        </p>
-
         {loading ? (
           <div
             className={`rounded-2xl border p-6 space-y-4 animate-pulse ${darkMode ? "bg-[#282828] border-[#383838]" : "bg-white border-gray-100"
@@ -110,7 +152,7 @@ export default function DisputeManagement() {
           </div>
         ) : (
           <DisputeTable
-            disputes={disputes}
+            disputes={paginatedDisputes}
             darkMode={darkMode}
             onResolveClick={(dispute) => {
               setSelectedDispute(dispute);
@@ -119,31 +161,92 @@ export default function DisputeManagement() {
           />
         )}
 
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-3 pt-4">
-            <button
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${page === 1
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-orange-500 hover:text-white cursor-pointer"
-                } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
-            >
-              Previous
-            </button>
-            <span className="text-xs font-medium text-gray-400">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${page === totalPages
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-orange-500 hover:text-white cursor-pointer"
-                } ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-700"}`}
-            >
-              Next
-            </button>
+        {/* Pagination Controls: Show [5 v] per page • Showing X-Y of Z  |  < Prev 1 2 Next > */}
+        {totalItems > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap text-gray-400">
+              <span>Show</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                aria-label="Records per page"
+                className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                  darkMode
+                    ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                    : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+                }`}
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option
+                    key={size}
+                    value={size}
+                    className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                  >
+                    {size}
+                  </option>
+                ))}
+              </select>
+              <span>per page</span>
+              <span>•</span>
+              <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+                Showing {showingFrom}–{showingTo} of {totalItems}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                disabled={page === 1}
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                  page === 1
+                    ? "opacity-40 cursor-not-allowed text-gray-500"
+                    : darkMode
+                    ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                }`}
+              >
+                &lt; Prev
+              </button>
+
+              {getPageNumbers().map((pageNum, idx) =>
+                pageNum === "..." ? (
+                  <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => setPage(pageNum)}
+                    className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                      page === pageNum
+                        ? "bg-orange-500 text-white shadow-sm"
+                        : darkMode
+                        ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                        : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                disabled={page === totalPages}
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                  page === totalPages
+                    ? "opacity-40 cursor-not-allowed text-gray-500"
+                    : darkMode
+                    ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                }`}
+              >
+                Next &gt;
+              </button>
+            </div>
           </div>
         )}
       </div>

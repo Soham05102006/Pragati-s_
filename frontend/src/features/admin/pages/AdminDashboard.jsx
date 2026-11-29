@@ -1,5 +1,5 @@
-import { useOutletContext } from "react-router-dom";
-import { RefreshCw, Activity, ShieldCheck, Database } from "lucide-react";
+import { Link, useOutletContext } from "react-router-dom";
+import { RefreshCw, Database } from "lucide-react";
 import useAdminDashboard from "../hooks/useAdminDashboard";
 
 import AdminStatsRow from "../components/AdminStatsRow";
@@ -29,6 +29,11 @@ const AdminDashboard = () => {
     error,
     refresh,
   } = useAdminDashboard();
+
+  const companyList = Array.isArray(companies) ? companies : [];
+  const collegeList = Array.isArray(colleges) ? colleges : [];
+  const topCompanies = companyList.slice(0, 5);
+  const topColleges = collegeList.slice(0, 5);
 
   /* =========================
      Loading State
@@ -240,48 +245,76 @@ const AdminDashboard = () => {
       {/* Section 5: Detailed Data Tables & Operational Leaderboards */}
       {/* ============================================================ */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Company Hiring Statistics */}
+        {/* Company Hiring Statistics (Top 5 Only + View All Companies) */}
         <div
-          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm ${
+          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col justify-between ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2
-              className={`text-sm sm:text-base font-bold ${
-                darkMode ? "text-white" : "text-gray-900"
-              }`}
-            >
-              Enterprise Hiring Leaderboard
-            </h2>
-            <span className="text-xs font-medium text-gray-400 shrink-0">
-              Sorted by offers made
-            </span>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2
+                className={`text-sm sm:text-base font-bold ${
+                  darkMode ? "text-white" : "text-gray-900"
+                }`}
+              >
+                Enterprise Hiring Leaderboard
+              </h2>
+              <span className="text-xs font-medium text-gray-400 shrink-0">
+                Sorted by offers made
+              </span>
+            </div>
+
+            <CompanyStatsTable companies={topCompanies} darkMode={darkMode} />
           </div>
 
-          <CompanyStatsTable companies={companies} darkMode={darkMode} />
+          <div className="mt-4 pt-3 border-t border-gray-200/70 dark:border-[#383838] flex items-center justify-between text-xs">
+            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>
+              Showing {topCompanies.length} of {companyList.length}
+            </span>
+            <Link
+              to="/admin/companies"
+              className="font-semibold text-orange-500 hover:text-orange-400 transition"
+            >
+              View All Companies →
+            </Link>
+          </div>
         </div>
 
-        {/* College Performance Rankings */}
+        {/* College Performance Rankings (Top 5 Only + View All Colleges) */}
         <div
-          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm ${
+          className={`min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col justify-between ${
             darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
           }`}
         >
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2
-              className={`text-sm sm:text-base font-bold ${
-                darkMode ? "text-white" : "text-gray-900"
-              }`}
-            >
-              Institutional Performance Rankings
-            </h2>
-            <span className="text-xs font-medium text-gray-400 shrink-0">
-              Sorted by selection rate
-            </span>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2
+                className={`text-sm sm:text-base font-bold ${
+                  darkMode ? "text-white" : "text-gray-900"
+                }`}
+              >
+                Institutional Performance Rankings
+              </h2>
+              <span className="text-xs font-medium text-gray-400 shrink-0">
+                Sorted by selection rate
+              </span>
+            </div>
+
+            <CollegePerformanceTable colleges={topColleges} darkMode={darkMode} />
           </div>
 
-          <CollegePerformanceTable colleges={colleges} darkMode={darkMode} />
+          <div className="mt-4 pt-3 border-t border-gray-200/70 dark:border-[#383838] flex items-center justify-between text-xs">
+            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>
+              Showing {topColleges.length} of {collegeList.length}
+            </span>
+            <Link
+              to="/admin/colleges"
+              className="font-semibold text-orange-500 hover:text-orange-400 transition"
+            >
+              View All Colleges →
+            </Link>
+          </div>
         </div>
       </div>
 
