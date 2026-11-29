@@ -21,10 +21,10 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
         {company.name || company.company || "-"}
       </td>
 
-      <td className="px-4 py-4 whitespace-nowrap">
-        <div className="flex items-center gap-2">
-          <MapPin size={16} className="text-red-500 shrink-0" />
-          <span className={darkMode ? "text-gray-300" : "text-slate-700"}>
+      <td className="px-4 py-4">
+        <div className="flex items-start gap-2 min-w-0">
+          <MapPin size={16} className="text-red-500 shrink-0 mt-1" />
+          <span className={`min-w-0 break-words whitespace-normal ${darkMode ? "text-gray-300" : "text-slate-700"}`}>
             {company.location || "-"}
           </span>
         </div>

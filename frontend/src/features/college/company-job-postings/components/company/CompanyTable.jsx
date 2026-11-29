@@ -10,7 +10,16 @@ const CompanyTable = ({ companies = [], onView, onEdit, onDelete, darkMode }) =>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1050px]">
+        <table className="w-full min-w-[1100px] table-fixed">
+          <colgroup>
+            <col style={{ width: "190px" }} />
+            <col style={{ width: "190px" }} />
+            <col style={{ width: "110px" }} />
+            <col style={{ width: "210px" }} />
+            <col style={{ width: "110px" }} />
+            <col style={{ width: "160px" }} />
+            <col style={{ width: "130px" }} />
+          </colgroup>
           <thead className={darkMode ? "bg-[#1A1A1A]" : "bg-slate-100"}>
             <tr>
               {["Company", "Location", "Package", "Email", "Status", "Created Date", "Actions"].map((heading) => (
