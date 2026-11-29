@@ -142,64 +142,85 @@ export default function CollegeManagement() {
       </div>
 
       {/* View Switcher Tabs */}
-      <div className={`flex border-b text-xs font-semibold ${darkMode ? "border-[#383838]" : "border-gray-200"}`}>
-        <button
-          onClick={() => setActiveTab("directory")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "directory"
-              ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Institutional Directory</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-            activeTab === "directory"
-              ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
-              : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
-          }`}>
-            {totalColleges}
-          </span>
-        </button>
+     
+{/* View Switcher Tabs */}
 
-        <button
-          onClick={() => setActiveTab("rankings")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "rankings"
-              ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Performance Rankings</span>
-          {rankings.length > 0 && (
-            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-              activeTab === "rankings"
-                ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
-                : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
-            }`}>
-              {rankings.length}
-            </span>
-          )}
-        </button>
 
-        <button
-          onClick={() => setActiveTab("recruitment")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "recruitment"
+{/* View Switcher Tabs */}
+<div
+  className={`flex flex-row flex-nowrap w-full border-b ${
+    darkMode ? "border-[#383838]" : "border-gray-200"
+  }`}
+>
+  {[
+    {
+      id: "directory",
+      label: "Institutional Directory",
+      shortLabel: "Directory",
+      icon: Building2,
+      count: totalColleges,
+    },
+    {
+      id: "rankings",
+      label: "Performance Rankings",
+      shortLabel: "Rankings",
+      icon: TrendingUp,
+      count: rankings.length,
+    },
+    {
+      id: "recruitment",
+      label: "Needs Recruitment",
+      shortLabel: "Recruitment",
+      icon: AlertTriangle,
+      count: needsRecruitment.length,
+    },
+  ].map((tab) => {
+    const Icon = tab.icon;
+    const active = activeTab === tab.id;
+
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => setActiveTab(tab.id)}
+        className={`flex-1 basis-0 min-w-0 flex flex-row flex-wrap
+          items-center justify-center gap-1 px-1 sm:px-3 py-4
+          border-b-2 transition-colors ${
+            active
               ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
+              : `border-transparent ${
+                  darkMode
+                    ? "text-gray-400 hover:text-gray-200"
+                    : "text-gray-400 hover:text-gray-700"
+                }`
+          }`}
+      >
+        <Icon className="w-3.5 h-3.5 shrink-0" />
+
+        <span className="text-[10px] sm:text-xs font-semibold text-center leading-tight">
+          <span className="sm:hidden">{tab.shortLabel}</span>
+          <span className="hidden sm:inline">{tab.label}</span>
+        </span>
+
+        <span
+          className={`px-1.5 py-0.5 rounded-full text-[10px] shrink-0 ${
+            active
+              ? darkMode
+                ? "bg-orange-500/20 text-orange-400"
+                : "bg-orange-100 text-orange-700"
+              : darkMode
+                ? "bg-[#282828] text-gray-400"
+                : "bg-gray-100 text-gray-600"
           }`}
         >
-          <AlertTriangle className="w-4 h-4" />
-          <span>Needs Recruitment</span>
-          {needsRecruitment.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-yellow-500/20 text-yellow-400 font-bold">
-              {needsRecruitment.length}
-            </span>
-          )}
-        </button>
-      </div>
+          {tab.count}
+        </span>
+      </button>
+    );
+  })}
+</div>
+
+         
 
       {/* Tab Content */}
       {activeTab === "directory" && (
@@ -244,10 +265,11 @@ export default function CollegeManagement() {
 
           {/* Main Table */}
           <CollegeTable
-            colleges={paginatedItems}
-            loading={loading}
-            refreshColleges={fetchColleges}
-          />
+  colleges={paginatedItems}
+  loading={loading}
+  darkMode={darkMode}
+  refreshColleges={fetchColleges}
+/>
         </div>
       )}
 
