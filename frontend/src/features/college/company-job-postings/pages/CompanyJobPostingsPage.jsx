@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   Building2,
@@ -64,6 +64,7 @@ const CompanyJobPostingsPage = () => {
   const [editingJob, setEditingJob] = useState(null);
   const [editingCompany, setEditingCompany] = useState(null);
   const [viewCompany, setViewCompany] = useState(null);
+  const [isCompanyFormOpen, setIsCompanyFormOpen] = useState(false);
 
   useEffect(() => {
     if (!viewCompany) return;
@@ -77,6 +78,20 @@ const CompanyJobPostingsPage = () => {
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [viewCompany]);
+
+  useEffect(() => {
+    if (!isCompanyFormOpen) return;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsCompanyFormOpen(false);
+        setEditingCompany(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isCompanyFormOpen]);
 
   // States for confirmation modals
   const [companyToDelete, setCompanyToDelete] = useState(null);
@@ -103,8 +118,19 @@ const CompanyJobPostingsPage = () => {
 
   // ---------------- Company ----------------
 
+  const handleAddCompany = () => {
+    setEditingCompany(null);
+    setIsCompanyFormOpen(true);
+  };
+
   const handleEditCompany = (company) => {
     setEditingCompany(company);
+    setIsCompanyFormOpen(true);
+  };
+
+  const handleCloseCompanyForm = () => {
+    setIsCompanyFormOpen(false);
+    setEditingCompany(null);
   };
 
   const handleViewCompany = (company) => {
@@ -122,7 +148,7 @@ const CompanyJobPostingsPage = () => {
     try {
       if (editingCompany) {
         await editCompany(editingCompany.id, payload);
-        setEditingCompany(null);
+
         if (viewCompany?.id === editingCompany.id) {
           setViewCompany({
             ...viewCompany,
@@ -132,11 +158,14 @@ const CompanyJobPostingsPage = () => {
       } else {
         await addCompany(payload);
       }
+
+      handleCloseCompanyForm();
+      return true;
     } catch {
-      // Error state automatically handles notification with 5s auto-dismiss
+      // Keep the modal open so the user can retry.
+      return false;
     }
   };
-
   const handleDeleteCompanyClick = (id) => {
     setCompanyToDelete(id);
   };
@@ -340,33 +369,74 @@ const CompanyJobPostingsPage = () => {
       </div>
 
       {/* Companies */}
+      <div className="mb-10">
+        <div className="flex justify-end mb-4">
+          <button
+            type="button"
+            onClick={handleAddCompany}
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#080D1B] to-[#2563EB] px-5 py-3 font-semibold text-white shadow-sm transition hover:from-[#050914] hover:to-[#1D4ED8]"
+          >
+            <Building2 size={18} />
+            Add Company
+          </button>
+        </div>
 
-      <div className="grid lg:grid-cols-3 gap-8 mb-10">
-
-        <div className="min-w-0">
-          <CompanyForm
-            editingCompany={editingCompany}
-            onSubmit={handleSubmitCompany}
-            companies={companies}
+        {filteredCompanies.length ? (
+          <CompanyTable
+            companies={filteredCompanies}
+            onView={handleViewCompany}
+            onEdit={handleEditCompany}
+            onDelete={handleDeleteCompanyClick}
             darkMode={darkMode}
           />
-        </div>
-
-        <div className="lg:col-span-2 min-w-0">
-          {filteredCompanies.length ? (
-            <CompanyTable
-              companies={filteredCompanies}
-              onView={handleViewCompany}
-              onEdit={handleEditCompany}
-              onDelete={handleDeleteCompanyClick}
-              darkMode={darkMode}
-            />
-          ) : (
-            <EmptyState message="No Companies Found" darkMode={darkMode} />
-          )}
-        </div>
-
+        ) : (
+          <EmptyState message="No Companies Found" darkMode={darkMode} />
+        )}
       </div>
+
+      {isCompanyFormOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={handleCloseCompanyForm}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingCompany ? "Edit company" : "Add company"}
+            className={`relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl ${
+              darkMode
+                ? "bg-[#202020] border border-[#3D3D3D]"
+                : "bg-white"
+            }`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={handleCloseCompanyForm}
+              aria-label="Close company form"
+              title="Close"
+              className={`absolute right-4 top-4 z-10 rounded-lg p-2 ${
+                darkMode
+                  ? "text-gray-300 hover:bg-[#3D3D3D]"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <X size={22} />
+            </button>
+
+            <div className="p-4 sm:p-6">
+              <CompanyForm
+                key={editingCompany?.id ?? "new-company"}
+                editingCompany={editingCompany}
+                onSubmit={handleSubmitCompany}
+                companies={companies}
+                darkMode={darkMode}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {viewCompany && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
