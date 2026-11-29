@@ -103,7 +103,8 @@ export const migrationFiles = [
   "066_persist_placement_drive_form_fields.sql",
   "067_preserve_legacy_placement_drive_locations.sql",
   "064_add_admin_profile_and_settings.sql",
-  "068_backfill_configured_departments.sql"
+  "068_backfill_configured_departments.sql",
+  "069_seed_notification_templates.sql",
 ];
 
 export async function runMigrationsFresh(options = {}) {
@@ -266,12 +267,12 @@ export async function runMigrations(options = {}) {
 
   const queryRunner = targetClient || targetPool;
   await ensureSchemaMigrationsTable(queryRunner, schema);
-let completed = 0;
+  let completed = 0;
   let skipped = 0;
   let warnings = 0;
 
   for (const file of targetFiles) {
-const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
+    const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
     const filePath = path.join(targetDir, file);
     if (!hasVirtual && !fs.existsSync(filePath)) {
       console.warn(`ΓÜá∩╕Å File not found: ${filePath}`);
@@ -290,7 +291,7 @@ const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigration
       if (schema) {
         await client.query(`SET search_path TO "${schema}", public;`);
       }
-            await client.query("BEGIN");
+      await client.query("BEGIN");
       await client.query(MIGRATION_LOCK_SQL);
 
       const appliedRes = await client.query(
@@ -328,8 +329,8 @@ const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigration
 
       // Check for legacy already-applied objects when tracking is introduced on an existing database
       const benignCodes = ["42P07", "42701", "42710", "23505"];
-      const isDuplicateError = benignCodes.includes(error.code) || 
-                               (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
+      const isDuplicateError = benignCodes.includes(error.code) ||
+        (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
 
       if (isDuplicateError) {
         try {

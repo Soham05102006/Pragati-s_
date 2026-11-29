@@ -72,6 +72,23 @@ const TrainingProgramDetail = () => {
     setOpenEdit(false);
   };
 
+  const handleToggleStatus = async () => {
+    const isPublished = program?.status === "published" || program?.status === "active";
+    const nextStatus = isPublished ? "draft" : "published";
+    try {
+      const res = await adminService.updateTrainingProgramStatus(program.id, nextStatus);
+      const updated = res?.course || { status: nextStatus };
+      setProgram((prev) => ({ ...prev, ...updated }));
+      toast.success(
+        nextStatus === "published"
+          ? "Training program published"
+          : "Training program unpublished"
+      );
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Failed to update status");
+    }
+  };
+
   /* =====================================
           Add / Edit Module
   ===================================== */
@@ -255,6 +272,19 @@ const TrainingProgramDetail = () => {
               className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl shadow-sm transition font-semibold cursor-pointer"
             >
               Edit Program
+            </button>
+
+            <button
+              onClick={handleToggleStatus}
+              className={`px-6 py-3 rounded-xl border transition font-semibold cursor-pointer ${
+                program?.status === "published" || program?.status === "active"
+                  ? "border-amber-500 text-amber-500 hover:bg-amber-500/10"
+                  : "border-emerald-500 text-emerald-500 hover:bg-emerald-500/10"
+              }`}
+            >
+              {program?.status === "published" || program?.status === "active"
+                ? "Unpublish"
+                : "Publish"}
             </button>
 
             <button

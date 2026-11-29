@@ -56,8 +56,8 @@ const CollegePerformanceTable = ({
 
   return (
     <div className="min-w-0">
-      <div className="overflow-x-auto rounded-xl">
-        <table className="min-w-full border-collapse">
+      <div className="rounded-xl overflow-hidden">
+        <table className="table-fixed w-full border-collapse">
           {/* Table Head */}
           <thead>
             <tr
@@ -68,7 +68,7 @@ const CollegePerformanceTable = ({
               }`}
             >
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`w-14 sm:w-16 text-left py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -78,7 +78,7 @@ const CollegePerformanceTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`w-auto text-left py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -88,17 +88,17 @@ const CollegePerformanceTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`hidden sm:table-cell w-16 sm:w-20 text-center py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
                 }`}
               >
-                Total Students
+                Students
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`hidden sm:table-cell w-16 sm:w-20 text-center py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
@@ -108,13 +108,13 @@ const CollegePerformanceTable = ({
               </th>
 
               <th
-                className={`text-left py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap min-w-[135px] sm:min-w-[180px] ${
+                className={`w-24 sm:w-28 text-right py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
                 }`}
               >
-                Selection Rate
+                Rate
               </th>
             </tr>
           </thead>
@@ -165,15 +165,15 @@ const CollegePerformanceTable = ({
                   >
                     {/* Rank */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                      className={`py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
                         darkMode
                           ? "text-white"
                           : "text-gray-800"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 sm:gap-2">
+                      <div className="flex items-center gap-1 sm:gap-1.5">
                         {isTopRank && (
-                          <span className="text-yellow-500 text-sm sm:text-lg">
+                          <span className="text-yellow-500 text-sm sm:text-base">
                             🏆
                           </span>
                         )}
@@ -184,19 +184,20 @@ const CollegePerformanceTable = ({
 
                     {/* College Name */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                      className={`py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-medium ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"
                       }`}
                     >
-                      {college.name ||
-                        "N/A"}
+                      <span className="truncate block" title={college.name || "N/A"}>
+                        {college.name || "N/A"}
+                      </span>
                     </td>
 
                     {/* Total Students */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
+                      className={`hidden sm:table-cell text-center py-2.5 px-2 sm:px-3 text-xs sm:text-sm whitespace-nowrap ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"
@@ -211,7 +212,7 @@ const CollegePerformanceTable = ({
 
                     {/* Selected */}
                     <td
-                      className={`py-2.5 sm:py-4 px-2.5 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${
+                      className={`hidden sm:table-cell text-center py-2.5 px-2 sm:px-3 text-xs sm:text-sm whitespace-nowrap ${
                         darkMode
                           ? "text-gray-300"
                           : "text-gray-700"
@@ -225,11 +226,11 @@ const CollegePerformanceTable = ({
                     </td>
 
                     {/* Selection Rate */}
-                    <td className="py-2.5 sm:py-4 px-2.5 sm:px-4">
-                      <div className="flex items-center gap-2 sm:gap-3">
+                    <td className="py-2.5 px-2 sm:px-3">
+                      <div className="flex items-center justify-end gap-1.5 sm:gap-2">
                         {/* Progress Bar Background */}
                         <div
-                          className={`w-full h-2 rounded-full overflow-hidden ${
+                          className={`w-full h-1.5 sm:h-2 rounded-full overflow-hidden ${
                             darkMode
                               ? "bg-gray-700"
                               : "bg-gray-200"
@@ -255,7 +256,7 @@ const CollegePerformanceTable = ({
 
                         {/* Percentage */}
                         <span
-                          className={`text-xs sm:text-sm font-medium min-w-[46px] sm:min-w-[52px] whitespace-nowrap ${
+                          className={`text-xs sm:text-sm font-medium min-w-[36px] text-right whitespace-nowrap ${
                             darkMode
                               ? "text-gray-300"
                               : "text-gray-700"

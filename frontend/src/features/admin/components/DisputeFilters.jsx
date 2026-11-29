@@ -45,7 +45,7 @@ const DisputeFilters = ({ filters, setFilters, setPage }) => {
         darkMode ? "bg-gray-800" : "bg-white"
       } rounded-lg shadow p-4 mb-6`}
     >
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Search */}
         <input
           type="text"
@@ -74,24 +74,6 @@ const DisputeFilters = ({ filters, setFilters, setPage }) => {
           <option value="attendance">Attendance</option>
           <option value="assessment">Assessment</option>
           <option value="system">System</option>
-        </select>
-
-        {/* Status */}
-        <select
-          name="status"
-          value={filters.status}
-          onChange={handleChange}
-          className={`${
-            darkMode
-              ? "bg-gray-700 text-white border-gray-600"
-              : "bg-white text-gray-700 border-gray-300"
-          } border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
-        >
-          <option value="">All Statuses</option>
-          <option value="open">Open</option>
-          <option value="in_review">In Review</option>
-          <option value="resolved">Resolved</option>
-          <option value="escalated">Escalated</option>
         </select>
 
         {/* Priority */}

@@ -23,6 +23,7 @@ const TrainingManagement = () => {
     error,
     createProgram,
     updateProgram,
+    updateProgramStatus,
   } = useTrainingPrograms();
 
   // Dynamic mentors list from API (replaces static hardcoded array)
@@ -155,6 +156,23 @@ const TrainingManagement = () => {
   ===================================== */
   const handleManageProgram = (program) => {
     navigate(`/admin/training/${program.id}`);
+  };
+
+  const handleToggleProgramStatus = async (program) => {
+    const isPublished = program.status === "published" || program.status === "active";
+    const nextStatus = isPublished ? "draft" : "published";
+    try {
+      await updateProgramStatus(program.id, nextStatus);
+      toast.success(
+        nextStatus === "published"
+          ? "Training program published"
+          : "Training program unpublished"
+      );
+    } catch (err) {
+      console.error("Failed to update program status:", err);
+      const errMsg = err?.response?.data?.error || err?.message || "Failed to update status";
+      toast.error(errMsg);
+    }
   };
 
   /* =====================================
@@ -302,6 +320,7 @@ const TrainingManagement = () => {
                 setSelectedProgram(program);
                 setOpenEdit(true);
               }}
+              onToggleStatus={() => handleToggleProgramStatus(program)}
               onManage={() => {
                 handleManageProgram(program);
               }}

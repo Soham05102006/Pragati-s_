@@ -4,7 +4,9 @@ import {
   scheduleNotification,
   listTemplates,
   createTemplate,
+  deleteTemplate,
   getNotificationById,
+  searchNotificationUsers,
 } from '../services/admin.notification.service.js';
 
 export const listNotificationsController = async (req, res) => {
@@ -25,7 +27,13 @@ export const listNotificationsController = async (req, res) => {
 export const sendNotificationController = async (req, res) => {
   try {
     const { to, channel, subject, message } = req.body;
-    const data = await sendNotification({ to, channel, subject, message });
+    const data = await sendNotification({
+      to,
+      channel,
+      subject,
+      message,
+      senderId: req.user?.id || null,
+    });
     return res.status(200).json(data);
   } catch (err) {
     console.error('sendNotification error:', err.message);
@@ -71,6 +79,18 @@ export const createTemplateController = async (req, res) => {
 };
 
 
+export const deleteTemplateController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const data = await deleteTemplate(id);
+    if (!data) return res.status(404).json({ error: 'Template not found.' });
+    return res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    console.error('deleteTemplate error:', err.message);
+    return res.status(500).json({ error: 'Failed to delete template.' });
+  }
+};
+
 export const getNotificationByIdController = async (req, res) => {
   try {
     const { id } = req.params;
@@ -80,5 +100,16 @@ export const getNotificationByIdController = async (req, res) => {
   } catch (err) {
     console.error('getNotificationById error:', err.message);
     return res.status(500).json({ error: 'Something went wrong.' });
+  }
+};
+
+export const searchNotificationUsersController = async (req, res) => {
+  try {
+    const { q = '', role = 'all' } = req.query;
+    const users = await searchNotificationUsers({ q, role });
+    return res.status(200).json({ users });
+  } catch (err) {
+    console.error('searchNotificationUsers error:', err.message);
+    return res.status(500).json({ error: 'Failed to search users.' });
   }
 };

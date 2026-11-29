@@ -27,7 +27,7 @@ const CompanyPerformanceBarChart = ({ companies = [], darkMode = false }) => {
         darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between mb-6">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500/10 text-orange-500 border border-orange-500/20">
             <Building2 className="w-4 h-4" />
@@ -50,10 +50,10 @@ const CompanyPerformanceBarChart = ({ companies = [], darkMode = false }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => navigate("/admin/companies")}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition whitespace-nowrap cursor-pointer"
           >
             View Companies <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
@@ -68,7 +68,7 @@ const CompanyPerformanceBarChart = ({ companies = [], darkMode = false }) => {
           >
             <button
               onClick={() => setMetricKey("all")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer ${
+              className={`px-3 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
                 metricKey === "all"
                   ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
                   : darkMode
@@ -80,7 +80,7 @@ const CompanyPerformanceBarChart = ({ companies = [], darkMode = false }) => {
             </button>
             <button
               onClick={() => setMetricKey("drives")}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer ${
+              className={`px-3 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
                 metricKey === "drives"
                   ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
                   : darkMode
