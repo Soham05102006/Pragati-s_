@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
@@ -124,6 +125,7 @@ const CompanySettings = () => {
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   const [logoPreview, setLogoPreview] = useState(null);
+  const [showLogoViewer, setShowLogoViewer] = useState(false);
   const [errorBanner, setErrorBanner] = useState(null);
 
   const [activeTab, setActiveTab] = useState("profile");
@@ -221,6 +223,40 @@ const CompanySettings = () => {
       }
     };
   }, []);
+
+  // =========================================
+  // LOGO VIEWER (OPEN / CLOSE)
+  // =========================================
+
+  const handleOpenLogoViewer = () => {
+    if (!logoPreview || isUploadingLogo) return;
+    setShowLogoViewer(true);
+  };
+
+  const handleCloseLogoViewer = () => {
+    setShowLogoViewer(false);
+  };
+
+  // Close viewer on Escape + lock page scroll while open
+  useEffect(() => {
+    if (!showLogoViewer) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setShowLogoViewer(false);
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showLogoViewer]);
 
   // =========================================
   // LOGO UPLOAD
@@ -598,11 +634,30 @@ const CompanySettings = () => {
               <div className="logo-section">
                 <div className="logo-box">
                   {logoPreview ? (
-                    <img
-                      src={logoPreview}
-                      alt="Company Logo"
-                      className="company-logo-preview"
-                    />
+                    <button
+                      type="button"
+                      onClick={handleOpenLogoViewer}
+                      title="Click to view full logo"
+                      aria-label="View company logo in full size"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        padding: 0,
+                        margin: 0,
+                        border: "none",
+                        background: "transparent",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <img
+                        src={logoPreview}
+                        alt="Company Logo"
+                        className="company-logo-preview"
+                      />
+                    </button>
                   ) : (
                     <FaBuilding size={40} />
                   )}
@@ -1561,6 +1616,86 @@ const CompanySettings = () => {
           </div>
         </div>
       )}
+
+      {/* =====================================
+          LOGO FULL-SIZE VIEWER (LIGHTBOX)
+      ====================================== */}
+
+      {showLogoViewer &&
+        logoPreview &&
+        createPortal(
+          <div
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                handleCloseLogoViewer();
+              }
+            }}
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              width: "100vw",
+              height: "100vh",
+              zIndex: 99999,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "24px",
+              background: "rgba(0, 0, 0, 0.8)",
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Company logo preview"
+              style={{
+                position: "relative",
+                maxWidth: "90vw",
+                maxHeight: "90vh",
+                padding: "16px",
+                borderRadius: "16px",
+                background: "#ffffff",
+                boxShadow: "0 20px 50px rgba(0,0,0,0.4)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={handleCloseLogoViewer}
+                aria-label="Close logo preview"
+                style={{
+                  position: "absolute",
+                  top: "-14px",
+                  right: "-14px",
+                  width: "36px",
+                  height: "36px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "none",
+                  borderRadius: "50%",
+                  background: "#4f46e5",
+                  color: "#ffffff",
+                  cursor: "pointer",
+                }}
+              >
+                <FiX size={20} />
+              </button>
+
+              <img
+                src={logoPreview}
+                alt="Company Logo Full Size"
+                style={{
+                  display: "block",
+                  maxWidth: "30vw",
+                  maxHeight: "30vh",
+                  objectFit: "contain",
+                  borderRadius: "8px",
+                }}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

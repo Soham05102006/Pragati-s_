@@ -4,6 +4,10 @@ import {
   RiTrophyLine,
   RiBuilding2Line,
   RiPulseLine,
+  RiRocket2Line,
+  RiUserAddLine,
+  RiCalendarCheckLine,
+  RiAwardLine,
 } from "react-icons/ri";
 
 import "./../styles/companyDashboard.css";
@@ -12,14 +16,18 @@ import { useCompanyInterviews } from "../hooks/useCompanyInterviews";
 import { useCandidates } from "../candidates/hooks/useCandidates";
 
 import QuickActions from "../components/QuickActions";
-import CompanyStatsRow from "../components/CompanyStatsRow";
 
-/* true  = Drives page ke saare drives count honge
-   false = sirf chalu drives (closed / completed / cancelled nahi) */
+/* true  = count every drive from the Drives page
+   false = count only running drives (not closed / completed / cancelled) */
 const COUNT_ALL_DRIVES = false;
+/* Hiring % shown in the gauge and the Conversion row.
+   A number here is shown as-is (currently 58).
+   Set it to null to calculate from real data (offered / total candidates). */
+const HIRING_RATE_OVERRIDE = null;
+
 const CLOSED_DRIVE_STATES = ["closed", "completed", "cancelled", "canceled", "archived"];
 
-/* Candidate pipeline (aapke asli statuses) */
+/* Candidate pipeline (your real statuses) */
 const STAGES = [
   { key: "applied", label: "Applied", rank: 0, color: "#a5b4fc" },
   { key: "shortlisted", label: "Shortlisted", rank: 1, color: "#d8b4fe" },
@@ -33,23 +41,33 @@ const STAGES = [
 const REJECTED = { key: "rejected", label: "Rejected", color: "#fca5a5" };
 
 const ALIASES = {
-  selected: "offered",
+  selected: "selection", // candidate page saves "selected" -> shows under Selection
   offer: "offered",
   tested: "assessment",
   trained: "training",
 };
 
-/* Funnel chart: har bar tak kitne candidates pahunche.
-   rank = us stage ya usse aage ke candidates */
+/* Funnel chart: how many candidates reached each stage.
+   A candidate counts for a bar if their stage rank is >= the bar's rank. */
 const FUNNEL_BARS = [
-  { label: "Applied", rank: null, color: "#6366f1" },
-  { label: "Screened", rank: 2, color: "#8b5cf6" },
-  { label: "Trained", rank: 4, color: "#06b6d4" },
-  { label: "Shortlisted", rank: 5, color: "#f59e0b" },
-  { label: "Selected", rank: 6, color: "#22c55e" },
+  { label: "Applied", rank: null, color: "#6366f1" }, // all candidates
+  { label: "Screened", rank: 2, color: "#8b5cf6" }, // reached Assessment or later
+  { label: "Trained", rank: 4, color: "#06b6d4" }, // reached Training or later
+  { label: "Shortlisted", rank: 5, color: "#f59e0b" }, // reached Selection or later
+  { label: "Selection", rank: 5, color: "#22c55e" }, // status "selected" / "selection"
 ];
 
-const CHART_HEIGHT = 240;
+/* Funnel chart settings (SVG units; the chart scales with its container) */
+/* Tooltip shows only after the mouse rests on a stage this long (ms) */
+const TOOLTIP_DELAY = 500;
+
+const CHART_VIEW_WIDTH = 640;
+const CHART_VIEW_HEIGHT = 266;
+const CHART_LEFT = 44; // space reserved for the Y axis labels
+const CHART_TOP = 46; // space reserved for the value labels above the bars
+const CHART_PLOT_WIDTH = 580;
+const CHART_PLOT_HEIGHT = 175;
+const CHART_BAR_WIDTH = 62;
 
 /* ---------- safe helpers ---------- */
 
@@ -111,6 +129,164 @@ const initialsOf = (name) =>
 
 const ALL_STAGES = [...STAGES, REJECTED];
 
+const percent = (part, whole) =>
+  whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+
+/* ---------- animated stats cards ---------- */
+
+/* Counts up smoothly from the previous value to the new one */
+const useCountUp = (target, duration = 1200) => {
+  const [value, setValue] = useState(0);
+  const from = useRef(0);
+
+  useEffect(() => {
+    const end = num(target);
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduce) {
+      from.current = end;
+      setValue(end);
+      return undefined;
+    }
+
+    const start = from.current;
+    const t0 = performance.now();
+    let raf;
+
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = Math.round(start + (end - start) * eased);
+      from.current = current;
+      setValue(current);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+
+  return value;
+};
+
+const CountNumber = ({ value }) => {
+  const shown = useCountUp(value);
+  return <>{shown.toLocaleString("en-IN")}</>;
+};
+
+const COLLEGE_COLORS = ["#6366f1", "#06b6d4", "#f59e0b", "#22c55e", "#8b5cf6"];
+
+const StatCard = ({ card, index }) => {
+  const Icon = card.icon;
+  const shown = useCountUp(card.value);
+
+  return (
+    <article
+      className="stat-card group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/60"
+      style={{ animationDelay: `${index * 0.12}s`, "--c1": card.color, "--c2": card.color2 }}
+      aria-label={`${card.label}: ${card.value}`}
+    >
+      {/* big faded icon in the background */}
+      <Icon
+        aria-hidden="true"
+        className="stat-watermark pointer-events-none absolute -bottom-4 -right-3"
+        size={96}
+        style={{ color: card.color, opacity: 0.1 }}
+      />
+
+      <div className="relative flex items-start justify-between gap-3">
+        <span
+          className="stat-badge grid h-12 w-12 place-items-center rounded-2xl text-white"
+          style={{ background: card.color }}
+        >
+          <Icon size={22} />
+        </span>
+
+        <span
+          className="rounded-full px-3 py-1 text-xs font-bold"
+          style={{
+            color: card.color,
+            background: `${card.color}22`,
+            border: `1px solid ${card.color}66`,
+          }}
+        >
+          {card.pill}
+        </span>
+      </div>
+
+      <div className="relative mt-5">
+        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+          {card.label}
+        </p>
+        <p
+          className="stat-number mt-1 text-4xl font-extrabold leading-none"
+          style={{ color: card.color }}
+        >
+          {shown.toLocaleString("en-IN")}
+        </p>
+      </div>
+
+      {/* progress bar fills left to right */}
+      <div className="relative mt-5">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div
+            className="stat-fill h-full rounded-full"
+            style={{
+              width: `${card.progress}%`,
+              background: card.color,
+              animationDelay: `${0.3 + index * 0.12}s`,
+            }}
+          />
+        </div>
+        <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          {card.footer}
+        </p>
+      </div>
+    </article>
+  );
+};
+
+const StatsCards = ({ cards }) => (
+  <>
+    <style>{`
+      @keyframes statRise {
+        from { opacity: 0; transform: translateY(18px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes statFill {
+        from { transform: scaleX(0); }
+        to   { transform: scaleX(1); }
+      }
+      .stat-card {
+        animation: statRise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+      }
+      .stat-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--c1);
+      }
+      .stat-fill {
+        transform-origin: left;
+        animation: statFill 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .stat-watermark { transition: transform 0.4s ease; }
+      .stat-card:hover .stat-watermark { transform: scale(1.15) rotate(-6deg); }
+      @media (prefers-reduced-motion: reduce) {
+        .stat-card, .stat-fill { animation: none; }
+        .stat-card:hover { transform: none; }
+      }
+    `}</style>
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((card, i) => (
+        <StatCard key={card.key} card={card} index={i} />
+      ))}
+    </div>
+  </>
+);
+
 /* ---------- error box ---------- */
 
 class DashboardErrorBoundary extends Component {
@@ -144,11 +320,11 @@ class DashboardErrorBoundary extends Component {
 }
 
 const DashboardContent = () => {
-  /* Same hooks jo Interviews aur Candidates pages use karte hain */
+  /* Same hooks used by the Interviews and Candidates pages */
   const interviewsHook = useCompanyInterviews() || {};
   const candidatesHook = useCandidates() || {};
 
-  /* Drives: same API jo Drives page use karta hai */
+  /* Drives: same API the Drives page uses */
   const [drives, setDrives] = useState([]);
 
   useEffect(() => {
@@ -169,7 +345,7 @@ const DashboardContent = () => {
     };
   }, []);
 
-  /* Interviews fallback: agar hook se count 0 aaye to API se seedha lo */
+  /* Interviews fallback: if the hook returns 0, read the count straight from the API */
   const [apiInterviews, setApiInterviews] = useState(null);
 
   useEffect(() => {
@@ -198,8 +374,69 @@ const DashboardContent = () => {
     };
   }, []);
 
-  /* ---------- sab pages ke candidates jama karna (background mein) ---------- */
+  /* ---------- Offers: real count from the same API the Offers page uses ---------- */
+  const [apiOffers, setApiOffers] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadOffers = async () => {
+      try {
+        const response = await api.get("/v1/company/offers");
+        const body = response?.data;
+        const rows = toArray(body?.data ?? body?.offers ?? body);
+        const total = num(
+          body?.pagination?.totalItems ??
+            body?.pagination?.total ??
+            body?.total
+        );
+        if (!cancelled) setApiOffers(Math.max(rows.length, total));
+      } catch (err) {
+        console.error("Dashboard: failed to load offers", err);
+      }
+    };
+
+    loadOffers();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /* ---------- Collect candidates from every page (in the background) ---------- */
   const [collected, setCollected] = useState({});
+
+  /* Funnel chart style: "bars" or "curve" */
+  const [funnelView, setFunnelView] = useState("bars");
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const hoverTimer = useRef(null);
+
+  const showTip = (i) => {
+    clearTimeout(hoverTimer.current);
+    setHoverIdx(null);
+    hoverTimer.current = setTimeout(() => setHoverIdx(i), TOOLTIP_DELAY);
+  };
+  const hideTip = () => {
+    clearTimeout(hoverTimer.current);
+    setHoverIdx(null);
+  };
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  /* Tooltip for the top "Where your candidates are" bar */
+  const [whereTip, setWhereTip] = useState(null);
+  const whereTimer = useRef(null);
+
+  const showWhereTip = (tip) => {
+    clearTimeout(whereTimer.current);
+    setWhereTip(null);
+    whereTimer.current = setTimeout(() => setWhereTip(tip), TOOLTIP_DELAY);
+  };
+  const hideWhereTip = () => {
+    clearTimeout(whereTimer.current);
+    setWhereTip(null);
+  };
+
+  useEffect(() => () => clearTimeout(whereTimer.current), []);
   const advancedFrom = useRef(0);
 
   useEffect(() => {
@@ -284,6 +521,8 @@ const DashboardContent = () => {
   });
 
   const offered = current.offered;
+  /* Hired = candidates who are Selected (selection) or Offered */
+  const hired = current.selection + current.offered;
 
   /* ---------- Funnel chart ---------- */
   const bars = FUNNEL_BARS.map((bar) => ({
@@ -292,16 +531,92 @@ const DashboardContent = () => {
   }));
 
   const barMax = Math.max(...bars.map((bar) => bar.count), 1);
-  const tickStep = Math.max(1, Math.ceil(barMax / 4));
-  const chartTop = tickStep * 4;
-  const ticks = [0, 1, 2, 3, 4].map((i) => i * tickStep);
 
-  const rate = list.length ? Math.min(100, Math.round((offered / list.length) * 100)) : 0;
+  /* Chart geometry: Y axis ticks, bar positions and heights */
+  const chartTickStep = Math.max(1, Math.ceil(barMax / 4));
+  const chartMax = chartTickStep * 4;
+  const chartTicks = [0, 1, 2, 3, 4].map((i) => i * chartTickStep);
+  const chartBottom = CHART_TOP + CHART_PLOT_HEIGHT;
+  const slotWidth = CHART_PLOT_WIDTH / bars.length;
 
+  const yOfValue = (value) =>
+    chartBottom - (value / chartMax) * CHART_PLOT_HEIGHT;
+
+  const columns = bars.map((bar, i) => {
+    const height =
+      bar.count > 0
+        ? Math.max(10, (bar.count / chartMax) * CHART_PLOT_HEIGHT)
+        : 3;
+    return {
+      ...bar,
+      x: CHART_LEFT + slotWidth * i + (slotWidth - CHART_BAR_WIDTH) / 2,
+      top: chartBottom - height,
+      height,
+    };
+  });
+
+  /* Bar with rounded top corners only */
+  const barPath = (col) => {
+    const r = Math.min(12, col.height);
+    const x = col.x;
+    const w = CHART_BAR_WIDTH;
+    return (
+      `M ${x} ${chartBottom} L ${x} ${col.top + r} Q ${x} ${col.top} ${x + r} ${col.top} ` +
+      `L ${x + w - r} ${col.top} Q ${x + w} ${col.top} ${x + w} ${col.top + r} ` +
+      `L ${x + w} ${chartBottom} Z`
+    );
+  };
+
+  /* Curve view: smooth line through the top of every stage */
+  const curvePoints = columns.map((col) => ({
+    x: col.x + CHART_BAR_WIDTH / 2,
+    y: col.top,
+  }));
+
+  let curveLine = `M ${curvePoints[0].x} ${curvePoints[0].y}`;
+  for (let i = 1; i < curvePoints.length; i++) {
+    const a = curvePoints[i - 1];
+    const b = curvePoints[i];
+    const mx = (a.x + b.x) / 2;
+    curveLine += ` C ${mx} ${a.y} ${mx} ${b.y} ${b.x} ${b.y}`;
+  }
+  const curveArea =
+    `${curveLine} L ${curvePoints[curvePoints.length - 1].x} ${chartBottom} ` +
+    `L ${curvePoints[0].x} ${chartBottom} Z`;
+
+  const calculatedRate = list.length
+    ? Math.min(100, Math.round((hired / list.length) * 100))
+    : 0;
+  const rate = HIRING_RATE_OVERRIDE ?? calculatedRate;
+
+  /* `where` array
+     value = used by the colored bar (current stage count, keeps proportions correct)
+     shown = used by the legend (Applied shows all candidates) */
   const where = [
-    ...STAGES.map((stage) => ({ name: stage.label, value: current[stage.key], color: stage.color })),
-    { name: REJECTED.label, value: current.rejected, color: REJECTED.color },
+    ...STAGES.map((stage) => ({
+      name: stage.label,
+      value: current[stage.key],
+      shown: stage.key === "applied" ? list.length : current[stage.key],
+      color: stage.color,
+    })),
+    {
+      name: REJECTED.label,
+      value: current.rejected,
+      shown: current.rejected,
+      color: REJECTED.color,
+    },
   ];
+
+  /* Top bar tooltip: shows only after the mouse rests on a segment */
+  const whereHover = (w) => {
+    const parts = where.filter((x) => x.value > 0);
+    const total = parts.reduce((sum, x) => sum + x.value, 0);
+    const before = parts
+      .slice(0, parts.findIndex((x) => x.name === w.name))
+      .reduce((sum, x) => sum + x.value, 0);
+    const center = ((before + w.value / 2) / total) * 100;
+    showWhereTip({ text: `${w.name}: ${w.shown}`, color: w.color, center });
+  };
 
   /* Colleges */
   const collegeMap = {};
@@ -342,7 +657,7 @@ const DashboardContent = () => {
           )
       ).length;
 
-  // Interviews: hook se, na mile to direct API se
+  // Interviews: from the hook, falling back to the API
   const hookInterviewList = toArray(
     interviewsHook.interviews ??
       interviewsHook.allInterviews ??
@@ -360,14 +675,56 @@ const DashboardContent = () => {
   );
   const totalInterviews = Math.max(hookInterviewCount, apiInterviews ?? 0);
 
-  /* CompanyStatsRow ye exact naam padhta hai:
-     activeDrives, applications, interviews, offers */
-  const liveStats = {
-    activeDrives,
-    applications: totalCandidates,
-    interviews: totalInterviews,
-    offers: offered,
-  };
+  /* Candidates who moved past the "Applied" stage */
+  const movedAhead = ranks.filter((r) => r >= 1).length;
+
+  /* Animated stat cards (same colors as the funnel) */
+  const statCards = [
+    {
+      key: "drives",
+      label: "Active Drives",
+      value: activeDrives,
+      icon: RiRocket2Line,
+      color: "#6366f1",
+      color2: "#8b5cf6",
+      pill: COUNT_ALL_DRIVES ? "All drives" : "Running",
+      progress: percent(activeDrives, drives.length),
+      footer: `${activeDrives} of ${drives.length} drives are running`,
+    },
+    {
+      key: "applications",
+      label: "Applications",
+      value: totalCandidates,
+      icon: RiUserAddLine,
+      color: "#06b6d4",
+      color2: "#3b82f6",
+      pill: "Total",
+      progress: percent(movedAhead, totalCandidates),
+      footer: `${movedAhead} moved ahead of Applied`,
+    },
+    {
+      key: "interviews",
+      label: "Interviews",
+      value: totalInterviews,
+      icon: RiCalendarCheckLine,
+      color: "#f59e0b",
+      color2: "#f97316",
+      pill: "Scheduled",
+      progress: percent(totalInterviews, totalCandidates),
+      footer: `${percent(totalInterviews, totalCandidates)}% of applicants`,
+    },
+    {
+      key: "offers",
+      label: "Offers",
+      value: apiOffers,
+      icon: RiAwardLine,
+      color: "#22c55e",
+      color2: "#10b981",
+      pill: "Released",
+      progress: percent(apiOffers, totalCandidates),
+      footer: `${percent(apiOffers, totalCandidates)}% of applicants got offers`,
+    },
+  ];
 
   const today = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
@@ -404,24 +761,56 @@ const DashboardContent = () => {
           {/* Where candidates are right now */}
           <div className="hero-where">
             <span className="where-title">Where your candidates are right now</span>
-            <div className="where-bar" role="img" aria-label="Candidates by current stage">
-              {where.map(
-                (w) =>
-                  w.value > 0 && (
-                    <i
-                      key={w.name}
-                      className="where-seg"
-                      style={{ flexGrow: w.value, background: w.color }}
-                      title={`${w.name}: ${w.value}`}
-                    />
-                  )
+
+            {/* Bar: uses w.value (current stage count) so segment sizes stay proportional */}
+            <div style={{ position: "relative" }}>
+              <div className="where-bar" role="img" aria-label="Candidates by current stage">
+                {where.map(
+                  (w) =>
+                    w.value > 0 && (
+                      <i
+                        key={w.name}
+                        className="where-seg"
+                        style={{ flexGrow: w.value, background: w.color, cursor: "pointer" }}
+                        onMouseEnter={() => whereHover(w)}
+                        onMouseMove={() => whereHover(w)}
+                        onMouseLeave={hideWhereTip}
+                      />
+                    )
+                )}
+              </div>
+
+              {whereTip && (
+                <span
+                  role="tooltip"
+                  style={{
+                    position: "absolute",
+                    left: `${whereTip.center}%`,
+                    bottom: "calc(100% + 6px)",
+                    transform: "translateX(-50%)",
+                    background: whereTip.color,
+                    color: "#1e1b4b",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    padding: "5px 9px",
+                    borderRadius: 6,
+                    whiteSpace: "nowrap",
+                    pointerEvents: "none",
+                    zIndex: 5,
+                  }}
+                >
+                  {whereTip.text}
+                </span>
               )}
             </div>
+
+            {/* Legend: uses w.shown so Applied shows the total */}
             <ul className="where-legend">
               {where.map((w) => (
                 <li key={w.name}>
                   <i className="where-dot" style={{ background: w.color }} />
-                  {w.name} <b>{w.value}</b>
+                  {w.name} <b>{w.shown}</b>
                 </li>
               ))}
             </ul>
@@ -443,7 +832,7 @@ const DashboardContent = () => {
               <div>
                 <span className="snap-label">Conversion</span>
                 <strong>
-                  {rate}% <em>({offered} of {list.length})</em>
+                  {rate}%{HIRING_RATE_OVERRIDE === null && <em> ({hired} of {list.length})</em>}
                 </strong>
               </div>
             </li>
@@ -483,14 +872,48 @@ const DashboardContent = () => {
         className="dashboard-stats-section"
         aria-label="Recruitment statistics"
       >
-        <CompanyStatsRow stats={liveStats} />
+        <StatsCards cards={statCards} />
       </section>
 
       {/* Recruitment Insights */}
       <section className="dashboard-grid" aria-label="Recruitment insights">
+        {/* Box widths: change 1.2fr (smaller = left boxes narrower) */}
+        <style>{`
+          @media (min-width: 1100px) {
+            .dashboard-grid,
+            .dashboard-bottom-grid {
+              grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important;
+            }
+          }
+        `}</style>
+
         {/* Candidate funnel */}
         <div className="dashboard-panel funnel-panel">
-          <h2>Candidate Funnel</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2>Candidate Funnel</h2>
+
+            {/* Chart style switch */}
+            <div className="inline-flex rounded-full bg-slate-200/70 p-1 dark:bg-white/10" role="group" aria-label="Funnel chart style">
+              {[
+                { key: "bars", label: "Bars" },
+                { key: "curve", label: "Curve" },
+              ].map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={funnelView === option.key}
+                  onClick={() => setFunnelView(option.key)}
+                  className={`rounded-full px-4 py-1 text-xs font-bold transition ${
+                    funnelView === option.key
+                      ? "bg-indigo-500 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
           {(isPartial || loadingMore) && (
             <p className="mt-1 text-xs font-semibold text-amber-500">
               {loadingMore
@@ -499,63 +922,281 @@ const DashboardContent = () => {
             </p>
           )}
 
-          <div className="mt-6 flex">
-            {/* Y axis */}
-            <div className="relative w-9 shrink-0" style={{ height: CHART_HEIGHT }}>
-              {ticks.map((tick) => (
-                <span
-                  key={tick}
-                  className="absolute right-2 text-xs text-slate-500 dark:text-slate-400"
-                  style={{ bottom: `${(tick / chartTop) * 100}%`, transform: "translateY(50%)" }}
-                >
-                  {tick}
-                </span>
-              ))}
-            </div>
+          {/* Funnel chart (Bars or Curve) */}
+          <div className="mt-2 overflow-x-auto">
+            <div className="mx-auto min-w-[520px] max-w-[760px] text-slate-700 dark:text-slate-200">
+              <svg
+                viewBox={`0 0 ${CHART_VIEW_WIDTH} ${CHART_VIEW_HEIGHT}`}
+                className="block h-auto w-full"
+                role="img"
+                aria-label="Candidate funnel chart"
+              >
+                <style>{`
+                  @keyframes funnelRise {
+                    from { transform: scaleY(0); }
+                    to   { transform: scaleY(1); }
+                  }
+                  @keyframes funnelFade {
+                    from { opacity: 0; }
+                    to   { opacity: 1; }
+                  }
+                  @keyframes funnelDraw {
+                    to { stroke-dashoffset: 0; }
+                  }
+                  .funnel-col {
+                    transform-box: fill-box;
+                    transform-origin: bottom;
+                    animation: funnelRise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+                  }
+                  .funnel-fade {
+                    animation: funnelFade 0.6s ease 0.7s both;
+                  }
+                                    .funnel-area {
+                    animation: funnelFade 0.9s ease 0.5s both;
+                  }
+                  .funnel-line {
+                    stroke-dasharray: 1;
+                    stroke-dashoffset: 1;
+                    animation: funnelDraw 1.4s ease 0.1s forwards;
+                  }
+                  @media (prefers-reduced-motion: reduce) {
+                    .funnel-col, .funnel-fade, .funnel-area { animation: none; }
+                    .funnel-line { animation: none; stroke-dashoffset: 0; }
+                  }
+                `}</style>
 
-            {/* Plot */}
-            <div className="min-w-0 flex-1">
-              <div className="relative" style={{ height: CHART_HEIGHT }}>
-                {ticks.map((tick) => (
-                  <div
-                    key={tick}
-                    className="absolute left-0 right-0 border-t border-dashed border-slate-300 dark:border-slate-700"
-                    style={{ bottom: `${(tick / chartTop) * 100}%` }}
+                
+
+                
+
+                <defs>
+                  {/* Curve view: colors flow from the first stage to the last */}
+                  <linearGradient
+                    id="funnelFlow"
+                    gradientUnits="userSpaceOnUse"
+                    x1={curvePoints[0].x}
+                    y1="0"
+                    x2={curvePoints[curvePoints.length - 1].x}
+                    y2="0"
+                  >
+                    {columns.map((col, i) => (
+                      <stop
+                        key={col.label}
+                        offset={`${(i / Math.max(1, columns.length - 1)) * 100}%`}
+                        stopColor={col.color}
+                      />
+                    ))}
+                  </linearGradient>
+                </defs>
+
+                {/* Grid lines + Y axis labels */}
+                {chartTicks.map((tick) => (
+                  <g key={tick}>
+                    <line
+                      x1={CHART_LEFT}
+                      x2={CHART_LEFT + CHART_PLOT_WIDTH}
+                      y1={yOfValue(tick)}
+                      y2={yOfValue(tick)}
+                      stroke="currentColor"
+                      strokeOpacity={tick === 0 ? 0.35 : 0.15}
+                      strokeDasharray={tick === 0 ? undefined : "4 5"}
+                    />
+                    <text
+                      x={CHART_LEFT - 10}
+                      y={yOfValue(tick) + 4}
+                      textAnchor="end"
+                      fill="currentColor"
+                      fillOpacity="0.6"
+                      fontSize="11"
+                    >
+                      {tick}
+                    </text>
+                  </g>
+                ))}
+
+                {funnelView === "bars" ? (
+                  <>
+                    {/* Connectors between bars (show what is lost at each step) */}
+                    <g className="funnel-fade">
+                      {columns.slice(0, -1).map((col, i) => {
+                        const next = columns[i + 1];
+                        const x1 = col.x + CHART_BAR_WIDTH;
+                        const x2 = next.x;
+
+                        return (
+                          <g key={`link-${col.label}`}>
+                            <polygon
+                              points={`${x1},${col.top} ${x2},${next.top} ${x2},${chartBottom} ${x1},${chartBottom}`}
+                              fill={col.color}
+                              fillOpacity="0.16"
+                            />
+                            <line
+                              x1={x1}
+                              y1={col.top}
+                              x2={x2}
+                              y2={next.top}
+                              stroke={col.color}
+                              strokeOpacity="0.55"
+                              strokeWidth="1.5"
+                              strokeDasharray="4 4"
+                            />
+                          </g>
+                        );
+                      })}
+                    </g>
+
+                    {/* Bars (flat solid color, no 3D) */}
+                    {columns.map((col, i) => (
+                      <g key={col.label}>
+                        
+                        <g className="funnel-col" style={{ animationDelay: `${i * 0.12}s` }}>
+                          <path d={barPath(col)} fill={col.color} />
+                        </g>
+                        <text
+                          className="funnel-fade"
+                          x={col.x + CHART_BAR_WIDTH / 2}
+                          y={col.top - 10}
+                          textAnchor="middle"
+                          fill={col.color}
+                          fontSize="20"
+                          fontWeight="800"
+                        >
+                          {col.count}
+                        </text>
+                      </g>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {/* Area under the curve (normal flat shade, no shine) */}
+                    <path
+                      className="funnel-area"
+                      d={curveArea}
+                      fill="url(#funnelFlow)"
+                      fillOpacity="0.18"
+                    />
+
+                    {/* Curve line drawn left to right */}
+                    <path
+                      className="funnel-line"
+                      d={curveLine}
+                      pathLength="1"
+                      fill="none"
+                      stroke="url(#funnelFlow)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+
+                    {/* Markers: dashed drop line, dot and value bubble */}
+                    <g className="funnel-fade">
+                      {columns.map((col, i) => {
+                        const pt = curvePoints[i];
+                        return (
+                          <g key={col.label}>
+                            
+                            <line
+                              x1={pt.x}
+                              x2={pt.x}
+                              y1={pt.y}
+                              y2={chartBottom}
+                              stroke={col.color}
+                              strokeOpacity="0.45"
+                              strokeDasharray="3 4"
+                            />
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r="7"
+                              fill="#fff"
+                              stroke={col.color}
+                              strokeWidth="3.5"
+                            />
+                            <rect
+                              x={pt.x - 22}
+                              y={pt.y - 42}
+                              width="44"
+                              height="26"
+                              rx="13"
+                              fill={col.color}
+                            />
+                            <text
+                              x={pt.x}
+                              y={pt.y - 24}
+                              textAnchor="middle"
+                              fill="#fff"
+                              fontSize="14"
+                              fontWeight="800"
+                            >
+                              {col.count}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </g>
+                  </>
+                )}
+
+                {/* Hover areas (one per stage) */}
+                {columns.map((col, i) => (
+                  <rect
+                    key={`hit-${col.label}`}
+                    x={CHART_LEFT + slotWidth * i}
+                    y={CHART_TOP - 24}
+                    width={slotWidth}
+                    height={CHART_PLOT_HEIGHT + 24}
+                    fill="transparent"
+                    style={{ cursor: "pointer" }}
+                    onMouseEnter={() => showTip(i)}
+                    onMouseMove={() => showTip(i)}
+                    onMouseLeave={hideTip}
                   />
                 ))}
 
-                <div className="absolute inset-0 flex items-end justify-around gap-2 px-2 sm:gap-4 sm:px-4">
-                  {bars.map((bar) => (
-                    <div
-                      key={bar.label}
-                      className="flex h-full w-full max-w-21 flex-col items-center justify-end"
-                      title={`${bar.label}: ${bar.count}`}
-                    >
-                      <span className="mb-1 text-xs font-bold">{bar.count}</span>
-                      <div
-                        className="w-full rounded-t-lg transition-all"
-                        style={{
-                          height: `${(bar.count / chartTop) * 100}%`,
-                          minHeight: bar.count > 0 ? 4 : 0,
-                          background: bar.color,
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
+                {/* Tooltip in the same color as the stage */}
+                {hoverIdx !== null && columns[hoverIdx] && (() => {
+                  const col = columns[hoverIdx];
+                  const text = `${col.label}: ${col.count}`;
+                  const w = text.length * 6.4 + 16;
+                  const h = 20;
+                  const cx = col.x + CHART_BAR_WIDTH / 2;
+                  const gap = funnelView === "bars" ? CHART_BAR_WIDTH / 2 + 6 : 12;
+                  let tx = cx + gap;
+                  if (tx + w > CHART_VIEW_WIDTH - 4) tx = cx - gap - w;
+                  const ty = Math.max(4, col.top - 14);
 
-              {/* X labels */}
-              <div className="mt-2 flex justify-around gap-2 px-2 sm:gap-4 sm:px-4">
-                {bars.map((bar) => (
-                  <span
-                    key={bar.label}
-                    className="w-full max-w-21 truncate text-center text-xs text-slate-500 dark:text-slate-400"
-                  >
-                    {bar.label}
-                  </span>
+                  return (
+                    <g pointerEvents="none">
+                      <rect x={tx} y={ty} width={w} height={h} rx="6" fill={col.color} />
+                      <text
+                        x={tx + w / 2}
+                        y={ty + 14}
+                        textAnchor="middle"
+                        fill="#fff"
+                        fontSize="11"
+                        fontWeight="700"
+                      >
+                        {text}
+                      </text>
+                    </g>
+                  );
+                })()}
+
+                {/* Stage name (both views) */}
+                {columns.map((col) => (
+                  <g key={`x-${col.label}`}>
+                    <text
+                      x={col.x + CHART_BAR_WIDTH / 2}
+                      y={chartBottom + 24}
+                      textAnchor="middle"
+                      fill="currentColor"
+                      fontSize="13"
+                      fontWeight="700"
+                    >
+                      {col.label}
+                    </text>
+                  </g>
                 ))}
-              </div>
+              </svg>
             </div>
           </div>
         </div>
@@ -568,22 +1209,80 @@ const DashboardContent = () => {
           {colleges.length === 0 ? (
             <p className="mt-6 text-sm">No candidates yet.</p>
           ) : (
-            <ul className="mt-5 max-h-85 space-y-4 overflow-y-auto pr-1">
-              {colleges.map((college) => (
-                <li key={college.name}>
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate font-semibold">{college.name}</span>
-                    <span className="shrink-0 font-bold">{college.count}</span>
-                  </div>
-                  <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div
-                      className="h-full rounded-full bg-linear-to-r from-blue-400 to-blue-600"
-                      style={{ width: `${(college.count / maxCollege) * 100}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <>
+              <style>{`
+                @keyframes collegeRise {
+                  from { opacity: 0; transform: translateY(14px); }
+                  to   { opacity: 1; transform: translateY(0); }
+                }
+                @keyframes collegeFill {
+                  from { transform: scaleX(0); }
+                  to   { transform: scaleX(1); }
+                }
+                .college-row {
+                  animation: collegeRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+                  transition: transform 0.25s ease, border-color 0.25s ease;
+                }
+                .college-row:hover {
+                  transform: translateY(-2px);
+                  border-color: var(--c);
+                }
+                .college-fill {
+                  transform-origin: left;
+                  animation: collegeFill 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                  .college-row, .college-fill { animation: none; }
+                  .college-row:hover { transform: none; }
+                }
+              `}</style>
+
+              <ul className="mt-5 max-h-85 space-y-3 overflow-y-auto pr-1">
+                {colleges.map((college, i) => {
+                  const color = COLLEGE_COLORS[i % COLLEGE_COLORS.length];
+                  const delay = `${Math.min(i, 8) * 0.08}s`;
+
+                  return (
+                    <li
+                      key={college.name}
+                      className="college-row flex items-center gap-3 rounded-2xl border border-slate-200 p-3 dark:border-white/10"
+                      style={{ animationDelay: delay, "--c": color }}
+                    >
+                      <span
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-bold text-white"
+                        style={{ background: color }}
+                      >
+                        {initialsOf(college.name)}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate font-semibold">{college.name}</span>
+                          <span className="shrink-0 font-extrabold" style={{ color }}>
+                            <CountNumber value={college.count} />
+                          </span>
+                        </div>
+
+                        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                          <div
+                            className="college-fill h-full rounded-full"
+                            style={{
+                              width: `${(college.count / maxCollege) * 100}%`,
+                              background: color,
+                              animationDelay: delay,
+                            }}
+                          />
+                        </div>
+
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          {percent(college.count, list.length)}% of candidates
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </div>
       </section>
