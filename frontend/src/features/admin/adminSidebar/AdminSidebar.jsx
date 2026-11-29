@@ -142,11 +142,11 @@ export default function AdminSidebar({
 
         {/* Brand / Logo */}
         <div
-          className={`shrink-0 flex items-center gap-3 px-6 h-20 border-b ${
+          className={`shrink-0 flex items-center gap-3 px-5 py-3 border-b ${
             darkMode ? "border-[#333333]" : "border-gray-200"
           }`}
         >
-          <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
             <img
               src={uptoskillsLogo}
               alt="UptoSkills Logo"
@@ -154,25 +154,25 @@ export default function AdminSidebar({
             />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">
+            <h1 className="text-lg font-bold tracking-tight leading-tight">
               <span className="text-orange-500">Pragati</span>{" "}
               <span className={darkMode ? "text-white" : "text-gray-900"}>Admin</span>
             </h1>
-            <p className="text-[11px] font-medium tracking-wider text-gray-400 uppercase">
+            <p className="text-[10px] font-medium tracking-wider text-gray-400 uppercase">
               Enterprise Console
             </p>
           </div>
         </div>
 
         {/* Scrollable Navigation Menu Items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-3">
           {menuSections.map((section, sIdx) => (
             <div key={sIdx}>
-              <h2 className="text-[11px] font-bold uppercase tracking-wider mb-2 px-3 text-gray-400">
+              <h2 className="text-[10px] font-bold uppercase tracking-wider mb-1 px-3 text-gray-400">
                 {section.heading}
               </h2>
 
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {section.items.map((item, iIdx) => (
                   <NavLink
                     key={iIdx}
@@ -180,7 +180,7 @@ export default function AdminSidebar({
                     end={item.path === "/admin"}
                     onClick={() => setOpenSidebar(false)}
                     className={({ isActive }) => `
-                      flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200
+                      flex items-center gap-2.5 px-3 py-1.5 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
                       ${
                         isActive
                           ? darkMode
@@ -192,7 +192,7 @@ export default function AdminSidebar({
                       }
                     `}
                   >
-                    <span className="text-base text-orange-500">{item.icon}</span>
+                    <span className="w-4 h-4 flex items-center justify-center text-sm text-orange-500 shrink-0">{item.icon}</span>
                     <span>{item.title}</span>
                   </NavLink>
                 ))}
@@ -203,7 +203,7 @@ export default function AdminSidebar({
 
         {/* Anchored Bottom-Left Account Section */}
         <div
-          className={`shrink-0 border-t p-3 space-y-2 ${
+          className={`shrink-0 border-t p-2.5 space-y-1.5 ${
             darkMode
               ? "border-[#333333] bg-[#212121]"
               : "border-gray-200 bg-gray-50/70"

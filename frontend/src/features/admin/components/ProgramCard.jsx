@@ -11,11 +11,13 @@ const ProgramCard = ({
     program,
     onEdit,
     onManage,
+    onToggleStatus,
     darkMode = false,
 }) => {
     const thumbnailSrc = program?.thumbnailUrl || program?.thumbnail || "";
     const [failedThumbnailSrc, setFailedThumbnailSrc] = useState(null);
     const imgError = Boolean(thumbnailSrc) && failedThumbnailSrc === thumbnailSrc;
+    const isPublished = program?.status === "published" || program?.status === "active";
 
     return (
         <div className={`border rounded-2xl p-5 shadow-sm transition-all duration-200 ${
@@ -66,7 +68,7 @@ const ProgramCard = ({
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-2.5 mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
                 <div className={`rounded-xl p-3 text-center border ${
                     darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border-slate-100"
                 }`}>
@@ -116,6 +118,24 @@ const ProgramCard = ({
                 >
                     Edit
                 </button>
+
+                {onToggleStatus && (
+                    <button
+                        type="button"
+                        onClick={onToggleStatus}
+                        className={`flex-1 py-2 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+                            isPublished
+                                ? darkMode
+                                    ? "border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+                                    : "border-amber-300 text-amber-700 hover:bg-amber-50"
+                                : darkMode
+                                    ? "border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+                                    : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        }`}
+                    >
+                        {isPublished ? "Unpublish" : "Publish"}
+                    </button>
+                )}
 
                 <button
                     onClick={onManage}

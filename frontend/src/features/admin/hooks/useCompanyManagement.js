@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getCompanies } from "../services/companyService";
 
 export default function useCompanyManagement() {
@@ -10,44 +10,45 @@ export default function useCompanyManagement() {
   const [status, setStatus] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const itemsPerPage = 5;
-
   const filteredCompanies = companies.filter((company) => {
-  const matchesSearch =
-    (company.name || "")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const matchesSearch =
+      (company.name || "")
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
-  const matchesIndustry =
-    industry === ""
-      ? true
-      : (company.industry || "")
-          .toLowerCase()
-          .includes(industry.toLowerCase());
+    const matchesIndustry =
+      industry === ""
+        ? true
+        : (company.industry || "")
+            .toLowerCase()
+            .includes(industry.toLowerCase());
 
-  const matchesLocation =
-    location === ""
-      ? true
-      : (company.location || "")
-          .toLowerCase()
-          .includes(location.toLowerCase());
+    const matchesLocation =
+      location === ""
+        ? true
+        : (company.location || "")
+            .toLowerCase()
+            .includes(location.toLowerCase());
 
-  const matchesStatus =
-    status === "all"
-      ? true
-      : (company.status || "")
-          .toLowerCase() === status.toLowerCase();
+    const matchesStatus =
+      status === "all"
+        ? true
+        : (company.status || "")
+            .toLowerCase() === status.toLowerCase();
 
-  return (
-    matchesSearch &&
-    matchesIndustry &&
-    matchesLocation &&
-    matchesStatus
-  );
-});
+    return (
+      matchesSearch &&
+      matchesIndustry &&
+      matchesLocation &&
+      matchesStatus
+    );
+  });
 
-  const totalPages = Math.ceil(
-    filteredCompanies.length / itemsPerPage
+  const itemsPerPage = Math.max(filteredCompanies.length, 20);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCompanies.length / itemsPerPage)
   );
 
   const currentCompanies =
@@ -60,26 +61,33 @@ export default function useCompanyManagement() {
     setCurrentPage(1);
   }, [search, industry, location, status]);
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true);
 
       const data = await getCompanies();
+      const list = Array.isArray(data) ? data : data?.companies || [];
 
-      setCompanies(data);
+      setCompanies(
+        list.map((c) => ({
+          ...c,
+          status: (c.status || "pending").toLowerCase(),
+        }))
+      );
     } catch (error) {
       console.error("Error fetching companies:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCompanies();
-  }, []);
+  }, [fetchCompanies]);
 
   return {
     companies,
+    setCompanies,
     filteredCompanies,
     currentCompanies,
 

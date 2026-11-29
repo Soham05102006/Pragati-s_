@@ -7,7 +7,9 @@ import {
   scheduleNotificationController,
   listTemplatesController,
   createTemplateController,
+  deleteTemplateController,
   getNotificationByIdController,
+  searchNotificationUsersController,
 } from '../controllers/admin.notification.controller.js';
 import {
   validateSendNotification,
@@ -24,6 +26,8 @@ router.post('/send', validateSendNotification, sendNotificationController);
 router.post('/schedule', validateScheduleNotification, scheduleNotificationController);
 router.get('/templates', listTemplatesController);
 router.post('/templates', validateTemplate, createTemplateController);
+router.delete('/templates/:id', deleteTemplateController);
+router.get('/users/search', searchNotificationUsersController);
 router.get('/:id', getNotificationByIdController);
 
 export default router;

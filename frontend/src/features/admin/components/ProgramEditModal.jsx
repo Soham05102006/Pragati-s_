@@ -19,6 +19,7 @@ const programSchema = z.object({
     .number()
     .gt(0, "Duration must be greater than 0"),
   mentorId: z.string().optional(),
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
 
 const ProgramEditModal = ({
@@ -46,17 +47,21 @@ const ProgramEditModal = ({
       description: "",
       durationWeeks: "",
       mentorId: "",
+      status: "draft",
     },
   });
 
   useEffect(() => {
     if (programData) {
+      const normalizedStatus =
+        programData.status === "active" ? "published" : programData.status || "draft";
       reset({
         title: programData.title || "",
         targetRole: programData.targetRole || "",
         description: programData.description || "",
         durationWeeks: programData.durationWeeks || "",
         mentorId: programData.mentor?.id || programData.mentorId || "",
+        status: normalizedStatus,
       });
     }
   }, [programData, reset]);
@@ -208,6 +213,31 @@ const ProgramEditModal = ({
                 {mentor.name}
               </option>
             ))}
+          </select>
+        </div>
+
+        {/* Publish Status */}
+        <div>
+          <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-200" : "text-slate-700"}`}>
+            Publish Status
+          </label>
+          <select
+            {...register("status")}
+            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
+              darkMode
+                ? "bg-[#1E1E1E] border-[#383838] text-white focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
+                : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-orange-500"
+            }`}
+          >
+            <option value="draft" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>
+              Draft
+            </option>
+            <option value="published" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>
+              Published
+            </option>
+            <option value="archived" className={darkMode ? "bg-[#1E1E1E] text-white" : "bg-white text-slate-900"}>
+              Archived
+            </option>
           </select>
         </div>
 

@@ -1,13 +1,18 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import useStudentManagement from "../hooks/useStudentManagement";
 import StudentTable from "../components/StudentTable";
 import StudentExportButton from "../components/StudentExportButton";
-import { Search, UserCheck, Award, Star, Users } from "lucide-react";
+import { Search, UserCheck, Award, Users } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function StudentManagement() {
   const { darkMode } = useOutletContext();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
   const {
     loading,
     error,
@@ -15,15 +20,46 @@ export default function StudentManagement() {
     setSearch,
     statusFilter,
     setStatusFilter,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     filteredStudents,
     handleStatusChange,
   } = useStudentManagement();
 
-  // Contextual Analytics calculations
+  // Filter ya per-page limit change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, itemsPerPage]);
+
   const totalStudents = filteredStudents.length;
+  const totalPages = Math.max(1, Math.ceil(totalStudents / itemsPerPage));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedStudents = filteredStudents.slice(startIndex, startIndex + itemsPerPage);
+  const showingFrom = totalStudents === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + itemsPerPage, totalStudents);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
+  };
+
+  // Contextual Analytics calculations
   const verifiedCount = filteredStudents.filter((s) => s.profileVerified || s.status === "verified").length;
   const highGpaCount = filteredStudents.filter((s) => parseFloat(s.gpa || 0) >= 8.0).length;
   const verifiedPercent = totalStudents > 0 ? Math.round((verifiedCount / totalStudents) * 100) : 0;
@@ -106,6 +142,12 @@ export default function StudentManagement() {
         </div>
       </div>
 
+      {error && (
+        <div className="p-4 rounded-xl border bg-rose-500/10 border-rose-500/20 text-rose-400 text-xs font-medium">
+          {error}
+        </div>
+      )}
+
       {/* Filters */}
       <div
         className={`p-4 rounded-2xl border shadow-sm flex flex-col md:flex-row gap-3 items-center ${
@@ -145,10 +187,99 @@ export default function StudentManagement() {
 
       {/* Main Table */}
       <StudentTable
-        students={filteredStudents}
+        students={paginatedStudents}
         loading={loading}
         onStatusChange={handleStatusChange}
       />
+
+      {/* Pagination Controls: Show [5 v] per page • Showing X-Y of Z  |  < Prev 1 2 Next > */}
+      {totalStudents > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap text-gray-400">
+            <span>Show</span>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => setItemsPerPage(Number(e.target.value))}
+              aria-label="Records per page"
+              className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                darkMode
+                  ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                  : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+              }`}
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option
+                  key={size}
+                  value={size}
+                  className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                >
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>per page</span>
+            <span>•</span>
+            <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+              Showing {showingFrom}–{showingTo} of {totalStudents}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === 1
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              &lt; Prev
+            </button>
+
+            {getPageNumbers().map((pageNum, idx) =>
+              pageNum === "..." ? (
+                <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                    currentPage === pageNum
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : darkMode
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              Next &gt;
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

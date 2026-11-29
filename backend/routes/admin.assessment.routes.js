@@ -8,6 +8,7 @@ import {
   updateAssessment,
   publishAssessment,
   archiveAssessment,
+  restoreAssessment,
   addQuestionToAssessment,
   updateQuestionInAssessment,
   deleteQuestionFromAssessment,
@@ -22,6 +23,7 @@ router.get('/:id', authMiddleware, getAssessmentById);
 router.put('/:id', authMiddleware, roleMiddleware('admin', 'mentor'), updateAssessment);
 router.patch('/:id/publish', authMiddleware, roleMiddleware('admin', 'mentor'), publishAssessment);
 router.patch('/:id/archive', authMiddleware, roleMiddleware('admin', 'mentor'), archiveAssessment);
+router.patch('/:id/restore', authMiddleware, roleMiddleware('admin', 'mentor'), restoreAssessment);
 router.post('/submit', authMiddleware, roleMiddleware('student'), submitAssessment);
 
 // Question sub-resource handlers (JSONB array)

@@ -8,6 +8,8 @@ import AssessmentTypeBadge from "../components/AssessmentTypeBadge";
 import AssessmentStatusBadge from "../components/AssessmentStatusBadge";
 import AssessmentQuestionList from "../components/AssessmentQuestionList";
 import AssessmentEditModal from "../components/AssessmentEditModal";
+import ArchiveAssessmentModal from "../components/ArchiveAssessmentModal";
+import RestoreAssessmentModal from "../components/RestoreAssessmentModal";
 import * as adminService from "../services/adminService";
 
 function AssessmentDetail() {
@@ -17,20 +19,36 @@ function AssessmentDetail() {
   const [publishLoading, setPublishLoading] = useState(false);
   const [archiveLoading, setArchiveLoading] = useState(false);
   const [openEditModal, setOpenEditModal] = useState(false);
+  const [openArchiveModal, setOpenArchiveModal] = useState(false);
+  const [openRestoreModal, setOpenRestoreModal] = useState(false);
 
   const {
     assessment,
     loading,
-    refetch,
+    refreshAssessment: refetch,
   } = useAssessmentDetail(id);
 
+  const isArchived = assessment?.status?.toLowerCase() === "archived";
+
   const handleAddMCQQuestion = () => {
+    if (isArchived) {
+      toast.error(
+        "This assessment is archived and cannot be modified. Restore it before adding questions."
+      );
+      return;
+    }
     navigate(
       `/admin/assessments/${id}/questions?type=MCQ`
     );
   };
 
   const handleAddCodingQuestion = () => {
+    if (isArchived) {
+      toast.error(
+        "This assessment is archived and cannot be modified. Restore it before adding questions."
+      );
+      return;
+    }
     navigate(
       `/admin/assessments/${id}/questions?type=CODING`
     );
@@ -49,6 +67,7 @@ function AssessmentDetail() {
       await refetch?.();
     } catch (error) {
       toast.error(
+        error?.response?.data?.error ||
         error?.message ||
         "Failed to publish assessment"
       );
@@ -57,11 +76,11 @@ function AssessmentDetail() {
     }
   };
 
-  const handleArchive = async () => {
+  const handleArchive = async (assessmentId = id) => {
     try {
       setArchiveLoading(true);
 
-      await adminService.archiveAssessment(id);
+      await adminService.archiveAssessment(assessmentId);
 
       toast.success(
         "Assessment archived successfully"
@@ -70,8 +89,31 @@ function AssessmentDetail() {
       await refetch?.();
     } catch (error) {
       toast.error(
+        error?.response?.data?.error ||
         error?.message ||
         "Failed to archive assessment"
+      );
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
+
+  const handleRestore = async (assessmentId = id) => {
+    try {
+      setArchiveLoading(true);
+
+      await adminService.restoreAssessment(assessmentId);
+
+      toast.success(
+        "Assessment restored successfully"
+      );
+
+      await refetch?.();
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.error ||
+        error?.message ||
+        "Failed to restore assessment"
       );
     } finally {
       setArchiveLoading(false);
@@ -210,11 +252,21 @@ function AssessmentDetail() {
 
             {assessment.status?.toLowerCase() !== "archived" && (
               <button
-                onClick={handleArchive}
+                onClick={() => setOpenArchiveModal(true)}
                 disabled={archiveLoading}
                 className="px-3 py-2 text-sm md:px-4 md:text-base bg-red-500 hover:bg-red-600 text-white rounded cursor-pointer transition disabled:opacity-50"
               >
                 {archiveLoading ? "Archiving..." : "Archive"}
+              </button>
+            )}
+
+            {assessment.status?.toLowerCase() === "archived" && (
+              <button
+                onClick={() => setOpenRestoreModal(true)}
+                disabled={archiveLoading}
+                className="px-3 py-2 text-sm md:px-4 md:text-base bg-emerald-600 hover:bg-emerald-700 text-white rounded cursor-pointer transition disabled:opacity-50"
+              >
+                {archiveLoading ? "Restoring..." : "Restore"}
               </button>
             )}
           </div>
@@ -316,6 +368,20 @@ function AssessmentDetail() {
         onClose={() => setOpenEditModal(false)}
         assessment={assessment}
         onSave={handleSaveAssessment}
+      />
+
+      <ArchiveAssessmentModal
+        isOpen={openArchiveModal}
+        onClose={() => setOpenArchiveModal(false)}
+        assessment={assessment}
+        onArchive={handleArchive}
+      />
+
+      <RestoreAssessmentModal
+        isOpen={openRestoreModal}
+        onClose={() => setOpenRestoreModal(false)}
+        assessment={assessment}
+        onRestore={handleRestore}
       />
     </div>
   );

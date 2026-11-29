@@ -5,7 +5,7 @@ import {
   sendNotification,
   scheduleNotification,
 } from "../services/adminService";
-import { X } from "lucide-react";
+import { X, Eye, Send, Loader2 } from "lucide-react";
 
 import RecipientSelector from "./RecipientSelector";
 import ChannelSelector from "./ChannelSelector";
@@ -13,10 +13,11 @@ import SchedulePicker from "./SchedulePicker";
 import NotificationTemplateModal from "./NotificationTemplateModal";
 import NotificationPreviewModal from "./NotificationPreviewModal";
 
-const NotificationCompose = ({ onClose }) => {
+const NotificationCompose = ({ onClose, onSuccess, darkMode = false }) => {
   const [recipients, setRecipients] = useState({
     groups: [],
     specificUser: "",
+    selectedUser: null,
   });
 
   const [channels, setChannels] = useState([]);
@@ -74,6 +75,7 @@ const NotificationCompose = ({ onClose }) => {
     setRecipients({
       groups: [],
       specificUser: "",
+      selectedUser: null,
     });
 
     setChannels([]);
@@ -108,20 +110,29 @@ const NotificationCompose = ({ onClose }) => {
 
   const handleConfirm = async () => {
     if (submitting) return;
+    if (!validateForm()) return;
     try {
       setSubmitting(true);
 
       const payload = {
-        recipients,
-        channels,
+        to: {
+          groups: recipients.groups,
+          group: recipients.groups[0] || "all",
+          specificUserId: recipients.specificUser?.trim() || null,
+        },
+        channel: channels,
         subject,
         message,
       };
 
       if (schedule.type === "now") {
-        await sendNotification(payload);
-
-        toast.success("Notification sent successfully");
+        const res = await sendNotification(payload);
+        const count = res?.notification?.recipientCount;
+        toast.success(
+          typeof count === "number"
+            ? `Notification sent to ${count} user${count === 1 ? "" : "s"}`
+            : "Notification sent successfully"
+        );
       } else {
         await scheduleNotification({
           ...payload,
@@ -132,11 +143,9 @@ const NotificationCompose = ({ onClose }) => {
       }
 
       setPreviewModalOpen(false);
-
       resetForm();
+      if (onSuccess) onSuccess();
     } catch (error) {
-      
-
       toast.error("Something went wrong");
     } finally {
       setSubmitting(false);
@@ -144,8 +153,8 @@ const NotificationCompose = ({ onClose }) => {
   };
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-6 shadow-lg">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+        <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg bg-white p-4 sm:p-6 shadow-lg">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-2xl font-semibold">Compose Notification</h2>
 
@@ -218,13 +227,34 @@ const NotificationCompose = ({ onClose }) => {
 
           {/* Action Buttons */}
 
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
             <button
               type="button"
               onClick={handlePreview}
-              className="rounded border px-4 py-2"
+              disabled={submitting}
+              className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
+              <Eye size={16} />
               Preview
+            </button>
+
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={submitting}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  {schedule.type === "schedule" ? "Scheduling..." : "Sending..."}
+                </>
+              ) : (
+                <>
+                  <Send size={16} />
+                  {schedule.type === "schedule" ? "Schedule Notification" : "Send Notification"}
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -234,6 +264,7 @@ const NotificationCompose = ({ onClose }) => {
         open={templateModalOpen}
         onClose={() => setTemplateModalOpen(false)}
         onSelectTemplate={handleTemplateSelect}
+        darkMode={darkMode}
       />
 
       <NotificationPreviewModal
@@ -248,6 +279,7 @@ const NotificationCompose = ({ onClose }) => {
           schedule,
         }}
         submitting={submitting}
+        darkMode={darkMode}
       />
     </>
   );
