@@ -1,9 +1,9 @@
-import CompanyRow from "./CompanyRow";
+﻿import CompanyRow from "./CompanyRow";
 
 const CompanyTable = ({ companies = [], onView, onEdit, onDelete, darkMode }) => {
   return (
-    <div className={`rounded-xl shadow-md overflow-hidden ${darkMode ? "bg-[#2D2D2D] border border-[#3D3D3D]" : "bg-white"}`}>
-      <div className={`px-4 sm:px-6 py-4 border-b ${darkMode ? "border-[#3D3D3D]" : ""}`}>
+    <div className={`rounded-2xl shadow-sm overflow-hidden ${darkMode ? "bg-[#151d30] border border-slate-800" : "bg-white"}`}>
+      <div className={`px-4 sm:px-6 py-4 border-b ${darkMode ? "border-slate-800" : ""}`}>
         <h2 className={`text-xl font-semibold ${darkMode ? "text-white" : "text-slate-700"}`}>
           Companies
         </h2>
@@ -20,7 +20,7 @@ const CompanyTable = ({ companies = [], onView, onEdit, onDelete, darkMode }) =>
             <col style={{ width: "160px" }} />
             <col style={{ width: "130px" }} />
           </colgroup>
-          <thead className={darkMode ? "bg-[#1A1A1A]" : "bg-slate-100"}>
+          <thead className={darkMode ? "bg-[#0b1220]" : "bg-slate-100"}>
             <tr>
               {["Company", "Location", "Package", "Email", "Status", "Created Date", "Actions"].map((heading) => (
                 <th
@@ -60,3 +60,6 @@ const CompanyTable = ({ companies = [], onView, onEdit, onDelete, darkMode }) =>
 };
 
 export default CompanyTable;
+
+
+

@@ -1,4 +1,4 @@
-import { Building2, MapPin, IndianRupee, Mail, CalendarDays, BadgeCheck } from "lucide-react";
+﻿import { Building2, MapPin, IndianRupee, Mail, CalendarDays, BadgeCheck } from "lucide-react";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -29,7 +29,7 @@ const CompanyDetails = ({ company, darkMode }) => {
       label: "Package",
       value: company.package || "-",
       icon: IndianRupee,
-      iconClass: darkMode ? "text-[#00bea3]" : "text-green-600",
+      iconClass: darkMode ? "text-blue-500" : "text-green-600",
     },
     {
       label: "Email",
@@ -52,9 +52,9 @@ const CompanyDetails = ({ company, darkMode }) => {
   ];
 
   return (
-    <div className={`rounded-xl shadow-md p-6 sm:p-8 ${darkMode ? "bg-[#2D2D2D] border border-[#3D3D3D]" : "bg-white"}`}>
+    <div className={`rounded-xl shadow-md p-6 sm:p-8 ${darkMode ? "bg-[#151d30] border border-slate-800" : "bg-white"}`}>
       <div className="flex items-center gap-3 mb-7">
-        <Building2 className={darkMode ? "text-[#ff6d34]" : "text-blue-600"} size={32} />
+        <Building2 className={darkMode ? "text-blue-500" : "text-blue-600"} size={32} />
         <h1 className={`text-2xl sm:text-3xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
           {company.name || company.company || "Company Details"}
         </h1>
@@ -80,3 +80,5 @@ const CompanyDetails = ({ company, darkMode }) => {
 };
 
 export default CompanyDetails;
+
+

@@ -251,7 +251,7 @@ const handleDepartmentChange = (departmentId) => {
   };
 
   return (
-    <div className={`rounded-xl shadow-md p-6 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+    <div className={`rounded-xl shadow-md p-6 ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
       <h2 className={`text-xl font-bold mb-6 ${darkMode ? 'text-white' : ''}`}>
         {editingJob ? "Edit Job Posting" : "Create Job Posting"}
       </h2>
@@ -265,9 +265,9 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="Job Role"
             value={formData.role}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+                ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
                 : 'border'
             } ${errors.role ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -285,9 +285,9 @@ const handleDepartmentChange = (departmentId) => {
   name="company"
   value={formData.company_id}
   onChange={handleCompanyChange}
-  className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+  className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
     darkMode
-      ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white'
+      ? 'bg-[#0b1220] border-slate-800 text-white'
       : 'bg-white border'
   }`}
 >
@@ -326,7 +326,7 @@ const handleDepartmentChange = (departmentId) => {
             Departments
           </legend>
           <div className={`max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3 ${
-            darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "bg-white"
+            darkMode ? "border-slate-800 bg-[#0b1220]" : "bg-white"
           } ${errors.department_ids ? "border-red-500" : ""}`}>
             {departmentsLoading && (
               <p className={darkMode ? "text-gray-400" : "text-slate-500"}>Loading departments...</p>
@@ -371,9 +371,9 @@ const handleDepartmentChange = (departmentId) => {
     placeholder="Location"
     value={formData.location}
     onChange={handleChange}
-    className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+    className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
       darkMode
-        ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+        ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
         : 'border'
     } ${errors.location ? "border-red-500" : darkMode ? '' : "border"}`}
   />
@@ -392,9 +392,9 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="Package (e.g., 12 LPA)"
             value={formData.package}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+                ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
                 : 'border'
             } ${errors.package ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -415,9 +415,9 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="CGPA Limit (0-10)"
             value={formData.cgpa}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+                ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
                 : 'border'
             } ${errors.cgpa ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -435,9 +435,9 @@ const handleDepartmentChange = (departmentId) => {
             name="batch"
             value={formData.batch}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white'
+                ? 'bg-[#0b1220] border-slate-800 text-white'
                 : 'bg-white border'
             } ${errors.batch ? "border-red-500" : darkMode ? '' : "border"}`}
           >
@@ -466,9 +466,9 @@ const handleDepartmentChange = (departmentId) => {
             name="deadline"
             value={formData.deadline}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white'
+                ? 'bg-[#0b1220] border-slate-800 text-white'
                 : 'border'
             } ${errors.deadline ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -488,9 +488,9 @@ const handleDepartmentChange = (departmentId) => {
             value={formData.jobDescription}
             onChange={handleChange}
             rows={3}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+                ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
                 : 'border'
             } ${errors.jobDescription ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -510,9 +510,9 @@ const handleDepartmentChange = (departmentId) => {
             value={formData.hiringProcess}
             onChange={handleChange}
             rows={3}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
-                ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white placeholder-gray-500'
+                ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
                 : 'border'
             } ${errors.hiringProcess ? "border-red-500" : darkMode ? '' : "border"}`}
           />
@@ -527,7 +527,7 @@ const handleDepartmentChange = (departmentId) => {
         <button
           type="submit"
           disabled={isSubmitting || departmentsLoading || departments.length === 0}
-          className={`w-full bg-[#00bea3] hover:bg-[#00bea3]/90 text-white rounded-lg py-3 flex justify-center items-center gap-2 ${
+          className={`w-full bg-gradient-to-r from-[#080D1B] to-[#2563EB] hover:from-[#050914] hover:to-[#1D4ED8] text-white rounded-xl py-3 flex justify-center items-center gap-2 shadow-sm transition ${
             isSubmitting ? "opacity-75 cursor-not-allowed" : ""
           }`}
         >
@@ -541,12 +541,12 @@ const handleDepartmentChange = (departmentId) => {
           )}
         </button>
 
-      {editingJob && (
+      {onCancelEdit && (
   <button
     type="button"
     onClick={handleCancel}
     disabled={isSubmitting}
-    className={`w-full bg-gray-400 hover:bg-gray-500 text-white rounded-lg py-3 mt-2 flex justify-center items-center ${isSubmitting ? "opacity-75 cursor-not-allowed" : ""}`}
+    className={`w-full bg-gradient-to-r from-[#7F1D1D] to-[#DC2626] hover:from-[#991B1B] hover:to-[#B91C1C] text-white rounded-xl py-3 mt-2 flex justify-center items-center shadow-sm transition ${isSubmitting ? "opacity-75 cursor-not-allowed" : ""}`}
   >
     Cancel
   </button>
@@ -557,3 +557,6 @@ const handleDepartmentChange = (departmentId) => {
 };
 
 export default JobPostingForm;
+
+
+

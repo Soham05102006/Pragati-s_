@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+﻿import { useEffect, useReducer, useState } from "react";
 import { Building2, MapPin, IndianRupee, Mail, Plus } from "lucide-react";
 import { validateCompany } from "../../validations/companyJobPostingValidation";
 
@@ -205,7 +205,7 @@ const CompanyForm = ({
 
     <div
       className={`w-full min-w-0 rounded-xl shadow-md p-4 sm:p-6 ${darkMode
-          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          ? "bg-[#151d30] border border-slate-800"
           : "bg-white"
         }`}
     >
@@ -451,3 +451,5 @@ const CompanyForm = ({
 
 
 export default CompanyForm;
+
+

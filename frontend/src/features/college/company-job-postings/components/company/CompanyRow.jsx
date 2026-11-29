@@ -1,4 +1,4 @@
-import { Eye, Pencil, Trash2, MapPin, Mail, CalendarDays } from "lucide-react";
+﻿import { Eye, Pencil, Trash2, MapPin, Mail, CalendarDays } from "lucide-react";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -16,7 +16,7 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
   const status = company.status || "Not specified";
 
   return (
-    <tr className={`border-b transition ${darkMode ? "border-[#3D3D3D] hover:bg-[#1A1A1A]" : "hover:bg-slate-50"}`}>
+    <tr className={`border-b transition ${darkMode ? "border-slate-800 hover:bg-[#0b1220]" : "hover:bg-slate-50"}`}>
       <td className={`px-4 py-4 font-medium whitespace-nowrap ${darkMode ? "text-white" : "text-slate-800"}`}>
         {company.name || company.company || "-"}
       </td>
@@ -30,7 +30,7 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
         </div>
       </td>
 
-      <td className={`px-4 py-4 font-semibold whitespace-nowrap ${darkMode ? "text-[#00bea3]" : "text-green-600"}`}>
+      <td className={`px-4 py-4 font-semibold whitespace-nowrap ${darkMode ? "text-blue-500" : "text-green-600"}`}>
         {company.package || "-"}
       </td>
 
@@ -47,7 +47,7 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
 
       <td className="px-4 py-4 whitespace-nowrap">
         <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-          darkMode ? "bg-[#00bea3]/10 text-[#00bea3]" : "bg-green-50 text-green-700"
+          darkMode ? "bg-blue-600/10 text-blue-500" : "bg-green-50 text-green-700"
         }`}>
           {status}
         </span>
@@ -63,7 +63,7 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
       <td className="px-4 py-4">
         <div className="flex justify-center gap-3">
           <button type="button" title="View company" aria-label="View company" onClick={() => onView(company)}
-            className={darkMode ? "text-[#ff6d34] hover:text-[#ff6d34]/80" : "text-blue-600 hover:text-blue-800"}>
+            className={darkMode ? "text-blue-500 hover:text-blue-500/80" : "text-blue-600 hover:text-blue-800"}>
             <Eye size={18} />
           </button>
           <button type="button" title="Edit company" aria-label="Edit company" onClick={() => onEdit(company)}
@@ -81,3 +81,5 @@ const CompanyRow = ({ company, onView, onEdit, onDelete, darkMode }) => {
 };
 
 export default CompanyRow;
+
+
