@@ -47,6 +47,36 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
         )
       )
     `);
+    conditions.push(`
+      (
+        NOT EXISTS (
+          SELECT 1 FROM drive_eligibility de
+          WHERE de.drive_id = $${driveIdx}
+            AND de.eligible_batches IS NOT NULL
+            AND array_length(de.eligible_batches, 1) > 0
+        )
+        OR students.batch::text = ANY(
+          SELECT UNNEST(de.eligible_batches)::text
+          FROM drive_eligibility de
+          WHERE de.drive_id = $${driveIdx}
+        )
+      )
+    `);
+    conditions.push(`
+      (
+        NOT EXISTS (
+          SELECT 1 FROM drive_eligibility de
+          WHERE de.drive_id = $${driveIdx}
+            AND de.eligible_courses IS NOT NULL
+            AND array_length(de.eligible_courses, 1) > 0
+        )
+        OR students.course::text = ANY(
+          SELECT UNNEST(de.eligible_courses)::text
+          FROM drive_eligibility de
+          WHERE de.drive_id = $${driveIdx}
+        )
+      )
+    `);
   } else {
     conditions.push(`cgpa >= $1`);
     conditions.push(`id NOT IN (

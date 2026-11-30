@@ -112,6 +112,7 @@ const StudentNominationContent = () => {
     bulkShortlist,
     nominateStudent,
     updateNomination,
+    removeNomination,
     refreshData,
   } = useStudentNomination(selectedDriveId);
 
@@ -631,7 +632,13 @@ const StudentNominationContent = () => {
             setShowRemoveModal(false);
             setRemovingStudent(null);
           }}
-          onRemove={async () => {
+                   onRemove={async () => {
+            const res = await removeNomination(removingStudent?.id);
+            if (res?.success === false) {
+              toast.error(res.message || "Failed to remove nomination.");
+            } else {
+              toast.success(`${removingStudent?.name || "Student"} removed from nominations.`);
+            }
             await refreshData();
             setShowRemoveModal(false);
             setRemovingStudent(null);
