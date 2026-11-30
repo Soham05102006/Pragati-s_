@@ -47,6 +47,7 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
         )
       )
     `);
+    // Batch: empty eligible_batches = no restriction
     conditions.push(`
       (
         NOT EXISTS (
@@ -56,12 +57,13 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
             AND array_length(de.eligible_batches, 1) > 0
         )
         OR students.batch::text = ANY(
-          SELECT UNNEST(de.eligible_batches)::text
+          SELECT UNNEST(de.eligible_batches)
           FROM drive_eligibility de
           WHERE de.drive_id = $${driveIdx}
         )
       )
     `);
+    // Course: empty eligible_courses = no restriction
     conditions.push(`
       (
         NOT EXISTS (
@@ -70,9 +72,9 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
             AND de.eligible_courses IS NOT NULL
             AND array_length(de.eligible_courses, 1) > 0
         )
-        OR students.course::text = ANY(
-          SELECT UNNEST(de.eligible_courses)::text
-          FROM drive_eligibility de
+        OR LOWER(TRIM(students.course)) = ANY(
+          SELECT LOWER(TRIM(c))
+          FROM drive_eligibility de, UNNEST(de.eligible_courses) AS c
           WHERE de.drive_id = $${driveIdx}
         )
       )

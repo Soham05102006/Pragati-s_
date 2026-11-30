@@ -7,7 +7,7 @@ export const SummaryCards = ({ darkMode, data }) => {
       label: "Top Recruiter",
       value: data?.topRecruiter ?? "N/A",
       icon: Award,
-      iconBg: "bg-gradient-to-br from-orange-50 to-amber-50 text-[#ff6d34] border border-orange-200/80",
+      iconBg: "bg-gradient-to-br from-blue-50 to-amber-50 text-[#8FB4F5] border border-blue-200/80",
     },
     {
       label: "Active Drives",
@@ -19,7 +19,7 @@ export const SummaryCards = ({ darkMode, data }) => {
       label: "Total Companies",
       value: data?.totalCompanies ?? 0,
       icon: Building2,
-      iconBg: "bg-gradient-to-br from-orange-50 to-rose-50 text-[#ff6d34] border border-orange-200/80",
+      iconBg: "bg-gradient-to-br from-blue-50 to-rose-50 text-[#8FB4F5] border border-blue-200/80",
     },
   ];
 

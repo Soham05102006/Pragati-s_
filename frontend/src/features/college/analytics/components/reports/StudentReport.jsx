@@ -17,8 +17,8 @@ export const StudentReport = ({ darkMode, data = null, loading }) => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: "9-10", value: data.cgpaRanges.range_9_10, color: "from-teal-50 to-emerald-50 text-[#00bea3]" },
-              { label: "8-9", value: data.cgpaRanges.range_8_9, color: "from-orange-50 to-amber-50 text-[#ff6d34]" },
-              { label: "7-8", value: data.cgpaRanges.range_7_8, color: "from-orange-50 to-rose-50 text-[#ff6d34]" },
+              { label: "8-9", value: data.cgpaRanges.range_8_9, color: "from-blue-50 to-amber-50 text-[#8FB4F5]" },
+              { label: "7-8", value: data.cgpaRanges.range_7_8, color: "from-blue-50 to-rose-50 text-[#8FB4F5]" },
               { label: "<7", value: data.cgpaRanges.range_below_7, color: "from-teal-50 to-cyan-50 text-[#00bea3]" },
             ].map(({ label, value, color }) => (
               <div key={label} className={`text-center p-3 rounded-xl bg-gradient-to-br ${color} border border-white/50`}>

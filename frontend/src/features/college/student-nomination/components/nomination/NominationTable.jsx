@@ -31,11 +31,11 @@ const NominationTable = ({
       <div
         className={`w-full h-80 flex flex-col items-center justify-center rounded-3xl border gap-4 ${
           darkMode
-            ? "bg-[#2D2D2D] border-[#3D3D3D] text-white"
+            ? "bg-[#0D1119] border-[#1F2A3D] text-white"
             : "bg-white border-slate-200 text-slate-800"
         }`}
       >
-        <Loader2 className="animate-spin text-[#ff7a00]" size={36} />
+        <Loader2 className="animate-spin text-[#1558C9]" size={36} />
         <span className="text-sm font-medium opacity-70">
           Loading eligible student roster...
         </span>
@@ -100,19 +100,19 @@ const NominationTable = ({
 
   const headerClass = `h-14 px-5 flex items-center text-xs font-semibold uppercase tracking-wider ${
     darkMode
-      ? "bg-[#1A1A1A]/60 text-gray-300 border-b border-[#3D3D3D]"
+      ? "bg-[#030407]/60 text-gray-300 border-b border-[#1F2A3D]"
       : "bg-slate-50 text-slate-500 border-b border-slate-200"
   }`;
 
   const rowClass = `h-16 px-5 flex items-center min-w-0 ${
-    darkMode ? "border-b border-[#3D3D3D]" : "border-b border-slate-200"
+    darkMode ? "border-b border-[#1F2A3D]" : "border-b border-slate-200"
   }`;
 
   return (
     <div
       className={`w-full overflow-hidden rounded-3xl border transition-all duration-300 ${
         darkMode
-          ? "bg-[#2D2D2D] border-[#3D3D3D] shadow-lg shadow-black/20"
+          ? "bg-[#0D1119] border-[#1F2A3D] shadow-lg shadow-black/20"
           : "bg-white border-slate-200 shadow-lg"
       }`}
     >
@@ -133,7 +133,7 @@ const NominationTable = ({
                   type="checkbox"
                   checked={allSelected}
                   onChange={(e) => onSelectAll(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#ff7a00] cursor-pointer"
+                  className="h-4 w-4 rounded accent-[#1558C9] cursor-pointer"
                   aria-label="Select all students"
                 />
               ) : (
@@ -180,7 +180,7 @@ const NominationTable = ({
                       checked={selectedIds.includes(studentId)}
                       onChange={() => onToggleSelect(studentId)}
                       onClick={(e) => e.stopPropagation()}
-                      className="h-4 w-4 rounded accent-[#ff7a00] cursor-pointer"
+                      className="h-4 w-4 rounded accent-[#1558C9] cursor-pointer"
                       aria-label={`Select ${studentName}`}
                     />
                   </div>
@@ -226,10 +226,10 @@ const NominationTable = ({
                       className={`flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 ${
                         isCurrentSelected && isDetailOpen
                           ? darkMode
-                            ? "bg-[#ff6d34] text-white"
-                            : "bg-[#ff7a00] text-white"
+                            ? "bg-[#1558C9] text-white"
+                            : "bg-[#1558C9] text-white"
                           : darkMode
-                          ? "bg-[#2D2D2D] text-gray-300 hover:bg-[#3D3D3D]"
+                          ? "bg-[#0D1119] text-gray-300 hover:bg-[#1F2A3D]"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                     >
@@ -239,7 +239,7 @@ const NominationTable = ({
                       type="button"
                       onClick={() => handleNominateClick(student)}
                       title="Nominate Student"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ff7a00] text-white hover:bg-[#e06b00] transition-all duration-200"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1558C9] text-white hover:bg-[#1249A8] transition-all duration-200"
                     >
                       <UserPlus size={17} />
                     </button>

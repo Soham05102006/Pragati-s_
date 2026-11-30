@@ -51,7 +51,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
 
   const base = `w-full rounded-2xl border transition-all duration-200 ${
     darkMode
-      ? "bg-[#2D2D2D] border-[#3D3D3D] text-white"
+      ? "bg-[#0D1119] border-[#1F2A3D] text-white"
       : "bg-white border-slate-200 text-slate-800"
   }`;
 
@@ -61,8 +61,8 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className={`${base} flex items-center gap-3 px-5 py-4 hover:border-[#ff7a00]/50 ${
-          isOpen ? "border-[#ff7a00] shadow-sm shadow-[#ff7a00]/10" : ""
+        className={`${base} flex items-center gap-3 px-5 py-4 hover:border-[#1558C9]/50 ${
+          isOpen ? "border-[#1558C9] shadow-sm shadow-[#1558C9]/10" : ""
         }`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -70,7 +70,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
         {/* Left icon */}
         <div
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-            darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+            darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
           }`}
         >
           <Briefcase size={16} strokeWidth={2.2} />
@@ -80,7 +80,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
         <div className="flex-1 min-w-0 text-left">
           {loading ? (
             <div className="flex items-center gap-2">
-              <Loader2 size={14} className="animate-spin text-[#ff7a00]" />
+              <Loader2 size={14} className="animate-spin text-[#1558C9]" />
               <span className={`text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
                 Loading drives…
               </span>
@@ -128,7 +128,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
         <div
           className={`absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-2xl border shadow-2xl ${
             darkMode
-              ? "bg-[#2D2D2D] border-[#3D3D3D] shadow-black/40"
+              ? "bg-[#0D1119] border-[#1F2A3D] shadow-black/40"
               : "bg-white border-slate-200 shadow-slate-200/60"
           }`}
           role="listbox"
@@ -139,8 +139,8 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
             onClick={() => { onDriveChange(null); setIsOpen(false); }}
             className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors border-b ${
               !selectedDriveId
-                ? darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-50 text-[#ff7a00]"
-                : darkMode ? "hover:bg-[#3D3D3D] text-slate-400 border-[#3D3D3D]" : "hover:bg-slate-50 text-slate-500 border-slate-100"
+                ? darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-50 text-[#1558C9]"
+                : darkMode ? "hover:bg-[#1F2A3D] text-slate-400 border-[#1F2A3D]" : "hover:bg-slate-50 text-slate-500 border-slate-100"
             }`}
             role="option"
             aria-selected={!selectedDriveId}
@@ -157,8 +157,8 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
                 onClick={() => { onDriveChange(drive.id); setIsOpen(false); }}
                 className={`w-full flex items-start gap-4 px-5 py-4 text-left transition-colors ${
                   isSelected
-                    ? darkMode ? "bg-[#ff6d34]/10" : "bg-orange-50"
-                    : darkMode ? "hover:bg-[#3D3D3D]" : "hover:bg-slate-50"
+                    ? darkMode ? "bg-[#1558C9]/10" : "bg-blue-50"
+                    : darkMode ? "hover:bg-[#1F2A3D]" : "hover:bg-slate-50"
                 }`}
                 role="option"
                 aria-selected={isSelected}
@@ -167,8 +167,8 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
                     isSelected
-                      ? darkMode ? "bg-[#ff6d34]/20 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
-                      : darkMode ? "bg-[#3D3D3D] text-slate-300" : "bg-slate-100 text-slate-600"
+                      ? darkMode ? "bg-[#1558C9]/20 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
+                      : darkMode ? "bg-[#1F2A3D] text-slate-300" : "bg-slate-100 text-slate-600"
                   }`}
                 >
                   {drive.company?.charAt(0).toUpperCase() || "?"}
@@ -177,7 +177,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
                 {/* Drive info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`font-semibold truncate ${isSelected ? darkMode ? "text-[#ff6d34]" : "text-[#ff7a00]" : ""}`}>
+                    <span className={`font-semibold truncate ${isSelected ? darkMode ? "text-[#8FB4F5]" : "text-[#1558C9]" : ""}`}>
                       {drive.company}
                     </span>
                     <span
@@ -196,7 +196,7 @@ const DriveSelector = ({ selectedDriveId, onDriveChange }) => {
                       {drive.role}
                     </span>
                     {drive.package && (
-                      <span className="font-medium text-[#ff7a00]">{drive.package}</span>
+                      <span className="font-medium text-[#1558C9]">{drive.package}</span>
                     )}
                     {drive.driveDate && (
                       <span className="flex items-center gap-1">

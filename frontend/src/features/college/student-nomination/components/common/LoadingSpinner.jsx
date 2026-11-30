@@ -14,8 +14,8 @@ const LoadingSpinner = ({ label = "Synchronizing records...", fullHeight = false
       <div
         className={`w-10 h-10 border-4 rounded-full motion-safe:animate-spin ${
           darkMode
-            ? "border-[#3D3D3D] border-t-[#ff6d34]"
-            : "border-slate-200 border-t-[#ff7a00]"
+            ? "border-[#1F2A3D] border-t-[#8FB4F5]"
+            : "border-slate-200 border-t-[#1558C9]"
         }`}
         role="status"
         aria-label="Loading"

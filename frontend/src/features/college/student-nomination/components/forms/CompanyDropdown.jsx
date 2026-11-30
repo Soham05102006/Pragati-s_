@@ -158,11 +158,11 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
         ? "border-red-500"
         : isOpen
         ? darkMode
-          ? "border-[#ff7a00] bg-[#1A1A1A]"
-          : "border-[#ff7a00] bg-white"
+          ? "border-[#1558C9] bg-[#030407]"
+          : "border-[#1558C9] bg-white"
         : darkMode
-        ? "border-[#3D3D3D] bg-[#1A1A1A] hover:border-[#ff7a00]/50"
-        : "border-slate-300 bg-white hover:border-[#ff7a00]/60"
+        ? "border-[#1F2A3D] bg-[#030407] hover:border-[#1558C9]/50"
+        : "border-slate-300 bg-white hover:border-[#1558C9]/60"
     }
   `;
 
@@ -171,7 +171,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
     rounded-2xl border shadow-2xl overflow-hidden
     ${
       darkMode
-        ? "bg-[#1E1E1E] border-[#3D3D3D] shadow-black/50"
+        ? "bg-[#1E1E1E] border-[#1F2A3D] shadow-black/50"
         : "bg-white border-slate-200 shadow-slate-200/80"
     }
   `;
@@ -181,14 +181,14 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
     ${
       isSelected
         ? darkMode
-          ? "bg-[#ff6d34]/10 text-[#ff6d34]"
-          : "bg-orange-50 text-[#ff7a00]"
+          ? "bg-[#1558C9]/10 text-[#8FB4F5]"
+          : "bg-blue-50 text-[#1558C9]"
         : focusedIdx === idx
         ? darkMode
-          ? "bg-[#2D2D2D]"
+          ? "bg-[#0D1119]"
           : "bg-slate-50"
         : darkMode
-        ? "hover:bg-[#2D2D2D]"
+        ? "hover:bg-[#0D1119]"
         : "hover:bg-slate-50"
     }
   `;
@@ -213,10 +213,10 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
             ${
               value
                 ? darkMode
-                  ? "bg-[#ff6d34]/15 text-[#ff6d34]"
-                  : "bg-orange-100 text-[#ff7a00]"
+                  ? "bg-[#1558C9]/15 text-[#8FB4F5]"
+                  : "bg-blue-100 text-[#1558C9]"
                 : darkMode
-                ? "bg-[#2D2D2D] text-slate-500"
+                ? "bg-[#0D1119] text-slate-500"
                 : "bg-slate-100 text-slate-400"
             }`}
         >
@@ -236,7 +236,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
         {value?.industry && (
           <span
             className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold
-              ${darkMode ? "bg-[#2D2D2D] text-slate-400" : "bg-slate-100 text-slate-500"}`}
+              ${darkMode ? "bg-[#0D1119] text-slate-400" : "bg-slate-100 text-slate-500"}`}
           >
             {value.industry}
           </span>
@@ -251,7 +251,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
             onClick={clear}
             onKeyDown={(e) => e.key === "Enter" && clear(e)}
             className={`shrink-0 rounded-md p-0.5 transition cursor-pointer
-              ${darkMode ? "hover:bg-[#3D3D3D] text-slate-400" : "hover:bg-slate-200 text-slate-500"}`}
+              ${darkMode ? "hover:bg-[#1F2A3D] text-slate-400" : "hover:bg-slate-200 text-slate-500"}`}
           >
             <X size={14} />
           </span>
@@ -271,7 +271,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
           {/* Search box */}
           <div
             className={`flex items-center gap-2 border-b px-3 py-2.5
-              ${darkMode ? "border-[#3D3D3D]" : "border-slate-100"}`}
+              ${darkMode ? "border-[#1F2A3D]" : "border-slate-100"}`}
           >
             <Search
               size={14}
@@ -292,7 +292,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className={`rounded p-0.5 cursor-pointer ${darkMode ? "hover:bg-[#3D3D3D] text-slate-400" : "hover:bg-slate-100 text-slate-400"}`}
+                className={`rounded p-0.5 cursor-pointer ${darkMode ? "hover:bg-[#1F2A3D] text-slate-400" : "hover:bg-slate-100 text-slate-400"}`}
               >
                 <X size={12} />
               </button>
@@ -307,7 +307,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
           >
             {/* Loading */}
             {loading && (
-              <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#ff7a00]">
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#1558C9]">
                 <Loader2 size={16} className="animate-spin" />
                 Loading companies…
               </div>
@@ -352,10 +352,10 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
                         ${
                           isSelected
                             ? darkMode
-                              ? "bg-[#ff6d34]/20 text-[#ff6d34]"
-                              : "bg-orange-100 text-[#ff7a00]"
+                              ? "bg-[#1558C9]/20 text-[#8FB4F5]"
+                              : "bg-blue-100 text-[#1558C9]"
                             : darkMode
-                            ? "bg-[#2D2D2D] text-slate-300"
+                            ? "bg-[#0D1119] text-slate-300"
                             : "bg-slate-100 text-slate-600"
                         }`}
                     >
@@ -380,7 +380,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
                     {isSelected && (
                       <CheckCircle2
                         size={15}
-                        className={`shrink-0 ${darkMode ? "text-[#ff6d34]" : "text-[#ff7a00]"}`}
+                        className={`shrink-0 ${darkMode ? "text-[#8FB4F5]" : "text-[#1558C9]"}`}
                       />
                     )}
                   </div>
@@ -393,7 +393,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
             <div
               className={`border-t px-4 py-2 text-[11px] ${
                 darkMode
-                  ? "border-[#3D3D3D] text-slate-600"
+                  ? "border-[#1F2A3D] text-slate-600"
                   : "border-slate-100 text-slate-400"
               }`}
             >

@@ -122,7 +122,7 @@ const NominationCard = ({
 
         // Dynamic base backgrounds and side/bottom borders
         const baseThemeClass = darkMode
-          ? "border-[#3D3D3D] bg-[#2D2D2D]"
+          ? "border-[#1F2A3D] bg-[#0D1119]"
           : "border-slate-200 bg-white";
 
         return (
@@ -141,8 +141,8 @@ const NominationCard = ({
                 <div
                   className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${
                     darkMode
-                      ? "bg-[#ff6d34]/15 text-[#ff6d34]"
-                      : "bg-orange-100 text-[#ff7a00]"
+                      ? "bg-[#1558C9]/15 text-[#8FB4F5]"
+                      : "bg-blue-100 text-[#1558C9]"
                   }`}
                 >
                   {getInitials(studentName)}
@@ -178,7 +178,7 @@ const NominationCard = ({
               <div
                 className={`px-5 pb-5 pt-4 border-t flex flex-col gap-4 transition-all duration-200 ${
                   darkMode
-                    ? "border-[#3D3D3D] bg-[#1A1A1A]/40"
+                    ? "border-[#1F2A3D] bg-[#030407]/40"
                     : "border-slate-100 bg-slate-50/60"
                 }`}
               >
@@ -341,7 +341,7 @@ const NominationCard = ({
                   <div
                     className={`flex items-center gap-2 text-xs border-t pt-3 ${
                       darkMode
-                        ? "border-[#3D3D3D] text-slate-500"
+                        ? "border-[#1F2A3D] text-slate-500"
                         : "border-slate-200 text-slate-400"
                     }`}
                   >
@@ -353,7 +353,7 @@ const NominationCard = ({
                 {/* Bottom Action Footer Row */}
                 <div
                   className={`flex items-center justify-end gap-2 pt-4 border-t ${
-                    darkMode ? "border-[#3D3D3D]" : "border-slate-100"
+                    darkMode ? "border-[#1F2A3D]" : "border-slate-100"
                   }`}
                 >
                   {activeTab === "eligible" ? (
@@ -363,7 +363,7 @@ const NominationCard = ({
                         e.stopPropagation();
                         onNominate?.(student);
                       }}
-                      className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-[#ff7a00] hover:bg-[#e06b00] text-white rounded-xl transition-all shadow-xs"
+                      className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-[#1558C9] hover:bg-[#1249A8] text-white rounded-xl transition-all shadow-xs"
                     >
                       <UserPlus size={15} /> Nominate Student
                     </button>
@@ -376,7 +376,7 @@ const NominationCard = ({
                             e.stopPropagation();
                             onEditNomination?.(student);
                           }}
-                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white hover:bg-amber-600 transition-all duration-200"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1558C9] text-white hover:bg-[#1249A8] transition-all duration-200"
                           title="Edit Nomination"
                         >
                           <Pencil size={16} strokeWidth={2} />
@@ -390,7 +390,7 @@ const NominationCard = ({
                             e.stopPropagation();
                             onReNominate?.(student);
                           }}
-                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white hover:bg-indigo-600 transition-all duration-200"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1558C9] text-white hover:bg-[#1249A8] transition-all duration-200"
                           title="Re-Nominate"
                         >
                           <RotateCcw size={16} strokeWidth={2} />

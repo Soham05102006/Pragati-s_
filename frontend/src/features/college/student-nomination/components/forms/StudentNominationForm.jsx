@@ -108,8 +108,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       errors[field]
         ? "border-red-500 focus:border-red-500"
         : darkMode
-        ? "border-[#3D3D3D] bg-[#1A1A1A] focus:border-[#ff7a00] text-white"
-        : "border-slate-300 bg-white focus:border-[#ff7a00] text-slate-800"
+        ? "border-[#1F2A3D] bg-[#030407] focus:border-[#1558C9] text-white"
+        : "border-slate-300 bg-white focus:border-[#1558C9] text-slate-800"
     }`;
 
   const labelCls = `mb-1.5 block text-sm font-medium`;
@@ -117,18 +117,18 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   return (
     <div
       className={`mx-auto w-full max-w-5xl rounded-3xl border shadow-xl ${
-        darkMode ? "border-[#3D3D3D] bg-[#2D2D2D] text-white" : "border-slate-200 bg-white text-slate-800"
+        darkMode ? "border-[#1F2A3D] bg-[#0D1119] text-white" : "border-slate-200 bg-white text-slate-800"
       }`}
     >
       {/* ── Header ─────────────────────────────────────────────────── */}
       <div
         className={`flex items-center gap-3 border-b px-8 py-6 ${
-          darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+          darkMode ? "border-[#1F2A3D]" : "border-slate-200"
         }`}
       >
         <div
           className={`rounded-2xl p-3 ${
-            darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+            darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
           }`}
         >
           <UserPlus size={24} />
@@ -148,12 +148,12 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
         {driveMode && (
           <div
             className={`flex items-start gap-4 rounded-2xl border p-5 ${
-              darkMode ? "border-[#ff6d34]/20 bg-[#ff6d34]/5" : "border-orange-200 bg-orange-50"
+              darkMode ? "border-[#8FB4F5]/20 bg-[#1558C9]/5" : "border-blue-200 bg-blue-50"
             }`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
-                darkMode ? "bg-[#ff6d34]/15 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+                darkMode ? "bg-[#1558C9]/15 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
               }`}
             >
               {selectedDrive?.company?.charAt(0)?.toUpperCase() || "D"}
@@ -169,7 +169,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                   <Briefcase size={11} /> {selectedDrive?.role || "—"}
                 </span>
                 {selectedDrive?.package && (
-                  <span className="font-semibold text-[#ff7a00]">{selectedDrive.package}</span>
+                  <span className="font-semibold text-[#1558C9]">{selectedDrive.package}</span>
                 )}
                 {selectedDrive?.driveDate && (
                   <span>
@@ -194,13 +194,13 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           <h3 className="mb-4 text-base font-semibold">Student Information</h3>
           <div
             className={`rounded-2xl border p-5 ${
-              darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-200 bg-slate-50"
+              darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-200 bg-slate-50"
             }`}
           >
             <div className="flex items-center gap-4">
               <div
                 className={`flex h-14 w-14 items-center justify-center rounded-2xl text-xl font-bold ${
-                  darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+                  darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
                 }`}
               >
                 {student?.name?.charAt(0)?.toUpperCase() || "S"}
@@ -213,7 +213,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
               </div>
             </div>
 
-            <div className={`my-4 border-t ${darkMode ? "border-[#3D3D3D]" : "border-slate-200"}`} />
+            <div className={`my-4 border-t ${darkMode ? "border-[#1F2A3D]" : "border-slate-200"}`} />
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[
@@ -274,7 +274,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                 <div
                   className={`flex h-[46px] items-center rounded-xl border px-4 text-sm font-medium ${
                     darkMode
-                      ? "border-[#3D3D3D] bg-[#1A1A1A] text-slate-300"
+                      ? "border-[#1F2A3D] bg-[#030407] text-slate-300"
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
@@ -303,7 +303,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                 <div
                   className={`flex h-[46px] items-center rounded-xl border px-4 text-sm font-medium ${
                     darkMode
-                      ? "border-[#3D3D3D] bg-[#1A1A1A] text-slate-300"
+                      ? "border-[#1F2A3D] bg-[#030407] text-slate-300"
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
@@ -332,10 +332,10 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
               <label className={labelCls}>Status</label>
               <div
                 className={`flex h-[46px] items-center rounded-xl border px-4 ${
-                  darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-200 bg-slate-50"
+                  darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-200 bg-slate-50"
                 }`}
               >
-                <span className="rounded-full bg-[#ff6d34]/10 px-3 py-1 text-xs font-semibold text-[#ff6d34]">
+                <span className="rounded-full bg-[#1558C9]/10 px-3 py-1 text-xs font-semibold text-[#8FB4F5]">
                   Nominated
                 </span>
               </div>
@@ -363,7 +363,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
         {/* ── Actions ─────────────────────────────────────────────── */}
         <div
           className={`flex items-center justify-end gap-4 border-t pt-6 ${
-            darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+            darkMode ? "border-[#1F2A3D]" : "border-slate-200"
           }`}
         >
           <button
@@ -371,7 +371,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
             onClick={onClose}
             className={`rounded-xl border px-6 py-3 text-sm font-medium transition cursor-pointer ${
               darkMode
-                ? "border-[#3D3D3D] text-gray-300 hover:bg-[#1A1A1A]"
+                ? "border-[#1F2A3D] text-gray-300 hover:bg-[#030407]"
                 : "border-slate-300 text-slate-700 hover:bg-slate-100"
             }`}
           >
@@ -380,7 +380,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           <button
             type="button"
             onClick={handleNominate}
-            className="rounded-xl bg-[#ff7a00] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#e06b00] active:scale-[0.98] cursor-pointer shadow-lg"
+            className="rounded-xl bg-[#1558C9] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#1249A8] active:scale-[0.98] cursor-pointer shadow-lg"
           >
             Nominate Student
           </button>
