@@ -118,7 +118,7 @@ const DepartmentTable = ({
         ? "bg-[#2D2D2D] border border-[#3D3D3D]"
         : "bg-white border border-gray-100"
     }`}>
-      <table className="w-full min-w-[680px]">
+      <table className="w-full min-w-170">
         <thead className={`border-b ${
           darkMode
             ? "bg-[#1A1A1A] border-[#3D3D3D]"

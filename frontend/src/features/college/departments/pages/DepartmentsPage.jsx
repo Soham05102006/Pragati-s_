@@ -106,7 +106,7 @@ const DepartmentsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
         <div className="min-w-0">
           <h1
-            className={`text-2xl sm:text-3xl font-bold break-words ${mainText}`}
+            className={`text-2xl sm:text-3xl font-bold wrap-break-words ${mainText}`}
           >
             {DEPARTMENT_PAGE.TITLE}
           </h1>
@@ -339,7 +339,7 @@ const DepartmentsPage = () => {
       {/* Add Department */}
       {showDepartmentForm && (
         <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-100 flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               closeDepartmentForm();
@@ -361,7 +361,7 @@ const DepartmentsPage = () => {
       {/* Edit Department */}
       {showEditForm && selectedDepartment && (
         <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-100 flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               closeEditDepartment();

@@ -9,7 +9,7 @@ const ActionCard = ({ icon: Icon, title, primary = false }) => (
       text-left
       ${
         primary
-          ? "border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+          ? "border-blue-100 bg-linear-to-br from-blue-50 to-indigo-50 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
           : "border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
       }
     `}
@@ -19,7 +19,7 @@ const ActionCard = ({ icon: Icon, title, primary = false }) => (
         flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
         ${
           primary
-            ? "bg-gradient-to-br from-blue-500 to-indigo-600 text-white"
+            ? "bg-linear-to-br from-blue-500 to-indigo-600 text-white"
             : "bg-gray-100 text-gray-600"
         }
       `}
@@ -48,7 +48,7 @@ const ProfileActions = () => {
       <div
         className="
           h-2
-          bg-gradient-to-r
+          bg-linear-to-r
           from-blue-500
           via-indigo-500
           to-violet-500

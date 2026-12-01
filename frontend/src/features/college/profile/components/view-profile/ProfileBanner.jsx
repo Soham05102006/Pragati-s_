@@ -60,7 +60,7 @@ export default function ProfileBanner({ profile }) {
           {/* College Logo */}
           <div className="flex justify-center lg:justify-start shrink-0">
             <div className="relative">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl p-[3px] bg-gradient-to-br from-[#60A5FA] via-[#2563EB] to-[#1E3A8A] shadow-lg shadow-blue-600/20">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl p-0.75 bg-linear-to-br from-[#60A5FA] via-[#2563EB] to-[#1E3A8A] shadow-lg shadow-blue-600/20">
                 <div
                   className={`w-full h-full rounded-[13px] overflow-hidden flex items-center justify-center ${
                     darkMode ? 'bg-[#111827]' : 'bg-slate-50'
@@ -73,7 +73,7 @@ export default function ProfileBanner({ profile }) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-4xl font-extrabold tracking-tight bg-gradient-to-br from-[#60A5FA] to-[#1D4ED8] bg-clip-text text-transparent">
+                    <span className="text-4xl font-extrabold tracking-tight bg-linear-to-br from-[#60A5FA] to-[#1D4ED8] bg-clip-text text-transparent">
                       {initials}
                     </span>
                   )}
@@ -113,7 +113,7 @@ export default function ProfileBanner({ profile }) {
                 </div>
 
                 <h1
-                  className={`text-2xl sm:text-3xl font-bold tracking-tight break-words ${
+                  className={`text-2xl sm:text-3xl font-bold tracking-tight wrap-break-words ${
                     darkMode ? 'text-white' : 'text-slate-900'
                   }`}
                 >

@@ -646,7 +646,7 @@ const OrganizationProfile = () => {
                 group flex items-center justify-center gap-2
                 px-7 py-3.5 rounded-xl
                 font-semibold text-white
-                bg-gradient-to-r from-[#0038CC] to-[#0047FF]
+                bg-linear-to-r from-[#0038CC] to-[#0047FF]
                 hover:from-[#002DA8] hover:to-[#003BD9]
                 shadow-[0_5px_20px_rgba(0,71,255,0.25)]
                 hover:shadow-[0_5px_25px_rgba(0,71,255,0.45)]

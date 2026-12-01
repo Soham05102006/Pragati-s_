@@ -87,7 +87,7 @@ export default function CollegeProfilePage() {
     return (
       <div className={pageWrapper}>
         <div
-          className={`w-full min-w-0 min-h-[350px] flex flex-col items-center justify-center rounded-2xl border ${cardBg}`}
+          className={`w-full min-w-0 min-h-87.5 flex flex-col items-center justify-center rounded-2xl border ${cardBg}`}
         >
           <div className="relative flex items-center justify-center mb-5">
             <div className="w-14 h-14 rounded-full border-[3px] border-[#2563EB]/20 border-t-[#2563EB] animate-spin" />
@@ -115,7 +115,7 @@ export default function CollegeProfilePage() {
     return (
       <div className={pageWrapper}>
         <div
-          className={`w-full min-w-0 min-h-[350px] flex flex-col items-center justify-center text-center p-5 sm:p-8 rounded-2xl border ${cardBg}`}
+          className={`w-full min-w-0 min-h-87.5 flex flex-col items-center justify-center text-center p-5 sm:p-8 rounded-2xl border ${cardBg}`}
         >
           <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
             <AlertCircle
@@ -150,7 +150,7 @@ export default function CollegeProfilePage() {
     return (
       <div className={pageWrapper}>
         <div
-          className={`w-full min-w-0 min-h-[380px] flex flex-col items-center justify-center text-center p-5 sm:p-10 rounded-2xl border ${cardBg}`}
+          className={`w-full min-w-0 min-h-95 flex flex-col items-center justify-center text-center p-5 sm:p-10 rounded-2xl border ${cardBg}`}
         >
           <div className="w-20 h-20 rounded-3xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center mb-6">
             <Building2
