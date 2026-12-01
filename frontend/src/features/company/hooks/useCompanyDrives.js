@@ -10,7 +10,7 @@ export const useCompanyDrives = () => {
     try {
       setLoading(true);
       const data = await drivesService.listDrives();
-      
+
       const formatted = data.map(d => ({
         id: d.driveId,
         driveName: `${d.jobTitle} Hiring Drive`,
@@ -57,7 +57,7 @@ export const useCompanyDrives = () => {
   const updateDrive = async (driveId, driveData) => {
     try {
       const response = await drivesService.updateDrive(driveId, driveData);
-      await fetchDrives(); // Refresh drive list
+      await fetchDrives();
       return response;
     } catch (err) {
       console.error('Failed to update drive:', err);
@@ -68,7 +68,7 @@ export const useCompanyDrives = () => {
   const closeDrive = async (driveId) => {
     try {
       const response = await drivesService.closeDrive(driveId);
-      await fetchDrives(); // Refresh drive list
+      await fetchDrives();
       return response;
     } catch (err) {
       console.error('Failed to close drive:', err);
@@ -79,7 +79,7 @@ export const useCompanyDrives = () => {
   const pauseDrive = async (driveId) => {
     try {
       const response = await drivesService.pauseDrive(driveId);
-      await fetchDrives(); // Refresh drive list
+      await fetchDrives();
       return response;
     } catch (err) {
       console.error('Failed to pause drive:', err);
@@ -94,6 +94,17 @@ export const useCompanyDrives = () => {
       return response;
     } catch (err) {
       console.error('Failed to activate drive:', err);
+      throw err;
+    }
+  };
+
+  const deleteDrive = async (driveId) => {
+    try {
+      const response = await drivesService.deleteDrive(driveId);
+      await fetchDrives(); // Drive disappears from the list
+      return response;
+    } catch (err) {
+      console.error('Failed to delete drive:', err);
       throw err;
     }
   };
@@ -115,8 +126,9 @@ export const useCompanyDrives = () => {
     updateDrive,
     closeDrive,
     pauseDrive,
-    fetchCandidates,
     activateDrive,
+    deleteDrive,
+    fetchCandidates,
     refetch: fetchDrives
   };
 };
