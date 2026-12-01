@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { validateDepartment } from "../../validations/departmentValidation";
 
@@ -35,11 +36,14 @@ const EditDepartmentForm = ({
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
+
     setFormData((prev) => ({
       ...prev,
       [name]:
         type === "number"
-          ? (value === "" ? "" : Number(value))
+          ? value === ""
+            ? ""
+            : Number(value)
           : value,
     }));
 
@@ -47,6 +51,7 @@ const EditDepartmentForm = ({
       ...prev,
       [name]: "",
     }));
+
     setSubmitError("");
   };
 
@@ -64,26 +69,49 @@ const EditDepartmentForm = ({
     try {
       setIsSubmitting(true);
       setSubmitError("");
+
       const result = await onSubmit?.(formData);
+
       if (result === false) {
         setSubmitError("Failed to update department. Please try again.");
       }
     } catch (err) {
-      setSubmitError(err?.response?.data?.message || err?.message || "Failed to update department.");
+      setSubmitError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to update department."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className={`w-full p-4 sm:p-6 md:p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
+    <div
+      className={`w-full p-4 sm:p-6 md:p-10 ${
+        darkMode ? "bg-[#080B12]" : "bg-white"
+      }`}
+    >
       <form onSubmit={handleSubmit}>
         {/* Header */}
-        <div className={`border-b pb-5 mb-6 sm:mb-8 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
-          <h2 className={`text-2xl sm:text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+        <div
+          className={`border-b pb-5 mb-6 sm:mb-8 ${
+            darkMode ? "border-[#263B60]" : "border-gray-200"
+          }`}
+        >
+          <h2
+            className={`text-2xl sm:text-3xl font-bold ${
+              darkMode ? "text-white" : "text-gray-800"
+            }`}
+          >
             Edit Department
           </h2>
-          <p className={`mt-2 text-sm sm:text-base ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+
+          <p
+            className={`mt-2 text-sm sm:text-base ${
+              darkMode ? "text-slate-400" : "text-gray-500"
+            }`}
+          >
             Update the department details below.
           </p>
         </div>
@@ -145,9 +173,9 @@ const EditDepartmentForm = ({
           />
         </div>
 
-        {/* Error message */}
+        {/* Error Message */}
         {submitError && (
-          <div className="mt-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
             {submitError}
           </div>
         )}
@@ -158,7 +186,11 @@ const EditDepartmentForm = ({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className={`w-full sm:w-auto px-6 py-3 rounded-lg border font-medium transition duration-200 ${darkMode ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+            className={`w-full sm:w-auto px-6 py-3 rounded-lg border font-medium transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${
+              darkMode
+                ? "border-[#263B60] text-gray-300 hover:bg-[#172554]"
+                : "border-gray-300 text-gray-700 hover:bg-gray-100"
+            }`}
           >
             Cancel
           </button>
@@ -166,7 +198,9 @@ const EditDepartmentForm = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`w-full sm:w-auto px-6 py-3 rounded-lg bg-[#0047FF] hover:bg-[#2962FF] text-white font-semibold shadow-md transition duration-200 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
+            className={`w-full sm:w-auto px-6 py-3 rounded-lg bg-[#0047FF] hover:bg-[#0038CC] text-white font-semibold shadow-lg shadow-blue-600/20 hover:shadow-blue-600/30 transition-all duration-200 ${
+              isSubmitting ? "opacity-70 cursor-not-allowed" : ""
+            }`}
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </button>
@@ -176,33 +210,29 @@ const EditDepartmentForm = ({
   );
 };
 
-const InputField = ({
-  label,
-  error,
-  darkMode,
-  ...props
-}) => (
+const InputField = ({ label, error, darkMode, ...props }) => (
   <div className="min-w-0">
-    <label className={`block mb-2 text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+    <label
+      className={`block mb-2 text-sm font-semibold ${
+        darkMode ? "text-gray-300" : "text-gray-700"
+      }`}
+    >
       {label}
     </label>
 
     <input
       {...props}
-      className={`w-full min-w-0 rounded-lg border px-4 py-3 outline-none transition-all duration-200
-        ${
-          error
-            ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
-            : darkMode
-              ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#0047FF] focus:ring-4 focus:ring-[#0047FF]/20"
-              : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-[#0047FF] focus:ring-4 focus:ring-blue-200"
-        }`}
+      className={`w-full min-w-0 rounded-lg border px-4 py-3 outline-none transition-all duration-200 ${
+        error
+          ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
+          : darkMode
+            ? "border-[#263B60] bg-[#111827] text-white placeholder-slate-500 focus:border-[#0047FF] focus:ring-4 focus:ring-[#0047FF]/20"
+            : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-[#0047FF] focus:ring-4 focus:ring-blue-200"
+      }`}
     />
 
     {error && (
-      <p className="mt-2 text-sm text-red-500">
-        {error}
-      </p>
+      <p className="mt-2 text-sm text-red-500">{error}</p>
     )}
   </div>
 );
