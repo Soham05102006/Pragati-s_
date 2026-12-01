@@ -6,25 +6,25 @@ const cards = [
     key: "totalStudents",
     label: "Total Students",
     icon: Users,
-    iconBg: "bg-gradient-to-br from-blue-50 to-amber-50 text-[#8FB4F5] border border-blue-200/80",
+    iconBg: "bg-gradient-to-br from-[#1558C9] to-[#1249A8] text-white border border-[#1558C9]/40",
   },
   {
     key: "totalPlaced",
     label: "Total Placed",
     icon: GraduationCap,
-    iconBg: "bg-gradient-to-br from-teal-50 to-emerald-50 text-[#00bea3] border border-teal-200/80",
+    iconBg: "bg-gradient-to-br from-[#1558C9] to-[#1249A8] text-white border border-[#1558C9]/40",
   },
   {
     key: "placementRate",
     label: "Placement Rate",
     icon: TrendingUp,
-    iconBg: "bg-gradient-to-br from-blue-50 to-rose-50 text-[#8FB4F5] border border-blue-200/80",
+    iconBg: "bg-gradient-to-br from-[#1558C9] to-[#1249A8] text-white border border-[#1558C9]/40",
   },
   {
     key: "averagePackage",
     label: "Avg Package",
     icon: IndianRupee,
-    iconBg: "bg-gradient-to-br from-teal-50 to-cyan-50 text-[#00bea3] border border-teal-200/80",
+    iconBg: "bg-gradient-to-br from-[#1558C9] to-[#1249A8] text-white border border-[#1558C9]/40",
   },
 ];
 
