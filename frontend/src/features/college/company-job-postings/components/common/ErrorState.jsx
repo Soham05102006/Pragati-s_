@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft, X } from "lucide-react";
 
 const ErrorState = ({
@@ -104,7 +104,7 @@ const ErrorState = ({
               aria-label="Dismiss alert"
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                 darkMode
-                  ? "border-[#3D3D3D] bg-[#222] text-gray-300 hover:text-white hover:bg-[#333]"
+                  ? "border-slate-800 bg-[#222] text-gray-300 hover:text-white hover:bg-[#333]"
                   : "border-slate-300 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 shadow-xs"
               }`}
             >
@@ -131,3 +131,5 @@ const ErrorState = ({
 };
 
 export default ErrorState;
+
+

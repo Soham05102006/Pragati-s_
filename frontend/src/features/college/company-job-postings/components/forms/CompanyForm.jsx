@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+﻿import { useEffect, useReducer, useState } from "react";
 import { Building2, MapPin, IndianRupee, Mail, Plus } from "lucide-react";
 import { validateCompany } from "../../validations/companyJobPostingValidation";
 
@@ -172,16 +172,12 @@ const CompanyForm = ({
       setIsSubmitting(true);
 
 
-      await onSubmit(formData);
-
-
+      const success = await onSubmit(formData);
+      if (success === false) return;
 
       dispatch({
-
         type: "reset",
-
         payload: getInitialFormData()
-
       });
 
 
@@ -209,7 +205,7 @@ const CompanyForm = ({
 
     <div
       className={`w-full min-w-0 rounded-xl shadow-md p-4 sm:p-6 ${darkMode
-          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          ? "bg-[#151d30] border border-slate-800"
           : "bg-white"
         }`}
     >
@@ -405,7 +401,7 @@ const CompanyForm = ({
 
           disabled={isSubmitting}
 
-          className={`w-full bg-[#ff6d34] text-white py-3 rounded-lg flex justify-center items-center gap-2 ${isSubmitting
+          className={`w-full bg-gradient-to-r from-[#080D1B] to-[#2563EB] hover:from-[#050914] hover:to-[#1D4ED8] text-white py-3 rounded-lg flex justify-center items-center gap-2 transition-all ${isSubmitting
               ?
               "opacity-75 cursor-not-allowed"
               :
@@ -455,3 +451,5 @@ const CompanyForm = ({
 
 
 export default CompanyForm;
+
+

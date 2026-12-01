@@ -2,8 +2,6 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool } from "../config/db.js";
-import dotenv from "dotenv";
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,6 +103,7 @@ export const migrationFiles = [
   "064_add_admin_profile_and_settings.sql",
   "068_backfill_configured_departments.sql",
   "069_seed_notification_templates.sql",
+  "069_sync_selected_nominations_with_shortlists.sql"
 ];
 
 export async function runMigrationsFresh(options = {}) {
@@ -123,7 +122,7 @@ export async function runMigrationsFresh(options = {}) {
     if (tables.length > 0) {
       const tableNames = tables.map((t) => `\"${schema}\".\"${t.tablename}\"`).join(", ");
       await queryRunner.query(`DROP TABLE IF EXISTS ${tableNames} CASCADE;`);
-      console.log(`Γ£ö Dropped ${tables.length} existing tables.`);
+      console.log(`✔ Dropped ${tables.length} existing tables.`);
     }
 
     const { rows: types } = await queryRunner.query(`
@@ -136,12 +135,12 @@ export async function runMigrationsFresh(options = {}) {
     if (types.length > 0) {
       const typeNames = types.map((t) => `\"${schema}\".\"${t.typname}\"`).join(", ");
       await queryRunner.query(`DROP TYPE IF EXISTS ${typeNames} CASCADE;`);
-      console.log(`Γ£ö Dropped ${types.length} existing custom types.`);
+      console.log(`✔ Dropped ${types.length} existing custom types.`);
     }
 
     console.log("Database clean slate ready.");
   } catch (error) {
-    console.error("Γ¥î Failed to drop existing database objects:", error);
+    console.error("❌ Failed to drop existing database objects:", error);
     throw error;
   }
 }
@@ -267,6 +266,12 @@ export async function runMigrations(options = {}) {
 
   const queryRunner = targetClient || targetPool;
   await ensureSchemaMigrationsTable(queryRunner, schema);
+
+  const { rows: executedRows } = await queryRunner.query(
+    "SELECT name FROM schema_migrations ORDER BY executed_at ASC"
+  );
+  const executedSet = new Set(executedRows.map((r) => r.name));
+
   let completed = 0;
   let skipped = 0;
   let warnings = 0;
@@ -275,11 +280,17 @@ export async function runMigrations(options = {}) {
     const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
     const filePath = path.join(targetDir, file);
     if (!hasVirtual && !fs.existsSync(filePath)) {
-      console.warn(`ΓÜá∩╕Å File not found: ${filePath}`);
+      console.warn(`⚠️ File not found: ${filePath}`);
       continue;
     }
 
-    console.log(`Γû╢ Running: ${file}`);
+    if (executedSet.has(file)) {
+      console.log(`⏩ Skipped (already executed): ${file}`);
+      skipped += 1;
+      continue;
+    }
+
+    console.log(`▶ Running: ${file}`);
     const sql = hasVirtual ? options.virtualMigrations[file] : fs.readFileSync(filePath, "utf8");
     const statements = splitSqlStatements(sql);
 
@@ -318,7 +329,7 @@ export async function runMigrations(options = {}) {
         [file]
       );
       await client.query("COMMIT");
-      console.log(`Γ£ö Completed: ${file}`);
+      console.log(`✔ Completed: ${file}`);
       completed += 1;
     } catch (error) {
       try {
@@ -339,14 +350,14 @@ export async function runMigrations(options = {}) {
           }
           await verifyMigrationPostconditions(client, file, schema);
           await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
-          console.log(`Γ£ö Recorded already-applied migration with verified postconditions: ${file}`);
+          console.log(`✔ Recorded already-applied migration with verified postconditions: ${file}`);
           completed += 1;
         } catch (verifyErr) {
-          console.error(`Γ¥î Migration ${file} failed postcondition verification after duplicate error: ${verifyErr.message}`);
+          console.error(`❌ Migration ${file} failed postcondition verification after duplicate error: ${verifyErr.message}`);
           throw verifyErr;
         }
       } else {
-        console.error(`Γ¥î Fatal migration error in ${file}:`, error);
+        console.error(`❌ Fatal migration error in ${file}:`, error);
         throw error;
       }
     } finally {
@@ -357,7 +368,7 @@ export async function runMigrations(options = {}) {
   }
 
   console.log("\n==============================");
-  console.log(`Γ£à Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
+  console.log(`✅ Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
   console.log("==============================\n");
 
   return { completed, skipped, warnings };
@@ -381,9 +392,8 @@ if (isMainModule) {
       await runMigrations();
       process.exit(0);
     } catch (error) {
-      console.error("\n≡ƒÆÑ Fatal error during migration process:", error);
+      console.error("\n💥 Fatal error during migration process:", error);
       process.exit(1);
     }
   })();
 }
-

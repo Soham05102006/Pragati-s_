@@ -108,13 +108,13 @@ const CollegePerformanceTable = ({
               </th>
 
               <th
-                className={`w-24 sm:w-28 text-right py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                className={`text-left py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold ${
                   darkMode
                     ? "text-gray-300"
                     : "text-gray-700"
                 }`}
               >
-                Rate
+                Selection Rate
               </th>
             </tr>
           </thead>
@@ -165,19 +165,18 @@ const CollegePerformanceTable = ({
                   >
                     {/* Rank */}
                     <td
-                      className={`py-2.5 px-2 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                      className={`py-2.5 px-2 sm:px-3 text-xs sm:text-sm whitespace-nowrap ${
                         darkMode
-                          ? "text-white"
-                          : "text-gray-800"
+                          ? "text-gray-300"
+                          : "text-gray-700"
                       }`}
                     >
-                      <div className="flex items-center gap-1 sm:gap-1.5">
+                      <div className="flex items-center gap-2">
                         {isTopRank && (
-                          <span className="text-yellow-500 text-sm sm:text-base">
+                          <span className="text-yellow-500 text-lg">
                             🏆
                           </span>
                         )}
-
                         #{index + 1}
                       </div>
                     </td>

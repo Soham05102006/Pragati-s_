@@ -45,6 +45,7 @@ const getGroupCandidates = async (companyId, recipientGroup) => {
   return result.rows;
 };
 
+// created_at ko UTC timestamptz ki tarah return karte hain taaki frontend par time sahi dikhe
 const listNotifications = async (intUserId) => {
   const query = `
     SELECT 
@@ -64,10 +65,42 @@ const listNotifications = async (intUserId) => {
   return result.rows;
 };
 
+const getUnreadCount = async (intUserId) => {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS count
+     FROM notifications
+     WHERE user_id = $1 AND is_read = false`,
+    [intUserId]
+  );
+  return result.rows[0].count;
+};
+
+// created_at ko touch nahi karte, isliye time same rahega
+const markAsRead = async (intUserId, notificationId) => {
+  const result = await pool.query(
+    `UPDATE notifications
+     SET is_read = true
+     WHERE id = $1 AND user_id = $2
+     RETURNING id AS "notificationId", is_read AS "isRead", created_at AS "createdAt"`,
+    [notificationId, intUserId]
+  );
+  return result.rows[0] || null;
+};
+
+const markAllAsRead = async (intUserId) => {
+  const result = await pool.query(
+    `UPDATE notifications
+     SET is_read = true
+     WHERE user_id = $1 AND is_read = false`,
+    [intUserId]
+  );
+  return { updated: result.rowCount };
+};
+
 const sendNotification = async (companyId, intUserId, payload) => {
   const recipientGroup = payload.recipientGroup || payload.recipient || payload.recipientId;
   const { title, message, channels = ['email'] } = payload;
-  
+
   if (!recipientGroup) {
     throw new Error('Please select a recipient');
   }
@@ -79,20 +112,19 @@ const sendNotification = async (companyId, intUserId, payload) => {
   const candidates = await getGroupCandidates(companyId, recipientGroup);
   const recipientCount = candidates.length;
 
-  // Save notification record and dispatch to all candidates
   let notificationId = null;
 
   for (const c of candidates) {
     if (channels.includes('email') && c.email) {
       await sendGeneralEmail(c.email, title, message);
     }
-    
-    // Insert into notifications table so it's reflected on the student portal
+
+    // Student portal ke liye notification (is_read default false = bright/unread)
     if (c.userId) {
       try {
         const notifResult = await pool.query(
-          `INSERT INTO notifications (user_id, title, message, type, link_url)
-           VALUES ($1, $2, $3, 'info', '')
+          `INSERT INTO notifications (user_id, title, message, type, link_url, is_read)
+           VALUES ($1, $2, $3, 'info', '', false)
            RETURNING id`,
           [c.userId, title, message]
         );
@@ -103,11 +135,11 @@ const sendNotification = async (companyId, intUserId, payload) => {
     }
   }
 
-  // Also log a copy under the company's user_id so it appears in history
+  // Company ki history copy: pehle se read (dull) rakhte hain
   try {
     const notifResult = await pool.query(
-      `INSERT INTO notifications (user_id, title, message, type, link_url)
-       VALUES ($1, $2, $3, 'info', '')
+      `INSERT INTO notifications (user_id, title, message, type, link_url, is_read)
+       VALUES ($1, $2, $3, 'info', '', true)
        RETURNING id`,
       [intUserId, title, message]
     );
@@ -116,13 +148,18 @@ const sendNotification = async (companyId, intUserId, payload) => {
     console.error('Error inserting company notification history:', err.message);
   }
 
-  return { success: true, message: 'Notification sent successfully', notificationId: notificationId || 1, recipientCount };
+  return {
+    success: true,
+    message: 'Notification sent successfully',
+    notificationId: notificationId || 1,
+    recipientCount
+  };
 };
 
 const scheduleNotification = async (companyId, intUserId, payload) => {
   const recipientGroup = payload.recipientGroup || payload.recipient || payload.recipientId;
-  const { title, message, channels = ['email'], scheduleTime } = payload;
-  
+  const { title, message } = payload;
+
   if (!recipientGroup) {
     throw new Error('Please select a recipient');
   }
@@ -131,12 +168,15 @@ const scheduleNotification = async (companyId, intUserId, payload) => {
     throw new Error('Title and message are required');
   }
 
-  // For now, treat scheduled notifications as immediate sends since admin_notifications table doesn't exist
+  // admin_notifications table nahi hai, isliye abhi immediate send
   return await sendNotification(companyId, intUserId, payload);
 };
 
 export {
   listNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
   sendNotification,
   scheduleNotification,
   getGroupCandidates

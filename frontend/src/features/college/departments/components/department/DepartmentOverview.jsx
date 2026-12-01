@@ -30,8 +30,8 @@ const DepartmentOverview = ({
       value: totalDepartments,
       icon: "🏢",
       color: darkMode
-        ? "bg-orange-500/20 text-orange-400"
-        : "bg-orange-100 text-orange-600",
+        ? "bg-[#0047FF]/20 text-blue-400"
+        : "bg-blue-100 text-[#0047FF]",
     },
     {
       title: "Students",
@@ -52,18 +52,18 @@ const DepartmentOverview = ({
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
       {cards.map((card) => (
         <div
           key={card.title}
-          className={`rounded-xl border p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 ${
+          className={`rounded-xl border p-4 sm:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 ${
             darkMode
               ? "bg-[#242424] border-[#3D3D3D]"
               : "bg-white border-gray-200"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p
                 className={`text-sm font-medium ${
                   darkMode ? "text-gray-400" : "text-gray-500"
@@ -73,7 +73,7 @@ const DepartmentOverview = ({
               </p>
 
               <h3
-                className={`text-3xl font-bold mt-3 ${
+                className={`text-2xl sm:text-3xl font-bold mt-2 sm:mt-3 ${
                   darkMode ? "text-white" : "text-gray-900"
                 }`}
               >
@@ -82,7 +82,7 @@ const DepartmentOverview = ({
             </div>
 
             <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${card.color}`}
+              className={`shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-xl sm:text-2xl ${card.color}`}
             >
               {card.icon}
             </div>

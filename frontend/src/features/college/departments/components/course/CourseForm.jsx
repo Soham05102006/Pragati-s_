@@ -151,7 +151,7 @@ const CourseForm = ({
     }
   };
 
-  const inputClass = `w-full rounded-lg border px-4 py-3 outline-none transition focus:ring-2 focus:ring-[#ff6d34] ${
+  const inputClass = `w-full min-w-0 rounded-lg border px-4 py-3 outline-none transition focus:ring-2 focus:ring-[#0047FF] focus:border-[#0047FF] ${
     darkMode
       ? "bg-[#1A1A1A] border-[#444] text-white"
       : "bg-white border-gray-300 text-gray-900"
@@ -278,7 +278,7 @@ const CourseForm = ({
           type="button"
           onClick={onCancel}
           disabled={submitting}
-          className={`px-5 py-3 rounded-lg border font-medium transition disabled:opacity-50 ${
+          className={`w-full sm:w-auto px-5 py-3 rounded-lg border font-medium transition disabled:opacity-50 ${
             darkMode
               ? "border-[#555] text-gray-300 hover:bg-[#3D3D3D]"
               : "border-gray-300 text-gray-700 hover:bg-gray-100"
@@ -290,7 +290,7 @@ const CourseForm = ({
         <button
           type="submit"
           disabled={submitting}
-          className="px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#0047FF] hover:bg-[#2962FF] text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting
             ? "Saving..."

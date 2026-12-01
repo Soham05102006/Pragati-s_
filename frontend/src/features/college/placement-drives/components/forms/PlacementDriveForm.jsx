@@ -80,6 +80,62 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
     setErrors(clearedErrors);
   };
 
+  const steps = ["details", "eligibility", "rounds"];
+
+  const validateStep = (step) => {
+    const stepErrors =
+      step === "details"
+        ? validatePlacementDrive(formData)
+        : step === "eligibility"
+          ? validateEligibility(formData.eligibility)
+          : {};
+
+    setErrors((prev) => ({
+      ...prev,
+      ...stepErrors,
+    }));
+
+    return Object.keys(stepErrors).length === 0;
+  };
+
+  const handleNext = () => {
+    if (!validateStep(activeTab)) {
+      toast.error("Please complete the required fields before continuing.");
+      return;
+    }
+
+    const nextIndex = steps.indexOf(activeTab) + 1;
+    if (nextIndex < steps.length) {
+      setActiveTab(steps[nextIndex]);
+    }
+  };
+
+  const handlePrevious = () => {
+    const previousIndex = steps.indexOf(activeTab) - 1;
+    if (previousIndex >= 0) {
+      setActiveTab(steps[previousIndex]);
+    }
+  };
+
+  const handleTabNavigation = (targetTab) => {
+    const targetIndex = steps.indexOf(targetTab);
+    for (let index = 0; index < targetIndex; index += 1) {
+      const step = steps[index];
+      const stepErrors =
+        step === "details"
+          ? validatePlacementDrive(formData)
+          : validateEligibility(formData.eligibility);
+
+      if (Object.keys(stepErrors).length > 0) {
+        setErrors((prev) => ({ ...prev, ...stepErrors }));
+        setActiveTab(step);
+        toast.error("Please complete the required fields before continuing.");
+        return;
+      }
+    }
+    setActiveTab(targetTab);
+  };
+
   const handleRoundsChange = (newRounds) => {
     setFormData((prev) => ({
       ...prev,
@@ -155,7 +211,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
         <div className={`flex border-b px-6 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
           <button
             type="button"
-            onClick={() => setActiveTab("details")}
+            onClick={() => handleTabNavigation("details")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "details"
                 ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
@@ -166,7 +222,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("eligibility")}
+            onClick={() => handleTabNavigation("eligibility")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "eligibility"
                 ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
@@ -177,7 +233,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("rounds")}
+            onClick={() => handleTabNavigation("rounds")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "rounds"
                 ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
@@ -402,29 +458,54 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
         </div>
 
         {/* Footer */}
-        <div className={`flex items-center justify-end gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#1A1A1A]' : 'text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSubmitting
-              ? initialData
-                ? "Saving..."
-                : "Creating..."
-              : initialData
-                ? "Save Changes"
-                : "Create Drive"}
-          </button>
+        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
+          <div className="flex items-center gap-2">
+            {activeTab !== "details" && (
+              <button
+                type="button"
+                onClick={handlePrevious}
+                disabled={isSubmitting}
+                className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors disabled:opacity-60 ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#2D2D2D]' : 'text-gray-600 border-gray-200 hover:bg-white'}`}
+              >
+                Previous
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#1A1A1A]' : 'text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+            >
+              Cancel
+            </button>
+            {activeTab !== "rounds" ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={isSubmitting}
+                className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isSubmitting
+                  ? initialData
+                    ? "Saving..."
+                    : "Creating..."
+                  : initialData
+                    ? "Save Changes"
+                    : "Create Drive"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

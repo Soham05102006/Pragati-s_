@@ -61,20 +61,20 @@ const ConfirmationModal = ({
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm">
       <div
         className={`w-full max-w-md rounded-3xl border shadow-2xl transition-all duration-300 ${
-          darkMode ? "border-[#3D3D3D] bg-[#2D2D2D] text-white" : "border-slate-200 bg-white text-slate-800"
+          darkMode ? "border-[#1F2A3D] bg-[#0D1119] text-white" : "border-slate-200 bg-white text-slate-800"
         }`}
       >
         {/* Header Section */}
         <div
           className={`flex items-center justify-between border-b px-6 py-5 ${
-            darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+            darkMode ? "border-[#1F2A3D]" : "border-slate-200"
           }`}
         >
           <h2 className="text-xl font-bold">{title}</h2>
           <button
             onClick={onCancel}
             className={`rounded-lg p-2 transition cursor-pointer ${
-              darkMode ? "hover:bg-[#1A1A1A] text-slate-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-700"
+              darkMode ? "hover:bg-[#030407] text-slate-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-700"
             }`}
           >
             <X size={20} />
@@ -94,7 +94,7 @@ const ConfirmationModal = ({
         {/* Action Button Controls Footer */}
         <div
           className={`flex justify-end gap-3 border-t px-6 py-5 ${
-            darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+            darkMode ? "border-[#1F2A3D]" : "border-slate-200"
           }`}
         >
           <button
@@ -102,7 +102,7 @@ const ConfirmationModal = ({
             onClick={onCancel}
             disabled={loading}
             className={`rounded-xl px-5 py-2.5 font-medium transition cursor-pointer ${
-              darkMode ? "bg-[#1A1A1A] text-gray-300 hover:bg-[#3D3D3D] border border-[#3D3D3D]" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              darkMode ? "bg-[#030407] text-gray-300 hover:bg-[#1F2A3D] border border-[#1F2A3D]" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
             {cancelText}

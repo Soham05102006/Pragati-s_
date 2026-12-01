@@ -9,7 +9,7 @@ export const RefreshButton = ({ onClick, loading = false, darkMode = false }) =>
       loading ? "opacity-50 cursor-not-allowed" : "hover:shadow-sm"
     } ${
       darkMode
-        ? "border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]"
+        ? "border-[#1F2A3D] text-gray-300 hover:bg-[#1F2A3D]"
         : "border-gray-200 text-gray-600 hover:bg-gray-50"
     }`}
   >

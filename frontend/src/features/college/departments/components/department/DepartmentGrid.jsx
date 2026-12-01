@@ -17,10 +17,10 @@ const DepartmentGrid = ({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:hidden">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:hidden">
       {departments.map((department) => (
         <DepartmentCard
-          key={department.id}
+          key={department.id ?? `configured-${department.name}`}
           department={department}
           onView={onView}
           onEdit={onEdit}

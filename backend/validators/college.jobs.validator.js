@@ -108,67 +108,67 @@ const validateCreateJob = (req, res, next) => {
 =========================== */
 
 const validateJobPosting = (req, res, next) => {
-    const {
-        role,
-        company,
-        status,
-        department_ids,
-        department,
-        location,
-        package: pkg,
-        cgpa,
-        batch,
-        deadline,
-        jobDescription,
-        hiringProcess
-    } = req.body;
+    const role = req.body.role ?? req.body.job_title ?? req.body.jobTitle;
+    const company = req.body.company;
+    const company_id = req.body.company_id;
+    const department_ids = req.body.department_ids;
+    const department = req.body.department;
+    const status = req.body.status;
+    const location = req.body.location;
+    const pkg = req.body.package;
 
-    if (status !== undefined && !["Open", "Closed"].includes(status))
+    const cgpaRaw = req.body.cgpa_limit ?? req.body.cgpa;
+    const deadline = req.body.application_deadline ?? req.body.deadline;
+    const jobDescription = req.body.job_description ?? req.body.jobDescription;
+    const hiringProcess = req.body.hiring_process ?? req.body.hiringProcess;
+
+    if (status !== undefined && !["Open", "Closed"].includes(status)) {
         return res.status(400).json({
             message: "Status must be Open or Closed"
         });
+    }
 
-    if (!role)
+    if (!role) {
         return res.status(400).json({
             message: "Job role is required"
         });
+    }
 
-
-    if (!company)
+    if (!company && !company_id) {
         return res.status(400).json({
             message: "Company is required"
         });
-
+    }
 
     if (
         (!Array.isArray(department_ids) || department_ids.length === 0) &&
         !department
-    )
+    ) {
         return res.status(400).json({
             message: "At least one department is required"
         });
+    }
 
     if (department_ids !== undefined && (
         !Array.isArray(department_ids) ||
-        department_ids.some((id) => !Number.isInteger(Number(id)) || Number(id) <= 0)
+        department_ids.some(id => !Number.isInteger(Number(id)) || Number(id) <= 0)
     )) {
         return res.status(400).json({
             message: "Department IDs must be an array of positive integers"
         });
     }
 
-
-    if (!location)
+    if (!location) {
         return res.status(400).json({
             message: "Location is required"
         });
+    }
 
-
-    if (!pkg)
+    if (!pkg) {
         return res.status(400).json({
             message: "Package is required"
         });
-
+    }
 
     const packageRegex = /^(\d+(\.\d+)?)\s*(LPA)?$/i;
 
@@ -178,52 +178,49 @@ const validateJobPosting = (req, res, next) => {
         });
     }
 
-
-    const cgpaValue = Number(cgpa);
-
-    if (!cgpa || isNaN(cgpaValue)) {
+    if (cgpaRaw === undefined || cgpaRaw === null || cgpaRaw === "") {
         return res.status(400).json({
             message: "Valid CGPA is required"
         });
     }
 
+    const cgpaValue = Number(cgpaRaw);
 
-    if (cgpaValue < 0 || cgpaValue > 10) {
+    if (!Number.isFinite(cgpaValue) || cgpaValue < 0 || cgpaValue > 10) {
         return res.status(400).json({
             message: "CGPA must be between 0 and 10"
         });
     }
 
-
-    if (!batch)
+    if (!req.body.batch) {
         return res.status(400).json({
             message: "Batch is required"
         });
+    }
 
-
-    if (!deadline)
+    if (!deadline) {
         return res.status(400).json({
             message: "Deadline is required"
         });
+    }
 
-
-    if (!jobDescription)
+    if (!jobDescription) {
         return res.status(400).json({
             message: "Job Description is required"
         });
+    }
 
-
-    if (jobDescription.length < 10)
+    if (jobDescription.length < 10) {
         return res.status(400).json({
             message: "Job Description must contain minimum 10 characters"
         });
+    }
 
-
-    if (!hiringProcess)
+    if (!hiringProcess) {
         return res.status(400).json({
             message: "Hiring Process is required"
         });
-
+    }
 
     next();
 };
@@ -400,3 +397,4 @@ export {
 
     validateEligibility,
 };
+

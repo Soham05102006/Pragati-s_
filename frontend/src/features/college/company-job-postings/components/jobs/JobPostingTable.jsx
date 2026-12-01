@@ -1,4 +1,4 @@
-import JobPostingCard from "./JobPostingCard";
+﻿import JobPostingCard from "./JobPostingCard";
 
 const JobPostingTable = ({
   jobs,
@@ -8,9 +8,9 @@ const JobPostingTable = ({
   darkMode,
 }) => {
   return (
-    <div className={`rounded-xl shadow-md ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+    <div className={`rounded-2xl shadow-sm overflow-hidden ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
 
-      <div className={`border-b px-6 py-4 ${darkMode ? 'border-[#3D3D3D]' : ''}`}>
+      <div className={`border-b px-4 sm:px-6 py-4 ${darkMode ? 'border-slate-800' : ''}`}>
 
         <h2 className={`text-xl font-semibold ${darkMode ? 'text-white' : 'text-slate-700'}`}>
           Job Postings
@@ -18,7 +18,7 @@ const JobPostingTable = ({
 
       </div>
 
-      <div className="grid gap-5 p-6">
+      <div className="grid gap-4 sm:gap-5 p-3 sm:p-6">
 
         {jobs.map((job) => (
           <JobPostingCard
@@ -38,3 +38,5 @@ const JobPostingTable = ({
 };
 
 export default JobPostingTable;
+
+

@@ -24,21 +24,21 @@ const NominationDetails = ({ student, isOpen, onClose }) => {
 
   const labelClass = darkMode ? "text-slate-400" : "text-slate-500";
   const cardBgClass = darkMode
-    ? "border-[#3D3D3D] bg-[#1A1A1A]"
+    ? "border-[#1F2A3D] bg-[#030407]"
     : "border-slate-200 bg-slate-50";
 
   return (
     <div
       className={`flex h-full w-full flex-col overflow-hidden rounded-3xl border transition-all duration-300 ${
         darkMode
-          ? "border-[#3D3D3D] bg-[#2D2D2D]"
+          ? "border-[#1F2A3D] bg-[#0D1119]"
           : "border-slate-200 bg-white"
       }`}
     >
       {/* Header */}
       <div
         className={`flex items-center justify-between border-b p-6 ${
-          darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+          darkMode ? "border-[#1F2A3D]" : "border-slate-200"
         }`}
       >
         <div>
@@ -58,7 +58,7 @@ const NominationDetails = ({ student, isOpen, onClose }) => {
           onClick={onClose}
           aria-label="Close details drawer"
           className={`rounded-xl p-2 transition-colors ${
-            darkMode ? "hover:bg-[#1A1A1A]" : "hover:bg-slate-100"
+            darkMode ? "hover:bg-[#030407]" : "hover:bg-slate-100"
           }`}
         >
           <X size={18} />

@@ -68,7 +68,7 @@ const PlacementDrivesPage = () => {
   // Loading / Error Handlers
   if (loading) {
     return (
-      <div className={`flex items-center justify-center min-h-[500px] ${darkMode ? 'bg-[#1A1A1A]' : ''}`}>
+      <div className={`flex items-center justify-center min-h-1 ${darkMode ? 'bg-[#1A1A1A]' : ''}`}>
         <LoadingSpinner message="Loading placement drives data..." darkMode={darkMode} />
       </div>
     );
@@ -164,22 +164,20 @@ const PlacementDrivesPage = () => {
             <div className={`flex items-center border rounded-lg p-0.5 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-250 bg-gray-50'}`}>
               <button
                 onClick={() => setViewMode("table")}
-                className={`p-1.5 rounded-md transition-all ${
-                  viewMode === "table"
+                className={`p-1.5 rounded-md transition-all ${viewMode === "table"
                     ? darkMode ? "bg-[#2D2D2D] text-[#ff6d34] shadow-sm" : "bg-white text-gray-800 shadow-sm"
                     : darkMode ? "text-gray-400 hover:text-gray-300" : "text-gray-400 hover:text-gray-600"
-                }`}
+                  }`}
                 title="Table View"
               >
                 <Table size={16} />
               </button>
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-1.5 rounded-md transition-all ${
-                  viewMode === "grid"
+                className={`p-1.5 rounded-md transition-all ${viewMode === "grid"
                     ? darkMode ? "bg-[#2D2D2D] text-[#ff6d34] shadow-sm" : "bg-white text-gray-800 shadow-sm"
                     : darkMode ? "text-gray-400 hover:text-gray-300" : "text-gray-400 hover:text-gray-600"
-                }`}
+                  }`}
                 title="Grid Card View"
               >
                 <Grid size={16} />
