@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import CompanyStatusBadge from "./CompanyStatusBadge";
 import AdminTableEmptyState from "./AdminTableEmptyState";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 export default function ActiveDrivesTable({ drives, loading = false, darkMode = false }) {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function ActiveDrivesTable({ drives, loading = false, darkMode = 
           day: "2-digit",
           month: "short",
           year: "numeric",
+          timeZone: getAdminTimezone(),
         });
   };
 

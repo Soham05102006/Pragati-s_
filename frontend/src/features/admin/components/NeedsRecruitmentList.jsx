@@ -1,3 +1,5 @@
+import { getAdminTimezone } from "../utils/adminDateTime";
+
 function NeedsRecruitmentList({ colleges = [], darkMode = false }) {
     return (
         <div className={`rounded-lg shadow p-5 mt-6 transition ${darkMode ? "bg-slate-950 shadow-black/30 border border-slate-700" : "bg-white"}`}>
@@ -41,7 +43,7 @@ function NeedsRecruitmentList({ colleges = [], darkMode = false }) {
                                                 Last Drive:
                                                 {" "}
                                                 {college.lastDriveAt
-                                                    ? new Date(college.lastDriveAt).toLocaleDateString()
+                                                    ? new Date(college.lastDriveAt).toLocaleDateString(undefined, { timeZone: getAdminTimezone() })
                                                     : "No previous drives"}
                                             </p>
                                         </div>

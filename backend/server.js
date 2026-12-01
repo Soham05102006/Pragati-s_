@@ -11,6 +11,7 @@ import { startNotificationDigestScheduler } from "./services/notification.servic
 import { ensureStudentAuthSchema } from "./services/studentAuth.service.js";
 import { ensureStudentAssessmentSchema } from "./services/studentAssessmentSchema.service.js";
 import { ensureMentorProjectsSchema } from "./models/mentorProject.model.js";
+import { ensureTwoFactorSchema } from "./services/twoFactor.service.js";
 
 import adminDashboardRoutes from "./routes/admin.dashboard.routes.js";
 import adminCollegeRoutes from "./routes/admin.college.routes.js";
@@ -207,6 +208,8 @@ connectDB()
     catch (error) { console.error("⚠️ Student assessment schema initialization failed:", error.message); }
     try { await ensureMentorProjectsSchema(); console.log("✅ Mentor projects schema ready"); }
     catch (error) { console.error("⚠️ Mentor projects schema initialization failed:", error.message); }
+    try { await ensureTwoFactorSchema(); console.log("✅ Two-factor auth schema ready"); }
+    catch (error) { console.error("⚠️ Two-factor auth schema initialization failed:", error.message); }
     try { await initializeLiveSessionModule(); console.log("✅ Live session module initialized"); }
     catch (error) { console.error("⚠️ Live session module initialization failed:", error.message); }
     try { await initializeAssignmentModule(); console.log("✅ Assignment module initialized"); }

@@ -1,6 +1,7 @@
 // admin.drive.service.js
 
 import { pool } from '../config/db.js';
+import { notifyAdminsWithPreference } from './admin.preferences.service.js';
 
 const STAGE_ORDER = [
   'application', 'screening', 'training', 'shortlist', 'interviews', 'selection'
@@ -311,6 +312,11 @@ export const freezeDrive = async (id, adminId) => {
     );
 
     await client.query('COMMIT');
+
+    notifyAdminsWithPreference('emailNotifications', {
+      title: 'Recruitment Drive Frozen',
+      message: `Recruitment drive #${id} was frozen by an administrator.`,
+    }).catch(() => {});
 
     return {
       status: updateResult.rows[0].status,

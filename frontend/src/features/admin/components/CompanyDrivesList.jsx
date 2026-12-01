@@ -1,3 +1,5 @@
+import { getAdminTimezone } from "../utils/adminDateTime";
+
 export default function CompanyDrivesList({ activeDrives = [], darkMode = false }) {
 
   const formatDate = (date) => {
@@ -8,6 +10,7 @@ export default function CompanyDrivesList({ activeDrives = [], darkMode = false 
       day: "2-digit",
       month: "short",
       year: "numeric",
+      timeZone: getAdminTimezone(),
     });
   };
 

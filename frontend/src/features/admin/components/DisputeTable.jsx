@@ -3,6 +3,7 @@ import DisputeStatusBadge from "./DisputeStatusBadge";
 import DisputePriorityBadge from "./DisputePriorityBadge";
 import DisputeTypeBadge from "./DisputeTypeBadge";
 import AdminTableEmptyState from "./AdminTableEmptyState";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 const SkeletonRow = ({ isDark }) => (
   <tr className="animate-pulse">
@@ -38,6 +39,7 @@ const formatDate = (createdAt) => {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: getAdminTimezone(),
   });
 };
 

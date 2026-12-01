@@ -2,6 +2,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import AddNoteModal from "./AddNoteModal";
 import { addDisputeNote } from "../services/adminService";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 export default function AdminNotesPanel({
   notes = [],
@@ -83,7 +84,7 @@ export default function AdminNotesPanel({
                       }`}
                   >
                     {note.createdAt || note.created_at
-                      ? new Date(note.createdAt || note.created_at).toLocaleString()
+                      ? new Date(note.createdAt || note.created_at).toLocaleString(undefined, { timeZone: getAdminTimezone() })
                       : ""}
                   </span>
                 </div>

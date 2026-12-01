@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import AdminNavbar from "./adminNavbar/AdminNavbar";
 import AdminSidebar from "./adminSidebar/AdminSidebar";
 import AdminFooter from "./adminFooter/AdminFooter";
+import SystemAlertsBanner from "./components/SystemAlertsBanner";
 import { useAdminProfile } from "./hooks/useAdminProfile";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -35,6 +36,7 @@ const AdminLayout = () => {
         />
 
         <div className="flex-1 min-w-0 md:ml-[270px] flex flex-col min-h-screen overflow-x-hidden pt-16">
+          <SystemAlertsBanner darkMode={darkMode} />
           <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <Outlet
               context={{

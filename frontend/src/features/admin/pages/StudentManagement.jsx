@@ -61,7 +61,7 @@ export default function StudentManagement() {
   };
 
   // Contextual Analytics calculations
-  const verifiedCount = filteredStudents.filter((s) => s.profileVerified || s.status === "verified").length;
+  const verifiedCount = filteredStudents.filter((s) => s.profileVerified || (s.status || "").toLowerCase() === "verified").length;
   const highGpaCount = filteredStudents.filter((s) => parseFloat(s.gpa || 0) >= 8.0).length;
   const verifiedPercent = totalStudents > 0 ? Math.round((verifiedCount / totalStudents) * 100) : 0;
 

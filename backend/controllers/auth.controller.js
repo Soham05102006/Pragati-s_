@@ -3,6 +3,12 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
 import { verifyPassword } from "../utils/authPassword.js";
+import {
+  generateLoginOtp,
+  isTwoFactorEnabled,
+  verifyLoginOtp,
+} from "../services/twoFactor.service.js";
+import { sendTwoFactorCodeEmail } from "../services/mail.service.js";
 
 const ALLOWED_ROLES = ["student", "mentor", "admin", "college", "company"];
 
@@ -126,6 +132,45 @@ export const login = async (req, res) => {
     }
 
     const effectiveUserId = user.user_id || user.auth_user_id;
+
+    if (await isTwoFactorEnabled(user.user_id)) {
+      try {
+        const code = await generateLoginOtp(user.email);
+        if (process.env.NODE_ENV === "development") {
+          console.log(`🔐 [2FA DEV] Verification code for ${user.email}: ${code}`);
+        }
+        await sendTwoFactorCodeEmail({ toEmail: user.email, code });
+      } catch (otpError) {
+        console.error("2FA OTP dispatch failed:", otpError.message);
+        return res.status(503).json({
+          success: false,
+          message: "Could not send verification code. Please try again.",
+        });
+      }
+
+      const twoFactorToken = jwt.sign(
+        {
+          purpose: "2fa",
+          email: user.email,
+          authUserId: user.auth_user_id,
+          userId: user.uuid_id || effectiveUserId,
+          userPk: effectiveUserId,
+          role: user.role,
+          studentId: user.student_id || null,
+          name: user.full_name || user.email.split("@")[0],
+        },
+        jwtSecret,
+        { expiresIn: "10m" },
+      );
+
+      return res.status(200).json({
+        success: true,
+        requiresTwoFactor: true,
+        twoFactorToken,
+        message: "Verification code sent to your email",
+      });
+    }
+
     let effectiveStudentId = user.student_id;
 
     if (user.role === 'student' && !effectiveStudentId) {
@@ -184,6 +229,78 @@ export const login = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Login failed due to an internal server error",
+    });
+  }
+};
+
+export const verifyTwoFactor = async (req, res) => {
+  try {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication configuration error",
+      });
+    }
+
+    const { twoFactorToken, code } = req.body || {};
+    if (!twoFactorToken || !code) {
+      return res.status(400).json({
+        success: false,
+        message: "Verification token and code are required",
+      });
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(twoFactorToken, jwtSecret);
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: "Verification session expired. Please log in again.",
+      });
+    }
+
+    if (payload.purpose !== "2fa" || !payload.email) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid verification session",
+      });
+    }
+
+    const otpResult = await verifyLoginOtp(payload.email, code);
+    if (!otpResult.ok) {
+      return res.status(401).json({ success: false, message: otpResult.message });
+    }
+
+    const token = jwt.sign(
+      {
+        id: payload.userPk,
+        uid: payload.userPk,
+        userId: payload.userId,
+        authUserId: payload.authUserId,
+        email: payload.email,
+        role: payload.role,
+        studentId: payload.studentId || null,
+        name: payload.name,
+      },
+      jwtSecret,
+      { expiresIn: "7d" },
+    );
+
+    return res.status(200).json({
+      success: true,
+      token,
+      userId: payload.userId,
+      role: payload.role,
+      studentId: payload.studentId || null,
+      message: "Login successful",
+    });
+  } catch (error) {
+    console.error("verifyTwoFactor Error:", error.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Verification failed due to an internal server error",
     });
   }
 };

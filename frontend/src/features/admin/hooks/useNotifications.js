@@ -85,8 +85,8 @@ export default function useNotifications() {
   |--------------------------------------------------------------------------
   */
 
-  const [sortField, setSortField] = useState("subject");
-  const [sortOrder, setSortOrder] = useState("asc");
+  const [sortField, setSortField] = useState("sentAt");
+  const [sortOrder, setSortOrder] = useState("desc");
 
   /*
   |--------------------------------------------------------------------------
@@ -197,9 +197,9 @@ export default function useNotifications() {
           : b.recipientCount - a.recipientCount;
       }
 
-      return sortOrder === "asc"
-        ? a.sentAt.localeCompare(b.sentAt)
-        : b.sentAt.localeCompare(a.sentAt);
+      const dateA = new Date(a.sentAt || a.scheduledAt).getTime() || 0;
+      const dateB = new Date(b.sentAt || b.scheduledAt).getTime() || 0;
+      return sortOrder === "asc" ? dateA - dateB : dateB - dateA;
     });
 
     return sorted;

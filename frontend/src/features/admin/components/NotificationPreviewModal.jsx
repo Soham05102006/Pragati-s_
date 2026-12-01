@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X, Send, ArrowLeft, Loader2, Users, Mail, Bell, Calendar } from "lucide-react";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 const GROUP_LABELS = {
   all: "All Users",
@@ -151,7 +152,7 @@ const NotificationPreviewModal = ({
               <Calendar size={14} />
               {schedule.type === "now"
                 ? "Send Immediately"
-                : new Date(schedule.date).toLocaleString()}
+                : new Date(schedule.date).toLocaleString(undefined, { timeZone: getAdminTimezone() })}
             </p>
           </div>
         </div>

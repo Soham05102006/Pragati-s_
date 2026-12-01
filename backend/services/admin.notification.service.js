@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import notificationService from './notification.service.js';
+import { getAdminsWithPreference, notifyAdminsWithPreference } from './admin.preferences.service.js';
 
 export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', search = '', userId = null }) => {
   const offset = (page - 1) * limit;
@@ -407,11 +408,66 @@ export const processDueScheduledNotifications = async () => {
   return due.rows.length;
 };
 
+const runWeeklyDigest = async () => {
+  const admins = await getAdminsWithPreference('weeklyDigest');
+  if (admins.length === 0) return;
+
+  const [pendingCompanies, activeDrives, totalStudents] = await Promise.all([
+    pool.query(`SELECT COUNT(*)::int AS c FROM companies WHERE status = 'pending'`),
+    pool.query(`SELECT COUNT(*)::int AS c FROM recruitment_drives WHERE status = 'active'`),
+    pool.query(`SELECT COUNT(*)::int AS c FROM users WHERE role = 'student'`),
+  ]);
+
+  const message =
+    `Pending company approvals: ${pendingCompanies.rows[0].c}\n` +
+    `Active recruitment drives: ${activeDrives.rows[0].c}\n` +
+    `Registered students: ${totalStudents.rows[0].c}`;
+
+  await notificationService.sendNotification({
+    userIds: admins.map((a) => a.id),
+    title: 'Weekly Placement Analytics Digest',
+    message,
+    type: notificationService.NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT,
+    sendEmail: false,
+    sendPush: false,
+  });
+};
+
+const runAutoArchive = async () => {
+  const enabled = await getAdminsWithPreference('autoArchive');
+  if (enabled.length === 0) return;
+  await pool.query(
+    `UPDATE recruitment_drives
+     SET status = 'archived', updated_at = NOW()
+     WHERE status IN ('completed', 'closed')
+       AND updated_at < NOW() - INTERVAL '30 days'`
+  );
+};
+
+let lastDigestWeek = null;
+let lastAutoArchiveDay = null;
+
 export const startScheduledNotificationDispatcher = () => {
-  const run = () =>
-    processDueScheduledNotifications().catch((err) =>
-      console.error('[admin.notification] Scheduled dispatcher error:', err.message)
-    );
+  const run = async () => {
+    try {
+      await processDueScheduledNotifications();
+    } catch (err) {
+      console.error('[admin.notification] Scheduled dispatcher error:', err.message);
+    }
+
+    const now = new Date();
+    const weekKey = `${now.getFullYear()}-W${Math.ceil(((now - new Date(now.getFullYear(), 0, 1)) / 86400000 + new Date(now.getFullYear(), 0, 1).getDay() + 1) / 7)}`;
+    const dayKey = now.toISOString().slice(0, 10);
+
+    if (now.getDay() === 1 && now.getHours() === 9 && lastDigestWeek !== weekKey) {
+      lastDigestWeek = weekKey;
+      runWeeklyDigest().catch((err) => console.error('[admin.notification] Weekly digest failed:', err.message));
+    }
+    if (lastAutoArchiveDay !== dayKey) {
+      lastAutoArchiveDay = dayKey;
+      runAutoArchive().catch((err) => console.error('[admin.notification] Auto-archive failed:', err.message));
+    }
+  };
   run();
   setInterval(run, 15 * 1000);
 };
