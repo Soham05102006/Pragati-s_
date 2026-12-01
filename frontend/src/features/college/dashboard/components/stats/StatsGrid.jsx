@@ -1,4 +1,3 @@
-import StatsCard from "./StatsCard";
 import {
   Users,
   Briefcase,
@@ -11,50 +10,54 @@ import {
   UserCheck,
 } from "lucide-react";
 
+import StatsCard from "./StatsCard";
+
 const iconMap = {
   "Total Students": {
     icon: Users,
-    iconBg: "bg-gradient-to-br from-orange-50 to-amber-50 text-[#ff6d34] border border-orange-200/80",
+    iconBg: "bg-gradient-to-br from-orange-50 to-orange-100 text-[#ff6d34] border border-orange-100",
   },
-  "Active Drives": {
-    icon: Briefcase,
-    iconBg: "bg-gradient-to-br from-teal-50 to-emerald-50 text-[#00bea3] border border-teal-200/80",
-  },
-  Companies: {
-    icon: Building2,
-    iconBg: "bg-gradient-to-br from-orange-50 to-rose-50 text-[#ff6d34] border border-orange-200/80",
-  },
-  Placements: {
+  "Placements": {
     icon: Award,
-    iconBg: "bg-gradient-to-br from-teal-50 to-cyan-50 text-[#00bea3] border border-teal-200/80",
-  },
-  Departments: {
-    icon: Layers,
-    iconBg: "bg-gradient-to-br from-teal-50 to-green-50 text-[#00bea3] border border-teal-200/80",
-  },
-  "Job Postings": {
-    icon: ClipboardList,
-    iconBg: "bg-gradient-to-br from-orange-50 to-amber-50 text-[#ff6d34] border border-orange-200/80",
-  },
-  Nominations: {
-    icon: GraduationCap,
-    iconBg: "bg-gradient-to-br from-orange-50 to-yellow-50 text-[#ff6d34] border border-orange-200/80",
-  },
-  Shortlisted: {
-    icon: UserCheck,
-    iconBg: "bg-gradient-to-br from-teal-50 to-emerald-50 text-[#00bea3] border border-teal-200/80",
+    iconBg: "bg-gradient-to-br from-teal-50 to-teal-100 text-[#00bea3] border border-teal-100",
   },
   "Placement Rate": {
     icon: Percent,
-    iconBg: "bg-gradient-to-br from-teal-50 to-emerald-50 text-[#00bea3] border border-teal-200/80",
+    iconBg: "bg-gradient-to-br from-teal-50 to-teal-100 text-[#00bea3] border border-teal-100",
+  },
+  "Departments": {
+    icon: Layers,
+    iconBg: "bg-gradient-to-br from-teal-50 to-teal-100 text-[#00bea3] border border-teal-100",
+  },
+  "Active Drives": {
+    icon: Briefcase,
+    iconBg: "bg-gradient-to-br from-teal-50 to-teal-100 text-[#00bea3] border border-teal-100",
+  },
+  "Companies": {
+    icon: Building2,
+    iconBg: "bg-gradient-to-br from-orange-50 to-orange-100 text-[#ff6d34] border border-orange-100",
+  },
+  "Job Postings": {
+    icon: ClipboardList,
+    iconBg: "bg-gradient-to-br from-orange-50 to-orange-100 text-[#ff6d34] border border-orange-100",
+  },
+  "Nominations": {
+    icon: GraduationCap,
+    iconBg: "bg-gradient-to-br from-orange-50 to-orange-100 text-[#ff6d34] border border-orange-100",
+  },
+  "Shortlisted": {
+    icon: UserCheck,
+    iconBg: "bg-gradient-to-br from-teal-50 to-teal-100 text-[#00bea3] border border-teal-100",
   },
 };
 
 const StatsGrid = ({ darkMode, stats = [] }) => {
-  if (stats.length === 0) {
+  if (!stats.length) {
     return (
       <div className={`rounded-xl border p-6 text-sm ${
-        darkMode ? "bg-[#2D2D2D] border-[#3D3D3D] text-gray-400" : "bg-white border-gray-200 text-gray-500"
+        darkMode
+          ? "border-blue-300/15 bg-white/[0.04] text-gray-400"
+          : "border-blue-200 bg-white text-gray-500"
       }`}>
         No dashboard metrics are available for this account.
       </div>
@@ -62,12 +65,13 @@ const StatsGrid = ({ darkMode, stats = [] }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const config = iconMap[stat.title] || {
           icon: Users,
-          iconBg: "bg-gradient-to-br from-gray-50 to-slate-50 text-slate-600 border border-slate-100",
+          iconBg: "bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 border border-blue-100",
         };
+
         return (
           <StatsCard
             key={stat.id || stat.title}

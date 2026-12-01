@@ -225,56 +225,47 @@ const DashboardPage = () => {
 
         {/* Analytics */}
         <section className="space-y-5">
-
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className={`text-lg font-bold ${headingColor}`}>
                 Analytics & Insights
               </h2>
-
               <p className={`mt-1 text-xs ${mutedColor}`}>
                 Track admissions, placements and financial performance
               </p>
             </div>
 
-            <div className={`hidden sm:block rounded-lg border px-3 py-1.5 text-xs font-medium ${
+            <div className={`hidden sm:block rounded-full border px-3 py-1.5 text-xs font-medium ${
               darkMode
                 ? "border-blue-300/15 bg-blue-400/10 text-blue-200"
-                : "border-blue-200 bg-white/60 text-blue-600"
+                : "border-blue-200 bg-white/70 text-blue-600"
             }`}>
               College Analytics
             </div>
           </div>
 
-
-          {/* Admissions & Placement */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-
-            <div className={`min-w-0 rounded-2xl p-4 sm:p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${glassCard}`}>
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+            <div className="min-w-0">
               <AdmissionsChart
                 darkMode={darkMode}
                 data={admissionsAnalytics}
               />
             </div>
 
-            <div className={`min-w-0 rounded-2xl p-4 sm:p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${glassCard}`}>
+            <div className="min-w-0">
               <PlacementChart
                 darkMode={darkMode}
                 data={placementAnalytics}
               />
             </div>
 
+            <div className="min-w-0">
+              <RevenueChart
+                darkMode={darkMode}
+                data={revenueAnalytics}
+              />
+            </div>
           </div>
-
-
-          {/* Revenue Analytics */}
-          <div className={`min-w-0 rounded-2xl p-4 sm:p-5 backdrop-blur-2xl transition-all duration-300 hover:shadow-xl ${glassCard}`}>
-            <RevenueChart
-              darkMode={darkMode}
-              data={revenueAnalytics}
-            />
-          </div>
-
         </section>
 
 

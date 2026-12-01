@@ -1,23 +1,20 @@
 const ChartWrapper = ({ title, subtitle, children, badge, darkMode }) => {
   return (
-    <div className={`rounded-2xl border overflow-hidden ${
+    <section className={`h-full overflow-hidden rounded-2xl border transition-all duration-300 ${
       darkMode
-        ? "bg-[#2D2D2D] border-[#3D3D3D]"
-        : "bg-white border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.06)]"
+        ? "border-blue-300/15 bg-gradient-to-br from-[#1A3153] to-[#172B49] shadow-[0_10px_30px_rgba(0,0,0,0.14)] hover:border-blue-300/30"
+        : "border-blue-100 bg-white shadow-[0_10px_30px_rgba(37,99,235,0.06)] hover:border-blue-200"
     }`}>
-      
-      {/* Header */}
-      <div className="flex items-start justify-between px-5 py-5 sm:px-6">
-        <div>
-          <h1 className={`text-xl font-semibold tracking-tight ${
-            darkMode ? "text-white" : "text-gray-900"
+      <header className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <div className="min-w-0">
+          <h2 className={`text-base font-bold tracking-tight ${
+            darkMode ? "text-white" : "text-slate-800"
           }`}>
             {title}
-          </h1>
-
+          </h2>
           {subtitle && (
-            <p className={`text-sm mt-1 ${
-              darkMode ? "text-gray-400" : "text-gray-500"
+            <p className={`mt-1 text-xs ${
+              darkMode ? "text-blue-100/50" : "text-slate-500"
             }`}>
               {subtitle}
             </p>
@@ -25,44 +22,33 @@ const ChartWrapper = ({ title, subtitle, children, badge, darkMode }) => {
         </div>
 
         {badge && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff6d34]/10 px-3 py-1 text-xs font-medium text-[#ff6d34]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#ff6d34]" />
+          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+            darkMode
+              ? "border-blue-300/15 bg-blue-300/10 text-blue-200"
+              : "border-blue-100 bg-blue-50 text-blue-700"
+          }`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${
+              badge === "Live data" ? "bg-emerald-400" : "bg-slate-400"
+            }`} />
             {badge}
           </span>
         )}
-      </div>
+      </header>
 
-      {/* Separator */}
       <div className={`border-t ${
-        darkMode ? "border-[#3D3D3D]" : "border-gray-100"
+        darkMode ? "border-blue-300/10" : "border-slate-100"
       }`} />
 
-      {/* Chart Area */}
-      <div className="p-4 sm:p-6 w-full min-w-0">
-        <div
-          className={`
-            rounded-xl
-            ring-1
-            w-full
-            min-w-0
-            h-[320px]
-            sm:h-[360px]
-            lg:h-[380px]
-            min-h-[300px]
-            p-4
-            flex
-            flex-col
-            ${
-              darkMode
-                ? "bg-[#1A1A1A] ring-[#3D3D3D]"
-                : "bg-gray-50/70 ring-gray-100"
-            }
-          `}
-        >
+      <div className="w-full min-w-0 p-3 sm:p-4">
+        <div className={`h-[280px] min-h-[260px] w-full min-w-0 rounded-xl p-3 sm:h-[310px] sm:p-4 ${
+          darkMode
+            ? "bg-[#10213B]/75"
+            : "bg-gradient-to-br from-[#F7FAFF] to-[#EFF6FF]"
+        }`}>
           {children}
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

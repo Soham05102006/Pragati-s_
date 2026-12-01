@@ -7,8 +7,8 @@ const ActivityCard = ({ darkMode, title, description, timestamp, time, status })
   return (
     <div className={`flex items-start justify-between gap-3 p-4 rounded-xl border ${
       darkMode
-        ? "bg-[#1A1A1A] border-[#3D3D3D]"
-        : "bg-white border-gray-100 shadow-sm"
+        ? "bg-[#10213B] border-[#315783]"
+        : "bg-[#F4F8FF] border-blue-100 shadow-sm"
     }`}>
       <div className="min-w-0">
         <h3 className={`font-medium ${darkMode ? "text-gray-200" : "text-gray-800"}`}>{title}</h3>
@@ -32,7 +32,7 @@ const ActivityCard = ({ darkMode, title, description, timestamp, time, status })
               ? "bg-green-100 text-green-700"
               : displayStatus === "Pending"
               ? "bg-yellow-100 text-yellow-700"
-              : "bg-[#ff6d34]/10 text-[#ff6d34]"
+              : "bg-[#60A5FA]/10 text-[#60A5FA]"
           }`}
         >
           {displayStatus}

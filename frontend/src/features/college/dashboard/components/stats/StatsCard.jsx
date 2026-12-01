@@ -1,60 +1,77 @@
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-const StatsCard = ({ darkMode, title, value, change, trend = "up", icon: Icon, iconBg }) => {
+const StatsCard = ({
+  darkMode,
+  title,
+  value,
+  change,
+  trend = "up",
+  icon: Icon,
+  iconBg,
+}) => {
   const isUp = trend === "up";
   const isDown = trend === "down";
-  
-  const trendClass = isUp 
-    ? "bg-emerald-50 text-emerald-700" 
-    : isDown 
-      ? "bg-rose-50 text-rose-700" 
-      : "bg-gray-50 text-gray-600";
+
+  const trendClass = isUp
+    ? darkMode
+      ? "bg-emerald-400/10 text-emerald-300"
+      : "bg-emerald-50 text-emerald-700"
+    : isDown
+      ? darkMode
+        ? "bg-rose-400/10 text-rose-300"
+        : "bg-rose-50 text-rose-700"
+      : darkMode
+        ? "bg-slate-400/10 text-slate-300"
+        : "bg-slate-100 text-slate-600";
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between ${
+    <article className={`group relative isolate min-h-[145px] overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
       darkMode
-        ? "bg-[#2D2D2D] border-[#3D3D3D]"
-        : "bg-white border-gray-100"
+        ? "border-white/10 bg-white/[0.055] shadow-[0_8px_28px_rgba(0,0,0,0.16)] backdrop-blur-xl hover:border-blue-300/25 hover:bg-white/[0.085]"
+        : "border-blue-100 bg-white shadow-[0_8px_24px_rgba(37,99,235,0.06)] hover:border-blue-200 hover:shadow-blue-200/40"
     }`}>
-      <div className="flex justify-between items-start">
-        <div>
-          <p className={`text-xs font-bold tracking-wider uppercase ${
-            darkMode ? "text-gray-400" : "text-gray-400"
+      <div className={`pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full blur-2xl transition-opacity duration-300 ${
+        darkMode
+          ? "bg-blue-400/10 opacity-50 group-hover:opacity-100"
+          : "bg-blue-300/20 opacity-50 group-hover:opacity-100"
+      }`} />
+
+      <div className="relative z-10 flex h-full items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={`text-[11px] font-bold uppercase tracking-[0.13em] ${
+            darkMode ? "text-blue-100/65" : "text-slate-500"
           }`}>
             {title}
           </p>
 
-          <h3 className={`text-3xl font-extrabold mt-2 tracking-tight ${
-            darkMode ? "text-white" : "text-[#2D3436]"
+          <h3 className={`mt-2 text-3xl font-extrabold tracking-tight ${
+            darkMode ? "text-white" : "text-slate-800"
           }`}>
             {value}
           </h3>
+
+          {change !== null && change !== undefined && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${trendClass}`}>
+                {isUp ? <TrendingUp className="h-3 w-3" /> : isDown ? <TrendingDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+                {change}
+              </span>
+              <span className={`text-[10px] ${
+                darkMode ? "text-blue-100/45" : "text-slate-400"
+              }`}>
+                from last month
+              </span>
+            </div>
+          )}
         </div>
 
         {Icon && (
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${iconBg || "bg-indigo-50 text-indigo-600 border border-indigo-100"}`}>
-            <Icon className="w-5.5 h-5.5" />
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 ${iconBg}`}>
+            <Icon className="h-6 w-6" strokeWidth={2.2} />
           </div>
         )}
       </div>
-
-      {change !== null && change !== undefined && (
-        <div className="mt-5 flex items-center gap-2">
-          <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${trendClass}`}>
-            {isUp && <TrendingUp className="w-3 h-3" />}
-            {isDown && <TrendingDown className="w-3 h-3" />}
-            {!isUp && !isDown && <Minus className="w-3 h-3" />}
-            {change}
-          </span>
-
-          <span className={`text-xs font-medium ${
-            darkMode ? "text-gray-500" : "text-gray-400"
-          }`}>
-            from last month
-          </span>
-        </div>
-      )}
-    </div>
+    </article>
   );
 };
 
