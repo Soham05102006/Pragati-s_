@@ -89,3 +89,32 @@ export const sendCertificateEmail = async ({
     throw error;
   }
 };
+
+export const sendTwoFactorCodeEmail = async ({ toEmail, code }) => {
+  try {
+    const transporter = getTransporter();
+    const mailOptions = {
+      from:
+        process.env.SMTP_FROM ||
+        `"Pragati Placement Portal" <no-reply@pragati.com>`,
+      to: toEmail,
+      subject: "Your Pragati sign-in verification code",
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <h2 style="color: #2b6cb0; text-align: center;">Two-Factor Verification</h2>
+          <p>Use the code below to complete your sign-in. It expires in 10 minutes.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #2b6cb0;">${code}</span>
+          </div>
+          <p style="color: #718096; font-size: 12px; text-align: center;">If you did not attempt to sign in, please ignore this email and contact support.</p>
+        </div>
+      `,
+    };
+    const info = await transporter.sendMail(mailOptions);
+    console.log("📨 2FA code email sent: %s", info.messageId);
+    return info;
+  } catch (error) {
+    console.error("❌ Failed to send 2FA code email:", error);
+    throw error;
+  }
+};

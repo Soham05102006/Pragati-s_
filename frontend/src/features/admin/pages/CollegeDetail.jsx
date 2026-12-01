@@ -3,6 +3,7 @@ import CollegeStatusBadge from "../components/CollegeStatusBadge";
 import CollegeStatsCard from "../components/CollegeStatsCard";
 import CollegeActionButtons from "../components/CollegeActionButtons";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 function CollegeDetail() {
     const { college, darkMode } = useOutletContext();
@@ -97,7 +98,7 @@ function CollegeDetail() {
                                 new Date(
                                     pageCollege.verifiedAt
                                 )
-                                    .toLocaleDateString()
+                                    .toLocaleDateString(undefined, { timeZone: getAdminTimezone() })
                             }
                         </p>
                     }

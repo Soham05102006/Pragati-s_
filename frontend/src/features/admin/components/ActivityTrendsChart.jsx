@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,8 +12,14 @@ import {
 } from "recharts";
 import { TrendingUp, ArrowUpRight } from "lucide-react";
 
-const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTimeRange }) => {
+const ActivityTrendsChart = ({
+  trends = [],
+  darkMode = false,
+  timeRange,
+  setTimeRange,
+}) => {
   const navigate = useNavigate();
+
   const [activeSeries, setActiveSeries] = useState({
     drives: true,
     applications: true,
@@ -20,10 +27,13 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
   });
 
   const toggleSeries = (key) => {
-    setActiveSeries((prev) => ({ ...prev, [key]: !prev[key] }));
+    setActiveSeries((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   };
 
-  const safeData = Array.isArray(trends) && trends.length > 0 ? trends : [];
+  const safeData = Array.isArray(trends) ? trends : [];
 
   const timeRanges = [
     { label: "7 Days", value: "7d" },
@@ -33,176 +43,212 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
     { label: "All Time", value: "all" },
   ];
 
+  const textColor = darkMode ? "#9CA3AF" : "#6B7280";
+  const gridColor = darkMode ? "#383838" : "#E5E7EB";
+
   return (
     <div
-      className={`rounded-2xl border p-5 sm:p-6 shadow-sm transition-all duration-300 ${
-        darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"
+      className={`w-full min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 lg:p-6 shadow-sm transition-all duration-300 ${
+        darkMode
+          ? "bg-[#242424] border-[#383838]"
+          : "bg-white border-gray-100"
       }`}
     >
-      {/* Chart Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500/10 text-orange-500 border border-orange-500/20">
+      {/* Header */}
+      <div className="flex flex-col gap-4 mb-5">
+        <div className="flex items-start justify-between gap-3 min-w-0">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center bg-orange-500/10 text-orange-500 border border-orange-500/20">
               <TrendingUp className="w-4 h-4" />
             </div>
-            <h2
-              className={`text-lg font-bold tracking-tight ${
-                darkMode ? "text-white" : "text-gray-900"
-              }`}
-            >
-              Recruitment & Candidate Activity Trends
-            </h2>
-          </div>
-          <p
-            className={`text-xs mt-1 ${
-              darkMode ? "text-gray-400" : "text-gray-500"
-            }`}
-          >
-            Temporal volume of drives launched, student applications, and verified talent
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          {/* Chart-to-record Navigation */}
+            <div className="min-w-0">
+              <h2
+                className={`text-base sm:text-lg font-bold tracking-tight leading-snug ${
+                  darkMode ? "text-white" : "text-gray-900"
+                }`}
+              >
+                Recruitment & Candidate Activity Trends
+              </h2>
+
+              <p
+                className={`text-xs mt-1 leading-relaxed ${
+                  darkMode ? "text-gray-400" : "text-gray-500"
+                }`}
+              >
+                Temporal volume of drives launched, student applications,
+                and verified talent
+              </p>
+            </div>
+          </div>
+
           <button
             onClick={() => navigate("/admin/drives")}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition cursor-pointer"
+            className="hidden sm:inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 hover:underline transition cursor-pointer"
           >
-            Manage Drives <ArrowUpRight className="w-3.5 h-3.5" />
+            Manage Drives
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
+        </div>
 
-          {/* Time-range filter pills */}
-          <div
-            className={`flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${
-              darkMode
-                ? "bg-[#1E1E1E] border-[#383838]/60"
-                : "bg-gray-100 border-gray-200"
-            }`}
+        {/* Time range filters */}
+        <div
+          className={`w-full min-w-0 flex flex-wrap items-center gap-1 p-1 rounded-xl border ${
+            darkMode
+              ? "bg-[#1E1E1E] border-[#383838]/60"
+              : "bg-gray-100 border-gray-200"
+          }`}
+        >
+          {timeRanges.map((range) => {
+            const isSelected = (timeRange || "all") === range.value;
+
+            return (
+              <button
+                key={range.value}
+                onClick={() => setTimeRange && setTimeRange(range.value)}
+                className={`flex-1 min-w-[62px] px-2 py-2 text-[11px] sm:text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
+                  isSelected
+                    ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
+                    : darkMode
+                    ? "text-gray-400 hover:text-white hover:bg-[#2A2A2A]"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-white"
+                }`}
+              >
+                {range.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="sm:hidden">
+          <button
+            onClick={() => navigate("/admin/drives")}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-400 cursor-pointer"
           >
-            {timeRanges.map((range) => {
-              const isSelected = (timeRange || "all") === range.value;
-              return (
-                <button
-                  key={range.value}
-                  onClick={() => setTimeRange && setTimeRange(range.value)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
-                    isSelected
-                      ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
-                      : darkMode
-                      ? "text-gray-400 hover:text-white hover:bg-[#2A2A2A]"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-white"
-                  }`}
-                >
-                  {range.label}
-                </button>
-              );
-            })}
-          </div>
+            Manage Drives
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Series Toggle Pills */}
-      <div className="flex flex-wrap items-center gap-2 mb-4">
+      {/* Series toggles */}
+      <div className="flex flex-wrap items-center gap-2 mb-5">
         <button
           onClick={() => toggleSeries("drives")}
-          className={`flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
+          aria-pressed={activeSeries.drives}
+          className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
             activeSeries.drives
-              ? "bg-orange-500/10 text-orange-400 border-orange-500/30"
+              ? "bg-orange-500/10 text-orange-500 border-orange-500/30"
               : darkMode
-              ? "opacity-40 border-[#383838] text-gray-400"
-              : "opacity-40 border-gray-200 text-gray-500"
+              ? "opacity-50 border-[#383838] text-gray-400"
+              : "opacity-50 border-gray-200 text-gray-500"
           }`}
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+          <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-orange-500" />
           Recruitment Drives
         </button>
 
         <button
           onClick={() => toggleSeries("applications")}
-          className={`flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
+          aria-pressed={activeSeries.applications}
+          className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
             activeSeries.applications
-              ? "bg-blue-500/10 text-blue-400 border-blue-500/30"
+              ? "bg-blue-500/10 text-blue-500 border-blue-500/30"
               : darkMode
-              ? "opacity-40 border-[#383838] text-gray-400"
-              : "opacity-40 border-gray-200 text-gray-500"
+              ? "opacity-50 border-[#383838] text-gray-400"
+              : "opacity-50 border-gray-200 text-gray-500"
           }`}
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+          <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-blue-500" />
           Candidate Applications
         </button>
 
         <button
           onClick={() => toggleSeries("candidates")}
-          className={`flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
+          aria-pressed={activeSeries.candidates}
+          className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
             activeSeries.candidates
-              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
               : darkMode
-              ? "opacity-40 border-[#383838] text-gray-400"
-              : "opacity-40 border-gray-200 text-gray-500"
+              ? "opacity-50 border-[#383838] text-gray-400"
+              : "opacity-50 border-gray-200 text-gray-500"
           }`}
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+          <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-emerald-500" />
           New Talent Registrations
         </button>
       </div>
 
-      {/* Graph Area */}
+      {/* Chart */}
       {safeData.length === 0 ? (
         <div
-          className={`flex items-center justify-center h-72 text-xs font-medium ${
+          className={`flex items-center justify-center min-h-[260px] text-center text-xs font-medium ${
             darkMode ? "text-gray-400" : "text-gray-500"
           }`}
         >
           No activity logs recorded for this time interval.
         </div>
       ) : (
-        <div className="w-full h-[320px] min-w-0">
-          <ResponsiveContainer width="100%" height={320}>
+        <div className="w-full min-w-0 h-[280px] sm:h-[320px]">
+          <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={safeData}
-              margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+              margin={{
+                top: 10,
+                right: 8,
+                left: -18,
+                bottom: 5,
+              }}
             >
               <defs>
                 <linearGradient id="colorDrives" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#FF6B00" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#FF6B00" stopOpacity={0.0} />
+                  <stop offset="95%" stopColor="#FF6B00" stopOpacity={0} />
                 </linearGradient>
+
                 <linearGradient id="colorApps" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.0} />
+                  <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                 </linearGradient>
+
                 <linearGradient id="colorCand" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
+                  <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                 </linearGradient>
               </defs>
 
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke={darkMode ? "#333333" : "#F3F4F6"}
+                stroke={gridColor}
                 vertical={false}
               />
 
               <XAxis
                 dataKey="name"
-                stroke={darkMode ? "#9CA3AF" : "#6B7280"}
-                fontSize={11}
+                stroke={textColor}
+                fontSize={10}
                 tickLine={false}
+                axisLine={false}
+                tickMargin={10}
                 interval="preserveStartEnd"
-                minTickGap={12}
+                minTickGap={18}
               />
 
               <YAxis
-                stroke={darkMode ? "#9CA3AF" : "#6B7280"}
-                fontSize={11}
+                stroke={textColor}
+                fontSize={10}
                 tickLine={false}
+                axisLine={false}
+                tickMargin={6}
+                width={35}
                 allowDecimals={false}
               />
 
               <Tooltip
                 cursor={{
-                  stroke: darkMode ? "rgba(255, 107, 0, 0.4)" : "rgba(234, 88, 12, 0.4)",
+                  stroke: darkMode
+                    ? "rgba(255, 107, 0, 0.4)"
+                    : "rgba(234, 88, 12, 0.4)",
                   strokeWidth: 1.5,
                   strokeDasharray: "4 4",
                 }}
@@ -211,7 +257,7 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
                   borderColor: darkMode ? "#383838" : "#E5E7EB",
                   borderRadius: "12px",
                   color: darkMode ? "#FFFFFF" : "#111827",
-                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.35)",
+                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.25)",
                   fontSize: "12px",
                   padding: "8px 12px",
                 }}
@@ -234,10 +280,11 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
                   name="Drives"
                   stroke="#FF6B00"
                   strokeWidth={2.5}
-                  fillOpacity={1}
                   fill="url(#colorDrives)"
-                  isAnimationActive={true}
-                  animationDuration={1200}
+                  fillOpacity={1}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive
+                  animationDuration={1000}
                 />
               )}
 
@@ -248,10 +295,11 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
                   name="Applications"
                   stroke="#3B82F6"
                   strokeWidth={2}
-                  fillOpacity={1}
                   fill="url(#colorApps)"
-                  isAnimationActive={true}
-                  animationDuration={1200}
+                  fillOpacity={1}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive
+                  animationDuration={1000}
                 />
               )}
 
@@ -262,10 +310,11 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
                   name="Candidates"
                   stroke="#10B981"
                   strokeWidth={2}
-                  fillOpacity={1}
                   fill="url(#colorCand)"
-                  isAnimationActive={true}
-                  animationDuration={1200}
+                  fillOpacity={1}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive
+                  animationDuration={1000}
                 />
               )}
             </AreaChart>
@@ -277,4 +326,3 @@ const ActivityTrendsChart = ({ trends = [], darkMode = false, timeRange, setTime
 };
 
 export default ActivityTrendsChart;
-

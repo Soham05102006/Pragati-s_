@@ -20,14 +20,20 @@ export const validateCreateDrive = (req, res, next) => {
 };
 
 export const validateMoveCandidate = (req, res, next) => {
-  const { studentId, stage } = req.body;
+  const { studentId, targetStage } = req.body;
 
   if (!studentId) {
-    return res.status(400).json({ error: 'studentId is required.' });
+    return res.status(400).json({
+      error: 'studentId is required.',
+    });
   }
-  if (!stage || !VALID_STAGES.includes(stage)) {
-    return res.status(400).json({ error: `stage must be one of: ${VALID_STAGES.join(', ')}.` });
+
+  if (!targetStage || !VALID_STAGES.includes(targetStage)) {
+    return res.status(400).json({
+      error: `targetStage must be one of: ${VALID_STAGES.join(', ')}.`,
+    });
   }
+
   next();
 };
 

@@ -1,14 +1,18 @@
+import { getAdminTimezone } from "../utils/adminDateTime";
+
 export default function CompanyDrivesList({ activeDrives = [], darkMode = false }) {
 
-  const formatDate = (date) =>
-    new Date(date).toLocaleDateString(
-      "en-GB",
-      {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }
-    );
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+    const parsed = new Date(date);
+    if (isNaN(parsed.getTime())) return "N/A";
+    return parsed.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: getAdminTimezone(),
+    });
+  };
 
   return (
     <div className={`rounded-2xl p-4 shadow-sm transition ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white border border-slate-200"}`}>

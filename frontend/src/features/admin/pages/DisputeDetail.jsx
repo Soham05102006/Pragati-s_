@@ -21,6 +21,7 @@ import DisputeActionBar from "../components/DisputeActionBar";
 import DisputeStatusBadge from "../components/DisputeStatusBadge";
 import DisputePriorityBadge from "../components/DisputePriorityBadge";
 import DisputeTypeBadge from "../components/DisputeTypeBadge";
+import { getAdminTimezone } from "../utils/adminDateTime";
 
 export default function DisputeDetail() {
   const { id } = useParams();
@@ -151,7 +152,7 @@ export default function DisputeDetail() {
               {dispute.createdAt
                 ? new Date(
                     dispute.createdAt
-                  ).toLocaleDateString()
+                  ).toLocaleDateString(undefined, { timeZone: getAdminTimezone() })
                 : "-"}
             </span>
 
@@ -570,7 +571,7 @@ export default function DisputeDetail() {
                     {dispute.resolvedAt
                       ? new Date(
                           dispute.resolvedAt
-                        ).toLocaleString()
+                        ).toLocaleString(undefined, { timeZone: getAdminTimezone() })
                       : "-"}
                   </p>
 

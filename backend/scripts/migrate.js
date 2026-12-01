@@ -1,4 +1,4 @@
-import fs from "fs";
+﻿import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool } from "../config/db.js";
@@ -102,6 +102,7 @@ export const migrationFiles = [
   "067_preserve_legacy_placement_drive_locations.sql",
   "064_add_admin_profile_and_settings.sql",
   "068_backfill_configured_departments.sql",
+  "069_seed_notification_templates.sql",
   "069_sync_selected_nominations_with_shortlists.sql"
 ];
 
@@ -276,16 +277,16 @@ export async function runMigrations(options = {}) {
   let warnings = 0;
 
   for (const file of targetFiles) {
-    if (executedSet.has(file)) {
-      console.log(`⏩ Skipped (already executed): ${file}`);
-      skipped += 1;
-      continue;
-    }
-
     const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
     const filePath = path.join(targetDir, file);
     if (!hasVirtual && !fs.existsSync(filePath)) {
       console.warn(`⚠️ File not found: ${filePath}`);
+      continue;
+    }
+
+    if (executedSet.has(file)) {
+      console.log(`⏩ Skipped (already executed): ${file}`);
+      skipped += 1;
       continue;
     }
 
@@ -302,8 +303,18 @@ export async function runMigrations(options = {}) {
         await client.query(`SET search_path TO "${schema}", public;`);
       }
       await client.query("BEGIN");
-      if (!schema) {
-        await client.query(MIGRATION_LOCK_SQL);
+      await client.query(MIGRATION_LOCK_SQL);
+
+      const appliedRes = await client.query(
+        "SELECT 1 FROM schema_migrations WHERE name = $1 LIMIT 1",
+        [file]
+      );
+
+      if (appliedRes.rowCount > 0) {
+        await client.query("COMMIT");
+        console.log(`⏭ Skipping already applied: ${file}`);
+        skipped += 1;
+        continue;
       }
 
       for (const statement of statements) {
@@ -329,8 +340,8 @@ export async function runMigrations(options = {}) {
 
       // Check for legacy already-applied objects when tracking is introduced on an existing database
       const benignCodes = ["42P07", "42701", "42710", "23505"];
-      const isDuplicateError = benignCodes.includes(error.code) || 
-                               (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
+      const isDuplicateError = benignCodes.includes(error.code) ||
+        (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
 
       if (isDuplicateError) {
         try {

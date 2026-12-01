@@ -1,6 +1,10 @@
+
 import { useCallback, useEffect, useState } from "react";
 
-import { getDriveById, getCandidates } from "../services/adminService";
+import {
+  getDriveById,
+  getCandidates,
+} from "../services/adminService";
 
 const useDriveDetail = (driveId) => {
   const [drive, setDrive] = useState(null);
@@ -13,28 +17,41 @@ const useDriveDetail = (driveId) => {
     try {
       const data = await getDriveById(driveId);
       setDrive(data);
+      return data;
     } catch (err) {
-      console.error(err);
+      console.error("[fetchDrive] Error:", err);
       setError(err);
+      throw err;
     }
   }, [driveId]);
 
   const fetchCandidates = useCallback(async () => {
     try {
       const data = await getCandidates(driveId);
-      setCandidates(data);
+
+      // Backend returns { candidates: [], total, page, limit }
+      const candidateList = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.candidates)
+          ? data.candidates
+          : [];
+
+      setCandidates(candidateList);
+      return candidateList;
     } catch (err) {
-      console.error(err);
+      console.error("[fetchCandidates] Error:", err);
+      setCandidates([]);
       setError(err);
+      throw err;
     }
   }, [driveId]);
 
   const refreshDrive = async () => {
-    await fetchDrive();
+    return fetchDrive();
   };
 
   const refreshCandidates = async () => {
-    await fetchCandidates();
+    return fetchCandidates();
   };
 
   const refreshAll = async () => {
@@ -42,7 +59,12 @@ const useDriveDetail = (driveId) => {
     setError(null);
 
     try {
-      await Promise.all([fetchDrive(), fetchCandidates()]);
+      await Promise.all([
+        fetchDrive(),
+        fetchCandidates(),
+      ]);
+    } catch (err) {
+      console.error("[refreshAll] Error:", err);
     } finally {
       setLoading(false);
     }
@@ -55,10 +77,8 @@ const useDriveDetail = (driveId) => {
   return {
     drive,
     candidates,
-
     loading,
     error,
-
     refreshDrive,
     refreshCandidates,
     refreshAll,

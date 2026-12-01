@@ -11,12 +11,14 @@ import { startNotificationDigestScheduler } from "./services/notification.servic
 import { ensureStudentAuthSchema } from "./services/studentAuth.service.js";
 import { ensureStudentAssessmentSchema } from "./services/studentAssessmentSchema.service.js";
 import { ensureMentorProjectsSchema } from "./models/mentorProject.model.js";
+import { ensureTwoFactorSchema } from "./services/twoFactor.service.js";
 
 import adminDashboardRoutes from "./routes/admin.dashboard.routes.js";
 import adminCollegeRoutes from "./routes/admin.college.routes.js";
 import adminAssessmentRoutes from "./routes/admin.assessment.routes.js";
 import adminDriveRoutes from "./routes/admin.drive.routes.js";
 import adminNotificationRoutes from "./routes/admin.notification.routes.js";
+import { startScheduledNotificationDispatcher } from "./services/admin.notification.service.js";
 import adminDisputeRoutes from "./routes/admin.dispute.routes.js";
 import adminCourseRoutes from "./routes/admin.course.routes.js";
 import adminStudentRoutes from "./routes/admin.student.routes.js";
@@ -206,12 +208,16 @@ connectDB()
     catch (error) { console.error("⚠️ Student assessment schema initialization failed:", error.message); }
     try { await ensureMentorProjectsSchema(); console.log("✅ Mentor projects schema ready"); }
     catch (error) { console.error("⚠️ Mentor projects schema initialization failed:", error.message); }
+    try { await ensureTwoFactorSchema(); console.log("✅ Two-factor auth schema ready"); }
+    catch (error) { console.error("⚠️ Two-factor auth schema initialization failed:", error.message); }
     try { await initializeLiveSessionModule(); console.log("✅ Live session module initialized"); }
     catch (error) { console.error("⚠️ Live session module initialization failed:", error.message); }
     try { await initializeAssignmentModule(); console.log("✅ Assignment module initialized"); }
     catch (error) { console.error("⚠️ Assignment module initialization failed:", error.message); }
     startNotificationDigestScheduler();
     console.log("✅ Student notification digest scheduler started");
+    startScheduledNotificationDispatcher();
+    console.log("✅ Scheduled admin notification dispatcher started");
     certificateAutoGenerationJob.start();
     console.log("✅ Certificate auto-generation scheduler started");
     app.listen(PORT, '0.0.0.0', () => console.log(`✅ Server running on PORT : ${PORT}`));

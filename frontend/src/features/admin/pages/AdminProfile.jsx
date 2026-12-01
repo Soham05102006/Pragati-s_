@@ -53,7 +53,7 @@ export default function AdminProfile() {
     const handleHash = () => {
       if (window.location.hash === "#settings") {
         setActiveTab("settings");
-      } else if (window.location.hash === "#profile") {
+      } else {
         setActiveTab("profile");
       }
     };
@@ -455,6 +455,7 @@ export default function AdminProfile() {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Receive instant notifications when grievances or drives require intervention.
+
                       </p>
                     </div>
                   </div>
@@ -478,6 +479,7 @@ export default function AdminProfile() {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Receive summary performance statistics for all active institutional drives.
+
                       </p>
                     </div>
                   </div>
@@ -501,6 +503,7 @@ export default function AdminProfile() {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Automatically move closed hiring pipelines to archive status after 30 days.
+
                       </p>
                     </div>
                   </div>
@@ -524,6 +527,7 @@ export default function AdminProfile() {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Require security passcode verification during administrator sign-in.
+
                       </p>
                     </div>
                   </div>
@@ -547,6 +551,7 @@ export default function AdminProfile() {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Display operational banners when server synchronization requires attention.
+
                       </p>
                     </div>
                   </div>

@@ -334,7 +334,7 @@ export const publishAssessment = async (req, res) => {
     if (current.archived === true || current.status === 'archived') {
       return res.status(409).json({
         success: false,
-        error: 'Cannot publish an archived assessment. It must remain archived or be restored.'
+        error: 'Archived assessments cannot be published. Restore the assessment before publishing it.'
       });
     }
 
@@ -351,7 +351,7 @@ export const publishAssessment = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(409).json({
         success: false,
-        error: 'Cannot publish an archived assessment'
+        error: 'Archived assessments cannot be published. Restore the assessment before publishing it.'
       });
     }
 
@@ -394,6 +394,42 @@ export const archiveAssessment = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Assessment archived successfully',
+      assessment: result.rows[0]
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Restore an archived assessment
+// @route   PATCH /api/v1/admin/assessments/:id/restore
+// @access  Private (Admin or Mentor only)
+export const restoreAssessment = async (req, res) => {
+  const { id } = req.params;
+  const numericId = parseInt(String(id).replace('assess_', ''), 10);
+  if (isNaN(numericId)) {
+    return res.status(400).json({ success: false, error: 'Invalid assessment ID' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE assessments
+       SET status = CASE WHEN published_at IS NOT NULL THEN 'active' ELSE 'draft' END,
+           archived = FALSE,
+           archived_at = NULL,
+           updated_at = NOW()
+       WHERE id = $1 AND (status = 'archived' OR archived = TRUE)
+       RETURNING *`,
+      [numericId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Archived assessment not found' });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Assessment restored successfully',
       assessment: result.rows[0]
     });
   } catch (err) {

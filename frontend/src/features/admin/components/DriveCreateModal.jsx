@@ -71,20 +71,18 @@ export default function DriveCreateModal({
     }
   };
 
-  const inputClasses = `w-full border p-2.5 rounded-xl text-xs outline-none transition ${
-    darkMode
+  const inputClasses = `w-full border p-2.5 rounded-xl text-xs outline-none transition ${darkMode
       ? "bg-[#1E1E1E] border-[#383838] text-white placeholder:text-gray-500 focus:border-orange-500"
       : "bg-white border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-orange-500"
-  }`;
+    }`;
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
       <div
-        className={`p-6 rounded-2xl border shadow-2xl w-full max-w-lg ${
-          darkMode
+        className={`p-6 rounded-2xl border shadow-2xl w-full max-w-lg ${darkMode
             ? "bg-[#242424] border-[#383838] text-white"
             : "bg-white border-gray-200 text-gray-900"
-        }`}
+          }`}
       >
         <h2 className="text-xl font-bold mb-4">Create Recruitment Drive</h2>
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -123,7 +121,7 @@ export default function DriveCreateModal({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-gray-400 block mb-1">
                 Minimum CGPA
@@ -185,11 +183,10 @@ export default function DriveCreateModal({
             <button
               type="button"
               onClick={onClose}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                darkMode
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${darkMode
                   ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]"
                   : "border-gray-200 text-gray-700 hover:bg-gray-100"
-              }`}
+                }`}
             >
               Cancel
             </button>

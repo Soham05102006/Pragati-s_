@@ -10,6 +10,16 @@ export const loginApi = async (credentials) => {
   }
 };
 
+export const verifyTwoFactorApi = async ({ twoFactorToken, code }) => {
+  try {
+    const response = await api.post('/auth/verify-2fa', { twoFactorToken, code });
+    return response.data;
+  } catch (error) {
+    const error_message = error.response?.data?.message || 'Network error';
+    return { success: false, message: error_message };
+  }
+};
+
 export const registerApi = async (userData, role) => {
   try {
     const response = await api.post('/auth/register', { ...userData, role });

@@ -1,26 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import CollegeTable from "../components/CollegeTable";
 import useCollegeManagement from "../hooks/useCollegeManagement";
 import CollegeRankingTable from "../components/CollegeRankingsTable";
 import NeedsRecruitmentList from "../components/NeedsRecruitmentList";
-import { Search, GraduationCap, Users, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
+import { Search, GraduationCap, CheckCircle2, TrendingUp, AlertTriangle, Building2 } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function CollegeManagement() {
   const { darkMode } = useOutletContext();
   const [activeTab, setActiveTab] = useState("directory");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
+
   const {
-    currentColleges,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     search,
     setSearch,
     status,
     setStatus,
-    department,
-    setDepartment,
     filteredColleges,
     needsRecruitment,
     rankings,
@@ -28,10 +28,53 @@ export default function CollegeManagement() {
     fetchColleges,
   } = useCollegeManagement();
 
-  // Contextual calculations
+  // Tab, filter, ya per-page limit change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, search, status, itemsPerPage]);
+
   const totalColleges = filteredColleges.length;
+
+  // Active tab ke hisaab se current list chuno
+  const activeList =
+    activeTab === "rankings"
+      ? rankings
+      : activeTab === "recruitment"
+      ? needsRecruitment
+      : filteredColleges;
+
+  const totalActiveItems = activeList.length;
+  const totalPages = Math.max(1, Math.ceil(totalActiveItems / itemsPerPage));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedItems = activeList.slice(startIndex, startIndex + itemsPerPage);
+  const showingFrom = totalActiveItems === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + itemsPerPage, totalActiveItems);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
+  };
+
+  // Contextual calculations
   const verifiedColleges = filteredColleges.filter((c) => (c.status || "").toLowerCase() === "approved").length;
-  const totalStudents = filteredColleges.reduce((acc, curr) => acc + (parseInt(curr.studentStrength) || 0), 0);
 
   return (
     <div className={`min-h-screen p-4 sm:p-6 space-y-6 ${darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-gray-900"}`}>
@@ -100,64 +143,85 @@ export default function CollegeManagement() {
       </div>
 
       {/* View Switcher Tabs */}
-      <div className={`flex border-b text-xs font-semibold ${darkMode ? "border-[#383838]" : "border-gray-200"}`}>
-        <button
-          onClick={() => setActiveTab("directory")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "directory"
-              ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Institutional Directory</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-            activeTab === "directory"
-              ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
-              : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
-          }`}>
-            {totalColleges}
-          </span>
-        </button>
+     
+{/* View Switcher Tabs */}
 
-        <button
-          onClick={() => setActiveTab("rankings")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "rankings"
-              ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Performance Rankings</span>
-          {rankings.length > 0 && (
-            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-              activeTab === "rankings"
-                ? (darkMode ? "bg-orange-500/20 text-orange-400" : "bg-orange-100 text-orange-700")
-                : (darkMode ? "bg-[#282828] text-gray-400" : "bg-gray-100 text-gray-600")
-            }`}>
-              {rankings.length}
-            </span>
-          )}
-        </button>
 
-        <button
-          onClick={() => setActiveTab("recruitment")}
-          className={`flex items-center gap-2 py-3 px-4 border-b-2 transition cursor-pointer ${
-            activeTab === "recruitment"
+{/* View Switcher Tabs */}
+<div
+  className={`flex flex-row flex-nowrap w-full border-b ${
+    darkMode ? "border-[#383838]" : "border-gray-200"
+  }`}
+>
+  {[
+    {
+      id: "directory",
+      label: "Institutional Directory",
+      shortLabel: "Directory",
+      icon: Building2,
+      count: totalColleges,
+    },
+    {
+      id: "rankings",
+      label: "Performance Rankings",
+      shortLabel: "Rankings",
+      icon: TrendingUp,
+      count: rankings.length,
+    },
+    {
+      id: "recruitment",
+      label: "Needs Recruitment",
+      shortLabel: "Recruitment",
+      icon: AlertTriangle,
+      count: needsRecruitment.length,
+    },
+  ].map((tab) => {
+    const Icon = tab.icon;
+    const active = activeTab === tab.id;
+
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => setActiveTab(tab.id)}
+        className={`flex-1 basis-0 min-w-0 flex flex-row flex-wrap
+          items-center justify-center gap-1 px-1 sm:px-3 py-4
+          border-b-2 transition-colors ${
+            active
               ? "border-orange-500 text-orange-500"
-              : "border-transparent text-gray-400 hover:text-gray-300"
+              : `border-transparent ${
+                  darkMode
+                    ? "text-gray-400 hover:text-gray-200"
+                    : "text-gray-400 hover:text-gray-700"
+                }`
+          }`}
+      >
+        <Icon className="w-3.5 h-3.5 shrink-0" />
+
+        <span className="text-[10px] sm:text-xs font-semibold text-center leading-tight">
+          <span className="sm:hidden">{tab.shortLabel}</span>
+          <span className="hidden sm:inline">{tab.label}</span>
+        </span>
+
+        <span
+          className={`px-1.5 py-0.5 rounded-full text-[10px] shrink-0 ${
+            active
+              ? darkMode
+                ? "bg-orange-500/20 text-orange-400"
+                : "bg-orange-100 text-orange-700"
+              : darkMode
+                ? "bg-[#282828] text-gray-400"
+                : "bg-gray-100 text-gray-600"
           }`}
         >
-          <AlertTriangle className="w-4 h-4" />
-          <span>Needs Recruitment</span>
-          {needsRecruitment.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-yellow-500/20 text-yellow-400 font-bold">
-              {needsRecruitment.length}
-            </span>
-          )}
-        </button>
-      </div>
+          {tab.count}
+        </span>
+      </button>
+    );
+  })}
+</div>
+
+         
 
       {/* Tab Content */}
       {activeTab === "directory" && (
@@ -202,19 +266,109 @@ export default function CollegeManagement() {
 
           {/* Main Table */}
           <CollegeTable
-            colleges={currentColleges}
-            loading={loading}
-            refreshColleges={fetchColleges}
-          />
+  colleges={paginatedItems}
+  loading={loading}
+  darkMode={darkMode}
+  refreshColleges={fetchColleges}
+/>
         </div>
       )}
 
       {activeTab === "rankings" && (
-        <CollegeRankingTable rankings={rankings} darkMode={darkMode} />
+        <CollegeRankingTable rankings={paginatedItems} darkMode={darkMode} />
       )}
 
       {activeTab === "recruitment" && (
-        <NeedsRecruitmentList colleges={needsRecruitment} darkMode={darkMode} />
+        <NeedsRecruitmentList colleges={paginatedItems} darkMode={darkMode} />
+      )}
+
+      {/* Common Pagination Controls Across All Tabs */}
+      {totalActiveItems > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap text-gray-400">
+            <span>Show</span>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => setItemsPerPage(Number(e.target.value))}
+              aria-label="Records per page"
+              className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                darkMode
+                  ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                  : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+              }`}
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option
+                  key={size}
+                  value={size}
+                  className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                >
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>per page</span>
+            <span>•</span>
+            <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+              Showing {showingFrom}–{showingTo} of {totalActiveItems}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === 1
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              &lt; Prev
+            </button>
+
+            {getPageNumbers().map((pageNum, idx) =>
+              pageNum === "..." ? (
+                <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                    currentPage === pageNum
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : darkMode
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              Next &gt;
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

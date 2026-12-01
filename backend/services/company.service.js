@@ -10,7 +10,7 @@ const getAllCompanies = async ({name,industry,size,location,status,page = 1,limi
 
     const offset = (page - 1) * limit;
 
-    let query = ` SELECT * FROM companies WHERE 1=1`;
+    let query = `SELECT * FROM companies WHERE 1=1`;
     let values = [];
 
     if (name) {
@@ -57,6 +57,9 @@ const getCompanyById = async (id) => {
             c.industry,
             c.size,
             c.location,
+            c.website,
+            c.logo_url AS "logo",
+            c.description,
             c.status,
             c.rejection_reason AS "rejectionReason",
             c.suspension_reason AS "suspensionReason",
@@ -124,31 +127,40 @@ const getCompanyDrives = async (id) => {
 };
 
 const createAuditLog = async (client,{entity_type,entity_id,action,performed_by,reason = null,}) => {
-
-    await client.query(
-        `
-        INSERT INTO audit_logs
-        (
-            entity_type,
-            entity_id,
-            action,
-            performed_by,
-            reason,
-            created_at
-        )
-        VALUES ($1, $2, $3, $4, $5, NOW())
-        `,
-        [
-            entity_type,
-            entity_id,
-            action,
-            performed_by,
-            reason,
-        ]
-    );
+    try {
+        await client.query('SAVEPOINT sp_audit_log');
+        await client.query(
+            `
+            INSERT INTO audit_logs
+            (
+                entity_type,
+                entity_id,
+                action,
+                performed_by,
+                reason,
+                created_at
+            )
+            VALUES ($1, $2, $3, $4, $5, NOW())
+            `,
+            [
+                entity_type,
+                entity_id,
+                action,
+                performed_by,
+                reason,
+            ]
+        );
+        await client.query('RELEASE SAVEPOINT sp_audit_log');
+    } catch (err) {
+        try {
+            await client.query('ROLLBACK TO SAVEPOINT sp_audit_log');
+        } catch (_) {}
+        console.warn('[audit_logs] Audit log insert failed; status update preserved:', err.message);
+        return;
+    }
 };
 
-const approveCompany = async (id,adminId) => {
+const approveCompany = async (id, adminId = null) => {
 
     const client = await pool.connect();
 
@@ -171,8 +183,9 @@ const approveCompany = async (id,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status === 'approved') {
+        if (currentStatus === 'approved') {
             await client.query('ROLLBACK');
 
             return {
@@ -180,10 +193,10 @@ const approveCompany = async (id,adminId) => {
             };
         }
 
-        if (company.status !== 'pending') {
+        if (currentStatus !== 'pending' && currentStatus !== 'rejected') {
             await client.query('ROLLBACK');
             throw new Error(
-                'Only pending companies can be approved.'
+                'Only pending or rejected companies can be approved.'
             );
         }
 
@@ -219,13 +232,20 @@ const approveCompany = async (id,adminId) => {
     }
     catch (err) {
         await client.query('ROLLBACK');
+        console.error('[company.service] approveCompany failed:', {
+            id,
+            adminId,
+            message: err.message,
+            code: err.code,
+            detail: err.detail,
+        });
         throw err;
     } finally {
         client.release();
     }
 };
 
-const rejectCompany = async (id,reason,adminId) => {
+const rejectCompany = async (id, reason, adminId = null) => {
 
     const client = await pool.connect();
     try {
@@ -244,12 +264,24 @@ const rejectCompany = async (id,reason,adminId) => {
             return null;
         }
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'pending') {
+        if (currentStatus === 'rejected') {
+            await client.query('ROLLBACK');
+            return {
+                companyId: company.id,
+                name: company.name,
+                email: company.email,
+                status: 'rejected',
+                rejectionReason: reason || company.rejection_reason,
+            };
+        }
+
+        if (currentStatus !== 'pending' && currentStatus !== 'approved') {
             await client.query('ROLLBACK');
 
             throw new Error(
-                'Only pending companies can be rejected.'
+                'Only pending or approved companies can be rejected.'
             );
         }
 
@@ -287,13 +319,20 @@ const rejectCompany = async (id,reason,adminId) => {
 
     } catch (err) {
         await client.query('ROLLBACK');
+        console.error('[company.service] rejectCompany failed:', {
+            id,
+            adminId,
+            message: err.message,
+            code: err.code,
+            detail: err.detail,
+        });
         throw err;
     } finally {
         client.release();
     }
 };
 
-const suspendCompany = async (id,reason,adminId) => {
+const suspendCompany = async (id, reason, adminId = null) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -312,8 +351,9 @@ const suspendCompany = async (id,reason,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'approved') {
+        if (currentStatus !== 'approved') {
             await client.query('ROLLBACK');
             throw new Error(
                 'Only approved companies can be suspended.'
@@ -358,7 +398,7 @@ const suspendCompany = async (id,reason,adminId) => {
     }
 };
 
-const reinstateCompany = async (id,adminId) => {
+const reinstateCompany = async (id, adminId = null) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -377,8 +417,9 @@ const reinstateCompany = async (id,adminId) => {
         }
 
         const company = existing.rows[0];
+        const currentStatus = String(company.status || '').toLowerCase();
 
-        if (company.status !== 'suspended') {
+        if (currentStatus !== 'suspended') {
             await client.query('ROLLBACK');
 
             throw new Error(

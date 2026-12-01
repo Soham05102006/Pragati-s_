@@ -1,10 +1,10 @@
+
 import { useState } from "react";
 import { toast } from "react-hot-toast";
 import { assignTest } from "../services/adminService";
 
 const AssignTestModal = ({ open, onClose, driveId, refreshDrive }) => {
   const [assessmentId, setAssessmentId] = useState("");
-
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
@@ -27,14 +27,17 @@ const AssignTestModal = ({ open, onClose, driveId, refreshDrive }) => {
       toast.success("Test assigned successfully");
 
       await refreshDrive();
-
       setAssessmentId("");
-
       onClose();
     } catch (error) {
       console.error(error);
 
-      toast.error("Failed to assign test");
+      toast.error(
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to assign test"
+      );
     } finally {
       setSubmitting(false);
     }

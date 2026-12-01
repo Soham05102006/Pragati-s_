@@ -7,12 +7,15 @@ const normalizeCompany = (company) => {
   return {
     ...company,
     id: Number(company.id ?? company.companyId),
-    name: company.name ?? company.company ?? "",
-    location: company.location ?? "",
+    name: company.name ?? company.company ?? "Unknown Company",
+    industry: company.industry || "",
+    location: company.location || "",
+    website: company.website || "",
+    logo: company.logo ?? company.logoUrl ?? company.logo_url ?? "",
     package: company.package ?? company.packageOffered ?? "",
     status: company.status || "Pending",
-    activityLogs: company.activityLogs || [],
-    activeDrives: company.activeDrives || [],
+    activityLogs: Array.isArray(company.activityLogs) ? company.activityLogs : [],
+    activeDrives: Array.isArray(company.activeDrives) ? company.activeDrives : [],
   };
 };
 
@@ -20,12 +23,6 @@ const normalizeCompanies = (companies) => {
   return Array.isArray(companies)
     ? companies.map(normalizeCompany)
     : [];
-};
-
-const fallbackGetCompanyById = (id) => {
-  return normalizeCompany(
-    mockCompanies.find((company) => company.id === Number(id))
-  );
 };
 
 const applyMockStatusUpdate = (companyId, payload) => {
@@ -74,8 +71,8 @@ export const getCompanies = async (filters = {}) => {
 console.log("Companies:", companies);
     return normalizeCompanies(companies);
   } catch (error) {
-    console.warn("Company API unavailable, using mock data", error?.message);
-    return normalizeCompanies(mockCompanies);
+    console.error("Company list API error:", error?.message);
+    throw error;
   }
 };
 
@@ -84,10 +81,10 @@ export const getCompanyById = async (id) => {
     // const response = await api.get(`/companies/${id}`);
     const response = await api.get(`/v1/admin/company/${id}`);
     const company = response.data?.company ?? response.data;
-    return normalizeCompany(company) ?? fallbackGetCompanyById(id);
+    return normalizeCompany(company);
   } catch (error) {
-    console.warn("Company detail API unavailable, using mock data", error?.message);
-    return fallbackGetCompanyById(id);
+    console.error("Company detail API error:", error?.message);
+    throw error;
   }
 };
 
@@ -110,10 +107,10 @@ export const updateCompanyStatus = async (companyId, payload) => {
     }
 
     const company = response.data?.company ?? response.data;
-    return normalizeCompany(company) ?? applyMockStatusUpdate(companyId, payload);
+    return normalizeCompany(company);
   } catch (error) {
-    console.warn("Company status API error:", error?.message);
-    return applyMockStatusUpdate(companyId, payload);
+    console.error("Company status API error:", error);
+    throw error;
   }
 };
 
