@@ -9,6 +9,7 @@ import DepartmentSkeleton from "../components/department/DepartmentSkeleton";
 
 import CourseOverview from "../components/course/CourseOverview";
 import CourseTable from "../components/course/CourseTable";
+import CourseGrid from "../components/course/CourseGrid";
 import CourseModal from "../components/course/CourseModal";
 
 import DepartmentForm from "../components/forms/DepartmentForm";
@@ -82,15 +83,15 @@ const DepartmentsPage = () => {
 
   return (
     <div
-      className={`min-h-screen p-6 ${
+      className={`min-h-screen w-full max-w-full min-w-0 overflow-x-hidden p-2 sm:p-4 lg:p-6 ${
         darkMode ? "bg-[#1A1A1A]" : "bg-gray-50"
       }`}
     >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
+        <div className="min-w-0">
           <h1
-            className={`text-3xl font-bold ${
+            className={`text-2xl sm:text-3xl font-bold break-words ${
               darkMode ? "text-white" : "text-gray-900"
             }`}
           >
@@ -98,7 +99,7 @@ const DepartmentsPage = () => {
           </h1>
 
           <p
-            className={`mt-1 ${
+            className={`mt-1 text-sm sm:text-base ${
               darkMode ? "text-gray-400" : "text-gray-500"
             }`}
           >
@@ -107,8 +108,9 @@ const DepartmentsPage = () => {
         </div>
 
         <button
+          type="button"
           onClick={openDepartmentForm}
-          className="mt-4 md:mt-0 bg-[#ff6d34] hover:bg-[#e85d2b] text-white px-5 py-3 rounded-lg font-semibold transition"
+          className="w-full sm:w-auto shrink-0 bg-[#0047FF] hover:bg-[#2962FF] text-white px-5 py-3 rounded-lg font-semibold transition whitespace-nowrap"
         >
           {DEPARTMENT_PAGE.ADD_BUTTON}
         </button>
@@ -123,7 +125,7 @@ const DepartmentsPage = () => {
       />
 
       {/* Search & Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 my-6 sm:my-8">
         <SearchFilter
           value={search}
           onChange={setSearch}
@@ -179,11 +181,11 @@ const DepartmentsPage = () => {
       )}
 
       {/* Courses */}
-      <div className="mt-14">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-          <div>
+      <div className="mt-10 sm:mt-14">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div className="min-w-0">
             <h2
-              className={`text-2xl font-bold ${
+              className={`text-xl sm:text-2xl font-bold break-words ${
                 darkMode ? "text-white" : "text-gray-900"
               }`}
             >
@@ -191,7 +193,7 @@ const DepartmentsPage = () => {
             </h2>
 
             <p
-              className={`mt-1 ${
+              className={`mt-1 text-sm sm:text-base ${
                 darkMode ? "text-gray-400" : "text-gray-500"
               }`}
             >
@@ -200,8 +202,9 @@ const DepartmentsPage = () => {
           </div>
 
           <button
+            type="button"
             onClick={() => openCourseForm()}
-            className="mt-4 md:mt-0 bg-[#ff6d34] hover:bg-[#e85d2b] text-white px-5 py-3 rounded-lg font-semibold transition"
+            className="w-full sm:w-auto shrink-0 bg-[#0047FF] hover:bg-[#2962FF] text-white px-5 py-3 rounded-lg font-semibold transition whitespace-nowrap"
           >
             {COURSE_SECTION.ADD_BUTTON}
           </button>
@@ -213,13 +216,27 @@ const DepartmentsPage = () => {
           darkMode={darkMode}
         />
 
-        <CourseTable
-          courses={courses}
-          onView={handleViewCourse}
-          onEdit={openCourseForm}
-          onDelete={openCourseDelete}
-          darkMode={darkMode}
-        />
+        {loading ? (
+          <DepartmentSkeleton darkMode={darkMode} />
+        ) : (
+          <>
+            <CourseTable
+              courses={courses}
+              onView={handleViewCourse}
+              onEdit={openCourseForm}
+              onDelete={openCourseDelete}
+              darkMode={darkMode}
+            />
+
+            <CourseGrid
+              courses={courses}
+              onView={handleViewCourse}
+              onEdit={openCourseForm}
+              onDelete={openCourseDelete}
+              darkMode={darkMode}
+            />
+          </>
+        )}
       </div>
 
       {/* Course Details */}
@@ -233,15 +250,15 @@ const DepartmentsPage = () => {
             }`}
           >
             <div
-              className={`flex justify-between items-center border-b px-6 py-4 sticky top-0 z-10 ${
+              className={`flex justify-between items-center gap-3 border-b px-4 sm:px-6 py-4 sticky top-0 z-10 ${
                 darkMode
                   ? "border-[#3D3D3D] bg-[#2D2D2D]"
                   : "bg-white"
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <h2
-                  className={`text-2xl font-bold ${
+                  className={`text-xl sm:text-2xl font-bold break-words ${
                     darkMode ? "text-white" : "text-gray-900"
                   }`}
                 >
@@ -249,7 +266,7 @@ const DepartmentsPage = () => {
                 </h2>
 
                 <p
-                  className={`text-sm mt-1 ${
+                  className={`text-xs sm:text-sm mt-1 ${
                     darkMode ? "text-gray-400" : "text-gray-500"
                   }`}
                 >
@@ -258,16 +275,18 @@ const DepartmentsPage = () => {
               </div>
 
               <button
+                type="button"
                 onClick={closeCourseView}
-                className="text-2xl text-gray-500 hover:text-red-500"
+                aria-label="Close modal"
+                className="shrink-0 text-2xl leading-none text-gray-500 hover:text-red-500 px-1"
               >
-                x
+                ×
               </button>
             </div>
 
-            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
               <div
-                className={`border rounded-lg p-4 ${
+                className={`border rounded-lg p-4 min-w-0 ${
                   darkMode
                     ? "bg-[#1A1A1A] border-[#3D3D3D]"
                     : "bg-gray-50"
@@ -277,13 +296,13 @@ const DepartmentsPage = () => {
                   {COURSE_DETAILS.NAME_LABEL}
                 </p>
 
-                <p className={`font-semibold ${darkMode ? "text-white" : ""}`}>
+                <p className={`font-semibold break-words ${darkMode ? "text-white" : ""}`}>
                   {selectedCourse.courseName}
                 </p>
               </div>
 
               <div
-                className={`border rounded-lg p-4 ${
+                className={`border rounded-lg p-4 min-w-0 ${
                   darkMode
                     ? "bg-[#1A1A1A] border-[#3D3D3D]"
                     : "bg-gray-50"
@@ -293,13 +312,13 @@ const DepartmentsPage = () => {
                   {COURSE_DETAILS.CODE_LABEL}
                 </p>
 
-                <p className={`font-semibold ${darkMode ? "text-white" : ""}`}>
+                <p className={`font-semibold break-words ${darkMode ? "text-white" : ""}`}>
                   {selectedCourse.courseCode}
                 </p>
               </div>
 
               <div
-                className={`border rounded-lg p-4 ${
+                className={`border rounded-lg p-4 min-w-0 ${
                   darkMode
                     ? "bg-[#1A1A1A] border-[#3D3D3D]"
                     : "bg-gray-50"
@@ -309,13 +328,13 @@ const DepartmentsPage = () => {
                   {COURSE_DETAILS.SEMESTER_LABEL}
                 </p>
 
-                <p className={`font-semibold ${darkMode ? "text-white" : ""}`}>
+                <p className={`font-semibold break-words ${darkMode ? "text-white" : ""}`}>
                   {selectedCourse.semester}
                 </p>
               </div>
 
               <div
-                className={`border rounded-lg p-4 ${
+                className={`border rounded-lg p-4 min-w-0 ${
                   darkMode
                     ? "bg-[#1A1A1A] border-[#3D3D3D]"
                     : "bg-gray-50"
@@ -325,22 +344,23 @@ const DepartmentsPage = () => {
                   {COURSE_DETAILS.CREDITS_LABEL}
                 </p>
 
-                <p className={`font-semibold ${darkMode ? "text-white" : ""}`}>
+                <p className={`font-semibold break-words ${darkMode ? "text-white" : ""}`}>
                   {selectedCourse.credits}
                 </p>
               </div>
             </div>
 
             <div
-              className={`flex justify-end border-t px-6 py-4 sticky bottom-0 ${
+              className={`flex justify-end border-t px-4 sm:px-6 py-4 sticky bottom-0 ${
                 darkMode
                   ? "border-[#3D3D3D] bg-[#2D2D2D]"
                   : "bg-white"
               }`}
             >
               <button
+                type="button"
                 onClick={closeCourseView}
-                className="px-6 py-2 bg-[#ff6d34] hover:bg-[#e85d2b] text-white rounded-lg"
+                className="w-full sm:w-auto px-6 py-2 bg-[#0047FF] hover:bg-[#2962FF] text-white rounded-lg"
               >
                 {BUTTON_LABELS.CLOSE}
               </button>
@@ -423,9 +443,9 @@ const DepartmentsPage = () => {
 
       {/* Delete Course */}
       {showCourseDeleteModal && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-3 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-3 sm:p-4 overflow-y-auto">
           <div
-            className={`rounded-xl p-6 w-[90%] max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${
+            className={`rounded-xl p-5 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${
               darkMode
                 ? "bg-[#2D2D2D] border border-[#3D3D3D]"
                 : "bg-white"
@@ -439,15 +459,16 @@ const DepartmentsPage = () => {
               {DELETE_COURSE.TITLE}
             </h2>
 
-            <p className={`${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-              {DELETE_COURSE.MESSAGE}
+            <p className={`break-words ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+              {DELETE_COURSE.MESSAGE}{" "}
               <strong>{courseToDelete?.courseName}</strong>?
             </p>
 
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
               <button
+                type="button"
                 onClick={closeCourseDelete}
-                className={`border px-4 py-2 rounded-lg ${
+                className={`w-full sm:w-auto border px-4 py-2 rounded-lg ${
                   darkMode
                     ? "border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]"
                     : ""
@@ -457,8 +478,9 @@ const DepartmentsPage = () => {
               </button>
 
               <button
+                type="button"
                 onClick={handleDeleteCourse}
-                className="bg-red-600 text-white px-4 py-2 rounded-lg"
+                className="w-full sm:w-auto bg-red-600 text-white px-4 py-2 rounded-lg"
               >
                 {BUTTON_LABELS.DELETE}
               </button>

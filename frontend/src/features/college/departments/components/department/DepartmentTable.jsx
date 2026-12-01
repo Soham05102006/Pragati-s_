@@ -91,7 +91,7 @@
 
 
 
-import React from "react";
+import ActionButtons from "../common/ActionButtons";
 
 const DepartmentTable = ({
   departments = [],
@@ -102,7 +102,7 @@ const DepartmentTable = ({
 }) => {
   if (!departments.length) {
     return (
-      <div className={`rounded-xl border p-10 text-center ${
+      <div className={`hidden lg:block rounded-xl border p-10 text-center ${
         darkMode
           ? "bg-[#2D2D2D] border-[#3D3D3D] text-gray-400"
           : "bg-white border-gray-200 text-gray-500"
@@ -113,12 +113,12 @@ const DepartmentTable = ({
   }
 
   return (
-    <div className={`hidden lg:block rounded-xl shadow-sm overflow-hidden ${
+    <div className={`hidden lg:block rounded-xl shadow-sm overflow-x-auto ${
       darkMode
         ? "bg-[#2D2D2D] border border-[#3D3D3D]"
         : "bg-white border border-gray-100"
     }`}>
-      <table className="w-full">
+      <table className="w-full min-w-[680px]">
         <thead className={`border-b ${
           darkMode
             ? "bg-[#1A1A1A] border-[#3D3D3D]"
@@ -146,7 +146,7 @@ const DepartmentTable = ({
                 className={`border-b transition ${
                   darkMode
                     ? "border-[#3D3D3D] hover:bg-[#1A1A1A]"
-                    : "hover:bg-orange-50"
+                    : "hover:bg-blue-50/70"
                 }`}
               >
                 <td className={`px-6 py-5 font-semibold ${
@@ -164,8 +164,8 @@ const DepartmentTable = ({
                 <td className="px-6 py-5">
                   <span className={`px-3 py-1 rounded-full text-sm ${
                     darkMode
-                      ? "bg-[#ff6d34]/20 text-[#ff6d34]"
-                      : "bg-orange-100 text-orange-600"
+                      ? "bg-[#0047FF]/20 text-blue-400"
+                      : "bg-blue-100 text-[#0047FF]"
                   }`}>
                     {department.code || "—"}
                   </span>
@@ -189,57 +189,14 @@ const DepartmentTable = ({
                   {department.totalCourses ?? 0}
                 </td>
 
-                <td className="px-6 py-5">
-                  <div className="flex justify-center gap-2">
-                    {isReadOnly ? (
-                      <>
-                        <button disabled className="px-3 py-1 rounded bg-gray-100 text-gray-400 cursor-not-allowed">
-                          View
-                        </button>
-                        <button disabled className="px-3 py-1 rounded bg-gray-100 text-gray-400 cursor-not-allowed">
-                          Edit
-                        </button>
-                        <button disabled className="px-3 py-1 rounded bg-gray-100 text-gray-400 cursor-not-allowed">
-                          Delete
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => onView?.(department)}
-                          className={`px-3 py-1 rounded ${
-                            darkMode
-                              ? "bg-[#00bea3]/20 text-[#00bea3] hover:bg-[#00bea3]/30"
-                              : "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                          }`}
-                        >
-                          View
-                        </button>
-
-                        <button
-                          onClick={() => onEdit?.(department)}
-                          className={`px-3 py-1 rounded ${
-                            darkMode
-                              ? "bg-[#ff6d34]/20 text-[#ff6d34] hover:bg-[#ff6d34]/30"
-                              : "bg-green-100 text-green-700 hover:bg-green-200"
-                          }`}
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          onClick={() => onDelete?.(department)}
-                          className={`px-3 py-1 rounded ${
-                            darkMode
-                              ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
-                              : "bg-red-100 text-red-700 hover:bg-red-200"
-                          }`}
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
-                  </div>
+                <td className="px-6 py-5 whitespace-nowrap">
+                  <ActionButtons
+                    disabled={isReadOnly}
+                    darkMode={darkMode}
+                    onView={() => onView?.(department)}
+                    onEdit={() => onEdit?.(department)}
+                    onDelete={() => onDelete?.(department)}
+                  />
                 </td>
               </tr>
             );

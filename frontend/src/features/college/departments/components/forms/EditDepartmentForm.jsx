@@ -76,14 +76,14 @@ const EditDepartmentForm = ({
   };
 
   return (
-    <div className={`w-full p-6 sm:p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
+    <div className={`w-full p-4 sm:p-6 md:p-10 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
       <form onSubmit={handleSubmit}>
         {/* Header */}
-        <div className={`border-b pb-5 mb-8 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
-          <h2 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+        <div className={`border-b pb-5 mb-6 sm:mb-8 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
+          <h2 className={`text-2xl sm:text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
             Edit Department
           </h2>
-          <p className={`mt-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+          <p className={`mt-2 text-sm sm:text-base ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
             Update the department details below.
           </p>
         </div>
@@ -153,12 +153,12 @@ const EditDepartmentForm = ({
         )}
 
         {/* Buttons */}
-        <div className="flex justify-end gap-4 mt-10">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 mt-8 sm:mt-10">
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className={`px-6 py-3 rounded-lg border font-medium transition duration-200 ${darkMode ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+            className={`w-full sm:w-auto px-6 py-3 rounded-lg border font-medium transition duration-200 ${darkMode ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
           >
             Cancel
           </button>
@@ -166,7 +166,7 @@ const EditDepartmentForm = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
+            className={`w-full sm:w-auto px-6 py-3 rounded-lg bg-[#0047FF] hover:bg-[#2962FF] text-white font-semibold shadow-md transition duration-200 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </button>
@@ -182,20 +182,20 @@ const InputField = ({
   darkMode,
   ...props
 }) => (
-  <div>
+  <div className="min-w-0">
     <label className={`block mb-2 text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
       {label}
     </label>
 
     <input
       {...props}
-      className={`w-full rounded-lg border px-4 py-3 outline-none transition-all duration-200
+      className={`w-full min-w-0 rounded-lg border px-4 py-3 outline-none transition-all duration-200
         ${
           error
             ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
             : darkMode
-              ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/20"
-              : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200"
+              ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#0047FF] focus:ring-4 focus:ring-[#0047FF]/20"
+              : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-[#0047FF] focus:ring-4 focus:ring-blue-200"
         }`}
     />
 

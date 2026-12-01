@@ -29,6 +29,12 @@ const extractList = (response) => {
   if (Array.isArray(response?.departments)) {
     return response.departments;
   }
+  if (Array.isArray(response?.data?.courses)) {
+    return response.data.courses;
+  }
+  if (Array.isArray(response?.courses)) {
+    return response.courses;
+  }
 
   return [];
 };

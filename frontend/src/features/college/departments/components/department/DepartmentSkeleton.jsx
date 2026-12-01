@@ -1,9 +1,9 @@
 import React from "react";
 
 const SkeletonCard = ({ darkMode }) => (
-  <div className={`rounded-xl border p-6 animate-pulse ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
+  <div className={`rounded-xl border p-4 sm:p-6 animate-pulse ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
 
-    <div className={`h-6 w-48 rounded mb-4 ${darkMode ? 'bg-[#3D3D3D]' : 'bg-gray-200'}`}></div>
+    <div className={`h-6 w-3/4 max-w-[12rem] rounded mb-4 ${darkMode ? 'bg-[#3D3D3D]' : 'bg-gray-200'}`}></div>
 
     <div className={`h-4 w-20 rounded mb-6 ${darkMode ? 'bg-[#3D3D3D]' : 'bg-gray-200'}`}></div>
 

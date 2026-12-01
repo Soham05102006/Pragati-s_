@@ -606,7 +606,7 @@ const DepartmentForm = ({ onSubmit, onCancel, darkMode }) => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#ff6d34] hover:bg-[#e85d2b] text-white font-semibold shadow-md transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#0047FF] hover:bg-[#2962FF] text-white font-semibold shadow-md transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Saving..." : "Save Department"}
           </button>
@@ -634,8 +634,8 @@ const InputField = ({ label, error, darkMode, ...props }) => {
           error
             ? "border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-200"
             : darkMode
-              ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/20"
-              : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200"
+              ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#0047FF] focus:ring-4 focus:ring-[#0047FF]/20"
+              : "border-gray-300 text-gray-700 placeholder-gray-400 focus:border-[#0047FF] focus:ring-4 focus:ring-blue-200"
         }`}
       />
 
