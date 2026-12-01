@@ -47,27 +47,50 @@ const ALIASES = {
   trained: "training",
 };
 
-/* Funnel chart: how many candidates reached each stage.
-   A candidate counts for a bar if their stage rank is >= the bar's rank. */
+/* Funnel chart: real data from the candidates' own status.
+   total    = all candidates
+   minRank  = candidates who reached that stage or later (Assessment = rank 2)
+   stage    = candidates whose current status is exactly that stage */
 const FUNNEL_BARS = [
-  { label: "Applied", rank: null, color: "#6366f1" }, // all candidates
-  { label: "Screened", rank: 2, color: "#8b5cf6" }, // reached Assessment or later
-  { label: "Trained", rank: 4, color: "#06b6d4" }, // reached Training or later
-  { label: "Shortlisted", rank: 5, color: "#f59e0b" }, // reached Selection or later
-  { label: "Selection", rank: 5, color: "#22c55e" }, // status "selected" / "selection"
+  { label: "Applied", total: true, color: "#6366f1" },
+  { label: "Screened", minRank: 2, color: "#8b5cf6" },
+  { label: "Trained", stage: "training", color: "#06b6d4" },
+  { label: "Shortlisted", stage: "shortlisted", color: "#f59e0b" },
+  { label: "Selection", stage: "selection", color: "#22c55e" },
 ];
 
-/* Funnel chart settings (SVG units; the chart scales with its container) */
 /* Tooltip shows only after the mouse rests on a stage this long (ms) */
 const TOOLTIP_DELAY = 500;
 
-const CHART_VIEW_WIDTH = 640;
-const CHART_VIEW_HEIGHT = 266;
-const CHART_LEFT = 44; // space reserved for the Y axis labels
-const CHART_TOP = 46; // space reserved for the value labels above the bars
-const CHART_PLOT_WIDTH = 580;
-const CHART_PLOT_HEIGHT = 175;
-const CHART_BAR_WIDTH = 62;
+/* Below this screen width the funnel uses the compact (phone) size */
+const COMPACT_BREAKPOINT = 640;
+
+/* Funnel chart sizes (SVG units; the chart scales with its container, so no side scroll)
+   desktop = tablet / iPad / laptop, compact = phone */
+const CHART_SIZES = {
+  desktop: {
+    viewWidth: 640,
+    viewHeight: 266,
+    left: 44, // space reserved for the Y axis labels
+    top: 46, // space reserved for the value labels above the bars
+    plotWidth: 580,
+    plotHeight: 175,
+    barWidth: 62,
+    font: { axis: 11, value: 20, label: 13, bubble: 14, tip: 11 },
+    bubble: { w: 44, h: 26, offset: 42, textOffset: 24 },
+  },
+  compact: {
+    viewWidth: 360,
+    viewHeight: 244,
+    left: 30,
+    top: 44,
+    plotWidth: 324,
+    plotHeight: 165,
+    barWidth: 40,
+    font: { axis: 10, value: 16, label: 9.5, bubble: 12, tip: 10 },
+    bubble: { w: 36, h: 22, offset: 38, textOffset: 22 },
+  },
+};
 
 /* ---------- safe helpers ---------- */
 
@@ -131,6 +154,28 @@ const ALL_STAGES = [...STAGES, REJECTED];
 
 const percent = (part, whole) =>
   whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+
+/* ---------- screen size helper ---------- */
+
+/* true when the screen is phone-sized; updates on resize / rotate */
+const useIsCompact = (breakpoint = COMPACT_BREAKPOINT) => {
+  const [compact, setCompact] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < breakpoint
+  );
+
+  useEffect(() => {
+    const update = () => setCompact(window.innerWidth < breakpoint);
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, [breakpoint]);
+
+  return compact;
+};
 
 /* ---------- animated stats cards ---------- */
 
@@ -324,6 +369,9 @@ const DashboardContent = () => {
   const interviewsHook = useCompanyInterviews() || {};
   const candidatesHook = useCandidates() || {};
 
+  /* Phone-sized screen? (funnel chart picks its size from this) */
+  const isCompact = useIsCompact();
+
   /* Drives: same API the Drives page uses */
   const [drives, setDrives] = useState([]);
 
@@ -374,33 +422,8 @@ const DashboardContent = () => {
     };
   }, []);
 
-  /* ---------- Offers: real count from the same API the Offers page uses ---------- */
-  const [apiOffers, setApiOffers] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadOffers = async () => {
-      try {
-        const response = await api.get("/v1/company/offers");
-        const body = response?.data;
-        const rows = toArray(body?.data ?? body?.offers ?? body);
-        const total = num(
-          body?.pagination?.totalItems ??
-            body?.pagination?.total ??
-            body?.total
-        );
-        if (!cancelled) setApiOffers(Math.max(rows.length, total));
-      } catch (err) {
-        console.error("Dashboard: failed to load offers", err);
-      }
-    };
-
-    loadOffers();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  /* Offers are counted from candidates whose current status is Offered.
+     This keeps the dashboard in sync with Candidate Management. */
 
   /* ---------- Collect candidates from every page (in the background) ---------- */
   const [collected, setCollected] = useState({});
@@ -439,6 +462,29 @@ const DashboardContent = () => {
   useEffect(() => () => clearTimeout(whereTimer.current), []);
   const advancedFrom = useRef(0);
 
+  /* Reload candidates when the user returns to this tab (e.g. after editing a candidate) */
+  const refetchRef = useRef(null);
+  refetchRef.current =
+    candidatesHook.refetch ??
+    candidatesHook.refresh ??
+    candidatesHook.reload ??
+    candidatesHook.fetchCandidates ??
+    candidatesHook.loadCandidates ??
+    null;
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      if (typeof refetchRef.current === "function") refetchRef.current();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
   useEffect(() => {
     if (candidatesHook.loading) return;
 
@@ -451,7 +497,8 @@ const DashboardContent = () => {
 
       incoming.forEach((candidate) => {
         const key = keyOf(candidate);
-        if (!(key in next)) {
+        /* add new candidates AND overwrite old copies when data changed */
+        if (!(key in next) || JSON.stringify(next[key]) !== JSON.stringify(candidate)) {
           next[key] = candidate;
           changed = true;
         }
@@ -484,13 +531,13 @@ const DashboardContent = () => {
 
   const list = useMemo(() => {
     const merged = new Map();
+    /* later items override earlier ones, so the freshest data (current hook page) wins */
     [
       ...toArray(candidatesHook.allCandidates),
-      ...toArray(candidatesHook.candidates),
       ...Object.values(collected),
+      ...toArray(candidatesHook.candidates),
     ].forEach((candidate) => {
-      const key = keyOf(candidate);
-      if (!merged.has(key)) merged.set(key, candidate);
+      merged.set(keyOf(candidate), candidate);
     });
     return Array.from(merged.values());
   }, [candidatesHook.allCandidates, candidatesHook.candidates, collected]);
@@ -525,10 +572,25 @@ const DashboardContent = () => {
   const hired = current.selection + current.offered;
 
   /* ---------- Funnel chart ---------- */
-  const bars = FUNNEL_BARS.map((bar) => ({
-    ...bar,
-    count: bar.rank === null ? list.length : ranks.filter((r) => r >= bar.rank).length,
-  }));
+
+  /* Pick the chart size for this screen (phone vs tablet/desktop) */
+  const chart = isCompact ? CHART_SIZES.compact : CHART_SIZES.desktop;
+  const CHART_VIEW_WIDTH = chart.viewWidth;
+  const CHART_VIEW_HEIGHT = chart.viewHeight;
+  const CHART_LEFT = chart.left;
+  const CHART_TOP = chart.top;
+  const CHART_PLOT_WIDTH = chart.plotWidth;
+  const CHART_PLOT_HEIGHT = chart.plotHeight;
+  const CHART_BAR_WIDTH = chart.barWidth;
+  const fs = chart.font;
+
+  const bars = FUNNEL_BARS.map((bar) => {
+    let count = 0;
+    if (bar.total) count = list.length;
+    else if (bar.minRank !== undefined) count = ranks.filter((r) => r >= bar.minRank).length;
+    else count = current[bar.stage] || 0;
+    return { ...bar, count };
+  });
 
   const barMax = Math.max(...bars.map((bar) => bar.count), 1);
 
@@ -557,7 +619,7 @@ const DashboardContent = () => {
 
   /* Bar with rounded top corners only */
   const barPath = (col) => {
-    const r = Math.min(12, col.height);
+    const r = Math.min(isCompact ? 9 : 12, col.height);
     const x = col.x;
     const w = CHART_BAR_WIDTH;
     return (
@@ -596,7 +658,7 @@ const DashboardContent = () => {
     ...STAGES.map((stage) => ({
       name: stage.label,
       value: current[stage.key],
-      shown: stage.key === "applied" ? list.length : current[stage.key],
+      shown: stage.key === "applied" ? totalCandidates : current[stage.key],
       color: stage.color,
     })),
     {
@@ -716,13 +778,13 @@ const DashboardContent = () => {
     {
       key: "offers",
       label: "Offers",
-      value: apiOffers,
+      value: offered,
       icon: RiAwardLine,
       color: "#22c55e",
       color2: "#10b981",
       pill: "Released",
-      progress: percent(apiOffers, totalCandidates),
-      footer: `${percent(apiOffers, totalCandidates)}% of applicants got offers`,
+      progress: percent(offered, totalCandidates),
+      footer: `${percent(offered, totalCandidates)}% of applicants got offers`,
     },
   ];
 
@@ -922,9 +984,9 @@ const DashboardContent = () => {
             </p>
           )}
 
-          {/* Funnel chart (Bars or Curve) */}
-          <div className="mt-2 overflow-x-auto">
-            <div className="mx-auto min-w-[520px] max-w-[760px] text-slate-700 dark:text-slate-200">
+          {/* Funnel chart (Bars or Curve) - fits any screen, no side scroll */}
+          <div className="mt-2 w-full overflow-hidden">
+            <div className="mx-auto w-full max-w-[760px] text-slate-700 dark:text-slate-200">
               <svg
                 viewBox={`0 0 ${CHART_VIEW_WIDTH} ${CHART_VIEW_HEIGHT}`}
                 className="block h-auto w-full"
@@ -951,7 +1013,7 @@ const DashboardContent = () => {
                   .funnel-fade {
                     animation: funnelFade 0.6s ease 0.7s both;
                   }
-                                    .funnel-area {
+                  .funnel-area {
                     animation: funnelFade 0.9s ease 0.5s both;
                   }
                   .funnel-line {
@@ -964,10 +1026,6 @@ const DashboardContent = () => {
                     .funnel-line { animation: none; stroke-dashoffset: 0; }
                   }
                 `}</style>
-
-                
-
-                
 
                 <defs>
                   {/* Curve view: colors flow from the first stage to the last */}
@@ -1002,12 +1060,12 @@ const DashboardContent = () => {
                       strokeDasharray={tick === 0 ? undefined : "4 5"}
                     />
                     <text
-                      x={CHART_LEFT - 10}
+                      x={CHART_LEFT - (isCompact ? 6 : 10)}
                       y={yOfValue(tick) + 4}
                       textAnchor="end"
                       fill="currentColor"
                       fillOpacity="0.6"
-                      fontSize="11"
+                      fontSize={fs.axis}
                     >
                       {tick}
                     </text>
@@ -1048,17 +1106,16 @@ const DashboardContent = () => {
                     {/* Bars (flat solid color, no 3D) */}
                     {columns.map((col, i) => (
                       <g key={col.label}>
-                        
                         <g className="funnel-col" style={{ animationDelay: `${i * 0.12}s` }}>
                           <path d={barPath(col)} fill={col.color} />
                         </g>
                         <text
                           className="funnel-fade"
                           x={col.x + CHART_BAR_WIDTH / 2}
-                          y={col.top - 10}
+                          y={col.top - (isCompact ? 8 : 10)}
                           textAnchor="middle"
                           fill={col.color}
-                          fontSize="20"
+                          fontSize={fs.value}
                           fontWeight="800"
                         >
                           {col.count}
@@ -1083,7 +1140,7 @@ const DashboardContent = () => {
                       pathLength="1"
                       fill="none"
                       stroke="url(#funnelFlow)"
-                      strokeWidth="4"
+                      strokeWidth={isCompact ? 3 : 4}
                       strokeLinecap="round"
                     />
 
@@ -1093,7 +1150,6 @@ const DashboardContent = () => {
                         const pt = curvePoints[i];
                         return (
                           <g key={col.label}>
-                            
                             <line
                               x1={pt.x}
                               x2={pt.x}
@@ -1106,25 +1162,25 @@ const DashboardContent = () => {
                             <circle
                               cx={pt.x}
                               cy={pt.y}
-                              r="7"
+                              r={isCompact ? 5.5 : 7}
                               fill="#fff"
                               stroke={col.color}
-                              strokeWidth="3.5"
+                              strokeWidth={isCompact ? 3 : 3.5}
                             />
                             <rect
-                              x={pt.x - 22}
-                              y={pt.y - 42}
-                              width="44"
-                              height="26"
-                              rx="13"
+                              x={pt.x - chart.bubble.w / 2}
+                              y={pt.y - chart.bubble.offset}
+                              width={chart.bubble.w}
+                              height={chart.bubble.h}
+                              rx={chart.bubble.h / 2}
                               fill={col.color}
                             />
                             <text
                               x={pt.x}
-                              y={pt.y - 24}
+                              y={pt.y - chart.bubble.textOffset}
                               textAnchor="middle"
                               fill="#fff"
-                              fontSize="14"
+                              fontSize={fs.bubble}
                               fontWeight="800"
                             >
                               {col.count}
@@ -1156,12 +1212,13 @@ const DashboardContent = () => {
                 {hoverIdx !== null && columns[hoverIdx] && (() => {
                   const col = columns[hoverIdx];
                   const text = `${col.label}: ${col.count}`;
-                  const w = text.length * 6.4 + 16;
+                  const w = text.length * (fs.tip * 0.58) + 16;
                   const h = 20;
                   const cx = col.x + CHART_BAR_WIDTH / 2;
                   const gap = funnelView === "bars" ? CHART_BAR_WIDTH / 2 + 6 : 12;
                   let tx = cx + gap;
                   if (tx + w > CHART_VIEW_WIDTH - 4) tx = cx - gap - w;
+                  if (tx < 4) tx = 4;
                   const ty = Math.max(4, col.top - 14);
 
                   return (
@@ -1172,7 +1229,7 @@ const DashboardContent = () => {
                         y={ty + 14}
                         textAnchor="middle"
                         fill="#fff"
-                        fontSize="11"
+                        fontSize={fs.tip}
                         fontWeight="700"
                       >
                         {text}
@@ -1186,10 +1243,10 @@ const DashboardContent = () => {
                   <g key={`x-${col.label}`}>
                     <text
                       x={col.x + CHART_BAR_WIDTH / 2}
-                      y={chartBottom + 24}
+                      y={chartBottom + (isCompact ? 20 : 24)}
                       textAnchor="middle"
                       fill="currentColor"
-                      fontSize="13"
+                      fontSize={fs.label}
                       fontWeight="700"
                     >
                       {col.label}

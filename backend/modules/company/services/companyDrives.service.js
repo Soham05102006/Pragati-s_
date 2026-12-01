@@ -1,4 +1,3 @@
-
 import { pool } from '../../../config/db.js';
 
 const driveSelect = `
@@ -148,6 +147,46 @@ const activateCompanyDrive = async (companyId, driveId) => {
   return result.rows.length > 0;
 };
 
+// Permanently deletes the drive (and its child candidate-progress rows)
+const deleteCompanyDrive = async (companyId, driveId) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Make sure the drive belongs to this company
+    const check = await client.query(
+      'SELECT id FROM recruitment_drives WHERE company_id = $1 AND id = $2',
+      [companyId, driveId]
+    );
+    if (check.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+
+    // Delete child records first (avoids foreign key errors)
+    await client.query(
+      'DELETE FROM student_drive_progress WHERE drive_id = $1',
+      [driveId]
+    );
+
+    // If other tables also reference drive_id (interviews, offers, assessments...),
+    // delete from them here too, or use ON DELETE CASCADE in the DB.
+
+    await client.query(
+      'DELETE FROM recruitment_drives WHERE company_id = $1 AND id = $2',
+      [companyId, driveId]
+    );
+
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
 const listCompanyDriveCandidates = async (companyId, driveId) => {
   const query = `
     SELECT
@@ -169,6 +208,7 @@ export {
   updateCompanyDrive,
   closeCompanyDrive,
   pauseCompanyDrive,
-  listCompanyDriveCandidates,
-  activateCompanyDrive
+  activateCompanyDrive,
+  deleteCompanyDrive,
+  listCompanyDriveCandidates
 };

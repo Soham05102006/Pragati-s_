@@ -1,229 +1,19 @@
-// import { useState, useEffect, useCallback } from 'react';
-// import { candidateService } from '../services/candidateService';
-
-// export const useCandidates = () => {
-//   const [candidates, setCandidates] = useState([]);
-//   const [allCandidates, setAllCandidates] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const [itemsPerPage] = useState(10);
-
-//   const [pagination, setPagination] = useState({
-//     page: 1,
-//     limit: 10,
-//     totalItems: 0,
-//     totalPages: 0,
-//     hasNextPage: false,
-//     hasPreviousPage: false,
-//   });
-  
-//   const [filters, setFilters] = useState({
-//     search: '',
-//     status: '',
-//     college: '',
-//     role: '',
-//     skills: '',
-//     gpa: '',
-//     location: '',
-//     assessmentScore: ''
-//   });
-
-//   // Get unique values for filter dropdowns from unfiltered candidate list
-//   const getUniqueValues = useCallback((key) => {
-//     const list = allCandidates.length > 0 ? allCandidates : candidates;
-//     return [...new Set(list.map(c => c[key]).filter(Boolean))].sort();
-//   }, [allCandidates, candidates]);
-
-//   // Fetch filtered candidates
-//   const fetchCandidates = useCallback(async () => {
-//     try {
-//       setLoading(true);
-
-//       const data = await candidateService.getAllCandidates({
-//         ...filters,
-//         page: currentPage,
-//         limit: itemsPerPage,
-//       });
-
-//       setCandidates(data.candidates);
-//       setPagination(data.pagination);
-//       setError(null);
-//     } catch (err) {
-//       setError('Failed to fetch candidates');
-//       console.error(err);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [filters, currentPage, itemsPerPage]);
-
-//   useEffect(() => {
-//     fetchCandidates();
-//   }, [fetchCandidates]);
-
-//   // Fetch initial allCandidates for filter lists once on mount
-//   useEffect(() => {
-//     const initFetch = async () => {
-//       try {
-//         const data = await candidateService.getAllCandidates({ limit: 1000 });
-//         setAllCandidates(data.candidates);
-//       } catch (err) {
-//         console.error('Failed to fetch initial candidates for filters:', err);
-//       }
-//     };
-//     initFetch();
-//   }, []);
-
-//   // Update specific filter
-//   const updateFilter = useCallback((key, value) => {
-//     setFilters(prev => ({
-//       ...prev,
-//       [key]: value
-//     }));
-
-//     setCurrentPage(1);
-//   }, []);
-
-//   // Reset all filters
-//   const resetFilters = useCallback(() => {
-//     setFilters({
-//       search: '',
-//       status: '',
-//       college: '',
-//       role: '',
-//       skills: '',
-//       gpa: '',
-//       location: '',
-//       assessmentScore: ''
-//     });
-
-//     setCurrentPage(1);
-//   }, []);
-
-//   // Update candidate status
-// const updateCandidateStatus = useCallback(async (id, status) => {
-//   try {
-//     await candidateService.updateCandidateStatus(id, status);
-//     await fetchCandidates();
-//     setError(null);
-//   } catch (err) {
-//     setError('Failed to update candidate status');
-//     console.error(err);
-//     throw err;
-//   }
-// }, [fetchCandidates]);
-
-//     // Update candidate profile and status
-//   const updateCandidate = useCallback(async (id, updatedFields) => {
-//     try {
-//       await candidateService.updateCandidate(id, updatedFields);
-//       if (updatedFields.status) {
-//         await candidateService.updateCandidateStatus(id, updatedFields.status);
-//       }
-
-//       await fetchCandidates();
-//       setError(null);
-//     } catch (err) {
-//       setError('Failed to update candidate details');
-//       console.error(err);
-//       throw err;
-//     }
-//   }, [fetchCandidates]);
-
-//   // Export list
-//   const exportCandidates = useCallback(async () => {
-//     try {
-//       await candidateService.exportCandidates(filters);
-//     } catch (err) {
-//       setError('Failed to export candidates list');
-//       console.error(err);
-//     }
-//   }, [filters]);
-
-//   // Bulk Shortlist
-//   const bulkShortlistCandidates = useCallback(async (ids) => {
-//     try {
-//       setLoading(true);
-//       await candidateService.bulkShortlistCandidates(ids);
-//       await fetchCandidates();
-//       setError(null);
-//     } catch (err) {
-//       setError('Failed to bulk shortlist candidates');
-//       console.error(err);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [fetchCandidates]);
-
-//   // Bulk Reject
-//   const bulkRejectCandidates = useCallback(async (ids) => {
-//     try {
-//       setLoading(true);
-//       await candidateService.bulkRejectCandidates(ids);
-//       await fetchCandidates();
-//       setError(null);
-//     } catch (err) {
-//       setError('Failed to bulk reject candidates');
-//       console.error(err);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [fetchCandidates]);
-
-//   // Bulk Move Stage
-//   const bulkMoveCandidatesStage = useCallback(async (ids, status) => {
-//     try {
-//       setLoading(true);
-//       let currentStage = 'screening';
-//       if (status === 'Shortlisted') {
-//         currentStage = 'shortlist';
-//       } else if (status === 'Assessment') {
-//         currentStage = 'screening';
-//       } else if (status === 'Interview') {
-//         currentStage = 'interviews';
-//       } else if (status === 'Rejected' || status === 'Offered') {
-//         currentStage = 'selection';
-//       }
-
-//       await candidateService.bulkMoveCandidatesStage(ids, { current_stage: currentStage, stage: status });
-//       await fetchCandidates();
-//       setError(null);
-//     } catch (err) {
-//       setError('Failed to bulk move candidates stage');
-//       console.error(err);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [fetchCandidates]);
-
-//   return {
-//     candidates,
-//     allCandidates,
-//     loading,
-//     error,
-//     filters,
-//     updateFilter,
-//     resetFilters,
-//     updateCandidateStatus,
-//     updateCandidate,
-//     exportCandidates,
-//     bulkShortlistCandidates,
-//     bulkRejectCandidates,
-//     bulkMoveCandidatesStage,
-//     getUniqueValues,
-
-//     currentPage,
-//     setCurrentPage,
-//     pagination,
-
-//     totalCandidates: candidates.length
-//   };
-// };
-
-
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { candidateService } from '../services/candidateService';
+
+// Normalize status received from API.
+// "Selected" is displayed as "Selection".
+const normalizeCandidate = (candidate) => {
+  if (!candidate) return candidate;
+
+  const status = String(candidate.status || '').trim().toLowerCase();
+
+  return {
+    ...candidate,
+    status: status === 'selected' ? 'Selection' : candidate.status,
+  };
+};
 
 export const useCandidates = () => {
   const [candidates, setCandidates] = useState([]);
@@ -272,15 +62,20 @@ export const useCandidates = () => {
 
       if (requestId !== candidatesRequestId.current) return;
 
-      setCandidates(data?.candidates || []);
-      setPagination(data?.pagination || {
-        page: currentPage,
-        limit: itemsPerPage,
-        totalItems: 0,
-        totalPages: 0,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      });
+      setCandidates(
+        (data?.candidates || []).map(normalizeCandidate)
+      );
+
+      setPagination(
+        data?.pagination || {
+          page: currentPage,
+          limit: itemsPerPage,
+          totalItems: 0,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        }
+      );
 
       setError(null);
     } catch (err) {
@@ -295,7 +90,7 @@ export const useCandidates = () => {
     }
   }, [filters, currentPage, itemsPerPage]);
 
-  // Fetch all candidates for statistics and filter dropdowns.
+  // Fetch all candidates for statistics and filters.
   const fetchAllCandidates = useCallback(async () => {
     const requestId = ++allCandidatesRequestId.current;
 
@@ -307,13 +102,15 @@ export const useCandidates = () => {
 
       if (requestId !== allCandidatesRequestId.current) return;
 
-      setAllCandidates(data?.candidates || []);
+      setAllCandidates(
+        (data?.candidates || []).map(normalizeCandidate)
+      );
     } catch (err) {
       console.error('Failed to fetch all candidates:', err);
     }
   }, []);
 
-  // Refresh both lists after an update.
+  // Refresh both candidate lists.
   const refreshCandidates = useCallback(async () => {
     await Promise.all([
       fetchCandidates(),
@@ -329,18 +126,20 @@ export const useCandidates = () => {
     fetchAllCandidates();
   }, [fetchAllCandidates]);
 
-  // Get unique values for filter dropdowns.
+  // Get unique values for filters.
   const getUniqueValues = useCallback((key) => {
     const list = allCandidates.length > 0
       ? allCandidates
       : candidates;
 
     return [
-      ...new Set(list.map((candidate) => candidate[key]).filter(Boolean)),
+      ...new Set(
+        list.map((candidate) => candidate[key]).filter(Boolean)
+      ),
     ].sort();
   }, [allCandidates, candidates]);
 
-  // Update filter.
+  // Update filters.
   const updateFilter = useCallback((key, value) => {
     setFilters((prev) => ({
       ...prev,
@@ -366,11 +165,13 @@ export const useCandidates = () => {
     setCurrentPage(1);
   }, []);
 
-  // Update candidate status.
+  // Manually update candidate status.
   const updateCandidateStatus = useCallback(async (id, status) => {
     try {
       await candidateService.updateCandidateStatus(id, status);
+
       await refreshCandidates();
+
       setError(null);
     } catch (err) {
       setError('Failed to update candidate status');
@@ -379,10 +180,27 @@ export const useCandidates = () => {
     }
   }, [refreshCandidates]);
 
-  // Update candidate details and status in ONE request.
-  const updateCandidate = useCallback(async (id, updatedFields) => {
+  // Update candidate profile.
+  // Status API is called only if the status actually changes.
+  const updateCandidate = useCallback(async (
+    id,
+    updatedFields,
+    originalStatus
+  ) => {
     try {
-      await candidateService.updateCandidate(id, updatedFields);
+      const { status, ...profileFields } = updatedFields;
+
+      // Update profile details without changing status.
+      await candidateService.updateCandidate(id, profileFields);
+
+      // Update status only when user manually changes it.
+      if (
+        status &&
+        status.trim().toLowerCase() !==
+        String(originalStatus || '').trim().toLowerCase()
+      ) {
+        await candidateService.updateCandidateStatus(id, status);
+      }
 
       await refreshCandidates();
 
@@ -456,9 +274,11 @@ export const useCandidates = () => {
         currentStage = 'interviews';
       } else if (status === 'Training') {
         currentStage = 'training';
-      } else if (status === 'Selection' || status === 'Offered') {
-        currentStage = 'selection';
-      } else if (status === 'Rejected') {
+      } else if (
+        status === 'Selection' ||
+        status === 'Offered' ||
+        status === 'Rejected'
+      ) {
         currentStage = 'selection';
       }
 
@@ -485,14 +305,17 @@ export const useCandidates = () => {
     loading,
     error,
     filters,
+
     updateFilter,
     resetFilters,
     updateCandidateStatus,
     updateCandidate,
     exportCandidates,
+
     bulkShortlistCandidates,
     bulkRejectCandidates,
     bulkMoveCandidatesStage,
+
     getUniqueValues,
 
     currentPage,

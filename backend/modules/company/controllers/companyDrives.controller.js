@@ -150,6 +150,27 @@ const activateDrive = async (req, res, next) => {
   }
 };
 
+const deleteDrive = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const success = await service.deleteCompanyDrive(companyId, req.params.id);
+    if (!success) {
+      return res.status(404).json({ success: false, error: 'Drive not found' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Drive deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const listCandidates = async (req, res, next) => {
   try {
     const companyId = await getCompanyId(req);
@@ -172,5 +193,6 @@ export {
   closeDrive,
   pauseDrive,
   activateDrive,
+  deleteDrive,
   listCandidates
 };
