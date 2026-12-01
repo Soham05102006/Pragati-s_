@@ -1,4 +1,4 @@
-const ConfirmationModal = ({
+﻿const ConfirmationModal = ({
   isOpen,
   title,
   message,
@@ -11,7 +11,7 @@ const ConfirmationModal = ({
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
 
-      <div className={`rounded-xl shadow-lg w-full max-w-md p-6 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+      <div className={`rounded-xl shadow-lg w-full max-w-md p-6 ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
 
         <h2 className={`text-xl font-bold mb-3 ${darkMode ? 'text-white' : ''}`}>
           {title}
@@ -25,7 +25,7 @@ const ConfirmationModal = ({
 
           <button
             onClick={onCancel}
-            className={`px-4 py-2 border rounded-lg ${darkMode ? 'border-[#3D3D3D] text-gray-300' : 'border-gray-300 text-slate-700'}`}
+            className={`px-4 py-2 border rounded-lg ${darkMode ? 'border-slate-800 text-gray-300' : 'border-gray-300 text-slate-700'}`}
           >
             Cancel
           </button>
@@ -46,3 +46,4 @@ const ConfirmationModal = ({
 };
 
 export default ConfirmationModal;
+

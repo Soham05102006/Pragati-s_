@@ -112,6 +112,7 @@ const StudentNominationContent = () => {
     bulkShortlist,
     nominateStudent,
     updateNomination,
+    removeNomination,
     refreshData,
   } = useStudentNomination(selectedDriveId);
 
@@ -123,6 +124,25 @@ const StudentNominationContent = () => {
     removeStudentFromShortlist,
     refreshShortlists,
   } = useShortlistedStudents();
+
+  // Nominated table "Mark Selected": finds the shortlist entry for this
+  // student + company and marks it selected (the backend then syncs the nomination).
+  const handleMarkNominationSelected = async (nomination) => {
+    const match = shortlistedStudents.find(
+      (s) =>
+        Number(s.student_id) === Number(nomination.student_id) &&
+        Number(s.company_id) === Number(nomination.company_id)
+    );
+    if (!match) {
+      return {
+        isValid: false,
+        errors: { service: "Shortlist this student for the company first, then mark as selected." },
+      };
+    }
+    const res = await markStudentSelected(match.id);
+    refreshData();
+    return res;
+  };
 
   const companyOptions = useMemo(() => {
     const names = new Set();
@@ -285,10 +305,10 @@ const StudentNominationContent = () => {
     return (
       <div
         className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-3.5 transition-all ${
-          darkMode ? "bg-[#2D2D2D] border-[#ff6d34]/30" : "bg-orange-50 border-orange-200"
+          darkMode ? "bg-[#0D1119] border-[#8FB4F5]/30" : "bg-blue-50 border-blue-200"
         }`}
       >
-        <span className={`text-sm font-semibold ${darkMode ? "text-[#ff6d34]" : "text-[#ff7a00]"}`}>
+        <span className={`text-sm font-semibold ${darkMode ? "text-[#8FB4F5]" : "text-[#1558C9]"}`}>
           {selectedStudentIds.length} candidate{selectedStudentIds.length > 1 ? "s" : ""} selected
         </span>
         <div className="flex items-center gap-2">
@@ -296,7 +316,7 @@ const StudentNominationContent = () => {
             <button
               onClick={handleBulkNominate}
               disabled={bulkLoading || !selectedDriveId}
-              className="flex items-center gap-2 rounded-xl bg-[#ff7a00] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e06b00] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 rounded-xl bg-[#1558C9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1249A8] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <UserPlus size={14} />
               {bulkLoading ? "Nominating…" : "Nominate Selected"}
@@ -306,7 +326,7 @@ const StudentNominationContent = () => {
             <button
               onClick={handleBulkShortlist}
               disabled={bulkLoading || !selectedDriveId}
-              className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 rounded-xl bg-[#1558C9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1249A8] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ListChecks size={14} />
               {bulkLoading ? "Shortlisting…" : "Shortlist Selected"}
@@ -315,7 +335,7 @@ const StudentNominationContent = () => {
           <button
             onClick={() => setSelectedStudentIds([])}
             className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-              darkMode ? "border-[#3D3D3D] hover:bg-[#3D3D3D]" : "border-slate-300 hover:bg-slate-100"
+              darkMode ? "border-[#1F2A3D] hover:bg-[#1F2A3D]" : "border-slate-300 hover:bg-slate-100"
             }`}
           >
             Clear
@@ -339,7 +359,7 @@ const StudentNominationContent = () => {
           <div
             className={`flex items-center gap-3 px-5 py-2.5 rounded-t-2xl border-b text-sm ${
               darkMode
-                ? "bg-[#1A1A1A]/60 border-[#3D3D3D] text-slate-400"
+                ? "bg-[#030407]/60 border-[#1F2A3D] text-slate-400"
                 : "bg-slate-50 border-slate-200 text-slate-600"
             }`}
           >
@@ -350,7 +370,7 @@ const StudentNominationContent = () => {
                 if (el) el.indeterminate = someChecked && !allChecked;
               }}
               onChange={() => toggleSelectAll(tableStudents)}
-              className="h-4 w-4 rounded accent-[#ff7a00] cursor-pointer"
+              className="h-4 w-4 rounded accent-[#1558C9] cursor-pointer"
               aria-label="Select all visible candidates"
             />
             <span className="font-medium text-xs">
@@ -407,7 +427,7 @@ const StudentNominationContent = () => {
               setNominatingStudent(s);
               setShowNominationForm(true);
             }}
-            onMarkSelected={() => refreshData()}
+            onMarkSelected={handleMarkNominationSelected}
             selectedIds={selectedStudentIds}
             onToggleSelect={selectedDriveId ? toggleStudentSelect : null}
           />
@@ -451,13 +471,13 @@ const StudentNominationContent = () => {
           aria-label="Toggle filters"
           className={`md:hidden flex items-center justify-center p-3.5 rounded-2xl border relative shrink-0 transition-all ${
             darkMode
-              ? "border-[#3D3D3D] bg-[#2D2D2D] text-gray-300 hover:bg-[#3D3D3D]"
+              ? "border-[#1F2A3D] bg-[#0D1119] text-gray-300 hover:bg-[#1F2A3D]"
               : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
           }`}
         >
           <Filter size={18} strokeWidth={2.2} />
           {hasActiveFilters && (
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#ff7a00] ring-2 ring-[#ff7a00]/30 animate-pulse" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#1558C9] ring-2 ring-[#1558C9]/30 animate-pulse" />
           )}
         </button>
       </div>
@@ -484,14 +504,14 @@ const StudentNominationContent = () => {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs md:hidden">
           <div
             className={`w-full max-w-md rounded-t-3xl border-t shadow-2xl flex flex-col max-h-[85vh] ${
-              darkMode ? "bg-[#1A1A1A] border-[#3D3D3D] text-white" : "bg-white border-slate-200 text-slate-800"
+              darkMode ? "bg-[#030407] border-[#1F2A3D] text-white" : "bg-white border-slate-200 text-slate-800"
             }`}
           >
-            <div className={`flex items-center justify-between border-b p-5 shrink-0 ${darkMode ? "border-[#3D3D3D]" : "border-slate-100"}`}>
+            <div className={`flex items-center justify-between border-b p-5 shrink-0 ${darkMode ? "border-[#1F2A3D]" : "border-slate-100"}`}>
               <h3 className="text-base font-bold">Filter Options</h3>
               <button
                 onClick={() => setIsMobileFilterOpen(false)}
-                className={`p-1.5 rounded-xl border ${darkMode ? "border-[#3D3D3D] bg-[#2D2D2D]" : "border-slate-200 bg-slate-50"}`}
+                className={`p-1.5 rounded-xl border ${darkMode ? "border-[#1F2A3D] bg-[#0D1119]" : "border-slate-200 bg-slate-50"}`}
               >
                 <X size={16} />
               </button>
@@ -516,7 +536,7 @@ const StudentNominationContent = () => {
                 <BatchFilter value={selectedBatch} onChange={handleFilterChange(setSelectedBatch)} />
               </div>
             </div>
-            <div className={`grid grid-cols-2 gap-3 p-4 border-t shrink-0 ${darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-100 bg-white"}`}>
+            <div className={`grid grid-cols-2 gap-3 p-4 border-t shrink-0 ${darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-100 bg-white"}`}>
               <button
                 onClick={() => {
                   setSelectedCompany("");
@@ -527,7 +547,7 @@ const StudentNominationContent = () => {
                 }}
                 className={`w-full py-3 text-sm font-semibold rounded-xl border transition-colors ${
                   darkMode
-                    ? "border-[#3D3D3D] text-gray-400 hover:text-white hover:bg-[#2D2D2D]"
+                    ? "border-[#1F2A3D] text-gray-400 hover:text-white hover:bg-[#0D1119]"
                     : "border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
               >
@@ -535,7 +555,7 @@ const StudentNominationContent = () => {
               </button>
               <button
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full py-3 text-sm font-semibold rounded-xl bg-[#ff7a00] hover:bg-[#e06b00] text-white shadow-lg"
+                className="w-full py-3 text-sm font-semibold rounded-xl bg-[#1558C9] hover:bg-[#1249A8] text-white shadow-lg"
               >
                 Apply
               </button>
@@ -612,7 +632,13 @@ const StudentNominationContent = () => {
             setShowRemoveModal(false);
             setRemovingStudent(null);
           }}
-          onRemove={async () => {
+                   onRemove={async () => {
+            const res = await removeNomination(removingStudent?.id);
+            if (res?.success === false) {
+              toast.error(res.message || "Failed to remove nomination.");
+            } else {
+              toast.success(`${removingStudent?.name || "Student"} removed from nominations.`);
+            }
             await refreshData();
             setShowRemoveModal(false);
             setRemovingStudent(null);
@@ -666,7 +692,7 @@ const StudentNominationContent = () => {
                 setNominatingStudent(s);
                 setShowNominationForm(true);
               }}
-              onMarkSelected={() => refreshData()}
+              onMarkSelected={handleMarkNominationSelected}
               getStudentActions={(s) => {
                 switch (s.status) {
                   case "Waiting":

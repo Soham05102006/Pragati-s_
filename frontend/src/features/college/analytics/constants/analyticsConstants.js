@@ -14,7 +14,7 @@ export const API_ENDPOINTS = {
 };
 
 export const BRAND = {
-  ORANGE: "#ff6d34",
+  ORANGE: "#8FB4F5",
   TEAL: "#00bea3",
 };
 
@@ -33,12 +33,12 @@ export const EXPORT_FORMATS = {
 
 export const CHART_COLORS = {
   primary: "#00bea3",
-  secondary: "#ff6d34",
+  secondary: "#8FB4F5",
   success: "#10B981",
   warning: "#F59E0B",
   danger: "#EF4444",
   purple: "#8B5CF6",
-  palette: ["#00bea3", "#ff6d34", "#F59E0B", "#8B5CF6", "#EC4899", "#14B8A6", "#2563eb", "#EF4444"],
+  palette: ["#00bea3", "#8FB4F5", "#F59E0B", "#8B5CF6", "#EC4899", "#14B8A6", "#2563eb", "#EF4444"],
 };
 
 export const BATCH_OPTIONS = ["All", "2021", "2022", "2023", "2024", "2025", "2026", "2027"];

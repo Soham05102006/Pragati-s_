@@ -27,7 +27,7 @@ const NominationTabs = ({
       role="tablist"
       className={`mb-6 flex items-center rounded-2xl border p-1 ${
         darkMode
-          ? "border-[#3D3D3D] bg-[#2D2D2D]"
+          ? "border-[#1F2A3D] bg-[#0D1119]"
           : "border-slate-200 bg-white"
       }`}
     >
@@ -43,10 +43,10 @@ const NominationTabs = ({
             className={`flex flex-1 items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-300 ${
               active
                 ? darkMode
-                  ? "bg-[#ff6d34] text-white shadow-lg"
-                  : "bg-[#ff7a00] text-white shadow-lg"
+                  ? "bg-[#1558C9] text-white shadow-lg"
+                  : "bg-[#1558C9] text-white shadow-lg"
                 : darkMode
-                  ? "text-gray-300 hover:bg-[#3D3D3D]"
+                  ? "text-gray-300 hover:bg-[#1F2A3D]"
                   : "text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -57,7 +57,7 @@ const NominationTabs = ({
                 active
                   ? "bg-white/20 text-white"
                   : darkMode
-                    ? "bg-[#3D3D3D] text-gray-300"
+                    ? "bg-[#1F2A3D] text-gray-300"
                     : "bg-slate-200 text-slate-700"
               }`}
             >

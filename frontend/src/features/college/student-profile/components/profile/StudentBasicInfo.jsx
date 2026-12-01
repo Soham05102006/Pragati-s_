@@ -1,5 +1,5 @@
 import React from "react";
-import { User, Calendar, BookOpen, Layers, Users } from "lucide-react";
+import { User, Calendar, BookOpen, Layers, Award, GraduationCap, AlertCircle } from "lucide-react";
 
 export const StudentBasicInfo = ({ student, darkMode }) => {
   const safeStudent = student || {};
@@ -9,7 +9,15 @@ export const StudentBasicInfo = ({ student, darkMode }) => {
     { label: "Department", value: safeStudent.department || "—", icon: BookOpen },
     { label: "Course / Stream", value: safeStudent.course || "—", icon: Layers },
     { label: "Current Semester", value: safeStudent.semester ? `Semester ${safeStudent.semester}` : "—", icon: Layers },
-    { label: "Section", value: safeStudent.section || "—", icon: Users },
+    { label: "10th Grade Marks", value: safeStudent.tenthPercentage ? `${safeStudent.tenthPercentage}%` : "—", icon: Award },
+    { label: "12th Grade Marks", value: safeStudent.twelfthPercentage ? `${safeStudent.twelfthPercentage}%` : "—", icon: GraduationCap },
+    {
+      label: "Active Backlogs",
+      value: safeStudent.activeBacklogs !== undefined && safeStudent.activeBacklogs !== null
+        ? `${safeStudent.activeBacklogs} (${safeStudent.backlogs || 0} total)`
+        : "0 (0 total)",
+      icon: AlertCircle
+    },
   ];
 
   return (

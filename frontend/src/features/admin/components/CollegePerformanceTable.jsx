@@ -95,7 +95,7 @@ const CollegePerformanceTable = ({
             </th>
 
             <th
-              className={`text-left py-3 px-4 text-sm font-semibold min-w-[180px] ${
+              className={`text-left py-3 px-4 text-sm font-semibold min-w-45 ${
                 darkMode
                   ? "text-gray-300"
                   : "text-gray-700"
@@ -242,7 +242,7 @@ const CollegePerformanceTable = ({
 
                       {/* Percentage */}
                       <span
-                        className={`text-sm font-medium min-w-[52px] ${
+                        className={`text-sm font-medium min-w-13 ${
                           darkMode
                             ? "text-gray-300"
                             : "text-gray-700"

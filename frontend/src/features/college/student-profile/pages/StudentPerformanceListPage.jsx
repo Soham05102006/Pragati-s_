@@ -136,7 +136,7 @@ export const StudentPerformanceListPage = () => {
   };
 
   return (
-    <div className={`p-6 min-h-screen flex flex-col gap-6 ${darkMode ? "bg-[#1A1A1A]" : "bg-gray-50"}`}>
+    <div className={`p-6 min-h-screen flex flex-col gap-6 ${darkMode ? "bg-[#080B12]" : "bg-gray-50"}`}>
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -149,12 +149,12 @@ export const StudentPerformanceListPage = () => {
         </div>
 
         {/* View Mode Switcher */}
-        <div className={`flex rounded-xl p-1 gap-1 w-fit border ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-200 shadow-sm"}`}>
+        <div className={`flex rounded-xl p-1 gap-1 w-fit border ${darkMode ? "bg-[#111827] border-[#1E3A5F]" : "bg-white border-gray-200 shadow-sm"}`}>
           <button
             onClick={() => updateParams({ view: "table" })}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
               viewMode === "table"
-                ? darkMode ? "bg-[#3D3D3D] text-[#ff6d34]" : "bg-orange-50 text-[#ff6d34]"
+                ? darkMode ? "bg-[#1E3A5F] text-[#00A3FF]" : "bg-blue-50 text-[#00A3FF]"
                 : darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"
             }`}
           >
@@ -165,7 +165,7 @@ export const StudentPerformanceListPage = () => {
             onClick={() => updateParams({ view: "card" })}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
               viewMode === "card"
-                ? darkMode ? "bg-[#3D3D3D] text-[#ff6d34]" : "bg-orange-50 text-[#ff6d34]"
+                ? darkMode ? "bg-[#1E3A5F] text-[#00A3FF]" : "bg-blue-50 text-[#00A3FF]"
                 : darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"
             }`}
           >
@@ -177,17 +177,17 @@ export const StudentPerformanceListPage = () => {
 
       {/* KPI Overview Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={`p-4 rounded-2xl border flex items-center justify-between ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"}`}>
+        <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all duration-200 ${darkMode ? "bg-[#111827] border-[#1E3A5F] hover:border-[#4568F5] hover:bg-[#4568F5]/10 hover:shadow-[0_0_0_1px_#4568F5]" : "bg-white border-gray-100 shadow-sm hover:border-[#4568F5] hover:bg-[#4568F5]/5 hover:shadow-[0_0_0_1px_#4568F5]"}`}>
           <div>
             <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Total Enrolled</span>
             <span className={`text-2xl font-black ${darkMode ? "text-white" : "text-gray-800"}`}>{summaryStats.total}</span>
           </div>
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-50 text-[#ff6d34]"}`}>
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${darkMode ? "bg-[#00A3FF]/10 text-[#00A3FF]" : "bg-blue-50 text-[#00A3FF]"}`}>
             <Users className="w-5 h-5" />
           </div>
         </div>
 
-        <div className={`p-4 rounded-2xl border flex items-center justify-between ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"}`}>
+        <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all duration-200 ${darkMode ? "bg-[#111827] border-[#1E3A5F] hover:border-[#4568F5] hover:bg-[#4568F5]/10 hover:shadow-[0_0_0_1px_#4568F5]" : "bg-white border-gray-100 shadow-sm hover:border-[#4568F5] hover:bg-[#4568F5]/5 hover:shadow-[0_0_0_1px_#4568F5]"}`}>
           <div>
             <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Eligible Pool</span>
             <span className={`text-2xl font-black ${darkMode ? "text-[#00bea3]" : "text-teal-600"}`}>{summaryStats.eligible}</span>
@@ -197,17 +197,17 @@ export const StudentPerformanceListPage = () => {
           </div>
         </div>
 
-        <div className={`p-4 rounded-2xl border flex items-center justify-between ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"}`}>
+        <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all duration-200 ${darkMode ? "bg-[#111827] border-[#1E3A5F] hover:border-[#4568F5] hover:bg-[#4568F5]/10 hover:shadow-[0_0_0_1px_#4568F5]" : "bg-white border-gray-100 shadow-sm hover:border-[#4568F5] hover:bg-[#4568F5]/5 hover:shadow-[0_0_0_1px_#4568F5]"}`}>
           <div>
             <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Placed Offers</span>
-            <span className={`text-2xl font-black ${darkMode ? "text-[#ff6d34]" : "text-indigo-600"}`}>{summaryStats.placed}</span>
+            <span className={`text-2xl font-black ${darkMode ? "text-[#00A3FF]" : "text-blue-600"}`}>{summaryStats.placed}</span>
           </div>
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-indigo-50 text-indigo-600"}`}>
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${darkMode ? "bg-[#00A3FF]/10 text-[#00A3FF]" : "bg-indigo-50 text-blue-600"}`}>
             <Award className="w-5 h-5" />
           </div>
         </div>
 
-        <div className={`p-4 rounded-2xl border flex items-center justify-between ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"}`}>
+        <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all duration-200 ${darkMode ? "bg-[#111827] border-[#1E3A5F] hover:border-[#4568F5] hover:bg-[#4568F5]/10 hover:shadow-[0_0_0_1px_#4568F5]" : "bg-white border-gray-100 shadow-sm hover:border-[#4568F5] hover:bg-[#4568F5]/5 hover:shadow-[0_0_0_1px_#4568F5]"}`}>
           <div>
             <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Average CGPA</span>
             <span className={`text-2xl font-black ${darkMode ? "text-emerald-400" : "text-emerald-600"}`}>{summaryStats.avgCgpa}</span>
@@ -219,7 +219,7 @@ export const StudentPerformanceListPage = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className={`rounded-2xl p-4 border flex flex-wrap gap-3 items-center ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"}`}>
+      <div className={`rounded-2xl p-4 border flex flex-wrap gap-3 items-center ${darkMode ? "bg-[#111827] border-[#1E3A5F]" : "bg-white border-gray-100 shadow-sm"}`}>
         {/* Search */}
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -230,8 +230,8 @@ export const StudentPerformanceListPage = () => {
             placeholder="Search by student name, enrollment no. or email..."
             className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none border transition-colors ${
               darkMode
-                ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                : "bg-gray-50 border-gray-200 text-gray-800 focus:border-[#ff6d34]"
+                ? "bg-[#080B12] border-[#1E3A5F] text-white focus:border-[#00A3FF]"
+                : "bg-gray-50 border-gray-200 text-gray-800 focus:border-[#00A3FF]"
             }`}
           />
         </div>
@@ -242,8 +242,8 @@ export const StudentPerformanceListPage = () => {
           onChange={(e) => updateParams({ department: e.target.value, page: 1 })}
           className={`h-9 px-3 rounded-xl text-xs outline-none border cursor-pointer ${
             darkMode
-              ? "bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34]"
-              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#ff6d34]"
+              ? "bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#00A3FF]"
+              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#00A3FF]"
           }`}
         >
           <option value="All">All Departments</option>
@@ -258,8 +258,8 @@ export const StudentPerformanceListPage = () => {
           onChange={(e) => updateParams({ course: e.target.value, page: 1 })}
           className={`h-9 px-3 rounded-xl text-xs outline-none border cursor-pointer ${
             darkMode
-              ? "bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34]"
-              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#ff6d34]"
+              ? "bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#00A3FF]"
+              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#00A3FF]"
           }`}
         >
           <option value="All">All Courses</option>
@@ -274,8 +274,8 @@ export const StudentPerformanceListPage = () => {
           onChange={(e) => updateParams({ batch: e.target.value, page: 1 })}
           className={`h-9 px-3 rounded-xl text-xs outline-none border cursor-pointer ${
             darkMode
-              ? "bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34]"
-              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#ff6d34]"
+              ? "bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#00A3FF]"
+              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#00A3FF]"
           }`}
         >
           <option value="All">All Batches</option>
@@ -290,8 +290,8 @@ export const StudentPerformanceListPage = () => {
           onChange={(e) => updateParams({ semester: e.target.value, page: 1 })}
           className={`h-9 px-3 rounded-xl text-xs outline-none border cursor-pointer ${
             darkMode
-              ? "bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34]"
-              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#ff6d34]"
+              ? "bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#00A3FF]"
+              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#00A3FF]"
           }`}
         >
           <option value="All">All Semesters</option>
@@ -306,8 +306,8 @@ export const StudentPerformanceListPage = () => {
           onChange={(e) => updateParams({ status: e.target.value, page: 1 })}
           className={`h-9 px-3 rounded-xl text-xs outline-none border cursor-pointer ${
             darkMode
-              ? "bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34]"
-              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#ff6d34]"
+              ? "bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#00A3FF]"
+              : "bg-gray-50 border-gray-200 text-gray-700 focus:border-[#00A3FF]"
           }`}
         >
           <option value="All">All Statuses</option>
@@ -321,7 +321,7 @@ export const StudentPerformanceListPage = () => {
           onClick={handleResetFilters}
           className={`h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
             darkMode
-              ? "border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]"
+              ? "border-[#1E3A5F] text-gray-300 hover:bg-[#1E3A5F]"
               : "border-gray-200 text-gray-600 hover:bg-gray-100"
           }`}
         >
@@ -338,8 +338,8 @@ export const StudentPerformanceListPage = () => {
       ) : error ? (
         <ErrorState message={error} onRetry={loadStudents} darkMode={darkMode} />
       ) : students.length === 0 ? (
-        <div className={`p-12 text-center rounded-2xl border ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-200"}`}>
-          <div className="w-12 h-12 mx-auto rounded-full bg-gray-100 dark:bg-[#1A1A1A] flex items-center justify-center mb-3 text-gray-400">
+        <div className={`p-12 text-center rounded-2xl border ${darkMode ? "bg-[#111827] border-[#1E3A5F]" : "bg-white border-gray-200"}`}>
+          <div className="w-12 h-12 mx-auto rounded-full bg-gray-100 dark:bg-[#080B12] flex items-center justify-center mb-3 text-gray-400">
             <Users className="w-6 h-6" />
           </div>
           <h3 className={`text-base font-bold ${darkMode ? "text-white" : "text-gray-800"}`}>No Students Found</h3>
@@ -348,18 +348,18 @@ export const StudentPerformanceListPage = () => {
           </p>
           <button
             onClick={handleResetFilters}
-            className="mt-4 px-4 py-2 bg-[#ff6d34] text-white text-xs font-semibold rounded-xl hover:bg-[#e85d2b] transition-colors cursor-pointer"
+            className="mt-4 px-4 py-2 bg-[#00A3FF] text-white text-xs font-semibold rounded-xl hover:bg-[#e85d2b] transition-colors cursor-pointer"
           >
             Clear Filters
           </button>
         </div>
       ) : viewMode === "table" ? (
         /* Table View */
-        <div className={`rounded-2xl border overflow-hidden shadow-sm ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100"}`}>
+        <div className={`rounded-2xl border overflow-hidden shadow-sm ${darkMode ? "bg-[#111827] border-[#1E3A5F]" : "bg-white border-gray-100"}`}>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className={`border-b text-[10px] font-bold text-gray-400 uppercase tracking-wider ${darkMode ? "bg-[#1A1A1A] border-[#3D3D3D]" : "bg-gray-50/70 border-gray-100"}`}>
+                <tr className={`border-b text-[10px] font-bold text-gray-400 uppercase tracking-wider ${darkMode ? "bg-[#080B12] border-[#1E3A5F]" : "bg-gray-50/70 border-gray-100"}`}>
                   <th className="py-3 px-4">Student</th>
                   <th className="py-3 px-4">Department</th>
                   <th className="py-3 px-4">Course</th>
@@ -370,16 +370,16 @@ export const StudentPerformanceListPage = () => {
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y text-xs ${darkMode ? "divide-[#3D3D3D] text-gray-300" : "divide-gray-50 text-gray-600"}`}>
+              <tbody className={`divide-y text-xs ${darkMode ? "divide-[#1E3A5F] text-gray-300" : "divide-gray-50 text-gray-600"}`}>
                 {students.map((student) => (
                   <tr
                     key={student.id}
                     onClick={() => handleOpenStudent(student.id)}
-                    className={`transition-colors cursor-pointer ${darkMode ? "hover:bg-[#1A1A1A]" : "hover:bg-orange-50/30"}`}
+                    className={`transition-all duration-200 cursor-pointer ${darkMode ? "hover:bg-[#4568F5]/15 hover:shadow-[inset_3px_0_0_#4568F5]" : "hover:bg-[#4568F5]/10 hover:shadow-[inset_3px_0_0_#4568F5]"}`}
                   >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${darkMode ? "bg-[#ff6d34]/20 text-[#ff6d34]" : "bg-orange-100 text-[#ff6d34]"}`}>
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${darkMode ? "bg-[#00A3FF]/20 text-[#00A3FF]" : "bg-blue-100 text-[#00A3FF]"}`}>
                           {getInitials(student.name)}
                         </div>
                         <div>
@@ -406,8 +406,8 @@ export const StudentPerformanceListPage = () => {
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                           darkMode
-                            ? "bg-[#1A1A1A] hover:bg-[#ff6d34] text-[#ff6d34] hover:text-white border border-[#3D3D3D]"
-                            : "bg-orange-50 hover:bg-[#ff6d34] text-[#ff6d34] hover:text-white border border-orange-200/50"
+                            ? "bg-[#080B12] hover:bg-[#00A3FF] text-[#00A3FF] hover:text-white border border-[#1E3A5F]"
+                            : "bg-blue-50 hover:bg-[#00A3FF] text-[#00A3FF] hover:text-white border border-blue-200/50"
                         }`}
                       >
                         View Performance
@@ -429,14 +429,14 @@ export const StudentPerformanceListPage = () => {
               onClick={() => handleOpenStudent(student.id)}
               className={`rounded-2xl border p-5 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4 ${
                 darkMode
-                  ? "bg-[#2D2D2D] border-[#3D3D3D] hover:border-[#ff6d34]/60 hover:bg-[#1A1A1A]"
-                  : "bg-white border-gray-100 hover:border-orange-200 hover:shadow-md"
+                  ? "bg-[#111827] border-[#1E3A5F] hover:border-[#4568F5] hover:bg-[#4568F5]/10 hover:shadow-[0_0_0_1px_#4568F5]"
+                  : "bg-white border-gray-100 hover:border-[#4568F5] hover:bg-[#4568F5]/5 hover:shadow-[0_0_0_1px_#4568F5]"
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3">
-                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${darkMode ? "bg-[#ff6d34]/20 text-[#ff6d34]" : "bg-orange-100 text-[#ff6d34]"}`}>
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${darkMode ? "bg-[#00A3FF]/20 text-[#00A3FF]" : "bg-blue-100 text-[#00A3FF]"}`}>
                       {getInitials(student.name)}
                     </div>
                     <div>
@@ -447,13 +447,13 @@ export const StudentPerformanceListPage = () => {
                   <StatusBadge status={student.placementStatus} darkMode={darkMode} />
                 </div>
 
-                <div className="space-y-1 text-xs pt-2 border-t dark:border-[#3D3D3D] border-gray-50">
+                <div className="space-y-1 text-xs pt-2 border-t dark:border-[#1E3A5F] border-gray-50">
                   <p className="text-gray-400">📚 <span className={`font-semibold ${darkMode ? "text-gray-200" : "text-gray-700"}`}>{student.department || "—"}</span></p>
                   <p className="text-gray-400">🎓 <span className={`font-semibold ${darkMode ? "text-gray-200" : "text-gray-700"}`}>{student.course || "—"} • Sem {student.semester || "—"} • Batch {student.batch || "—"}</span></p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t dark:border-[#3D3D3D] border-gray-50">
+              <div className="flex items-center justify-between pt-3 border-t dark:border-[#1E3A5F] border-gray-50">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">CGPA</span>
                   <span className={`text-base font-black ${getCgpaColor(student.cgpa)}`}>
@@ -467,8 +467,8 @@ export const StudentPerformanceListPage = () => {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                     darkMode
-                      ? "bg-[#1A1A1A] hover:bg-[#ff6d34] text-[#ff6d34] hover:text-white border border-[#3D3D3D]"
-                      : "bg-orange-50 hover:bg-[#ff6d34] text-[#ff6d34] hover:text-white border border-orange-200/50"
+                      ? "bg-[#080B12] hover:bg-[#00A3FF] text-[#00A3FF] hover:text-white border border-[#1E3A5F]"
+                      : "bg-blue-50 hover:bg-[#00A3FF] text-[#00A3FF] hover:text-white border border-blue-200/50"
                   }`}
                 >
                   View Performance
@@ -482,7 +482,7 @@ export const StudentPerformanceListPage = () => {
 
       {/* Pagination Footer */}
       {pagination.totalPages > 1 && (
-        <div className={`p-4 rounded-2xl border flex items-center justify-between gap-4 text-xs ${darkMode ? "bg-[#2D2D2D] border-[#3D3D3D] text-gray-400" : "bg-white border-gray-100 text-gray-600 shadow-sm"}`}>
+        <div className={`p-4 rounded-2xl border flex items-center justify-between gap-4 text-xs ${darkMode ? "bg-[#111827] border-[#1E3A5F] text-gray-400" : "bg-white border-gray-100 text-gray-600 shadow-sm"}`}>
           <span>
             Showing <strong className={darkMode ? "text-white" : "text-gray-900"}>{((currentPage - 1) * pageSize) + 1}</strong> to <strong className={darkMode ? "text-white" : "text-gray-900"}>{Math.min(currentPage * pageSize, pagination.total)}</strong> of <strong className={darkMode ? "text-white" : "text-gray-900"}>{pagination.total}</strong> candidates
           </span>
@@ -491,7 +491,7 @@ export const StudentPerformanceListPage = () => {
               disabled={currentPage <= 1}
               onClick={() => updateParams({ page: currentPage - 1 })}
               className={`px-3 py-1.5 rounded-lg border font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                darkMode ? "border-[#3D3D3D] bg-[#1A1A1A] hover:bg-[#3D3D3D] text-white" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800"
+                darkMode ? "border-[#1E3A5F] bg-[#080B12] hover:bg-[#1E3A5F] text-white" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800"
               }`}
             >
               Previous
@@ -501,7 +501,7 @@ export const StudentPerformanceListPage = () => {
               disabled={currentPage >= pagination.totalPages}
               onClick={() => updateParams({ page: currentPage + 1 })}
               className={`px-3 py-1.5 rounded-lg border font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                darkMode ? "border-[#3D3D3D] bg-[#1A1A1A] hover:bg-[#3D3D3D] text-white" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800"
+                darkMode ? "border-[#1E3A5F] bg-[#080B12] hover:bg-[#1E3A5F] text-white" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800"
               }`}
             >
               Next
@@ -514,4 +514,3 @@ export const StudentPerformanceListPage = () => {
 };
 
 export default StudentPerformanceListPage;
-

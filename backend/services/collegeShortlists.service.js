@@ -79,6 +79,22 @@ export const updateShortlistService = async (id, data, collegeId, executor = poo
     throw err;
   }
 
+  if (String(data.status || '').toLowerCase() === 'selected') {
+    // Keep the nomination in sync: by linked nomination id when present,
+    // otherwise by the student + company pair (unique in student_nominations).
+    if (updated.nomination_id) {
+      await executor.query(
+        "UPDATE student_nominations SET status = 'Selected', updated_at = NOW() WHERE id = $1",
+        [updated.nomination_id]
+      );
+    } else if (updated.student_id && updated.company_id) {
+      await executor.query(
+        "UPDATE student_nominations SET status = 'Selected', updated_at = NOW() WHERE student_id = $1 AND company_id = $2",
+        [updated.student_id, updated.company_id]
+      );
+    }
+  }
+
   return updated;
 }
 

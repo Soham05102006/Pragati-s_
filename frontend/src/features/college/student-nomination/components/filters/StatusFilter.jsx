@@ -55,11 +55,11 @@ const StatusFilter = ({
         className={`flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer transition-all duration-200 ease-out select-none
           ${
             darkMode
-              ? `border-[#3D3D3D] hover:border-[#4D4D4D] bg-[#2D2D2D] ${
-                  isOpen ? "border-[#ff6d34]/70 ring-4 ring-[#ff6d34]/10" : ""
+              ? `border-[#1F2A3D] hover:border-[#4D4D4D] bg-[#0D1119] ${
+                  isOpen ? "border-[#8FB4F5]/70 ring-4 ring-[#8FB4F5]/10" : ""
                 }`
               : `border-slate-300 hover:border-slate-400 bg-white ${
-                  isOpen ? "border-[#ff7a00] ring-4 ring-[#ff7a00]/10" : ""
+                  isOpen ? "border-[#1558C9] ring-4 ring-[#1558C9]/10" : ""
                 }`
           }`}
       >
@@ -73,7 +73,7 @@ const StatusFilter = ({
         <ChevronDown
           size={18}
           className={`shrink-0 transition-transform duration-200 ${
-            isOpen ? `rotate-180 ${darkMode ? "text-[#ff6d34]" : "text-[#ff7a00]"}` : darkMode ? "text-slate-400" : "text-slate-500"
+            isOpen ? `rotate-180 ${darkMode ? "text-[#8FB4F5]" : "text-[#1558C9]"}` : darkMode ? "text-slate-400" : "text-slate-500"
           }`}
         />
       </div>
@@ -82,12 +82,12 @@ const StatusFilter = ({
         <div
           onClick={(e) => e.stopPropagation()}
           className={`absolute left-0 right-0 mt-2 z-50 pointer-events-auto rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-64 ${
-            darkMode ? "border-[#3D3D3D] bg-[#2D2D2D] text-white" : "border-slate-200 bg-white text-slate-800"
+            darkMode ? "border-[#1F2A3D] bg-[#0D1119] text-white" : "border-slate-200 bg-white text-slate-800"
           }`}
         >
           <div
             className={`flex items-center gap-2 px-3 py-2 border-b shrink-0 ${
-              darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-100 bg-slate-50"
+              darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-100 bg-slate-50"
             }`}
           >
             <Search size={14} className={darkMode ? "text-slate-500" : "text-slate-400"} />
@@ -119,7 +119,7 @@ const StatusFilter = ({
             className={`overflow-y-auto flex-1 py-1 text-sm
               [&::-webkit-scrollbar]:w-1.5
               ${darkMode 
-                ? "[&::-webkit-scrollbar-track]:bg-[#2D2D2D] [&::-webkit-scrollbar-thumb]:bg-[#3D3D3D] hover:[&::-webkit-scrollbar-thumb]:bg-[#4D4D4D] [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#3D3D3D_#2D2D2D]" 
+                ? "[&::-webkit-scrollbar-track]:bg-[#0D1119] [&::-webkit-scrollbar-thumb]:bg-[#1F2A3D] hover:[&::-webkit-scrollbar-thumb]:bg-[#4D4D4D] [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#1F2A3D_#0D1119]" 
                 : "[&::-webkit-scrollbar-track]:bg-white [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#e2e8f0_#ffffff]"
               }`}
           >
@@ -129,7 +129,7 @@ const StatusFilter = ({
                 triggerChange("");
               }}
               className={`px-4 py-2.5 cursor-pointer font-medium transition-colors ${
-                value === "" ? (darkMode ? "bg-[#ff6d34] text-white" : "bg-orange-50 text-[#ff7a00]") : (darkMode ? "hover:bg-slate-700/60" : "hover:bg-slate-50")
+                value === "" ? (darkMode ? "bg-[#1558C9] text-white" : "bg-blue-50 text-[#1558C9]") : (darkMode ? "hover:bg-slate-700/60" : "hover:bg-slate-50")
               }`}
             >
               All Statuses
@@ -144,7 +144,7 @@ const StatusFilter = ({
                     triggerChange(status);
                   }}
                   className={`px-4 py-2.5 cursor-pointer transition-colors ${
-                    value === status ? (darkMode ? "bg-[#ff6d34] text-white" : "bg-orange-50 text-[#ff7a00]") : (darkMode ? "hover:bg-slate-700/60" : "hover:bg-slate-50")
+                    value === status ? (darkMode ? "bg-[#1558C9] text-white" : "bg-blue-50 text-[#1558C9]") : (darkMode ? "hover:bg-slate-700/60" : "hover:bg-slate-50")
                   }`}
                 >
                   {status}

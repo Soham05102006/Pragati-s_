@@ -389,3 +389,18 @@ export const deleteStudentSkill = async (req, res, next) => {
     next(error);
   }
 };
+
+// ─── GET /api/students/:id/placement ──────────────────────────────────────────
+export const getStudentPlacement = async (req, res, next) => {
+  try {
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
+
+    const result = await studentService.getPlacementHistory(studentId);
+    if (!result.success) return res.status(404).json(result);
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};

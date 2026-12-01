@@ -251,6 +251,7 @@
 
 
 
+import { pool } from "../config/db.js";
 import * as departmentModel from "../models/college.department.models.js";
 import * as statsModel from "../models/college.departmentstatistics.models.js";
 
@@ -448,7 +449,7 @@ export const editDepartment = async (
   }
 
   if (payload.hod !== undefined) {
-    fields.hod = payload.hod;
+    fields.hod = payload.hod ? String(payload.hod).trim() : null;
   }
 
   if (payload.description !== undefined) {
@@ -497,6 +498,42 @@ export const editDepartment = async (
     throw createError(
       `Department with id ${id} could not be updated.`,
       404
+    );
+  }
+
+  if (fields.name && fields.name !== existing.name) {
+    const targetCollegeId = collegeId || existing.college_id;
+    if (targetCollegeId) {
+      await pool.query(
+        `UPDATE colleges
+         SET departments = array_replace(departments, $1, $2)
+         WHERE id = $3`,
+        [existing.name, fields.name, targetCollegeId]
+      );
+      await pool.query(
+        `UPDATE students
+         SET department = $1
+         WHERE (college_id = $2 OR college_id IS NULL)
+           AND (department_id = $3 OR department = $4)`,
+        [fields.name, targetCollegeId, id, existing.name]
+      );
+    }
+  }
+
+  if (payload.totalCourses !== undefined || payload.totalStudents !== undefined) {
+    await pool.query(
+      `INSERT INTO department_statistics (department_id, total_courses, total_students, updated_at)
+       VALUES ($1, COALESCE($2, 0), COALESCE($3, 0), NOW())
+       ON CONFLICT (department_id)
+       DO UPDATE SET
+         total_courses = COALESCE($2, department_statistics.total_courses),
+         total_students = COALESCE($3, department_statistics.total_students),
+         updated_at = NOW()`,
+      [
+        id,
+        payload.totalCourses !== undefined && payload.totalCourses !== "" ? Number(payload.totalCourses) : null,
+        payload.totalStudents !== undefined && payload.totalStudents !== "" ? Number(payload.totalStudents) : null,
+      ]
     );
   }
 

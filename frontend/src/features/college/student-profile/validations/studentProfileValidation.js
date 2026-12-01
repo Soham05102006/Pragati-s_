@@ -6,7 +6,7 @@ export const validateEmail = (email) => {
 };
 
 export const validatePhone = (phone) => {
-  if (!phone) return "Phone number is required";
+  if (!phone || phone === "—" || phone === "Not recorded") return null;
   const phoneRegex = /^\+?[0-9\s-]{10,15}$/;
   if (!phoneRegex.test(phone.replace(/[\s-]/g, ""))) {
     return "Phone number must be between 10 and 15 digits";
@@ -15,6 +15,7 @@ export const validatePhone = (phone) => {
 };
 
 export const validateCGPA = (cgpa) => {
+  if (cgpa === undefined || cgpa === null || cgpa === "—") return null;
   const val = parseFloat(cgpa);
   if (isNaN(val)) return "CGPA must be a valid number";
   if (val < 0 || val > 10) return "CGPA must be between 0.00 and 10.00";
@@ -22,7 +23,7 @@ export const validateCGPA = (cgpa) => {
 };
 
 export const validateAttendance = (attendance) => {
-  if (attendance === undefined || attendance === null) return "Attendance is required";
+  if (attendance === undefined || attendance === null || attendance === "—") return null;
   const cleanAttendance = String(attendance).replace("%", "").trim();
   const val = parseFloat(cleanAttendance);
   if (isNaN(val)) return "Attendance must be a valid number";

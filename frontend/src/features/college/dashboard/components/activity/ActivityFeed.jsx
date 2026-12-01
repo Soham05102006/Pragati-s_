@@ -4,8 +4,8 @@ const ActivityFeed = ({ darkMode, activities = [], loading = false, error = null
   return (
     <div className={`rounded-xl border p-5 ${
       darkMode
-        ? "bg-[#2D2D2D] border-[#3D3D3D]"
-        : "bg-white border-gray-200 shadow"
+        ? "bg-[#172B4D] border-[#315783]"
+        : "bg-[#F4F8FF] border-blue-200 shadow"
     }`}>
       <h2 className={`text-lg font-semibold mb-5 ${
         darkMode ? "text-white" : "text-[#2D3436]"
@@ -19,7 +19,7 @@ const ActivityFeed = ({ darkMode, activities = [], loading = false, error = null
             <div
               key={key}
               className={`h-16 rounded-xl animate-pulse ${
-                darkMode ? "bg-[#1A1A1A]" : "bg-gray-100"
+                darkMode ? "bg-[#10213B]" : "bg-gray-100"
               }`}
             />
           ))}

@@ -1,75 +1,103 @@
-import React from "react";
+import ActionButtons from "../common/ActionButtons";
 
 const CourseCard = ({
   course,
+  onView,
   onEdit,
   onDelete,
+  darkMode,
 }) => {
+  const courseName = course.courseName || course.name || "Untitled Course";
+  const courseCode = course.courseCode || course.code || "—";
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
-
-      <div className="flex justify-between items-center">
-
-        <div>
-
-          <h3 className="text-lg font-bold text-gray-900">
-            {course.courseName}
+    <div
+      className={`rounded-xl shadow-sm p-4 sm:p-5 hover:shadow-md transition ${
+        darkMode
+          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          : "bg-white border border-gray-100"
+      }`}
+    >
+      <div className="flex justify-between items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3
+            className={`text-base sm:text-lg font-bold break-words ${
+              darkMode ? "text-white" : "text-gray-900"
+            }`}
+          >
+            {courseName}
           </h3>
 
-          <span className="inline-block mt-2 bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-sm">
-            {course.courseCode}
+          {course.departmentName && (
+            <p
+              className={`text-xs mt-1 break-words ${
+                darkMode ? "text-gray-400" : "text-gray-500"
+              }`}
+            >
+              {course.departmentName}
+            </p>
+          )}
+
+          <span
+            className={`inline-block mt-2 px-3 py-1 rounded-full text-xs sm:text-sm font-medium break-all max-w-full ${
+              darkMode
+                ? "bg-[#0047FF]/20 text-blue-400"
+                : "bg-blue-100 text-[#0047FF]"
+            }`}
+          >
+            {courseCode}
           </span>
-
         </div>
 
-        <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center font-bold text-orange-600">
-          {course.semester}
+        <div
+          className={`shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-sm ${
+            darkMode
+              ? "bg-[#0047FF]/20 text-blue-400"
+              : "bg-blue-100 text-[#0047FF]"
+          }`}
+          title={`Semester ${course.semester ?? "—"}`}
+        >
+          S{course.semester ?? "—"}
         </div>
-
       </div>
 
-      <div className="mt-6 space-y-3">
-
-        <div className="flex justify-between">
-          <span className="text-gray-500">
+      <div className="mt-5 space-y-2.5 text-sm">
+        <div className="flex justify-between gap-3">
+          <span className={darkMode ? "text-gray-400" : "text-gray-500"}>
             Semester
           </span>
-
-          <span className="font-medium">
-            {course.semester}
+          <span
+            className={`font-medium ${
+              darkMode ? "text-gray-200" : "text-gray-800"
+            }`}
+          >
+            Semester {course.semester ?? "—"}
           </span>
         </div>
 
-        <div className="flex justify-between">
-          <span className="text-gray-500">
+        <div className="flex justify-between gap-3">
+          <span className={darkMode ? "text-gray-400" : "text-gray-500"}>
             Credits
           </span>
-
-          <span className="font-medium">
-            {course.credits}
+          <span
+            className={`font-semibold ${
+              darkMode ? "text-white" : "text-gray-900"
+            }`}
+          >
+            {course.credits ?? "—"}
           </span>
         </div>
-
       </div>
 
-      <div className="flex gap-3 mt-6">
-
-        <button
-          onClick={() => onEdit?.(course)}
-          className="flex-1 bg-green-100 text-green-700 py-2 rounded-lg hover:bg-green-200"
-        >
-          Edit
-        </button>
-
-        <button
-          onClick={() => onDelete?.(course)}
-          className="flex-1 bg-red-100 text-red-700 py-2 rounded-lg hover:bg-red-200"
-        >
-          Delete
-        </button>
-
+      <div className="mt-5">
+        <ActionButtons
+          darkMode={darkMode}
+          fullWidth
+          onView={() => onView?.(course)}
+          onEdit={() => onEdit?.(course)}
+          onDelete={() => onDelete?.(course)}
+        />
       </div>
-
     </div>
   );
 };

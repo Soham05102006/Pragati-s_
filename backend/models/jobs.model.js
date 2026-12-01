@@ -220,10 +220,11 @@ const createJobPosting = async (job) => {
             `INSERT INTO job_postings
                 (company_id, title, role, location, package, cgpa_limit, batch,
                  application_deadline, job_description, hiring_process, status)
-             VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-             RETURNING id`,
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            RETURNING id`,
             [
                 job.company_id,
+                job.role,
                 job.role,
                 job.location,
                 job.package,
