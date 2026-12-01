@@ -172,7 +172,7 @@ export default function AdminSidebar({
                 {section.heading}
               </h2>
 
-              <div className="space-y-0.5">
+              <div className="space-y-1.5">
                 {section.items.map((item, iIdx) => (
                   <NavLink
                     key={iIdx}
@@ -180,7 +180,7 @@ export default function AdminSidebar({
                     end={item.path === "/admin"}
                     onClick={() => setOpenSidebar(false)}
                     className={({ isActive }) => `
-                      flex items-center gap-2.5 px-3 py-1.5 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
+                      flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
                       ${
                         isActive
                           ? darkMode

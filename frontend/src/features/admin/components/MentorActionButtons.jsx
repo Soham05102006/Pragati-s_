@@ -98,7 +98,7 @@ export default function MentorActionButtons({
         <button
           type="button"
           onClick={() => setIsAssignModalOpen(true)}
-          className="bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
+          className="h-8 inline-flex items-center justify-center shrink-0 whitespace-nowrap w-[96px] bg-blue-600 text-white px-3 rounded-lg hover:bg-blue-700 transition cursor-pointer text-xs font-medium"
         >
           Assign
         </button>
@@ -106,7 +106,7 @@ export default function MentorActionButtons({
         <button
           type="button"
           onClick={() => setIsReplaceModalOpen(true)}
-          className="bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
+          className="h-8 inline-flex items-center justify-center shrink-0 whitespace-nowrap w-[96px] bg-amber-600 text-white px-3 rounded-lg hover:bg-amber-700 transition cursor-pointer text-xs font-medium"
         >
           Replace
         </button>
@@ -117,7 +117,7 @@ export default function MentorActionButtons({
             disabled={isTogglingStatus}
             onClick={handleStatusChange}
             title="Deactivate mentor on platform"
-            className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center justify-center shrink-0 whitespace-nowrap w-[96px] bg-red-600 text-white px-3 rounded-lg hover:bg-red-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isTogglingStatus ? "Updating..." : "Deactivate"}
           </button>
@@ -127,7 +127,7 @@ export default function MentorActionButtons({
             disabled={isTogglingStatus}
             onClick={handleStatusChange}
             title="Reactivate mentor on platform"
-            className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center justify-center shrink-0 whitespace-nowrap w-[96px] bg-emerald-600 text-white px-3 rounded-lg hover:bg-emerald-700 transition cursor-pointer text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isTogglingStatus ? "Updating..." : "Activate"}
           </button>

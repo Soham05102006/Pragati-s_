@@ -158,7 +158,7 @@ export default function MentorTable({
               </div>
 
               <div
-                className={`pt-2 border-t flex flex-wrap items-center justify-end gap-2 ${
+                className={`pt-2 border-t flex items-center justify-end gap-2 whitespace-nowrap ${
                   darkMode ? "border-[#333333]" : "border-gray-100"
                 }`}
                 onClick={(e) => e.stopPropagation()}
