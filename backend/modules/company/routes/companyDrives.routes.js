@@ -11,6 +11,7 @@ router.get('/', controller.listDrives);
 router.post('/', controller.createDrive);
 router.get('/:id', controller.getDriveById);
 router.put('/:id', controller.updateDrive);
+router.delete('/:id', controller.deleteDrive);
 router.patch('/:id/close', controller.closeDrive);
 router.patch('/:id/pause', controller.pauseDrive);
 router.patch('/:id/activate', controller.activateDrive);

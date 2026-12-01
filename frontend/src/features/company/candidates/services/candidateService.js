@@ -1,9 +1,52 @@
+
 import api from '../../../../services/api';
 
-// Candidate Service
+const ALLOWED_STATUSES = [
+  'Shortlisted',
+  'Assessment',
+  'Interview',
+  'Training',
+  'Selection',
+  'Offered',
+  'Rejected',
+];
+
+const validateStatus = (status) => {
+  const normalized = String(status || '').trim();
+
+  if (!ALLOWED_STATUSES.includes(normalized)) {
+    throw new Error(`Invalid candidate status: ${normalized}`);
+  }
+
+  return normalized;
+};
+
+const getCurrentStage = (status) => {
+  switch (status) {
+    case 'Shortlisted':
+      return 'shortlist';
+
+    case 'Assessment':
+      return 'screening';
+
+    case 'Interview':
+      return 'interviews';
+
+    case 'Training':
+      return 'training';
+
+    case 'Selection':
+    case 'Offered':
+    case 'Rejected':
+      return 'selection';
+
+    default:
+      throw new Error(`Invalid candidate stage: ${status}`);
+  }
+};
+
 export const candidateService = {
   // Get all candidates
-
   getAllCandidates: async ({
     page = 1,
     limit = 10,
@@ -53,7 +96,10 @@ export const candidateService = {
   // Search candidates
   searchCandidates: async (query) => {
     try {
-      const response = await api.get('/v1/company/candidates', { params: { search: query } });
+      const response = await api.get('/v1/company/candidates', {
+        params: { search: query },
+      });
+
       return response.data.data;
     } catch (error) {
       console.error('Error searching candidates:', error);
@@ -64,7 +110,10 @@ export const candidateService = {
   // Filter candidates
   filterCandidates: async (filters = {}) => {
     try {
-      const response = await api.get('/v1/company/candidates', { params: filters });
+      const response = await api.get('/v1/company/candidates', {
+        params: filters,
+      });
+
       return response.data.data;
     } catch (error) {
       console.error('Error filtering candidates:', error);
@@ -72,10 +121,17 @@ export const candidateService = {
     }
   },
 
-    // Update candidate profile
+  // Update candidate profile only
   updateCandidate: async (id, payload) => {
     try {
-      const response = await api.patch(`/v1/company/candidates/${id}`, payload);
+      // Status must be updated through updateCandidateStatus.
+      const { status, ...profileFields } = payload || {};
+
+      const response = await api.patch(
+        `/v1/company/candidates/${id}`,
+        profileFields
+      );
+
       return response.data;
     } catch (error) {
       console.error('Error updating candidate:', error);
@@ -83,17 +139,30 @@ export const candidateService = {
     }
   },
 
-  // Update candidate status
+  // Update candidate status manually
   updateCandidateStatus: async (id, status) => {
     try {
+      const validStatus = validateStatus(status);
+
       let response;
-      if (status === 'Shortlisted') {
-        response = await api.patch(`/v1/company/candidates/${id}/shortlist`);
-      } else if (status === 'Rejected') {
-        response = await api.patch(`/v1/company/candidates/${id}/reject`);
+
+      if (validStatus === 'Shortlisted') {
+        response = await api.patch(
+          `/v1/company/candidates/${id}/shortlist`
+        );
+      } else if (validStatus === 'Rejected') {
+        response = await api.patch(
+          `/v1/company/candidates/${id}/reject`
+        );
       } else {
-        response = await api.patch(`/v1/company/candidates/${id}/movestage`, { stage: status });
+        response = await api.patch(
+          `/v1/company/candidates/${id}/movestage`,
+          {
+            stage: validStatus,
+          }
+        );
       }
+
       return response.data;
     } catch (error) {
       console.error('Error updating candidate status:', error);
@@ -104,7 +173,16 @@ export const candidateService = {
   // Move candidate stage
   moveCandidateStage: async (id, payload) => {
     try {
-      const response = await api.patch(`/v1/company/candidates/${id}/movestage`, payload);
+      const validStatus = validateStatus(payload?.stage);
+
+      const response = await api.patch(
+        `/v1/company/candidates/${id}/movestage`,
+        {
+          ...payload,
+          stage: validStatus,
+        }
+      );
+
       return response.data;
     } catch (error) {
       console.error('Error moving candidate stage:', error);
@@ -112,32 +190,46 @@ export const candidateService = {
     }
   },
 
-    // Export candidates as PDF
+  // Export candidates as PDF
   exportCandidates: async (filters = {}) => {
     try {
-      const response = await api.get('/v1/company/candidates/export', {
-        params: filters,
-        responseType: 'blob'
-      });
-      const url = window.URL.createObjectURL(
-        new Blob([response.data], { type: 'application/pdf' })
+      const response = await api.get(
+        '/v1/company/candidates/export',
+        {
+          params: filters,
+          responseType: 'blob',
+        }
       );
+
+      const url = window.URL.createObjectURL(
+        new Blob([response.data], {
+          type: 'application/pdf',
+        })
+      );
+
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', 'candidates_list.pdf');
+
       document.body.appendChild(link);
       link.click();
       link.remove();
+
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error exporting candidates:', error);
       throw error;
     }
   },
+
   // Bulk Shortlist
   bulkShortlistCandidates: async (ids) => {
     try {
-      const response = await api.patch('/v1/company/candidates/bulk-shortlist', { ids });
+      const response = await api.patch(
+        '/v1/company/candidates/bulk-shortlist',
+        { ids }
+      );
+
       return response.data;
     } catch (error) {
       console.error('Error bulk shortlisting candidates:', error);
@@ -148,7 +240,11 @@ export const candidateService = {
   // Bulk Reject
   bulkRejectCandidates: async (ids) => {
     try {
-      const response = await api.patch('/v1/company/candidates/bulk-reject', { ids });
+      const response = await api.patch(
+        '/v1/company/candidates/bulk-reject',
+        { ids }
+      );
+
       return response.data;
     } catch (error) {
       console.error('Error bulk rejecting candidates:', error);
@@ -159,11 +255,23 @@ export const candidateService = {
   // Bulk Move Stage
   bulkMoveCandidatesStage: async (ids, payload) => {
     try {
-      const response = await api.patch('/v1/company/candidates/bulk-movestage', { ids, ...payload });
+      const validStatus = validateStatus(payload?.stage);
+      const currentStage = getCurrentStage(validStatus);
+
+      const response = await api.patch(
+        '/v1/company/candidates/bulk-movestage',
+        {
+          ids,
+          ...payload,
+          current_stage: currentStage,
+          stage: validStatus,
+        }
+      );
+
       return response.data;
     } catch (error) {
       console.error('Error bulk moving candidates stage:', error);
       throw error;
     }
-  }
+  },
 };

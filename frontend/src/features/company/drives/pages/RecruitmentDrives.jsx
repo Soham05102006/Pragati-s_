@@ -50,6 +50,7 @@ export const RecruitmentDrives = () => {
     closeDrive,
     pauseDrive,
     activateDrive,
+    deleteDrive,
     fetchCandidates
   } = useCompanyDrives();
 
@@ -326,11 +327,12 @@ export const RecruitmentDrives = () => {
           onClose={() => setActiveModal(null)}
           onDelete={async () => {
             try {
-              await closeDrive(selectedDrive.id);
-              toast.success('Drive closed successfully');
+              await deleteDrive(selectedDrive.id);
+              toast.success('Drive deleted successfully');
               setActiveModal(null);
+              setSelectedDrive(null);
             } catch (err) {
-              toast.error('Failed to close drive');
+              toast.error('Failed to delete drive');
             }
           }}
         />
@@ -631,6 +633,17 @@ const ChangeStageModal = ({ drive, onClose, onSave }) => {
 
 // Delete Confirmation Modal Component
 const DeleteConfirmationModal = ({ drive, onClose, onDelete }) => {
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await onDelete();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="responsive-modal-overlay fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
       <div className="responsive-modal-panel bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
@@ -640,25 +653,29 @@ const DeleteConfirmationModal = ({ drive, onClose, onDelete }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </div>
-          <h3 className="text-xl font-bold text-gray-900 mb-2">Close Drive</h3>
+          <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Drive</h3>
           <p className="text-sm text-gray-500">
-            Are you sure you want to close this recruitment drive? This will freeze registrations.
+            Are you sure you want to delete{' '}
+            <span className="font-semibold text-gray-700">{drive.driveName}</span>?
+            This action cannot be undone and all candidate progress for this drive will be removed.
           </p>
         </div>
         <div className="responsive-modal-footer px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition"
+            disabled={deleting}
+            className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={onDelete}
-            className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="px-5 py-2.5 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition disabled:opacity-50"
           >
-            Close Drive
+            {deleting ? 'Deleting...' : 'Delete Drive'}
           </button>
         </div>
       </div>

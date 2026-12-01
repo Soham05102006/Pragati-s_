@@ -8,6 +8,9 @@ const router = express.Router();
 router.use(authMiddleware, roleMiddleware('company'));
 
 router.get('/', controller.getNotifications);
+router.get('/unread-count', controller.getUnreadCount);
+router.patch('/read-all', controller.markAllAsRead); // hamesha /:id/read se pehle
+router.patch('/:id/read', controller.markAsRead);
 router.post('/send', controller.sendNotification);
 router.post('/schedule', controller.scheduleNotification);
 
