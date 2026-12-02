@@ -20,8 +20,11 @@ const adminAuth = (req, res, next) => {
       return roleMiddleware('admin')(req, res, next);
     });
   }
-  // Local development / fallback if no token provided
-  if (process.env.NODE_ENV !== 'production') {
+  // Explicit opt-in local development bypass only (never enabled in test/staging/production)
+  if (
+    process.env.NODE_ENV === 'development' &&
+    process.env.ALLOW_DEV_AUTH_BYPASS === 'true'
+  ) {
     req.user = { id: 14, role: 'admin' };
     return next();
   }

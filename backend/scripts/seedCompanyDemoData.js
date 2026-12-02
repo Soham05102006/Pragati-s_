@@ -6,8 +6,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
+import { assertSafeDemoSeedExecution } from '../utils/demoSeedGuard.js';
 
 export async function seedCompanyDemoData() {
+  assertSafeDemoSeedExecution('seedCompanyDemoData.js');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

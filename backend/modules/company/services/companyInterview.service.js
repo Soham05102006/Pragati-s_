@@ -1,6 +1,7 @@
-﻿import { pool } from '../../../config/db.js';
+import { pool } from '../../../config/db.js';
 import { sendInterviewScheduledEmail, sendInterviewResultEmail } from '../../../src/modules/company/services/email.service.js';
 import { autoIssueCertificatesForStudent } from '../../../services/certificate.service.js';
+import { sendNotification } from '../../../services/notification.service.js';
 
 export const listInterviews = async (companyId) => {
   const query = `
@@ -67,21 +68,34 @@ export const getInterviewById = async (interviewId, companyId) => {
 
 export const scheduleInterview = async (companyId, { candidateId, round, date, time, interviewerId, interviewerName, interviewer, meetingLink, notes }) => {
   const validCheck = await pool.query(
-    `SELECT id FROM student_drive_progress WHERE id = $1 AND company_id = $2`,
+    `SELECT sdp.id, sdp.student_id, sdp.drive_id, rd.title AS drive_title,
+            s.user_id AS student_user_id, u.email, u.full_name
+     FROM student_drive_progress sdp
+     LEFT JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+     LEFT JOIN students s ON s.id = sdp.student_id
+     LEFT JOIN users u ON u.id = s.user_id
+     WHERE sdp.id = $1 AND sdp.company_id = $2`,
     [candidateId, companyId]
   );
   if (validCheck.rows.length === 0) {
     throw new Error('Invalid candidate association');
   }
 
-  const generatedMeetLink = meetingLink || `https://meet.google.com/mock-meet-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 7)}`;
+  const candidateMeta = validCheck.rows[0];
+  const generatedMeetLink = meetingLink || null;
   const scheduledTime = time ? `${date}T${time}` : date;
+  const interviewTitle = candidateMeta.drive_title
+    ? `${round || 'Interview'} - ${candidateMeta.drive_title}`
+    : (round || 'Interview');
 
   const result = await pool.query(
     `
     INSERT INTO interviews
     (
         application_id,
+        student_id,
+        drive_id,
+        title,
         scheduled_at,
         interview_type,
         interviewer_id,
@@ -90,11 +104,14 @@ export const scheduleInterview = async (companyId, { candidateId, round, date, t
         status,
         result
     )
-    VALUES ($1, $2, $3, $4, $5, $6, 'scheduled', 'PENDING')
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'scheduled', 'PENDING')
     RETURNING *
     `,
     [
       candidateId,
+      candidateMeta.student_id || null,
+      candidateMeta.drive_id || null,
+      interviewTitle,
       scheduledTime,
       round,
       interviewerId || null,
@@ -110,23 +127,27 @@ export const scheduleInterview = async (companyId, { candidateId, round, date, t
     [candidateId]
   );
 
-  try {
-    const candidateDetails = await pool.query(
-      `
-      SELECT u.email, u.full_name
-      FROM student_drive_progress sdp
-      JOIN students s ON s.id = sdp.student_id
-      JOIN users u ON u.id = s.user_id
-      WHERE sdp.id = $1
-      `,
-      [candidateId]
-    );
+  if (candidateMeta.student_user_id) {
+    try {
+      await sendNotification({
+        userIds: [candidateMeta.student_user_id],
+        title: `Interview Scheduled: ${round || 'Interview'}`,
+        message: `Your ${round || 'interview'}${candidateMeta.drive_title ? ` for ${candidateMeta.drive_title}` : ''} is scheduled for ${scheduledTime}.`,
+        type: 'interview_scheduled',
+        linkUrl: '/student/interviews',
+        sendEmail: false,
+        sendPush: true,
+      });
+    } catch (notifErr) {
+      console.warn('[companyInterview.service] Failed to create notification:', notifErr.message);
+    }
+  }
 
-    if (candidateDetails.rows.length > 0) {
-      const { email, full_name } = candidateDetails.rows[0];
+  try {
+    if (candidateMeta.email) {
       await sendInterviewScheduledEmail(
-        email,
-        full_name,
+        candidateMeta.email,
+        candidateMeta.full_name,
         round,
         scheduledTime,
         generatedMeetLink
@@ -180,45 +201,71 @@ export const updateResult = async (interviewId, companyId, resultStatus, attenda
   const interview = result.rows[0];
 
   if (interview) {
+    const normalizedOutcome = String(resultStatus || '').trim().toUpperCase();
+    if (interview.application_id) {
+      if (['PASS', 'PASSED', 'SELECTED', 'CLEARED'].includes(normalizedOutcome)) {
+        await pool.query(
+          `UPDATE student_drive_progress
+           SET stage = 'Selected', current_stage = 'selection', updated_at = NOW()
+           WHERE id = $1`,
+          [interview.application_id]
+        );
+      } else if (['FAIL', 'FAILED', 'REJECTED'].includes(normalizedOutcome)) {
+        await pool.query(
+          `UPDATE student_drive_progress
+           SET stage = 'Rejected', updated_at = NOW()
+           WHERE id = $1`,
+          [interview.application_id]
+        );
+      }
+    }
+
     try {
       const candidateDetails = await pool.query(
         `
-        SELECT u.email, u.full_name
+        SELECT u.id AS user_id, u.email, u.full_name, s.id AS student_id
         FROM student_drive_progress sdp
         JOIN students s ON s.id = sdp.student_id
-        JOIN users u ON u.id = s.user_id
+        LEFT JOIN users u ON u.id = s.user_id
         WHERE sdp.id = $1
         `,
         [interview.application_id]
       );
 
       if (candidateDetails.rows.length > 0) {
-        const { email, full_name } = candidateDetails.rows[0];
-        await sendInterviewResultEmail(
-          email,
-          full_name,
-          interview.interview_type,
-          resultStatus
-        );
+        const { user_id: studentUserId, email, full_name, student_id: studentProfileId } = candidateDetails.rows[0];
+        if (studentUserId) {
+          try {
+            await sendNotification({
+              userIds: [studentUserId],
+              title: `Interview Outcome: ${interview.interview_type || 'Interview'}`,
+              message: `Your ${interview.interview_type || 'interview'} outcome has been published: ${resultStatus}.`,
+              type: 'interview_result',
+              linkUrl: '/student/interviews',
+              sendEmail: false,
+              sendPush: true,
+            });
+          } catch (notifErr) {
+            console.warn('[companyInterview.service] Failed to create result notification:', notifErr.message);
+          }
+        }
+        if (email) {
+          await sendInterviewResultEmail(
+            email,
+            full_name,
+            interview.interview_type,
+            resultStatus
+          );
+        }
+        if (studentProfileId) {
+          await autoIssueCertificatesForStudent({
+            studentProfileId: Number(studentProfileId),
+            reason: 'interview-outcome',
+          });
+        }
       }
     } catch (emailErr) {
-      console.error("[companyInterview.service] Failed to send email:", emailErr.message);
-    }
-
-    try {
-      const student = await pool.query(
-        `SELECT student_id FROM student_drive_progress WHERE id = $1 LIMIT 1`,
-        [interview.application_id],
-      );
-      const studentProfileId = student.rows[0]?.student_id;
-      if (studentProfileId) {
-        await autoIssueCertificatesForStudent({
-          studentProfileId: Number(studentProfileId),
-          reason: 'interview-outcome',
-        });
-      }
-    } catch (certificateError) {
-      console.error('[companyInterview.service] Certificate auto-issuance check failed:', certificateError.message);
+      console.error("[companyInterview.service] Failed to send email or post-result update:", emailErr.message);
     }
   }
 

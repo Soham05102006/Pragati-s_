@@ -185,8 +185,8 @@ describe('College Module Full Comprehensive E2E & Security Testing', () => {
 
     // 7. Create dynamic active placement drive
     const driveRes = await pool.query(
-      `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-       VALUES ($1, 'Software Engineer', '12 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open')
+      `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+       VALUES ($1, 'Software Engineer', '12 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Bengaluru')
        RETURNING id;`,
       [`Acme Corp ${testSuffix}`]
     );

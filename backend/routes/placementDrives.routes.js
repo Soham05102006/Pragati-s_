@@ -12,8 +12,10 @@ import {
 } from "../validators/requestValidator.js";
 
 import authMiddleware from "../middleware/authMiddleware.js";
+import roleMiddleware from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
+const driveWriteAuth = [authMiddleware, roleMiddleware("admin", "college", "company")];
 
 // Optional auth helper for GET endpoints
 const optionalAuth = (req, res, next) => {
@@ -37,16 +39,19 @@ router.get("/", optionalAuth, PlacementDriveController.getPlacementDrives);
 router.get("/:id", optionalAuth, PlacementDriveController.getPlacementDriveById);
 router.post(
   "/",
+  ...driveWriteAuth,
   validatePlacementDrive,
   PlacementDriveController.createPlacementDrive
 );
 router.put(
   "/:id",
+  ...driveWriteAuth,
   validatePlacementDrive,
   PlacementDriveController.updatePlacementDrive
 );
 router.delete(
   "/:id",
+  ...driveWriteAuth,
   PlacementDriveController.deletePlacementDrive
 );
 
@@ -56,16 +61,19 @@ router.delete(
 router.get("/:id/eligibility", optionalAuth, EligibilityController.getEligibility);
 router.post(
   "/:id/eligibility",
+  ...driveWriteAuth,
   validateEligibility,
   EligibilityController.createEligibility
 );
 router.put(
   "/:id/eligibility",
+  ...driveWriteAuth,
   validateEligibility,
   EligibilityController.updateEligibility
 );
 router.delete(
   "/:id/eligibility",
+  ...driveWriteAuth,
   EligibilityController.deleteEligibility
 );
 
@@ -75,16 +83,19 @@ router.delete(
 router.get("/:id/rounds", optionalAuth, InterviewRoundController.getInterviewRounds);
 router.post(
   "/:id/rounds",
+  ...driveWriteAuth,
   validateInterviewRound,
   InterviewRoundController.createInterviewRound
 );
 router.put(
   "/:id/rounds/:roundId",
+  ...driveWriteAuth,
   validateInterviewRound,
   InterviewRoundController.updateInterviewRound
 );
 router.delete(
   "/:id/rounds/:roundId",
+  ...driveWriteAuth,
   InterviewRoundController.deleteInterviewRound
 );
 
@@ -94,6 +105,7 @@ router.delete(
 router.get("/:id/schedule", optionalAuth, ScheduleController.getDriveSchedule);
 router.put(
   "/:id/schedule",
+  ...driveWriteAuth,
   validateSchedule,
   ScheduleController.updateSchedule
 );
@@ -106,6 +118,7 @@ router.put(
 router.get(
   "/:id/eligible",
   authMiddleware,
+  roleMiddleware("admin", "college"),
   DriveNominationsController.getEligibleStudents
 );
 
@@ -113,6 +126,7 @@ router.get(
 router.get(
   "/:id/nominees",
   authMiddleware,
+  roleMiddleware("admin", "college", "company"),
   DriveNominationsController.getNominees
 );
 
@@ -120,6 +134,7 @@ router.get(
 router.get(
   "/:id/nominations",
   authMiddleware,
+  roleMiddleware("admin", "college", "company"),
   DriveNominationsController.getDriveNominations
 );
 
@@ -127,6 +142,7 @@ router.get(
 router.put(
   "/:id/eligibility/:sid",
   authMiddleware,
+  roleMiddleware("admin", "college"),
   DriveNominationsController.setStudentEligibility
 );
 
@@ -134,6 +150,7 @@ router.put(
 router.post(
   "/:id/nominate",
   authMiddleware,
+  roleMiddleware("admin", "college"),
   DriveNominationsController.nominateStudents
 );
 
@@ -141,6 +158,7 @@ router.post(
 router.put(
   "/:id/shortlist",
   authMiddleware,
+  roleMiddleware("admin", "college", "company"),
   DriveNominationsController.shortlistStudents
 );
 

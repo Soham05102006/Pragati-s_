@@ -35,11 +35,11 @@ export const protect = async (req, res, next) => {
 
     const row = userRes.rows[0];
     req.user = {
+      ...decoded,
       id: row.id,
       email: row.email,
       name: row.full_name,
       role: row.role,
-      ...decoded
     };
 
     next();

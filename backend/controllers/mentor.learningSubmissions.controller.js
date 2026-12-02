@@ -1,5 +1,7 @@
 import { pool } from "../config/db.js";
 import { resolveUserIntId } from "../utils/userResolver.js";
+import { sendNotification } from "../services/notification.service.js";
+import { autoIssueCertificatesForStudent } from "../services/certificate.service.js";
 
 const getMentor = async (req) => {
   const rawUserId = req.user?.userId || req.user?.id || req.user?.uid;
@@ -140,6 +142,59 @@ export const getLearningSubmissions = async (req, res) => {
   }
 };
 
+const notifyStudentGradeAndCertificates = async ({
+  mentorUserId,
+  source,
+  rawStudentId,
+  title,
+  score,
+  maxScore,
+}) => {
+  if (!rawStudentId) return;
+  try {
+    const studentRes = await pool.query(
+      `SELECT id AS student_profile_id, user_id
+       FROM students
+       WHERE id = $1 OR user_id = $1
+       ORDER BY CASE WHEN id = $1 THEN 0 ELSE 1 END, id
+       LIMIT 1`,
+      [rawStudentId],
+    );
+    const studentProfileId = studentRes.rows[0]?.student_profile_id || null;
+    const studentUserId = studentRes.rows[0]?.user_id || rawStudentId;
+    const linkBySource = {
+      assignment: "/student/assignments",
+      quiz: "/student/assessments",
+      assessment: "/student/assessments",
+      project: "/student/projects",
+    };
+
+    if (studentUserId) {
+      const scoreLabel = maxScore ? `${score}/${maxScore}` : `${score}`;
+      await sendNotification({
+        userIds: [studentUserId],
+        senderId: mentorUserId,
+        title: `${source[0].toUpperCase() + source.slice(1)} Graded: ${title || "Submission"}`,
+        message: `Your mentor graded your ${source}${title ? ` "${title}"` : ""} (${scoreLabel}).`,
+        type: "grade_update",
+        linkUrl: linkBySource[source] || "/student/dashboard",
+        sendEmail: false,
+        sendPush: true,
+      });
+    }
+
+    if (studentProfileId || studentUserId) {
+      await autoIssueCertificatesForStudent({
+        userId: studentUserId || undefined,
+        studentProfileId: studentProfileId || undefined,
+        reason: `mentor-${source}-graded`,
+      });
+    }
+  } catch (sideEffectError) {
+    console.warn("gradeLearningSubmission post-grade hook warning:", sideEffectError?.message);
+  }
+};
+
 export const gradeLearningSubmission = async (req, res) => {
   try {
     const mentor = await getMentor(req);
@@ -153,6 +208,7 @@ export const gradeLearningSubmission = async (req, res) => {
     }
 
     let result;
+    let notifyTarget = null;
     if (source === "assignment") {
       result = await pool.query(
         `INSERT INTO assignment_grades (assignment_id, student_id, score, remarks)
@@ -163,9 +219,20 @@ export const gradeLearningSubmission = async (req, res) => {
            AND $3 <= a.total_marks
          ON CONFLICT (assignment_id, student_id)
          DO UPDATE SET score = EXCLUDED.score, remarks = EXCLUDED.remarks, created_at = NOW()
-         RETURNING assignment_id`,
+         RETURNING assignment_id, student_id`,
         [id, mentor.mentorId, score, feedback],
       );
+      if (result.rowCount) {
+        const metaRes = await pool.query(
+          `SELECT title, total_marks FROM assignments WHERE id = $1 LIMIT 1`,
+          [result.rows[0].assignment_id],
+        );
+        notifyTarget = {
+          rawStudentId: result.rows[0].student_id,
+          title: metaRes.rows[0]?.title,
+          maxScore: metaRes.rows[0]?.total_marks,
+        };
+      }
     } else if (source === "quiz") {
       result = await pool.query(
         `UPDATE quiz_attempts qa
@@ -175,9 +242,16 @@ export const gradeLearningSubmission = async (req, res) => {
            AND a.created_by = $2 AND a.activity_configuration ? 'quiz'
            AND qa.completed_at IS NOT NULL
            AND $3 <= a.total_marks
-         RETURNING qa.id`,
+         RETURNING qa.id, qa.student_id, a.title, a.total_marks`,
         [id, mentor.userId, score, feedback],
       );
+      if (result.rowCount) {
+        notifyTarget = {
+          rawStudentId: result.rows[0].student_id,
+          title: result.rows[0].title,
+          maxScore: result.rows[0].total_marks,
+        };
+      }
     } else if (source === "assessment") {
       result = await pool.query(
         `UPDATE activity_submissions sub
@@ -191,9 +265,16 @@ export const gradeLearningSubmission = async (req, res) => {
            AND a.created_by = $3 AND a.activity_type IS NOT NULL
            AND NOT (a.activity_configuration ? 'quiz')
            AND $2 <= sub.total_marks
-         RETURNING sub.id`,
+         RETURNING sub.id, sub.student_id, a.title, sub.total_marks`,
         [id, score, mentor.userId, feedback],
       );
+      if (result.rowCount) {
+        notifyTarget = {
+          rawStudentId: result.rows[0].student_id,
+          title: result.rows[0].title,
+          maxScore: result.rows[0].total_marks,
+        };
+      }
     } else {
       result = await pool.query(
         `INSERT INTO project_evaluations (project_id, score, feedback, status, evaluated_at, updated_at)
@@ -208,9 +289,33 @@ export const gradeLearningSubmission = async (req, res) => {
          RETURNING project_id`,
         [id, mentor.mentorName, score, feedback],
       );
+      if (result.rowCount) {
+        const metaRes = await pool.query(
+          `SELECT ps.student_id, COALESCE(NULLIF(p.title, ''), p.project_title, 'Student Project') AS title
+           FROM project_submissions ps
+           JOIN student_projects p ON p.id = ps.project_id
+           WHERE ps.id = $1 LIMIT 1`,
+          [id],
+        );
+        notifyTarget = {
+          rawStudentId: metaRes.rows[0]?.student_id,
+          title: metaRes.rows[0]?.title,
+          maxScore: 100,
+        };
+      }
     }
 
     if (!result.rowCount) throw invalidSubmission();
+    if (notifyTarget) {
+      await notifyStudentGradeAndCertificates({
+        mentorUserId: mentor.userId,
+        source,
+        rawStudentId: notifyTarget.rawStudentId,
+        title: notifyTarget.title,
+        score,
+        maxScore: notifyTarget.maxScore,
+      });
+    }
     return res.status(200).json({ success: true, message: "Submission review saved" });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });

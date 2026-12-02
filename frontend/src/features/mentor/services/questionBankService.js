@@ -73,55 +73,6 @@ const shuffle = (items) => {
   return result;
 };
 
-const generateMockAttempts = (count = 30) => {
-  const students = [
-    "Aarav Sharma", "Priya Patel", "Rahul Kumar", "Sneha Gupta", "Vikram Singh",
-    "Anjali Reddy", "Karan Mehta", "Divya Nair", "Arjun Das", "Meera Iyer",
-    "Rohit Verma", "Pooja Joshi", "Aditya Rao", "Neha Kapoor", "Siddharth Bose",
-  ];
-  const quizNames = [
-    "Midterm Evaluation - Fall 2024", "JavaScript Fundamentals", "React Advanced",
-    "Data Structures Quiz", "Algorithm Design Test", "CSS Mastery Quiz",
-    "Full Stack Assessment", "System Design Basics",
-  ];
-  const statuses = ["passed", "failed", "in-progress"];
-  return Array.from({ length: count }, (_, index) => {
-    const score = Math.floor(Math.random() * 100);
-    const totalMarks = 100;
-    const timeTaken = Math.floor(Math.random() * 60) + 10;
-    const submitted = new Date();
-    submitted.setDate(submitted.getDate() - Math.floor(Math.random() * 30));
-    return {
-      id: `att-${String(index + 1).padStart(4, "0")}`,
-      studentName: students[Math.floor(Math.random() * students.length)],
-      studentEmail: `student${index + 1}@example.com`,
-      quizName: quizNames[Math.floor(Math.random() * quizNames.length)],
-      score,
-      totalMarks,
-      percentage: Math.round((score / totalMarks) * 100),
-      timeTaken: `${timeTaken} mins`,
-      status: score >= 60 ? "passed" : score >= 40 ? "failed" : statuses[Math.floor(Math.random() * statuses.length)],
-      submittedAt: submitted.toISOString(),
-      answers: Array.from({ length: 10 }, (_, answerIndex) => ({
-        questionId: `q-${String(answerIndex + 1).padStart(4, "0")}`,
-        questionText: `Sample Question ${answerIndex + 1}`,
-        selectedAnswer: "Option B",
-        correctAnswer: "Option A",
-        isCorrect: Math.random() > 0.4,
-        marks: Math.floor(Math.random() * 5) + 1,
-        maxMarks: 5,
-      })),
-      feedback: score >= 60
-        ? "Good performance! Keep up the great work."
-        : "Needs improvement. Please review the topics and try again.",
-    };
-  });
-};
-
-// Retained legacy attempt examples; attempt history now loads from PostgreSQL.
-// eslint-disable-next-line no-unused-vars
-const mockAttempts = generateMockAttempts();
-
 export const questionBankService = {
   async getQuestions({
     search = "",

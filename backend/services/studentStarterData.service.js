@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { isDemoSeedAllowed } from "../utils/demoSeedGuard.js";
 
 const STARTER_INTERVIEWS = [
   ["Technical Interview — Full Stack", "Technical", "scheduled", "PENDING", "pending", 2, "https://meet.google.com/mock-pragati-technical", null],
@@ -31,6 +32,9 @@ const tableExists = async (tableName) => {
 };
 
 export const seedStudentStarterData = async (studentId, userId = null) => {
+  if (!isDemoSeedAllowed()) {
+    throw new Error("[SEED BLOCKED] studentStarterData requires ALLOW_DEV_DEMO_SEEDS=true and NODE_ENV !== 'production'.");
+  }
   const studentResult = await pool.query(
     `SELECT id, user_id, name, email FROM students WHERE id = $1 LIMIT 1`,
     [studentId],
@@ -128,6 +132,9 @@ export const seedStudentStarterData = async (studentId, userId = null) => {
 };
 
 export const seedAllStudentsStarterData = async () => {
+  if (!isDemoSeedAllowed()) {
+    throw new Error("[SEED BLOCKED] studentStarterData requires ALLOW_DEV_DEMO_SEEDS=true and NODE_ENV !== 'production'.");
+  }
   const { rows } = await pool.query(`SELECT id, user_id FROM students ORDER BY id`);
   for (const student of rows) await seedStudentStarterData(student.id, student.user_id);
   console.log(`Starter data verified for ${rows.length} student account(s).`);

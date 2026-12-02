@@ -1,6 +1,9 @@
 import dns from 'dns';
 dns.setDefaultResultOrder('ipv4first');
 import { pool } from '../config/db.js';
+import { assertSafeDemoSeedExecution } from '../utils/demoSeedGuard.js';
+
+assertSafeDemoSeedExecution('collegeStudentNominations.seed.js');
 
 const seedData = async () => {
   console.log('🌱 Seeding nomination data...');

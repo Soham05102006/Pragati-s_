@@ -1,3 +1,5 @@
+import { pool } from "../config/db.js";
+import { resolveUserIntId } from "../utils/userResolver.js";
 import {
   issueCertificate,
   getCertificateById,
@@ -6,7 +8,56 @@ import {
 } from "../services/certificate.service.js";
 import { triggerBadgeEvaluation } from "../jobs/badgeEvaluation.job.js";
 
-const getRequestUserId = (req) => Number(req.user?.id ?? req.user?.userId);
+const resolveRequestIntUserId = async (req) => {
+  const raw = req.user?.authUserId || req.user?.userId || req.user?.id || req.user?.uid;
+  const resolved = await resolveUserIntId(raw);
+  if (resolved) return Number(resolved);
+  const direct = Number(req.user?.id ?? req.user?.userId);
+  return Number.isInteger(direct) && direct > 0 ? direct : null;
+};
+
+const isMentorAuthorizedForCertificate = async (mentorUserId, certificate) => {
+  if (!mentorUserId || !certificate) return false;
+  const { rows } = await pool.query(
+    `SELECT 1
+     FROM mentors m
+     WHERE m.user_id = $1
+       AND (
+         ($2::int IS NOT NULL AND EXISTS (
+           SELECT 1 FROM recruitment_drives rd WHERE rd.id = $2 AND rd.mentor_id = $1
+         ))
+         OR ($3::int IS NOT NULL AND EXISTS (
+           SELECT 1 FROM courses c WHERE c.id = $3 AND c.mentor_id = m.id
+         ))
+         OR EXISTS (
+           SELECT 1 FROM students s
+           WHERE s.user_id = $4
+             AND (
+               EXISTS (SELECT 1 FROM assignments a WHERE a.mentor_id = m.id AND (a.student_id = s.id OR a.student_id = $4))
+               OR EXISTS (
+                 SELECT 1 FROM mentor_course_student_access mcsa
+                 JOIN courses c ON c.id = mcsa.course_id
+                 WHERE c.mentor_id = m.id AND (mcsa.student_id = s.id OR mcsa.student_id = $4)
+               )
+               OR EXISTS (
+                 SELECT 1 FROM mentor_batch_assignments mba
+                 WHERE mba.mentor_id = m.id
+                   AND (mba.department IS NULL OR LOWER(COALESCE(s.department, '')) = LOWER(mba.department))
+                   AND (mba.batch IS NULL OR LOWER(COALESCE(s.batch, '')) = LOWER(mba.batch))
+               )
+             )
+         )
+       )
+     LIMIT 1`,
+    [
+      mentorUserId,
+      certificate.drive_id || null,
+      certificate.source_mentor_course_id || null,
+      certificate.student_id || null,
+    ]
+  );
+  return rows.length > 0;
+};
 
 export const generateCertificate = async (req, res) => {
   try {
@@ -59,11 +110,13 @@ export const getCertificate = async (req, res) => {
       });
     }
 
-    const userId = getRequestUserId(req);
-    const isOwner = certificate.student_id === userId;
-    const isPrivileged = ["admin", "mentor"].includes(req.user?.role);
+    const userId = await resolveRequestIntUserId(req);
+    const isOwner = userId !== null && Number(certificate.student_id) === Number(userId);
+    const isAdmin = req.user?.role === "admin";
+    const isAuthorizedMentor =
+      req.user?.role === "mentor" && (await isMentorAuthorizedForCertificate(userId, certificate));
 
-    if (!isOwner && !isPrivileged) {
+    if (!isOwner && !isAdmin && !isAuthorizedMentor) {
       return res.status(403).json({
         success: false,
         message: "Forbidden: You are not authorized to view this certificate",

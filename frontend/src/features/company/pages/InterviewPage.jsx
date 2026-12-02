@@ -33,11 +33,6 @@ const normalizeResult = (value) => {
   return "Pending";
 };
 
-const generateRandomMeetLink = () =>
-  `https://meet.google.com/meet-${Math.random().toString(36).substring(2, 7)}-${Math.random()
-    .toString(36)
-    .substring(2, 7)}`;
-
 const getLocalDateString = (date = new Date()) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -62,7 +57,7 @@ const getCandidateName = (candidate) =>
 const ScheduleModal = ({ onClose, onSubmit, candidatesList = [], loadingCandidates = false }) => {
   const [form, setForm] = useState({
     candidate: "",
-    interviewer: "Priya Sharma",
+    interviewer: "",
     date: "",
     time: "",
     roundType: "Technical Round 1",
@@ -75,11 +70,6 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList = [], loadingCandidat
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-  };
-
-  const handleAutoGenerateLink = () => {
-    setForm((prev) => ({ ...prev, meetingLink: generateRandomMeetLink() }));
-    toast.success("Placeholder meeting link generated");
   };
 
   const handleSubmit = async (e) => {
@@ -225,16 +215,6 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList = [], loadingCandidat
             <div className="form-group">
               <div className="meeting-link-label">
                 <label htmlFor="meetingLink">Meeting Link</label>
-                <button
-                  type="button"
-                  className="btn-auto-generate"
-                  onClick={handleAutoGenerateLink}
-                  disabled={isSubmitting}
-                  title="Generate a placeholder meeting URL"
-                >
-                  <FiZap size={13} />
-                  Generate link
-                </button>
               </div>
               <div className="input-wrap">
                 <FiVideo size={16} className="input-icon" />
@@ -249,7 +229,6 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList = [], loadingCandidat
                   disabled={isSubmitting}
                 />
               </div>
-              <p className="form-helper-text">The generated link is only a placeholder. It does not create a real meeting.</p>
             </div>
 
             <div className="form-group checkbox-group">

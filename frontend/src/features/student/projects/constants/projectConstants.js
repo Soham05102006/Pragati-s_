@@ -172,8 +172,3 @@ export const STATUS_FILTER_OPTIONS = [
   'All',
   ...Object.values(PROJECT_STATUS),
 ];
-
-// ─── Mock Delay ────────────────────────────────────────────────────────────────
-
-/** Simulated network latency in milliseconds. */
-export const MOCK_DELAY_MS = 600;

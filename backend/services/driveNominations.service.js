@@ -21,9 +21,9 @@ export const getEligibleForDriveService = async (driveId, collegeId = null) => {
 };
 
 // ─── Get nominees (registered students) for a drive ──────────────────────────
-export const getDriveNomineesService = async (driveId) => {
+export const getDriveNomineesService = async (driveId, collegeId = null) => {
   await assertDriveExists(driveId);
-  return DriveNomModel.getDriveNominees(driveId);
+  return DriveNomModel.getDriveNominees(driveId, collegeId);
 };
 
 // ─── Approve or reject a student's eligibility for a drive ───────────────────
@@ -33,7 +33,7 @@ export const setEligibilityService = async (driveId, studentId, approved, userId
 };
 
 // ─── Get all nominations for a drive (paginated) ─────────────────────────────
-export const getDriveNominationsService = async (driveId, query) => {
+export const getDriveNominationsService = async (driveId, query, collegeId = null) => {
   await assertDriveExists(driveId);
   const { page, limit, offset } = getPagination(query);
   const { status } = query;
@@ -41,6 +41,7 @@ export const getDriveNominationsService = async (driveId, query) => {
     status,
     limit,
     offset,
+    collegeId,
   });
   return {
     nominations: rows,

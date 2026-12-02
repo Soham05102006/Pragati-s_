@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedStudentCertificateEligibility.js");
 
 const TEST_DRIVE_TITLES = [
   "SM Demo Full-Stack Recruitment Drive",

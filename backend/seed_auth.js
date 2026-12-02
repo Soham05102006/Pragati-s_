@@ -4,6 +4,9 @@ import { randomUUID } from "crypto";
 import dotenv from "dotenv";
 
 dotenv.config();
+import { assertSafeDemoSeedExecution } from "./utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seed_auth.js");
 
 const pool = new pg.Pool({
   connectionString: process.env.POSTGRESQL_URI,

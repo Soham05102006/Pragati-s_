@@ -2,6 +2,9 @@ import dns from 'dns';
 dns.setDefaultResultOrder('ipv4first');
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedStudentDemoData.js");
 
 const DEMO_EMAIL = "student@demo.edu";
 const WATCH_URL = "https://www.youtube.com/watch?v=Ke90Tje7VS0";

@@ -1,4 +1,7 @@
 require('dotenv').config();
+if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEV_DEMO_SEEDS !== 'true') {
+  throw new Error('[SEED BLOCKED] completeSetupAndSeed.cjs requires ALLOW_DEV_DEMO_SEEDS=true and NODE_ENV !== "production".');
+}
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');

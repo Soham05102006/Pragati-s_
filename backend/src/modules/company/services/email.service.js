@@ -11,9 +11,13 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const resend = new Resend(process.env.RESEND_API_KEY || "re_dummy_123456789");
+const FROM = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
-const FROM = "onboarding@resend.dev";
+const getResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new Resend(apiKey);
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -22,6 +26,11 @@ const FROM = "onboarding@resend.dev";
  * Never throws — email failures are non-fatal (logged and swallowed).
  */
 const sendEmail = async ({ to, subject, html }) => {
+  const resend = getResendClient();
+  if (!resend) {
+    console.warn(`[email.service] Skipping external email to ${to}: RESEND_API_KEY is not configured.`);
+    return { success: false, skipped: true, reason: "RESEND_API_KEY not configured" };
+  }
   try {
     const { data, error } = await resend.emails.send({
       from: FROM,

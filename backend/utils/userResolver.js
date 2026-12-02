@@ -1,4 +1,5 @@
 import { pool } from '../config/db.js';
+import { resolveVerifiedCollegeId } from '../models/collegeContext.model.js';
 
 const isUUID = (str) =>
   typeof str === "string" &&
@@ -33,25 +34,7 @@ const resolveUserIntId = async (uuid) => {
 };
 
 const getCollegeId = async (user) => {
-  if (!user) return null;
-  if (user.collegeId) return Number(user.collegeId);
-  if (user.college_id) return Number(user.college_id);
-  if (user.role !== 'college') return null;
-
-  try {
-    const intId = await resolveUserIntId(user.userId || user.id || user.uid);
-    if (!intId) return null;
-    const res = await pool.query(
-      `SELECT id FROM colleges 
-       WHERE user_id = $1 OR user_id IN (SELECT auth_user_id FROM users WHERE id = $1)
-       LIMIT 1`,
-      [intId]
-    );
-    return res.rows[0]?.id ?? null;
-  } catch (err) {
-    console.error("getCollegeId error:", err.message);
-    return null;
-  }
+  return resolveVerifiedCollegeId(user, resolveUserIntId);
 };
 
 const requireCollegeId = async (user) => {

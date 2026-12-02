@@ -10,7 +10,7 @@ const router = express.Router();
 
 router.use(
     authMiddleware,
-    roleMiddleware('college')
+    roleMiddleware('college', 'company', 'admin')
 );
 
 /* ===================================
@@ -32,6 +32,7 @@ router.get(
 // CREATE Company
 router.post(
     '/companies',
+    roleMiddleware('college', 'admin'),
     validator.validateRequestBody,
     validator.validateCompany,
     controller.createCompany
@@ -40,12 +41,14 @@ router.post(
 // UPDATE Company
 router.put(
     '/companies/:id',
+    roleMiddleware('admin', 'company'),
     controller.updateCompany
 );
 
 // DELETE Company
 router.delete(
     '/companies/:id',
+    roleMiddleware('admin', 'company'),
     controller.deleteCompany
 );
 

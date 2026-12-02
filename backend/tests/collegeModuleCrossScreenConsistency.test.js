@@ -114,15 +114,15 @@ describe('College Module Cross-Screen Consistency Verification', () => {
 
       // 2 Active placement drives eligible for Information Technology test department
       const d1Res = await pool.query(
-        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-         VALUES ('Google', 'Software Engineer', '12 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open')
+        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+         VALUES ('Google', 'Software Engineer', '12 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Bengaluru')
          RETURNING id;`
       );
       drive1Id = d1Res.rows[0].id;
 
       const d2Res = await pool.query(
-        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-         VALUES ('Microsoft', 'Cloud Architect', '15 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open')
+        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+         VALUES ('Microsoft', 'Cloud Architect', '15 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Hyderabad')
          RETURNING id;`
       );
       drive2Id = d2Res.rows[0].id;
@@ -188,14 +188,14 @@ describe('College Module Cross-Screen Consistency Verification', () => {
       studentB3Id = sB3.rows[0].id;
 
       const d3Res = await pool.query(
-        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-         VALUES ('Netflix', 'Engineer', '20 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open') RETURNING id;`
+        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+         VALUES ('Netflix', 'Engineer', '20 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Bengaluru') RETURNING id;`
       );
       drive3Id = d3Res.rows[0].id;
 
       const d4Res = await pool.query(
-        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-         VALUES ('Meta', 'Engineer', '22 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open') RETURNING id;`
+        `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+         VALUES ('Meta', 'Engineer', '22 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Hyderabad') RETURNING id;`
       );
       drive4Id = d4Res.rows[0].id;
 
@@ -288,7 +288,10 @@ describe('College Module Cross-Screen Consistency Verification', () => {
     assert.strictEqual(statsMap['Active Drives'], String(overview.data.activeDrives));
     assert.strictEqual(statsMap['Companies'], '3', 'Scoped companies for College A must be 3 (LALA COMPANY, Google, Microsoft)');
     assert.strictEqual(statsMap['Faculty'], '1', 'Faculty must be 1 (HOD of active dept)');
-    assert.strictEqual(statsMap['Internships'], '0', 'Internships must be 0 (no fake 56)');
+    const internshipsCard = statsRes.data.find((s) => s.title === 'Internships');
+    assert.ok(internshipsCard, 'Internships metric entry must exist');
+    assert.strictEqual(internshipsCard.value, 'N/A', 'Internships must report N/A when no internships table exists');
+    assert.strictEqual(internshipsCard.unavailable, true, 'Internships must declare unavailable: true without fabricated numeric count');
   });
 
   it('4. Departments Page: sum of students across departments matches 2, courses matches 2', async () => {

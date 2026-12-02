@@ -1,6 +1,7 @@
 import { pool } from "../../../config/db.js";
 import notificationService from "../../../services/notification.service.js";
 import { liveSessionSeedData, attendanceSeedData, recordingSeedData, participantSeedData, scheduleSeedData } from "../seeders/liveSessionSeedData.js";
+import { isDemoSeedAllowed } from "../../../utils/demoSeedGuard.js";
 
 const createLiveSessionTablesQuery = `
   CREATE TABLE IF NOT EXISTS live_sessions (
@@ -127,6 +128,9 @@ const notifyStudentsForSessions = async (sessionIds) => {
 };
 
 export const seedLiveSessionData = async () => {
+  if (!isDemoSeedAllowed()) {
+    return;
+  }
   const sessionCount = await pool.query("SELECT COUNT(*)::int AS count FROM live_sessions");
   if (sessionCount.rows[0].count > 0) return;
   const createdSessionIds = [];

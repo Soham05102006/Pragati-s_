@@ -1,63 +1,6 @@
 import { getNotifications } from '../services/adminService';
 import { useEffect, useMemo, useState } from "react";
 
-/*
-|--------------------------------------------------------------------------
-| Mock Notification Data
-|--------------------------------------------------------------------------
-*/
-
-const mockNotifications = [
-  {
-    id: "notif_501",
-    subject: "MERN Drive Now Open",
-    recipientGroup: "Students",
-    channels: ["Email", "In-App"],
-    recipientCount: 1432,
-    status: "Sent",
-    sentAt: "2026-07-10 10:30 AM",
-    message:
-      "Registration for the MERN Recruitment Drive has started.",
-    deliveryStats: {
-      emailDelivered: 1410,
-      emailFailed: 22,
-      inAppDelivered: 1432,
-    },
-  },
-  {
-    id: "notif_502",
-    subject: "Campus Placement Registration",
-    recipientGroup: "Colleges",
-    channels: ["Email"],
-    recipientCount: 124,
-    status: "Scheduled",
-    sentAt: "2026-07-15 09:00 AM",
-    message:
-      "Placement registration opens from next Monday.",
-    deliveryStats: {
-      emailDelivered: 0,
-      emailFailed: 0,
-      inAppDelivered: 0,
-    },
-  },
-  {
-    id: "notif_503",
-    subject: "Interview Schedule",
-    recipientGroup: "Companies",
-    channels: ["In-App"],
-    recipientCount: 36,
-    status: "Draft",
-    sentAt: "-",
-    message:
-      "Interview schedule will be announced shortly.",
-    deliveryStats: {
-      emailDelivered: 0,
-      emailFailed: 0,
-      inAppDelivered: 0,
-    },
-  },
-];
-
 export default function useNotifications() {
   /*
   |--------------------------------------------------------------------------

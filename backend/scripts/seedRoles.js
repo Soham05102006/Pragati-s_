@@ -1,5 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
+import { assertSafeDemoSeedExecution } from '../utils/demoSeedGuard.js';
+
+assertSafeDemoSeedExecution('seedRoles.js');
 
 async function seedAllRoles() {
   console.log('🌱 Seeding verified logins for all roles into database...');

@@ -7,6 +7,10 @@ import { validateRejectBody, validateSuspendBody } from '../validators/admin.col
 
 const router = express.Router();
 
+const isDevBypassAllowed = () =>
+  process.env.NODE_ENV === 'development' &&
+  process.env.ALLOW_DEV_AUTH_BYPASS === 'true';
+
 const adminAuth = (req, res, next) => {
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
     return authMiddleware(req, res, (err) => {
@@ -14,8 +18,8 @@ const adminAuth = (req, res, next) => {
       return roleMiddleware('admin')(req, res, next);
     });
   }
-  // Local development / fallback if no token provided
-  if (process.env.NODE_ENV !== 'production') {
+  // Explicit opt-in local development bypass only (never enabled in test/staging/production)
+  if (isDevBypassAllowed()) {
     req.user = { id: 14, role: 'admin' };
     return next();
   }
@@ -24,9 +28,12 @@ const adminAuth = (req, res, next) => {
 
 const collegeOrAdminAuth = (req, res, next) => {
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-    return authMiddleware(req, res, next);
+    return authMiddleware(req, res, (err) => {
+      if (err) return next(err);
+      return roleMiddleware('college', 'admin')(req, res, next);
+    });
   }
-  if (process.env.NODE_ENV !== 'production') {
+  if (isDevBypassAllowed()) {
     req.user = { id: 5, role: 'college' };
     return next();
   }

@@ -1,10 +1,20 @@
 import { pool } from '../../../config/db.js';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY || 're_dummy_123456789');
-const FROM = 'onboarding@resend.dev';
+const FROM = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+
+const getResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new Resend(apiKey);
+};
 
 const sendGeneralEmail = async (to, subject, text) => {
+  const resend = getResendClient();
+  if (!resend) {
+    console.warn(`[Notification Service] Skipping external email to ${to}: RESEND_API_KEY is not configured.`);
+    return { sent: false, skipped: true, reason: 'RESEND_API_KEY not configured' };
+  }
   try {
     await resend.emails.send({
       from: FROM,
@@ -14,8 +24,10 @@ const sendGeneralEmail = async (to, subject, text) => {
       html: `<div style="font-family: sans-serif; padding: 20px; line-height: 1.6;">${text.replace(/\n/g, '<br/>')}</div>`
     });
     console.log(`[Notification Service] Email sent successfully to ${to}`);
+    return { sent: true };
   } catch (err) {
     console.error(`[Notification Service] Failed to send email to ${to}:`, err.message);
+    return { sent: false, error: err.message };
   }
 };
 

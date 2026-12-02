@@ -16,6 +16,8 @@ let studentToken;
 let testMentorId;
 let testUserId;
 let testNewMentorId;
+let testDriveId;
+let testCompanyId;
 
 before(async () => {
   assert.ok(TEST_SECRET, "JWT_SECRET must be configured");
@@ -54,6 +56,17 @@ after(async () => {
   if (testUserId) {
     try {
       await pool.query("DELETE FROM users WHERE id = $1", [testUserId]);
+    } catch {}
+  }
+  if (testDriveId) {
+    try {
+      await pool.query("DELETE FROM mentor_batch_assignments WHERE drive_id = $1", [testDriveId]);
+      await pool.query("DELETE FROM recruitment_drives WHERE id = $1", [testDriveId]);
+    } catch {}
+  }
+  if (testCompanyId) {
+    try {
+      await pool.query("DELETE FROM companies WHERE id = $1", [testCompanyId]);
     } catch {}
   }
   if (server) {
@@ -224,6 +237,22 @@ test("Assignment & Replacement: Assigning and replacing mentor preserves audit a
   const regData = await regRes.json();
   testNewMentorId = regData.mentor.id;
 
+  // Ensure a valid recruitment_drive exists on clean/unseeded databases
+  const compRes = await pool.query(
+    `INSERT INTO companies (name, email, status)
+     VALUES ($1, $2, 'approved')
+     RETURNING id`,
+    [`Mentor Test Corp ${Date.now()}`, `mentor_corp_${Date.now()}@pragati.test`]
+  );
+  testCompanyId = compRes.rows[0].id;
+  const drvRes = await pool.query(
+    `INSERT INTO recruitment_drives (title, company_id, status)
+     VALUES ($1, $2, 'active')
+     RETURNING id`,
+    [`Mentor Test Drive ${Date.now()}`, testCompanyId]
+  );
+  testDriveId = drvRes.rows[0].id;
+
   // Assign original mentor to a batch
   const testBatchId = `TEST-BATCH-${Date.now()}`;
   const assignRes = await fetch(`${baseUrl}/api/v1/admin/mentors/${testMentorId}/assign`, {
@@ -234,6 +263,7 @@ test("Assignment & Replacement: Assigning and replacing mentor preserves audit a
     },
     body: JSON.stringify({
       courseId: 1,
+      driveId: testDriveId,
       batchId: testBatchId,
       title: "Automated Test Batch",
     }),

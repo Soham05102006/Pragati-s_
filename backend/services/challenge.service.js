@@ -275,7 +275,7 @@ export const submitCodeService = async ({ challengeId, userId, languageId, sourc
 
   let results;
 
-  if (process.env.JUDGE0_MOCK === "true") {
+  if (process.env.NODE_ENV !== "production" && process.env.JUDGE0_MOCK === "true") {
     results = testCases.map((_, i) => ({
       status: { id: i % 2 === 0 ? 3 : 4 },
       time: (Math.random() * 0.1 + 0.02).toFixed(3),

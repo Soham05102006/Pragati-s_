@@ -304,7 +304,7 @@ const MentorDashboard = () => {
                         margin: 0,
                       }}
                     >
-                      48
+                      {data?.totalMentees ?? 0}
                     </p>
                     <p style={{ fontSize: "8px", color: darkMode ? "#94a3b8" : "#6B7280", margin: 0 }}>
                       Mentees
@@ -515,7 +515,13 @@ const MentorDashboard = () => {
                   fontWeight: "600",
                 }}
               >
-                Good
+                {(data?.jobReadinessScore || 0) >= 80
+                  ? "Excellent"
+                  : (data?.jobReadinessScore || 0) >= 60
+                    ? "Good"
+                    : (data?.jobReadinessScore || 0) > 0
+                      ? "Needs Improvement"
+                      : "No readiness data yet"}
               </p>
               <p
                 style={{
@@ -526,15 +532,6 @@ const MentorDashboard = () => {
                 }}
               >
                 Your mentees' average job readiness score.
-              </p>
-              <p
-                style={{
-                  fontSize: "10px",
-                  color: "#10B981",
-                  margin: "2px 0 0",
-                }}
-              >
-                ↑ +8% improvement from last month
               </p>
             </div>
 

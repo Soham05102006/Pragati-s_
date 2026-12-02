@@ -1,4 +1,5 @@
 import * as InterviewRoundService from "../services/interviewRoundService.js";
+import { authorizePlacementDriveAccess } from "../utils/placementDriveOwnership.js";
 
 export const getInterviewRounds = async (
   req,
@@ -23,6 +24,7 @@ export const createInterviewRound = async (
   next
 ) => {
   try {
+    await authorizePlacementDriveAccess(req, req.params.id);
     const round =
       await InterviewRoundService.addInterviewRound(
         req.params.id,
@@ -41,6 +43,7 @@ export const updateInterviewRound = async (
   next
 ) => {
   try {
+    await authorizePlacementDriveAccess(req, req.params.id);
     const round =
       await InterviewRoundService.updateInterviewRound(
         req.params.id,
@@ -60,6 +63,7 @@ export const deleteInterviewRound = async (
   next
 ) => {
   try {
+    await authorizePlacementDriveAccess(req, req.params.id);
     const round =
       await InterviewRoundService.deleteInterviewRound(
         req.params.id,

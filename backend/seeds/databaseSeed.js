@@ -1,4 +1,7 @@
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("databaseSeed.js");
 
 const seedDatabase = async () => {
   try {

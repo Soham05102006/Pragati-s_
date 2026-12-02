@@ -14,13 +14,13 @@ const formatNotification = (row) => ({
   createdAt: row.created_at,
 });
 
-export const getNotifications = async () => {
-  const rows = await notificationModel.getAllNotifications();
+export const getNotifications = async (collegeId = null) => {
+  const rows = await notificationModel.getAllNotifications(collegeId);
   return rows.map(formatNotification);
 };
 
-export const getNotification = async (id) => {
-  const notification = await notificationModel.getNotificationById(id);
+export const getNotification = async (id, collegeId = null) => {
+  const notification = await notificationModel.getNotificationById(id, collegeId);
 
   if (!notification) {
     const err = new Error(`Notification with id ${id} not found.`);
@@ -31,7 +31,16 @@ export const getNotification = async (id) => {
   return formatNotification(notification);
 };
 
-export const addNotification = async (payload) => {
+export const addNotification = async (payload, collegeId = null) => {
+  if (collegeId && payload.announcement_id) {
+    const announcement = await announcementModel.getAnnouncementById(payload.announcement_id);
+    if (!announcement || Number(announcement.college_id) !== Number(collegeId)) {
+      const err = new Error("Forbidden: Announcement does not belong to this college.");
+      err.statusCode = 403;
+      throw err;
+    }
+  }
+
   const created = await notificationModel.createNotification({
     announcement_id: payload.announcement_id,
     title: payload.title.trim(),
@@ -43,8 +52,8 @@ export const addNotification = async (payload) => {
   return formatNotification(created);
 };
 
-export const editNotification = async (id, payload) => {
-  const existing = await notificationModel.getNotificationById(id);
+export const editNotification = async (id, payload, collegeId = null) => {
+  const existing = await notificationModel.getNotificationById(id, collegeId);
 
   if (!existing) {
     const err = new Error(`Notification with id ${id} not found.`);
@@ -57,8 +66,8 @@ export const editNotification = async (id, payload) => {
   return formatNotification(updated);
 };
 
-export const removeNotification = async (id) => {
-  const existing = await notificationModel.getNotificationById(id);
+export const removeNotification = async (id, collegeId = null) => {
+  const existing = await notificationModel.getNotificationById(id, collegeId);
 
   if (!existing) {
     const err = new Error(`Notification with id ${id} not found.`);
@@ -75,8 +84,8 @@ export const removeNotification = async (id) => {
 };
 
 // B5: Complete Notification Delivery Workflow
-export const sendNotification = async (id) => {
-  const notification = await notificationModel.getNotificationById(id);
+export const sendNotification = async (id, collegeId = null) => {
+  const notification = await notificationModel.getNotificationById(id, collegeId);
 
   if (!notification) {
     const err = new Error(`Notification with id ${id} not found.`);
@@ -127,8 +136,8 @@ export const sendNotification = async (id) => {
   return formatNotification(sent);
 };
 
-export const getNotificationHistory = async () => {
-  const rows = await notificationModel.getNotificationHistory();
+export const getNotificationHistory = async (collegeId = null) => {
+  const rows = await notificationModel.getNotificationHistory(collegeId);
   return rows.map(formatNotification);
 };
 

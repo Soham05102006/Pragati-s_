@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedStudentNotifications.js");
 
 const rows = [
   ['grade_released', 'Assignment graded', 'Your REST API assignment scored 82/100.', '/student/assignments', false],

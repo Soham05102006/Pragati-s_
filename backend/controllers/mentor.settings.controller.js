@@ -83,6 +83,7 @@ export const getMentorSettings = async (req, res) => {
         availability: { ...DEFAULTS.availability, ...(isObject(row.availability_json) ? row.availability_json : {}) },
         notifications: { ...DEFAULTS.notifications, ...(isObject(stored.notifications) ? stored.notifications : {}) },
         privacy: { ...DEFAULTS.privacy, ...(isObject(stored.privacy) ? stored.privacy : {}) },
+        certificateTemplate: isObject(stored.certificateTemplate) ? stored.certificateTemplate : null,
       },
     });
   } catch (error) {
@@ -118,7 +119,7 @@ export const updateMentorSettings = async (req, res) => {
         github: typeof professional.github === "string" ? professional.github.trim() : "",
       };
     }
-    for (const key of ["preferences", "notifications", "privacy"]) {
+    for (const key of ["preferences", "notifications", "privacy", "certificateTemplate"]) {
       if (isObject(body[key])) settingsPayload[key] = body[key];
     }
 

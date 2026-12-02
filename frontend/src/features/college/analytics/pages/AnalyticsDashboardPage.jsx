@@ -30,15 +30,6 @@ import { LoadingSpinner } from "../components/common/LoadingSpinner";
 import { ErrorState } from "../components/common/ErrorState";
 import { headingText, subtleText, cardClass } from "../utils/analyticsHelpers";
 
-import {
-  placementTrend,
-  companyAnalytics,
-  departmentAnalytics,
-  packageDistribution,
-  monthlyHiring,
-  studentPerformance,
-} from "../types/analyticsDummyData";
-
 const TABS = [
   { id: "Overview", icon: LayoutDashboard, label: "Overview" },
   { id: "Charts", icon: PieChart, label: "Charts" },

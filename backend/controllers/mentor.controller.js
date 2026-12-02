@@ -12,6 +12,9 @@ const getProfile = async (req, res) => {
     }
 
     const intUserId = await resolveUserIntId(rawUserId);
+    if (!intUserId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
 
     let mentorResult = await pool.query(
       `SELECT
@@ -29,10 +32,10 @@ const getProfile = async (req, res) => {
     );
 
     if (mentorResult.rows.length === 0) {
-      // Ensure mentor profile exists
+      // Ensure mentor profile row exists for authenticated mentor user
       await pool.query(
         `INSERT INTO mentors (user_id, bio, expertise_tags, status, verified)
-         VALUES ($1, 'Senior Technical Mentor & Placement Advisor', ARRAY['React', 'Node.js', 'PostgreSQL'], 'active', true)
+         VALUES ($1, '', ARRAY[]::text[], 'active', false)
          ON CONFLICT DO NOTHING`,
         [intUserId]
       );
@@ -53,15 +56,10 @@ const getProfile = async (req, res) => {
       );
     }
 
-    const mentor = mentorResult.rows[0] || {
-      mentor_id: 1,
-      full_name: req.user.name || "Demo Mentor",
-      bio: "Senior Technical Mentor & Placement Advisor",
-      avatar_url: null,
-      expertise_tags: ["React", "Node.js", "PostgreSQL"],
-      verified: true,
-      availability_json: {}
-    };
+    const mentor = mentorResult.rows[0];
+    if (!mentor) {
+      return res.status(404).json({ message: "Mentor profile not found" });
+    }
 
     let assignedDrives = [];
     try {
@@ -153,37 +151,166 @@ const updateProfile = async (req, res) => {
 const getDashboard = async (req, res) => {
   try {
     const rawUserId = req.user?.id || req.user?.userId || req.user?.uid;
+    if (!rawUserId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
     const intUserId = await resolveUserIntId(rawUserId);
+    if (!intUserId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
 
-    const mentorRes = await pool.query(`SELECT id FROM mentors WHERE user_id = $1`, [intUserId]);
+    const mentorRes = await pool.query(
+      `SELECT m.id, u.full_name
+       FROM mentors m
+       JOIN users u ON u.id = m.user_id
+       WHERE m.user_id = $1
+       LIMIT 1`,
+      [intUserId]
+    );
     const mentorId = mentorRes.rows[0]?.id || intUserId;
+    const mentorName = mentorRes.rows[0]?.full_name || "";
 
-    let totalCourses = 0;
-    try {
-      const cRes = await pool.query(`SELECT COUNT(*)::int AS count FROM courses WHERE mentor_id = $1`, [mentorId]);
-      totalCourses = cRes.rows[0]?.count || 0;
-    } catch (e) {}
+    const safeQuery = async (sql, params, fallbackRows = []) => {
+      try {
+        const r = await pool.query(sql, params);
+        return r.rows;
+      } catch {
+        return fallbackRows;
+      }
+    };
 
-    let totalDrives = 0;
-    try {
-      const dRes = await pool.query(`SELECT COUNT(*)::int AS count FROM recruitment_drives WHERE mentor_id = $1`, [intUserId]);
-      totalDrives = dRes.rows[0]?.count || 0;
-    } catch (e) {}
+    const [courseRows, driveRows, sessionRows, assessmentRows, assignmentRows] = await Promise.all([
+      safeQuery(`SELECT COUNT(*)::int AS count FROM courses WHERE mentor_id = $1`, [mentorId], [{ count: 0 }]),
+      safeQuery(`SELECT COUNT(*)::int AS count FROM recruitment_drives WHERE mentor_id = $1`, [intUserId], [{ count: 0 }]),
+      safeQuery(
+        `SELECT id, title, session_type, scheduled_at, status
+         FROM live_sessions
+         WHERE mentor_id = $1
+         ORDER BY scheduled_at ASC NULLS LAST
+         LIMIT 10`,
+        [mentorId]
+      ),
+      safeQuery(`SELECT COUNT(*)::int AS count FROM assessments WHERE created_by = $1`, [intUserId], [{ count: 0 }]),
+      safeQuery(`SELECT COUNT(*)::int AS count FROM assignments WHERE mentor_id = $1`, [mentorId], [{ count: 0 }]),
+    ]);
 
-    let totalSessions = 0;
-    try {
-      const sRes = await pool.query(`SELECT COUNT(*)::int AS count FROM live_sessions WHERE mentor_id = $1`, [mentorId]);
-      totalSessions = sRes.rows[0]?.count || 0;
-    } catch (e) {}
+    const menteeRows = await safeQuery(
+      `SELECT DISTINCT s.id,
+              COALESCE(NULLIF(s.full_name, ''), s.name, 'Student') AS name,
+              COALESCE(NULLIF(s.department, ''), NULLIF(s.course, ''), 'General') AS domain,
+              COALESCE(s.cgpa, 0)::numeric AS cgpa
+       FROM students s
+       WHERE EXISTS (SELECT 1 FROM assignments a WHERE a.mentor_id = $1 AND a.student_id = s.id)
+          OR EXISTS (
+            SELECT 1 FROM mentor_course_student_access access
+            JOIN courses c ON c.id = access.course_id AND c.mentor_id = $1
+            WHERE access.student_id = s.id
+          )
+          OR EXISTS (SELECT 1 FROM student_projects sp WHERE sp.student_id = s.id AND sp.mentor_name = $2)
+          OR EXISTS (
+            SELECT 1 FROM activity_submissions sub
+            JOIN assessments a ON a.id = sub.assessment_id AND a.created_by = $3
+            WHERE sub.student_id = s.id OR sub.student_id = s.user_id
+          )
+       ORDER BY name`,
+      [mentorId, mentorName, intUserId]
+    );
+
+    const notificationRows = await safeQuery(
+      `SELECT id, type, COALESCE(message, title, '') AS message, created_at
+       FROM notifications
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 5`,
+      [intUserId]
+    );
+
+    const totalCourses = courseRows[0]?.count || 0;
+    const totalDrives = driveRows[0]?.count || 0;
+    const totalSessions = sessionRows.length;
+    const totalMentees = menteeRows.length;
+    const assessments = assessmentRows[0]?.count || 0;
+    const tasksAssigned = assignmentRows[0]?.count || 0;
+
+    const now = Date.now();
+    const upcomingSessions = sessionRows
+      .filter((s) => !s.scheduled_at || new Date(s.scheduled_at).getTime() >= now - 86400000)
+      .slice(0, 5)
+      .map((s) => ({
+        sessionId: s.id,
+        title: s.title,
+        scheduledAt: s.scheduled_at,
+        status: s.status || "Scheduled",
+      }));
+
+    const domainCounts = new Map();
+    const scoreEntries = [];
+    for (const m of menteeRows) {
+      domainCounts.set(m.domain, (domainCounts.get(m.domain) || 0) + 1);
+      const cgpaNum = Number(m.cgpa);
+      const readinessScore = Number.isFinite(cgpaNum) && cgpaNum > 0
+        ? Math.min(100, Math.round((cgpaNum / 10) * 100))
+        : 0;
+      scoreEntries.push({
+        studentId: m.id,
+        name: m.name,
+        domain: m.domain,
+        readinessScore,
+      });
+    }
+
+    const menteesByDomain = Array.from(domainCounts.entries()).map(([domain, count]) => ({ domain, count }));
+    const topStudents = [...scoreEntries].sort((a, b) => b.readinessScore - a.readinessScore).slice(0, 5);
+
+    const scoredStudents = scoreEntries.filter((e) => e.readinessScore > 0);
+    const jobReadinessScore = scoredStudents.length > 0
+      ? Math.round(scoredStudents.reduce((sum, e) => sum + e.readinessScore, 0) / scoredStudents.length)
+      : 0;
+
+    const buckets = { Excellent: 0, Good: 0, Average: 0, "Needs Improvement": 0 };
+    for (const entry of scoreEntries) {
+      if (entry.readinessScore >= 80) buckets.Excellent += 1;
+      else if (entry.readinessScore >= 60) buckets.Good += 1;
+      else if (entry.readinessScore >= 40) buckets.Average += 1;
+      else buckets["Needs Improvement"] += 1;
+    }
+
+    const menteesProgress = totalMentees > 0
+      ? Object.entries(buckets).map(([name, value]) => ({
+          name,
+          value,
+          percent: Math.round((value / totalMentees) * 100),
+        }))
+      : [];
+
+    const recentNotifications = notificationRows.map((n) => ({
+      id: n.id,
+      type: n.type || "info",
+      message: n.message,
+      createdAt: n.created_at,
+    }));
 
     return res.status(200).json({
       success: true,
       data: {
-        totalCourses,
+        mentorId,
+        activeDrives: totalDrives,
         totalDrives,
+        totalCourses,
         totalSessions,
-        mentorId
-      }
+        totalMentees,
+        activeSessions: upcomingSessions.length,
+        assessments,
+        tasksAssigned,
+        placementProgress: jobReadinessScore,
+        jobReadinessScore,
+        upcomingSessions,
+        topStudents,
+        recentNotifications,
+        menteesByDomain,
+        menteesProgress,
+      },
     });
   } catch (err) {
     console.error("mentor.controller getDashboard error:", err);

@@ -1,7 +1,52 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import pg from "pg";
 import { pool } from "../config/db.js";
+import { cleanupHistoricalDemoSeeds } from "../services/demoDataCleanup.service.js";
+
+export function shouldStripDemoSeedsAfterMigrate({
+  env = process.env,
+  stripDemoSeeds = false,
+  isVerifiedFreshBootstrap = false,
+  initialExecutedCount = null,
+  completed = 0,
+  totalFiles = 0,
+  targetDbName = "",
+  expectedTargetDb = null,
+  isLocal = false,
+} = {}) {
+  const requested = stripDemoSeeds === true || env.STRIP_DEMO_SEEDS === "true";
+  if (!requested) {
+    return false;
+  }
+
+  const requiredTargetDb = expectedTargetDb || env.STRIP_DEMO_SEEDS_TARGET_DB || "";
+  if (!requiredTargetDb || !targetDbName || targetDbName !== requiredTargetDb) {
+    throw new Error(
+      `Refusing STRIP_DEMO_SEEDS without matching target database confirmation (expected="${requiredTargetDb || "unset"}", actual="${targetDbName || "unknown"}").`
+    );
+  }
+
+  if (!isLocal) {
+    throw new Error(
+      "Refusing automatic demo seed cleanup inside migrate.js on a non-local/shared database. Use cleanupDemoData.js with explicit approval instead."
+    );
+  }
+
+  if (
+    isVerifiedFreshBootstrap !== true ||
+    Number(initialExecutedCount) !== 0 ||
+    Number(totalFiles) <= 0 ||
+    Number(completed) !== Number(totalFiles)
+  ) {
+    throw new Error(
+      `Refusing automatic demo seed cleanup outside a verified empty-database fresh bootstrap (isVerifiedFreshBootstrap=${isVerifiedFreshBootstrap}, initialExecutedCount=${initialExecutedCount}, completed=${completed}, totalFiles=${totalFiles}).`
+    );
+  }
+
+  return true;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,6 +145,7 @@ export const migrationFiles = [
   "062_add_college_social_links.sql",
   "062_fix_mentor_admin_module.sql",
   "063_fix_disputes_admin_module.sql",
+  "062_ensure_departments_college_id.sql",
   "063_link_student_departments.sql",
   "064_fix_student_department_tenant_scoping.sql",
   "065_create_support_tickets.sql",
@@ -110,17 +156,110 @@ export const migrationFiles = [
   "069_seed_notification_templates.sql",
   "069_sync_selected_nominations_with_shortlists.sql",
   "069_remediate_batch1_database_integrity.sql",
-  "070_remediate_batch2_data_models.sql"
+  "070_remediate_batch2_data_models.sql",
+  "071_remediate_phase1_department_integrity.sql",
+  "072_ensure_nomination_shortlist_tenant_columns.sql",
+  "073_add_placement_drives_college_id.sql",
+  "074_reconcile_phase4_runtime_schema.sql"
 ];
+
+const DISPOSABLE_FRESH_DB_PATTERN =
+  /^pragati_(?:bootstrap|clean|disposable|fresh|ephemeral)(?:_[a-z0-9_]+)?$/i;
+const REMOTE_CLOUD_HOST_PATTERN =
+  /(supabase\.(?:co|com)|neon\.tech|rds\.amazonaws\.com|database\.azure\.com|cloudsql|render\.com|railway\.app|herokuapp\.com)/i;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+export function assertSafeFreshTarget({
+  dbName,
+  serverHost = null,
+  serverPort = null,
+  schema = "public",
+  connectionString = "",
+  confirmFresh = false,
+  allowFreshEnv = false,
+  nodeEnv = process.env.NODE_ENV,
+  allowedDatabases = null,
+} = {}) {
+  if (nodeEnv === "production") {
+    throw new Error("Refusing runMigrationsFresh in production environment (NODE_ENV=production).");
+  }
+  if (!confirmFresh || !allowFreshEnv) {
+    throw new Error(
+      "Refusing runMigrationsFresh without explicit confirmation: pass { confirmFresh: true } (or CLI --confirm-fresh) AND set ALLOW_FRESH_DB=true."
+    );
+  }
+
+  let parsedHost = null;
+  if (connectionString) {
+    try {
+      const parsed = new URL(connectionString);
+      parsedHost = parsed.hostname;
+    } catch {
+      throw new Error("Refusing runMigrationsFresh: invalid connection string.");
+    }
+  }
+
+  if (connectionString && REMOTE_CLOUD_HOST_PATTERN.test(connectionString)) {
+    throw new Error(`Refusing runMigrationsFresh against remote/managed host (${parsedHost || "cloud"}).`);
+  }
+  if (parsedHost && !LOOPBACK_HOSTS.has(parsedHost)) {
+    throw new Error(`Refusing runMigrationsFresh against non-local host '${parsedHost}'.`);
+  }
+  if (serverHost !== null && serverHost !== undefined && !LOOPBACK_HOSTS.has(String(serverHost))) {
+    throw new Error(`Refusing runMigrationsFresh against non-loopback PostgreSQL server address '${serverHost}'.`);
+  }
+
+  const normalizedDb = String(dbName || "").trim();
+  if (!normalizedDb || normalizedDb === "postgres") {
+    throw new Error(`Refusing runMigrationsFresh against protected database '${normalizedDb || "<unknown>"}'.`);
+  }
+  if (normalizedDb.toLowerCase() === "pragati_test" && String(schema || "public") === "public") {
+    throw new Error(
+      "Refusing runMigrationsFresh on public schema of 'pragati_test': use a separate disposable local database (e.g. pragati_bootstrap_test) or an isolated test schema."
+    );
+  }
+
+  const customAllowed = Array.isArray(allowedDatabases)
+    ? new Set(allowedDatabases.map((d) => String(d).trim().toLowerCase()))
+    : null;
+  const isApprovedDisposableDb = customAllowed
+    ? customAllowed.has(normalizedDb.toLowerCase())
+    : DISPOSABLE_FRESH_DB_PATTERN.test(normalizedDb);
+
+  if (String(schema || "public") === "public" && !isApprovedDisposableDb) {
+    throw new Error(
+      `Refusing runMigrationsFresh on unapproved database '${normalizedDb}' (server port ${serverPort ?? "unknown"}). Approved pattern: ${DISPOSABLE_FRESH_DB_PATTERN}`
+    );
+  }
+}
 
 export async function runMigrationsFresh(options = {}) {
   const targetClient = options.client || null;
-  const targetPool = options.pool || pool;
-  const schema = options.schema || 'public';
+  const targetPool = options.pool || options.dbPool || pool;
+  const schema = options.schema || "public";
   const queryRunner = targetClient || targetPool;
 
   try {
-    console.log(`Dropping existing tables and types in schema '${schema}' to start fresh...`);
+    const { rows: idRows } = await queryRunner.query(
+      `SELECT current_database() AS db_name, host(inet_server_addr()) AS server_host, inet_server_port() AS server_port`
+    );
+    const identity = idRows[0] || {};
+    assertSafeFreshTarget({
+      dbName: identity.db_name,
+      serverHost: identity.server_host,
+      serverPort: identity.server_port,
+      schema,
+      connectionString: options.connectionString ?? process.env.POSTGRESQL_URI ?? "",
+      confirmFresh: options.confirmFresh === true,
+      allowFreshEnv:
+        options.allowFreshEnv === true || process.env.ALLOW_FRESH_DB === "true",
+      nodeEnv: options.nodeEnv ?? process.env.NODE_ENV,
+      allowedDatabases: options.allowedDatabases,
+    });
+
+    console.log(
+      `Dropping existing tables and types in schema '${schema}' on local database '${identity.db_name}' (${identity.server_host || "local"}:${identity.server_port || "?"}) to start fresh...`
+    );
 
     const { rows: tables } = await queryRunner.query(`
       SELECT tablename FROM pg_tables WHERE schemaname = $1;
@@ -147,79 +286,194 @@ export async function runMigrationsFresh(options = {}) {
 
     console.log("Database clean slate ready.");
   } catch (error) {
-    console.error("❌ Failed to drop existing database objects:", error);
+    console.error("❌ Failed to drop existing database objects:", error.message || error);
     throw error;
   }
 }
 
 export async function verifyMigrationPostconditions(client, file, schema = 'public') {
   const currentSchema = schema || 'public';
-  if (file === '063_link_student_departments.sql') {
-    const res = await client.query(`
-      SELECT 1 FROM information_schema.columns 
-      WHERE table_name = 'students' AND column_name = 'department_id'
-    `);
-    if (res.rows.length === 0) {
-      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+
+  if (file === '062_ensure_departments_college_id.sql') {
+    const res = await client.query(
+      `SELECT udt_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'departments' AND column_name = 'college_id'`,
+      [currentSchema]
+    );
+    if (res.rows.length === 0 || !['int2', 'int4', 'int8'].includes(res.rows[0].udt_name)) {
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.departments.college_id integer column missing`);
     }
+    return true;
+  } else if (file === '063_link_student_departments.sql') {
+    const res = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'students' AND column_name = 'department_id'`,
+      [currentSchema]
+    );
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.students.department_id column missing`);
+    }
+    return true;
   } else if (file === '064_fix_student_department_tenant_scoping.sql') {
-    const colRes = await client.query(`
-      SELECT 1 FROM information_schema.columns 
-      WHERE table_name = 'students' AND column_name = 'department_id'
-    `);
+    const colRes = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'students' AND column_name = 'department_id'`,
+      [currentSchema]
+    );
     if (colRes.rows.length === 0) {
-      throw new Error(`Postcondition failed for ${file}: students.department_id column missing`);
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.students.department_id column missing`);
     }
     const mismatchRes = await client.query(`
-      SELECT COUNT(*)::int as count 
-      FROM students s 
-      JOIN departments d ON s.department_id = d.id 
+      SELECT COUNT(*)::int as count
+      FROM students s
+      JOIN departments d ON s.department_id = d.id
       WHERE s.college_id IS NOT NULL AND d.college_id IS NOT NULL AND s.college_id != d.college_id
     `);
     if (mismatchRes.rows[0].count > 0) {
       throw new Error(`Postcondition failed for ${file}: ${mismatchRes.rows[0].count} cross-tenant department links detected`);
     }
+    return true;
   } else if (file === '062_add_college_social_links.sql') {
-    const res = await client.query(`
-      SELECT 1 FROM information_schema.columns 
-      WHERE table_name = 'colleges' AND column_name = 'social_links'
-    `);
+    const res = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'colleges' AND column_name = 'social_links'`,
+      [currentSchema]
+    );
     if (res.rows.length === 0) {
-      throw new Error(`Postcondition failed for ${file}: colleges.social_links column missing`);
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.colleges.social_links column missing`);
     }
+    return true;
   } else if (file === '003_create_lesson_resource_tables.sql') {
-    const resLessons = await client.query(`SELECT to_regclass('public.lessons') AS tbl`);
-    const resResources = await client.query(`SELECT to_regclass('public.resources') AS tbl`);
+    const resLessons = await client.query(`SELECT to_regclass($1) AS tbl`, [`"${currentSchema}"."lessons"`]);
+    const resResources = await client.query(`SELECT to_regclass($1) AS tbl`, [`"${currentSchema}"."resources"`]);
     if (!resLessons.rows[0]?.tbl || !resResources.rows[0]?.tbl) {
-      throw new Error(`Postcondition failed for ${file}: lessons or resources table missing`);
+      throw new Error(`Postcondition failed for ${file}: lessons or resources table missing in ${currentSchema}`);
     }
+    return true;
   } else if (file === '014_create_certificates.sql') {
-    const res = await client.query(`SELECT to_regclass('public.certificates') AS tbl`);
+    const res = await client.query(`SELECT to_regclass($1) AS tbl`, [`"${currentSchema}"."certificates"`]);
     if (!res.rows[0]?.tbl) {
-      throw new Error(`Postcondition failed for ${file}: certificates table missing`);
+      throw new Error(`Postcondition failed for ${file}: certificates table missing in ${currentSchema}`);
     }
+    return true;
   } else if (file === '016_add_college_id_to_announcements.sql') {
-    const res = await client.query(`
-      SELECT 1 FROM information_schema.columns
-      WHERE table_name = 'announcements' AND column_name = 'college_id'
-    `);
+    const res = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'announcements' AND column_name = 'college_id'`,
+      [currentSchema]
+    );
     if (res.rows.length === 0) {
-      throw new Error(`Postcondition failed for ${file}: announcements.college_id column missing`);
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.announcements.college_id column missing`);
     }
+    return true;
   } else if (file === '021_create_student_certifications.sql') {
-    const res = await client.query(`SELECT to_regclass('public.student_certifications') AS tbl`);
+    const res = await client.query(`SELECT to_regclass($1) AS tbl`, [`"${currentSchema}"."student_certifications"`]);
     if (!res.rows[0]?.tbl) {
-      throw new Error(`Postcondition failed for ${file}: student_certifications table missing`);
+      throw new Error(`Postcondition failed for ${file}: student_certifications table missing in ${currentSchema}`);
     }
+    return true;
   } else if (file === '022_add_interviewer_name.sql') {
-    const res = await client.query(`
-      SELECT 1 FROM information_schema.columns
-      WHERE table_name = 'interviews' AND column_name = 'interviewer_name'
-    `);
+    const res = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'interviews' AND column_name = 'interviewer_name'`,
+      [currentSchema]
+    );
     if (res.rows.length === 0) {
-      throw new Error(`Postcondition failed for ${file}: interviews.interviewer_name column missing`);
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.interviews.interviewer_name column missing`);
     }
+    return true;
+  } else if (file === '068_backfill_configured_departments.sql') {
+    const colRes = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'departments' AND column_name = 'college_id'`,
+      [currentSchema]
+    );
+    if (colRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.departments.college_id column missing`);
+    }
+    return true;
+  } else if (file === '070_remediate_batch2_data_models.sql') {
+    const res = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'mentor_projects' AND column_name = 'mentor_user_id'`,
+      [currentSchema]
+    );
+    if (res.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: ${currentSchema}.mentor_projects.mentor_user_id column missing`);
+    }
+    return true;
+  } else if (file === '071_remediate_phase1_department_integrity.sql') {
+    const mismatchRes = await client.query(`
+      SELECT COUNT(*)::int AS count
+      FROM students s
+      JOIN departments d ON s.department_id = d.id
+      WHERE d.college_id IS NOT NULL
+        AND (s.college_id IS NULL OR s.college_id != d.college_id)
+    `);
+    if (mismatchRes.rows[0].count > 0) {
+      throw new Error(`Postcondition failed for ${file}: ${mismatchRes.rows[0].count} invalid student-department link(s) remain`);
+    }
+    const trigRes = await client.query(
+      `SELECT 1 FROM pg_trigger t
+       JOIN pg_class c ON c.oid = t.tgrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = $1 AND c.relname = 'students' AND t.tgname = 'trg_students_department_ownership' AND NOT t.tgisinternal`,
+      [currentSchema]
+    );
+    if (trigRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: trg_students_department_ownership trigger missing in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '072_ensure_nomination_shortlist_tenant_columns.sql') {
+    const nomRes = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'student_nominations' AND column_name IN ('college_id', 'drive_id')`,
+      [currentSchema]
+    );
+    const shortRes = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'shortlisted_students' AND column_name = 'college_id'`,
+      [currentSchema]
+    );
+    if (nomRes.rows.length < 2 || shortRes.rows.length < 1) {
+      throw new Error(`Postcondition failed for ${file}: student_nominations(college_id, drive_id) or shortlisted_students.college_id missing in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '073_add_placement_drives_college_id.sql') {
+    const colRes = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'placement_drives' AND column_name = 'college_id'`,
+      [currentSchema]
+    );
+    if (colRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: placement_drives.college_id missing in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '074_reconcile_phase4_runtime_schema.sql') {
+    const notifCols = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'notifications' AND column_name IN ('sender_id', 'batch_id', 'recipient_name', 'recipient_email')`,
+      [currentSchema]
+    );
+    const sdpCols = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'student_drive_progress' AND column_name IN ('updated_at', 'mentor_recommendation', 'is_shortlisted')`,
+      [currentSchema]
+    );
+    const offerCols = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'offers' AND column_name IN ('company_id', 'job_title', 'salary', 'status', 'offer_letter_url')`,
+      [currentSchema]
+    );
+    if (notifCols.rows.length < 4 || sdpCols.rows.length < 3 || offerCols.rows.length < 5) {
+      throw new Error(
+        `Postcondition failed for ${file}: expected notifications(4), student_drive_progress(3), offers(5) columns in ${currentSchema}, got ${notifCols.rows.length}/${sdpCols.rows.length}/${offerCols.rows.length}`
+      );
+    }
+    return true;
   }
+
+  return false;
 }
 
 export function splitSqlStatements(sql) {
@@ -229,17 +483,34 @@ export function splitSqlStatements(sql) {
   let doubleQuote = false;
   let lineComment = false;
   let blockComment = false;
-  let dollarQuote = false;
+  let dollarTag = null;
 
   for (let i = 0; i < sql.length; i += 1) {
     const char = sql[i];
     const next = sql[i + 1];
     if (lineComment) { current += char; if (char === "\n") lineComment = false; continue; }
     if (blockComment) { current += char; if (char === "*" && next === "/") { current += next; i += 1; blockComment = false; } continue; }
-    if (dollarQuote) { current += char; if (char === "$" && next === "$") { current += next; i += 1; dollarQuote = false; } continue; }
+    if (dollarTag !== null) {
+      if (sql.startsWith(dollarTag, i)) {
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        dollarTag = null;
+      } else {
+        current += char;
+      }
+      continue;
+    }
     if (singleQuote) { current += char; if (char === "'" && next === "'") { current += next; i += 1; } else if (char === "'") singleQuote = false; continue; }
     if (doubleQuote) { current += char; if (char === '"' && next === '"') { current += next; i += 1; } else if (char === '"') doubleQuote = false; continue; }
-    if (char === "$" && next === "$") { dollarQuote = true; current += "$$"; i += 1; continue; }
+    if (char === "$") {
+      const match = /^(\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$)/.exec(sql.slice(i));
+      if (match) {
+        dollarTag = match[1];
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        continue;
+      }
+    }
     if (char === "-" && next === "-") { lineComment = true; current += "--"; i += 1; continue; }
     if (char === "/" && next === "*") { blockComment = true; current += "/*"; i += 1; continue; }
     if (char === "'") { singleQuote = true; current += char; continue; }
@@ -258,9 +529,18 @@ dns.setDefaultResultOrder("ipv4first");
 const MIGRATION_LOCK_SQL =
   "SELECT pg_advisory_xact_lock(hashtext('pragati_schema_migrations'))";
 
+export function isPoolRunner(db) {
+  return Boolean(
+    db &&
+      typeof db.connect === "function" &&
+      !(db instanceof pg.Client) &&
+      typeof db.release !== "function"
+  );
+}
+
 export async function ensureSchemaMigrationsTable(db = pool, schema = null) {
-  const hasConnect = typeof db.connect === "function";
-  const client = hasConnect ? await db.connect() : db;
+  const shouldCheckoutClient = isPoolRunner(db);
+  const client = shouldCheckoutClient ? await db.connect() : db;
   let releaseError;
 
   try {
@@ -286,7 +566,7 @@ export async function ensureSchemaMigrationsTable(db = pool, schema = null) {
     }
     throw error;
   } finally {
-    if (hasConnect) {
+    if (shouldCheckoutClient) {
       client.release(releaseError);
     }
   }
@@ -303,13 +583,43 @@ export async function runMigrations(options = {}) {
   console.log("Running SQL migrations in strict order...");
   console.log("==============================\n");
 
+  // Pre-flight check: duplicate registrations and missing migration files must fail BEFORE execution
+  const seenFiles = new Set();
+  const duplicateFiles = [];
+  const missingFiles = [];
+
+  for (const file of targetFiles) {
+    if (seenFiles.has(file)) {
+      duplicateFiles.push(file);
+    }
+    seenFiles.add(file);
+
+    const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
+    const filePath = path.join(targetDir, file);
+    if (!hasVirtual && !fs.existsSync(filePath)) {
+      missingFiles.push(file);
+    }
+  }
+
+  if (duplicateFiles.length > 0) {
+    throw new Error(`Duplicate registered migration file(s): ${duplicateFiles.join(", ")}`);
+  }
+  if (missingFiles.length > 0) {
+    throw new Error(`Missing registered migration file(s): ${missingFiles.join(", ")}`);
+  }
+
   const queryRunner = targetClient || targetPool;
   await ensureSchemaMigrationsTable(queryRunner, schema);
+
+  if (schema && typeof queryRunner.query === "function") {
+    await queryRunner.query(`SET search_path TO "${schema}", public;`);
+  }
 
   const { rows: executedRows } = await queryRunner.query(
     "SELECT name FROM schema_migrations ORDER BY executed_at ASC"
   );
   const executedSet = new Set(executedRows.map((r) => r.name));
+  const initialExecutedCount = executedSet.size;
 
   let completed = 0;
   let skipped = 0;
@@ -318,10 +628,6 @@ export async function runMigrations(options = {}) {
   for (const file of targetFiles) {
     const hasVirtual = Boolean(options.virtualMigrations && options.virtualMigrations[file]);
     const filePath = path.join(targetDir, file);
-    if (!hasVirtual && !fs.existsSync(filePath)) {
-      console.warn(`⚠️ File not found: ${filePath}`);
-      continue;
-    }
 
     if (executedSet.has(file)) {
       console.log(`⏩ Skipped (already executed): ${file}`);
@@ -361,7 +667,7 @@ export async function runMigrations(options = {}) {
       }
 
       // Strictly verify schema postconditions before committing and recording
-      await verifyMigrationPostconditions(client, file, schema);
+      await verifyMigrationPostconditions(client, file, schema || "public");
 
       await client.query(
         "INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
@@ -377,26 +683,35 @@ export async function runMigrations(options = {}) {
         releaseError = rollbackErr;
       }
 
-      // Check for legacy already-applied objects when tracking is introduced on an existing database
+      // Never record a rolled-back migration as applied by default.
+      // Legacy adoption requires explicit opt-in AND an implemented postcondition verifier that passes.
       const benignCodes = ["42P07", "42701", "42710", "23505"];
       const isDuplicateError = benignCodes.includes(error.code) ||
         (error.message && (error.message.includes("already exists") || error.message.includes("duplicate key")));
 
-      if (isDuplicateError) {
+      if (options.allowLegacyAdoption === true && isDuplicateError) {
         try {
           if (schema) {
             await client.query(`SET search_path TO "${schema}", public;`);
           }
-          await verifyMigrationPostconditions(client, file, schema);
-          await queryRunner.query("INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [file]);
-          console.log(`✔ Recorded already-applied migration with verified postconditions: ${file}`);
+          const verified = await verifyMigrationPostconditions(client, file, schema || "public");
+          if (!verified) {
+            throw new Error(
+              `No comprehensive postcondition verifier exists for ${file}; refusing to mark rolled-back migration as completed`
+            );
+          }
+          await queryRunner.query(
+            "INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
+            [file]
+          );
+          console.log(`✔ Recorded already-applied legacy migration with verified postconditions: ${file}`);
           completed += 1;
         } catch (verifyErr) {
-          console.error(`❌ Migration ${file} failed postcondition verification after duplicate error: ${verifyErr.message}`);
+          console.error(`❌ Migration ${file} failed legacy verification after duplicate error: ${verifyErr.message}`);
           throw verifyErr;
         }
       } else {
-        console.error(`❌ Fatal migration error in ${file}:`, error);
+        console.error(`❌ Fatal migration error in ${file}:`, error.message || error);
         throw error;
       }
     } finally {
@@ -406,11 +721,61 @@ export async function runMigrations(options = {}) {
     }
   }
 
+  let demoCleanup = null;
+  const stripRequested = options.stripDemoSeeds === true || process.env.STRIP_DEMO_SEEDS === "true";
+  if (!options.virtualMigrations && stripRequested) {
+    const cleanupClient = targetClient || (await targetPool.connect());
+    const releaseCleanupClient = !targetClient;
+    try {
+      if (schema) {
+        await cleanupClient.query(`SET search_path TO "${schema}", public;`);
+      }
+      const targetMeta = await cleanupClient.query(
+        `SELECT current_database() AS db_name, COALESCE(inet_server_addr()::text, 'local-socket') AS host`
+      );
+      const targetDbName = targetMeta.rows[0]?.db_name || "";
+      const hostStr = String(targetMeta.rows[0]?.host || "").split("/")[0].toLowerCase();
+      const uriHost = (() => {
+        try {
+          return new URL(process.env.POSTGRESQL_URI || "").hostname.toLowerCase();
+        } catch {
+          return "";
+        }
+      })();
+      const isLocalTarget = LOOPBACK_HOSTS.has(hostStr) || LOOPBACK_HOSTS.has(uriHost);
+
+      if (
+        shouldStripDemoSeedsAfterMigrate({
+          stripDemoSeeds: options.stripDemoSeeds === true,
+          isVerifiedFreshBootstrap: options.isVerifiedFreshBootstrap === true,
+          initialExecutedCount,
+          completed,
+          totalFiles: targetFiles.length,
+          targetDbName,
+          expectedTargetDb: options.stripDemoSeedsTargetDb || null,
+          isLocal: isLocalTarget,
+        })
+      ) {
+        demoCleanup = await cleanupHistoricalDemoSeeds(cleanupClient, {
+          manageTransaction: !targetClient,
+        });
+        console.log(
+          "🧹 Verified fresh-bootstrap guard stripped historical demo seed rows:",
+          JSON.stringify(demoCleanup.deletedCounts)
+        );
+      }
+    } finally {
+      if (releaseCleanupClient) {
+        cleanupClient.release();
+      }
+    }
+  }
+
   console.log("\n==============================");
   console.log(`✅ Migrations finished. Completed: ${completed}, Skipped (already recorded): ${skipped}`);
   console.log("==============================\n");
 
-  return { completed, skipped, warnings };
+  return { completed, skipped, warnings, demoCleanup };
 }
 
 export { migrationFiles as defaultMigrationFiles };
@@ -425,13 +790,23 @@ const isMainModule = Boolean(
 if (isMainModule) {
   (async () => {
     try {
-      if (process.argv.includes("--fresh")) {
-        await runMigrationsFresh();
+      const stripDemoSeeds = process.argv.includes("--strip-demo-seeds");
+      const targetArg = process.argv.find((arg) => arg.startsWith("--target-db="));
+      const stripDemoSeedsTargetDb = targetArg ? targetArg.slice("--target-db=".length).trim() : null;
+      const didFreshReset = process.argv.includes("--fresh");
+      if (didFreshReset) {
+        await runMigrationsFresh({
+          confirmFresh: process.argv.includes("--confirm-fresh"),
+        });
       }
-      await runMigrations();
+      await runMigrations({
+        stripDemoSeeds,
+        stripDemoSeedsTargetDb,
+        isVerifiedFreshBootstrap: didFreshReset && process.argv.includes("--confirm-fresh"),
+      });
       process.exit(0);
     } catch (error) {
-      console.error("\n💥 Fatal error during migration process:", error);
+      console.error("\n💥 Fatal error during migration process:", error.message || error);
       process.exit(1);
     }
   })();

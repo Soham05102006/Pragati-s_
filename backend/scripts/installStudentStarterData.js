@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("installStudentStarterData.js");
 
 const install = async () => {
   await pool.query(`

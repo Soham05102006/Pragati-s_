@@ -1,21 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../../../services/api";
 
-// Fallback mock used until the backend endpoint is fully wired up.
-// Remove this once GET /api/mentor/profile returns real data.
-const mockProfile = {
-  mentorId: 1,
-  fullName: "Rahul Sharma",
-  bio: "Senior MERN Stack Developer with 6+ years of experience mentoring engineers.",
-  avatarUrl: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
-  expertiseTags: ["React", "Node.js", "System Design", "DSA"],
-  verified: true,
-  availability: {},
-  assignedDrives: [
-    { driveId: 1, title: "Campus Hiring Drive – June 2025" },
-  ],
-};
-
 const useMentorProfile = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -23,18 +8,27 @@ const useMentorProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
+    let active = true;
     api
       .get("/mentor/profile")
-      .then((res) => setProfile(res.data))
-      .catch((err) => {
-        console.warn("Profile API unavailable, using mock data.", err.message);
-        // Fall back to mock so the UI is still usable during development
-        setProfile(mockProfile);
+      .then((res) => {
+        if (active) setProfile(res.data);
       })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) {
+          setError(err?.response?.data?.message || err?.message || "Failed to load mentor profile");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveProfile = async (updatedData) => {
+    setError(null);
     try {
       const res = await api.put("/mentor/profile", {
         bio: updatedData.bio,
@@ -42,14 +36,12 @@ const useMentorProfile = () => {
         expertiseTags: updatedData.expertiseTags,
         availability: updatedData.availability,
       });
-      // Merge the server-confirmed fields back into local state
-      setProfile((prev) => ({ ...prev, ...res.data.profile }));
+      setProfile((prev) => ({ ...(prev || {}), ...(res.data?.profile || updatedData) }));
       setIsEditing(false);
     } catch (err) {
-      console.error("Failed to save profile:", err.message);
-      // Optimistic update so the UI reflects the change even if backend is down
-      setProfile(updatedData);
-      setIsEditing(false);
+      const msg = err?.response?.data?.message || err?.message || "Failed to save profile";
+      setError(msg);
+      throw new Error(msg);
     }
   };
 

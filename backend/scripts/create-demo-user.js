@@ -3,6 +3,9 @@ dotenv.config();
 
 import { pool } from '../config/db.js';
 import bcrypt from 'bcrypt';
+import { assertSafeDemoSeedExecution } from '../utils/demoSeedGuard.js';
+
+assertSafeDemoSeedExecution('create-demo-user.js');
 
 const email = 'demo@pragati.com';
 const password = 'Pragati123!';

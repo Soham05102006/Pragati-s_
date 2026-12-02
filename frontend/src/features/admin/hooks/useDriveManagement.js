@@ -148,11 +148,11 @@ export default function useDriveManagement() {
     }
   };
 
-  // Delete Drive (local fallback since backend does not support deletion of recruitment drive)
-  const deleteDrive = (id) => {
-    setDrives((prev) =>
-      prev.filter((drive) => drive.id !== id)
-    );
+  // Drive deletion is unsupported on admin routes; notify honestly rather than mutating local state only
+  const deleteDrive = () => {
+    const msg = "Direct drive deletion is not supported; use Freeze instead.";
+    setError(msg);
+    toast.error(msg);
   };
 
   // Freeze Drive

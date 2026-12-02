@@ -1,6 +1,9 @@
 import { pool } from "../config/db.js";
 import dotenv from "dotenv";
 dotenv.config();
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedHiring.js");
 
 const email = "mentor@test.com";
 

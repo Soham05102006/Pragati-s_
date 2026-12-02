@@ -1,5 +1,34 @@
 import * as service from '../services/college.jobs.service.js';
+import { resolveVerifiedCompany } from '../utils/placementDriveOwnership.js';
 
+const forbiddenError = (message) => {
+    const err = new Error(message);
+    err.statusCode = 403;
+    return err;
+};
+
+const resolveCompanyScope = async (req) => {
+    if (req.user?.role !== 'company') return null;
+    const company = await resolveVerifiedCompany(req.user);
+    if (!company) {
+        throw forbiddenError('Forbidden: Verified company profile required');
+    }
+    return company;
+};
+
+const assertPostingCompanyAccess = async (req, postingId) => {
+    const company = await resolveCompanyScope(req);
+    const existingJob = await service.getJobPosting(postingId);
+    if (!existingJob) {
+        const err = new Error('Job posting not found');
+        err.statusCode = 404;
+        throw err;
+    }
+    if (company && Number(existingJob.company_id) !== Number(company.id)) {
+        throw forbiddenError('Forbidden: Job posting belongs to another company');
+    }
+    return { company, existingJob };
+};
 
 /* ===========================
    Company
@@ -7,15 +36,19 @@ import * as service from '../services/college.jobs.service.js';
 
 const getCompanies = async (req, res) => {
     try {
+        const company = await resolveCompanyScope(req);
         const companies = await service.getCompanies();
+        const filtered = company
+            ? companies.filter((item) => Number(item.id) === Number(company.id))
+            : companies;
 
         res.status(200).json({
             success: true,
-            total: companies.length,
-            data: companies,
+            total: filtered.length,
+            data: filtered,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -24,6 +57,14 @@ const getCompanies = async (req, res) => {
 
 const getCompanyById = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
+        if (companyScope && Number(req.params.id) !== Number(companyScope.id)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Forbidden: Cannot access another company record',
+            });
+        }
+
         const company = await service.getCompany(req.params.id);
 
         if (!company) {
@@ -38,7 +79,7 @@ const getCompanyById = async (req, res) => {
             data: company,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -78,6 +119,14 @@ const createCompany = async (req, res) => {
 
 const updateCompany = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
+        if (companyScope && Number(req.params.id) !== Number(companyScope.id)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Forbidden: Cannot modify another company record',
+            });
+        }
+
         const company = await service.editCompany(
             req.params.id,
             req.body
@@ -89,7 +138,7 @@ const updateCompany = async (req, res) => {
             data: company,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -98,6 +147,14 @@ const updateCompany = async (req, res) => {
 
 const deleteCompany = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
+        if (companyScope && Number(req.params.id) !== Number(companyScope.id)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Forbidden: Cannot delete another company record',
+            });
+        }
+
         await service.removeCompany(req.params.id);
 
         res.status(200).json({
@@ -105,7 +162,7 @@ const deleteCompany = async (req, res) => {
             message: "Company deleted successfully",
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -119,14 +176,18 @@ const deleteCompany = async (req, res) => {
 
 const getAllJobs = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
         const jobs = await service.getAllJobs();
+        const filtered = companyScope
+            ? jobs.filter((job) => Number(job.companyId) === Number(companyScope.id))
+            : jobs;
 
         res.status(200).json({
-            jobs,
-            total: jobs.length,
+            jobs: filtered,
+            total: filtered.length,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             error: err.message,
         });
     }
@@ -134,6 +195,7 @@ const getAllJobs = async (req, res) => {
 
 const getJobById = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
         const job = await service.getJobById(req.params.id);
 
         if (!job) {
@@ -142,9 +204,15 @@ const getJobById = async (req, res) => {
             });
         }
 
+        if (companyScope && Number(job.companyId) !== Number(companyScope.id)) {
+            return res.status(403).json({
+                message: "Forbidden: Job belongs to another company",
+            });
+        }
+
         res.status(200).json(job);
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             error: err.message,
         });
     }
@@ -152,14 +220,24 @@ const getJobById = async (req, res) => {
 
 const createJob = async (req, res) => {
     try {
-        const jobId = await service.createJob(req.body);
+        const companyScope = await resolveCompanyScope(req);
+        const payload = { ...req.body };
+        if (companyScope) {
+            if (payload.company_id && Number(payload.company_id) !== Number(companyScope.id)) {
+                return res.status(403).json({
+                    error: "Forbidden: Cannot create a job for another company",
+                });
+            }
+            payload.company_id = companyScope.id;
+        }
+        const jobId = await service.createJob(payload);
 
         res.status(201).json({
             message: "Job Created Successfully",
             jobId,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             error: err.message,
         });
     }
@@ -171,15 +249,19 @@ const createJob = async (req, res) => {
 
 const getJobPostings = async (req, res) => {
     try {
+        const companyScope = await resolveCompanyScope(req);
         const jobs = await service.getJobPostings();
+        const filtered = companyScope
+            ? jobs.filter((job) => Number(job.company_id) === Number(companyScope.id))
+            : jobs;
 
         res.status(200).json({
             success: true,
-            total: jobs.length,
-            data: jobs,
+            total: filtered.length,
+            data: filtered,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -188,21 +270,14 @@ const getJobPostings = async (req, res) => {
 
 const getJobPostingById = async (req, res) => {
     try {
-        const job = await service.getJobPosting(req.params.id);
-
-        if (!job) {
-            return res.status(404).json({
-                success: false,
-                message: "Job not found",
-            });
-        }
+        const { existingJob: job } = await assertPostingCompanyAccess(req, req.params.id);
 
         res.status(200).json({
             success: true,
             data: job,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -211,7 +286,19 @@ const getJobPostingById = async (req, res) => {
 
 const createJobPosting = async (req, res) => {
     try {
-        const job = await service.addJobPosting(req.body);
+        const companyScope = await resolveCompanyScope(req);
+        const payload = { ...req.body };
+        if (companyScope) {
+            if (payload.company_id && Number(payload.company_id) !== Number(companyScope.id)) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Forbidden: Cannot create job posting for another company",
+                });
+            }
+            payload.company_id = companyScope.id;
+            payload.company = companyScope.name;
+        }
+        const job = await service.addJobPosting(payload);
 
         res.status(201).json({
             success: true,
@@ -230,24 +317,25 @@ const createJobPosting = async (req, res) => {
 const updateJobPosting = async (req, res) => {
 
     try {
-
-        const existingJob =
-            await service.getJobPosting(req.params.id);
-
-        if (!existingJob) {
-            return res.status(404).json({
+        const { company: companyScope, existingJob } = await assertPostingCompanyAccess(req, req.params.id);
+        if (
+            companyScope &&
+            req.body.company_id !== undefined &&
+            Number(req.body.company_id) !== Number(companyScope.id)
+        ) {
+            return res.status(403).json({
                 success: false,
-                message: "Job posting not found",
+                message: "Forbidden: Cannot reassign job posting to another company",
             });
         }
 
         const updatedJob = {
 
             company_id:
-                req.body.company_id ?? existingJob.company_id,
+                companyScope ? companyScope.id : (req.body.company_id ?? existingJob.company_id),
 
             company:
-                req.body.company ?? existingJob.company,
+                companyScope ? companyScope.name : (req.body.company ?? existingJob.company),
 
             role:
                 req.body.role ?? existingJob.role,
@@ -342,6 +430,7 @@ const updateJobPosting = async (req, res) => {
 };
 const deleteJobPosting = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         await service.removeJobPosting(req.params.id);
 
         res.status(200).json({
@@ -358,6 +447,7 @@ const deleteJobPosting = async (req, res) => {
 
 const publishJobPosting = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         const job = await service.publishJobPosting(req.params.id);
 
         if (!job) {
@@ -382,6 +472,7 @@ const publishJobPosting = async (req, res) => {
 
 const closeJobPosting = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         const job = await service.closeJobPosting(req.params.id);
 
         if (!job) {
@@ -410,6 +501,7 @@ const closeJobPosting = async (req, res) => {
 
 const getEligibility = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         const eligibility = await service.getEligibility(req.params.id);
 
         res.status(200).json({
@@ -417,7 +509,7 @@ const getEligibility = async (req, res) => {
             data: eligibility,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -426,6 +518,7 @@ const getEligibility = async (req, res) => {
 
 const createEligibility = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         const eligibility = await service.addEligibility(req.body);
 
         res.status(201).json({
@@ -434,7 +527,7 @@ const createEligibility = async (req, res) => {
             data: eligibility,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -443,6 +536,7 @@ const createEligibility = async (req, res) => {
 
 const updateEligibility = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         const eligibility = await service.updateEligibility(
             req.params.id,
             req.body
@@ -454,7 +548,7 @@ const updateEligibility = async (req, res) => {
             data: eligibility,
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -463,6 +557,7 @@ const updateEligibility = async (req, res) => {
 
 const deleteEligibility = async (req, res) => {
     try {
+        await assertPostingCompanyAccess(req, req.params.id);
         await service.removeEligibility(req.params.id);
 
         res.status(200).json({
@@ -470,7 +565,7 @@ const deleteEligibility = async (req, res) => {
             message: "Eligibility deleted successfully",
         });
     } catch (err) {
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success: false,
             message: err.message,
         });
@@ -485,6 +580,7 @@ export const createRound = async (req, res) => {
     try {
 
         const { id } = req.params;
+        await assertPostingCompanyAccess(req, id);
 
         const {
             round_name,
@@ -512,9 +608,9 @@ export const createRound = async (req, res) => {
 
         console.error("Create Round Error:", error);
 
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
             success:false,
-            message:"Failed to create hiring round"
+            message: error.statusCode ? error.message : "Failed to create hiring round"
         });
 
     }
@@ -524,6 +620,7 @@ export const getRounds = async (req, res) => {
     try {
 
         const { id } = req.params;
+        await assertPostingCompanyAccess(req, id);
 
         const rounds = await service.getRounds(id);
 
@@ -537,9 +634,9 @@ export const getRounds = async (req, res) => {
 
         console.error("Get Rounds Error:", error);
 
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
             success:false,
-            message:"Failed to fetch hiring rounds"
+            message: error.statusCode ? error.message : "Failed to fetch hiring rounds"
         });
 
     }
@@ -548,7 +645,8 @@ export const updateRound = async (req, res) => {
 
     try {
 
-        const { roundId } = req.params;
+        const { id, roundId } = req.params;
+        await assertPostingCompanyAccess(req, id);
 
         const {
             round_name,
@@ -576,9 +674,9 @@ export const updateRound = async (req, res) => {
 
         console.error("Update Round Error:", error);
 
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
             success:false,
-            message:"Failed to update hiring round"
+            message: error.statusCode ? error.message : "Failed to update hiring round"
         });
 
     }
@@ -587,8 +685,8 @@ export const deleteRound = async (req, res) => {
 
     try {
 
-        const { roundId } = req.params;
-
+        const { id, roundId } = req.params;
+        await assertPostingCompanyAccess(req, id);
 
         await service.deleteRound(roundId);
 
@@ -603,9 +701,9 @@ export const deleteRound = async (req, res) => {
 
         console.error("Delete Round Error:", error);
 
-        res.status(500).json({
+        res.status(error.statusCode || 500).json({
             success:false,
-            message:"Failed to delete hiring round"
+            message: error.statusCode ? error.message : "Failed to delete hiring round"
         });
 
     }

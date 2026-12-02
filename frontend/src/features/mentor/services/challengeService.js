@@ -91,35 +91,22 @@ export const challengeService = {
   },
 
   // ── 3. POST submit code (Student) ──
-  // Contract: Body { languageId, sourceCode } -> Res { submissionId, totalScore, passedTestCases, judge0Verdict, executionTimeMs }
   submitCode: async (challengeId, payload) => {
-    await simulateNetwork(2000); // 2 seconds of Judge0 "thinking" time
-    
-    console.log(`🚀 [MOCK API] POST /api/v1/challenges/${challengeId}/submit | Evaluating...`);
-    
-    return {
-      submissionId: "sub_" + Math.random().toString(36).substr(2, 9),
-      totalScore: 100,
-      passedTestCases: 45,
-      judge0Verdict: "Accepted",
-      executionTimeMs: 42
-    };
+    try {
+      const res = await api.post(`/v1/challenges/${challengeId}/submit`, payload);
+      return res.data;
+    } catch (err) {
+      throw new Error(apiMessage(err, 'Failed to submit code'), { cause: err });
+    }
   },
 
   // ── 4. GET leaderboard (Shared) ──
-  // Contract: Res { leaderboard: [{ rank, studentName, score, executionTimeMs }] }
   getLeaderboard: async (challengeId) => {
-    await simulateNetwork(500);
-    
-    console.log(`🚀 [MOCK API] GET /api/v1/challenges/${challengeId}/leaderboard`);
-    
-    return {
-      leaderboard: [
-        { rank: 1, studentName: "Sarah Jenkins", score: 100, executionTimeMs: 12 },
-        { rank: 2, studentName: "Marcus Rossi", score: 100, executionTimeMs: 14 },
-        { rank: 3, studentName: "David Chen", score: 95, executionTimeMs: 15 },
-        { rank: 4, studentName: "Test Student (You)", score: 90, executionTimeMs: 42 }
-      ]
-    };
+    try {
+      const res = await api.get(`/v1/challenges/${challengeId}/leaderboard`);
+      return res.data;
+    } catch (err) {
+      throw new Error(apiMessage(err, 'Failed to load leaderboard'), { cause: err });
+    }
   }
 };

@@ -1,4 +1,5 @@
 import * as courseService from "../services/college.course.service.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
 
 /**
  * Location: backend/controllers/college.course.controller.js
@@ -53,7 +54,20 @@ export const deleteCourse = async (req, res, next) => {
 export const getCoursesByDepartment = async (req, res, next) => {
   try {
     const { page, pageSize } = req.query;
-    const result = await courseService.getDepartmentCourses(req.params.id, { page, pageSize });
+    const role = String(req.user?.role || "").toLowerCase();
+    let collegeId = null;
+
+    if (role !== "admin") {
+      collegeId = await resolveCollegeId(req.user);
+      if (!collegeId) {
+        return res.status(403).json({
+          success: false,
+          message: "Unable to resolve college for the logged-in user.",
+        });
+      }
+    }
+
+    const result = await courseService.getDepartmentCourses(req.params.id, { page, pageSize, collegeId });
     res.status(200).json({ success: true, data: result.courses, meta: { department: result.department } });
   } catch (err) {
     next(err);

@@ -33,16 +33,55 @@ export const findCollegeIdByUserId = async (userId) => {
   return null;
 };
 
-/** Resolves the college profile by email when user-id linkage is inconsistent. */
-export const findCollegeIdByEmail = async (email) => {
-  if (!email) return null;
+/**
+ * Resolves and verifies the college profile ID strictly from the authenticated user's
+ * authoritative database identity (`users` + `auth_users` -> `colleges`).
+ * Never falls back to default/first college, email claims, or unverified token claims.
+ */
+export const resolveVerifiedCollegeId = async (user, resolveUserIntIdFn) => {
+  if (!user || typeof user !== 'object') return null;
 
-  const { rows } = await pool.query('SELECT id FROM colleges WHERE email = $1', [email]);
-  return rows[0]?.id ?? null;
-};
+  // Reject explicit non-college roles immediately
+  if (user.role !== undefined && user.role !== null && String(user.role).trim() !== '') {
+    if (String(user.role).trim().toLowerCase() !== 'college') {
+      return null;
+    }
+  }
 
-/** Resolves the default/primary college profile when user context is not explicitly linked. */
-export const findSingleCollegeId = async () => {
-  const { rows } = await pool.query('SELECT id FROM colleges ORDER BY id ASC LIMIT 1');
-  return rows[0]?.id ?? null;
+  // Resolve internal users.id without conflating authUserId with users.id
+  let internalUserId = null;
+  const directCandidate = user.id ?? user.uid;
+  if (directCandidate !== undefined && directCandidate !== null) {
+    const parsed = Number(directCandidate);
+    if (Number.isSafeInteger(parsed) && parsed > 0) {
+      internalUserId = parsed;
+    }
+  }
+
+  if (!internalUserId && user.userId !== undefined && user.userId !== null && typeof resolveUserIntIdFn === 'function') {
+    const resolved = await resolveUserIntIdFn(user.userId);
+    if (Number.isSafeInteger(resolved) && resolved > 0) {
+      internalUserId = resolved;
+    }
+  }
+
+  if (!internalUserId) return null;
+
+  const resolvedCollegeId = await findCollegeIdByUserId(internalUserId);
+  if (!resolvedCollegeId) return null;
+
+  // Validate any collegeId / college_id token claim against the DB-verified college
+  for (const claim of [user.collegeId, user.college_id]) {
+    if (claim !== undefined && claim !== null && String(claim).trim() !== '') {
+      const parsedClaim = Number(claim);
+      if (!Number.isSafeInteger(parsedClaim) || parsedClaim !== Number(resolvedCollegeId)) {
+        console.error(
+          `[SECURITY] Conflicting collegeId claim (${claim}) for user ${internalUserId} (verified ${resolvedCollegeId}). Failing closed.`
+        );
+        return null;
+      }
+    }
+  }
+
+  return Number(resolvedCollegeId);
 };

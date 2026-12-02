@@ -16,15 +16,19 @@ const getCollegeDetails = async (user) => {
   }
 };
 
-// Helper: verify if the student belongs to the authenticated college
-const checkStudentCollegeAccess = async (studentId, user) => {
+// Helper: verify if the caller is authorized to access or mutate a student record
+const checkStudentCollegeAccess = async (studentId, user, { allowStudentSelf = false } = {}) => {
   const result = await studentService.getStudent(studentId);
   if (!result.success) {
     return { error: true, status: 404, response: { success: false, message: 'Student not found' } };
   }
-  if (user && user.role === 'college') {
+  const role = user?.role;
+  if (role === 'admin') {
+    return { error: false, student: result.data };
+  }
+  if (role === 'college') {
     const college = await getCollegeDetails(user);
-    const userCollegeId = college?.id || (user.collegeId ? Number(user.collegeId) : null) || (user.college_id ? Number(user.college_id) : null);
+    const userCollegeId = college?.id ? Number(college.id) : null;
     const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
     const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
     const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
@@ -32,22 +36,33 @@ const checkStudentCollegeAccess = async (studentId, user) => {
     if (!sameCollegeId && !sameCollegeName) {
       return { error: true, status: 403, response: { success: false, message: 'Forbidden: Student belongs to another college' } };
     }
+    return { error: false, student: result.data };
   }
-  return { error: false, student: result.data };
+  if (allowStudentSelf && role === 'student') {
+    const ownsByUserId = result.data.userId != null && user?.id != null && Number(result.data.userId) === Number(user.id);
+    const ownsByStudentId = user?.studentId != null && Number(user.studentId) === Number(result.data.id);
+    if (ownsByUserId || ownsByStudentId) {
+      return { error: false, student: result.data };
+    }
+  }
+  return { error: true, status: 403, response: { success: false, message: 'Forbidden: insufficient permissions' } };
 };
 
 // ─── GET /api/students ────────────────────────────────────────────────────────
 export const getStudents = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     const { department, course, batch, semester, placementStatus, search, page, pageSize } = req.query;
 
     let collegeFilter = req.query.college;
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
       const college = await getCollegeDetails(req.user);
-      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
-      if (!college && !userCollegeId) return res.status(200).json({ success: true, data: [], pagination: {} });
-      collegeFilter = college?.name;
+      const userCollegeId = college?.id ? Number(college.id) : null;
+      if (!college || !userCollegeId) return res.status(200).json({ success: true, data: [], pagination: {} });
+      collegeFilter = college.name;
       collegeIdFilter = userCollegeId;
     }
 
@@ -65,7 +80,7 @@ export const getStudents = async (req, res, next) => {
 export const getStudentById = async (req, res, next) => {
   try {
     const studentId = parseInt(req.params.id);
-    const access = await checkStudentCollegeAccess(studentId, req.user);
+    const access = await checkStudentCollegeAccess(studentId, req.user, { allowStudentSelf: true });
     if (access.error) return res.status(access.status).json(access.response);
 
     return res.status(200).json({ success: true, data: access.student });
@@ -77,6 +92,9 @@ export const getStudentById = async (req, res, next) => {
 // ─── POST /api/students ───────────────────────────────────────────────────────
 export const createStudent = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     if (!validateRequestBody(req, res, validateStudent)) return;
 
     if (req.user.role === 'college') {
@@ -97,19 +115,17 @@ export const createStudent = async (req, res, next) => {
 // ─── PUT /api/students/:id ────────────────────────────────────────────────────
 export const updateStudent = async (req, res, next) => {
   try {
-    if (req.user.role === 'college') {
-      const result = await studentService.getStudent(parseInt(req.params.id));
-      if (!result.success) return res.status(404).json(result);
-      const college = await getCollegeDetails(req.user);
-      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
-      const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
-      const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
-      const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
 
-      if (!sameCollegeId && !sameCollegeName) return res.status(403).json({ success: false, message: 'Forbidden' });
+    const payload = { ...req.body };
+    if (req.user.role === 'college') {
+      delete payload.collegeId;
+      delete payload.college;
     }
 
-    const result = await studentService.editStudent(parseInt(req.params.id), req.body);
+    const result = await studentService.editStudent(studentId, payload);
     if (!result.success) return res.status(404).json(result);
     return res.status(200).json(result);
   } catch (error) {
@@ -120,19 +136,11 @@ export const updateStudent = async (req, res, next) => {
 // ─── DELETE /api/students/:id ─────────────────────────────────────────────────
 export const deleteStudent = async (req, res, next) => {
   try {
-    if (req.user.role === 'college') {
-      const result = await studentService.getStudent(parseInt(req.params.id));
-      if (!result.success) return res.status(404).json(result);
-      const college = await getCollegeDetails(req.user);
-      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
-      const studentCollegeId = result.data.collegeId ? Number(result.data.collegeId) : null;
-      const sameCollegeId = userCollegeId && studentCollegeId && userCollegeId === studentCollegeId;
-      const sameCollegeName = college?.name && result.data.college && college.name.trim().toLowerCase() === result.data.college.trim().toLowerCase();
+    const studentId = parseInt(req.params.id);
+    const access = await checkStudentCollegeAccess(studentId, req.user);
+    if (access.error) return res.status(access.status).json(access.response);
 
-      if (!sameCollegeId && !sameCollegeName) return res.status(403).json({ success: false, message: 'Forbidden' });
-    }
-
-    const result = await studentService.removeStudent(parseInt(req.params.id));
+    const result = await studentService.removeStudent(studentId);
     if (!result.success) return res.status(404).json(result);
     return res.status(200).json(result);
   } catch (error) {
@@ -143,6 +151,9 @@ export const deleteStudent = async (req, res, next) => {
 // ─── GET /api/students/search?q=... ──────────────────────────────────────────
 export const searchStudents = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     const { q, page, pageSize } = req.query;
     let collegeFilter = null;
     let collegeIdFilter = undefined;
@@ -164,11 +175,14 @@ export const searchStudents = async (req, res, next) => {
 // ─── GET /api/students/filter ─────────────────────────────────────────────────
 export const filterStudents = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     let { department, course, batch, semester, placementStatus, college, page, pageSize } = req.query;
     let collegeIdFilter = undefined;
 
     if (req.user.role === 'college') {
-      const collegeObj = await getCollegeDetails(req.user.authUserId);
+      const collegeObj = await getCollegeDetails(req.user);
       if (!collegeObj) return res.status(200).json({ success: true, data: [], pagination: {} });
       college = collegeObj.name;
       collegeIdFilter = collegeObj.id;
@@ -190,12 +204,15 @@ export const filterStudents = async (req, res, next) => {
 // Query params: ?department=&batch=&search=&page=&pageSize=
 export const getEligiblePool = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     const { department, batch, search, page = 1, pageSize = 100 } = req.query;
 
     // Build college scope
     let collegeId = null;
     if (req.user.role === 'college') {
-      const college = await getCollegeDetails(req.user.authUserId);
+      const college = await getCollegeDetails(req.user);
       if (!college) return res.status(200).json({ success: true, data: [], pagination: {} });
       collegeId = college.id;
     }
@@ -292,13 +309,16 @@ export const getEligiblePool = async (req, res, next) => {
 };
 export const getStudentStatistics = async (req, res, next) => {
   try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
     let collegeFilter = req.query.college;
     let collegeIdFilter = undefined;
     if (req.user.role === 'college') {
       const college = await getCollegeDetails(req.user);
-      const userCollegeId = college?.id || (req.user.collegeId ? Number(req.user.collegeId) : null) || (req.user.college_id ? Number(req.user.college_id) : null);
-      if (!college && !userCollegeId) return res.status(200).json({ success: true, data: {} });
-      collegeFilter = college?.name;
+      const userCollegeId = college?.id ? Number(college.id) : null;
+      if (!college || !userCollegeId) return res.status(200).json({ success: true, data: {} });
+      collegeFilter = college.name;
       collegeIdFilter = userCollegeId;
     }
 
@@ -313,7 +333,7 @@ export const getStudentStatistics = async (req, res, next) => {
 export const getAcademicDetails = async (req, res, next) => {
   try {
     const studentId = parseInt(req.params.id);
-    const access = await checkStudentCollegeAccess(studentId, req.user);
+    const access = await checkStudentCollegeAccess(studentId, req.user, { allowStudentSelf: true });
     if (access.error) return res.status(access.status).json(access.response);
 
     const result = await studentService.getAcademicDetails(studentId);
@@ -345,7 +365,7 @@ export const updateAcademicDetails = async (req, res, next) => {
 export const getStudentSkills = async (req, res, next) => {
   try {
     const studentId = parseInt(req.params.id);
-    const access = await checkStudentCollegeAccess(studentId, req.user);
+    const access = await checkStudentCollegeAccess(studentId, req.user, { allowStudentSelf: true });
     if (access.error) return res.status(access.status).json(access.response);
 
     const result = await studentService.getStudentSkills(studentId);
@@ -394,7 +414,7 @@ export const deleteStudentSkill = async (req, res, next) => {
 export const getStudentPlacement = async (req, res, next) => {
   try {
     const studentId = parseInt(req.params.id);
-    const access = await checkStudentCollegeAccess(studentId, req.user);
+    const access = await checkStudentCollegeAccess(studentId, req.user, { allowStudentSelf: true });
     if (access.error) return res.status(access.status).json(access.response);
 
     const result = await studentService.getPlacementHistory(studentId);

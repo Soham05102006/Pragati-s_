@@ -1,24 +1,44 @@
 import { pool } from "../config/db.js";
 import { NOTIFICATION_UPDATE_COLUMNS } from "../constants/collegeCommunication.constants.js";
 
-// Get all notifications
-export const getAllNotifications = async () => {
+// Get all notifications (tenant scoped when collegeId provided)
+export const getAllNotifications = async (collegeId = null) => {
+  const params = [];
+  let joinClause = "";
+  let whereClause = "";
+  if (collegeId) {
+    params.push(Number(collegeId));
+    joinClause = "JOIN announcements a ON a.id = n.announcement_id";
+    whereClause = "WHERE a.college_id = $1";
+  }
   const { rows } = await pool.query(
-    `SELECT *
-     FROM announcement_notifications
-     ORDER BY created_at DESC`
+    `SELECT n.*
+     FROM announcement_notifications n
+     ${joinClause}
+     ${whereClause}
+     ORDER BY n.created_at DESC`,
+    params
   );
 
   return rows;
 };
 
-// Get notification by ID
-export const getNotificationById = async (id) => {
+// Get notification by ID (tenant scoped when collegeId provided)
+export const getNotificationById = async (id, collegeId = null) => {
+  const params = [id];
+  let joinClause = "";
+  let collegeFilter = "";
+  if (collegeId) {
+    params.push(Number(collegeId));
+    joinClause = "JOIN announcements a ON a.id = n.announcement_id";
+    collegeFilter = " AND a.college_id = $2";
+  }
   const { rows } = await pool.query(
-    `SELECT *
-     FROM announcement_notifications
-     WHERE id = $1`,
-    [id]
+    `SELECT n.*
+     FROM announcement_notifications n
+     ${joinClause}
+     WHERE n.id = $1${collegeFilter}`,
+    params
   );
 
   return rows[0];
@@ -107,12 +127,23 @@ export const sendNotification = async (id) => {
   return rows[0];
 };
 
-// Notification history
-export const getNotificationHistory = async () => {
+// Notification history (tenant scoped when collegeId provided)
+export const getNotificationHistory = async (collegeId = null) => {
+  const params = [];
+  let joinClause = "";
+  let whereClause = "";
+  if (collegeId) {
+    params.push(Number(collegeId));
+    joinClause = "JOIN announcements a ON a.id = n.announcement_id";
+    whereClause = "WHERE a.college_id = $1";
+  }
   const { rows } = await pool.query(
-    `SELECT *
-     FROM announcement_notifications
-     ORDER BY sent_at DESC NULLS LAST`
+    `SELECT n.*
+     FROM announcement_notifications n
+     ${joinClause}
+     ${whereClause}
+     ORDER BY n.sent_at DESC NULLS LAST`,
+    params
   );
 
   return rows;

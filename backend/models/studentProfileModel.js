@@ -1,4 +1,5 @@
-﻿import { pool } from "../config/db.js";
+import { pool } from "../config/db.js";
+import { resolveDepartmentId } from "./studentModel.js";
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -310,7 +311,17 @@ export const updateStudentProfile = async (studentId, payload) => {
         canonicalValues.push(value);
       };
 
-      if (has(academic, "department")) addCanonicalField("department", nullable(academic.department));
+      if (has(academic, "department")) {
+        const deptValue = nullable(academic.department);
+        const collegeRes = await client.query(
+          "SELECT college_id FROM students WHERE id = $1 LIMIT 1",
+          [studentId],
+        );
+        const studentCollegeId = collegeRes.rows[0]?.college_id ?? null;
+        const resolvedDeptId = await resolveDepartmentId(client, deptValue, studentCollegeId);
+        addCanonicalField("department", deptValue);
+        addCanonicalField("department_id", resolvedDeptId);
+      }
       if (has(academic, "course")) addCanonicalField("course", nullable(academic.course));
       if (has(academic, "semester")) addCanonicalField("semester", integerValue(academic.semester));
       if (has(academic, "cgpa")) addCanonicalField("cgpa", decimalValue(academic.cgpa));

@@ -5,6 +5,9 @@ import dns from 'dns';
 dns.setDefaultResultOrder('ipv4first');
 import { pool } from "../config/db.js";
 import bcrypt from "bcrypt";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("collegeAnalyticsDashboard.seed.js");
 
 const seedAnalytics = async () => {
   const client = await pool.connect();

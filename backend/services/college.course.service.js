@@ -152,8 +152,8 @@ export const removeCourse = async (id) => {
   return { id: Number(id) };
 };
 
-export const getDepartmentCourses = async (departmentId, { page = 1, pageSize = 50 } = {}) => {
-  const department = await departmentModel.getDepartmentById(departmentId);
+export const getDepartmentCourses = async (departmentId, { page = 1, pageSize = 50, collegeId = null } = {}) => {
+  const department = await departmentModel.getDepartmentById(departmentId, collegeId);
   if (!department) {
     const err = new Error(`Department with id ${departmentId} was not found.`);
     err.statusCode = 404;

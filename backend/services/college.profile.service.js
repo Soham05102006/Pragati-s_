@@ -17,10 +17,6 @@ const ALLOWED_COLUMNS = new Set([
   'location',
   'departments',
   'student_strength',
-  'status',
-  'rejection_reason',
-  'suspension_reason',
-  'verified_at',
   'social_links',
 ]);
 

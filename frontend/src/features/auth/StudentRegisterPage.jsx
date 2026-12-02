@@ -5,7 +5,6 @@ import { registerStudentApi, loginStudentApi } from "./services/studentAuth.serv
 import { signInStudentWithPassword, getFirebaseIdToken } from "../../firebase/studentFirebaseAuth";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "../../components/common/ThemeToggle";
-import { createDemoStudentToken } from "../../utils/demoAuth";
 
 const initialForm = { fullName: "", email: "", password: "", confirmPassword: "", collegeId: "" };
 
@@ -47,14 +46,16 @@ export default function StudentRegisterPage() {
         await signInStudentWithPassword(form.email.trim().toLowerCase(), form.password);
         const idToken = await getFirebaseIdToken();
         const session = await loginStudentApi(idToken);
+        if (!session?.success || !session?.accessToken) {
+          throw new Error(session?.message || "Unable to start student session");
+        }
         login("student", session.accessToken);
+        toast.success("Registration successful. Complete your student profile.");
+        navigate("/student/onboarding", { replace: true });
       } catch (fbErr) {
-        console.warn("Firebase sign-in bypassed after registration:", fbErr);
-        const token = createDemoStudentToken(form.email.trim().toLowerCase(), form.fullName.trim(), 1);
-        login("student", token);
+        toast.success("Account registered. Please sign in to continue.");
+        navigate("/student/login", { replace: true });
       }
-      toast.success("Registration successful. Complete your student profile.");
-      navigate("/student/onboarding", { replace: true });
     } catch (requestError) {
       setError(requestError?.response?.data?.message || requestError?.message || "Registration failed");
     } finally {

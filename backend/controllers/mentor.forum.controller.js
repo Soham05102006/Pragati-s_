@@ -166,7 +166,7 @@ export const getThreads = async (req, res) => {
       userId = await resolveUserIntId(rawUserId);
     }
 
-    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
+    if (isStage2MockEnabled()) {
       try {
         const threads = await forumService.listThreads(userId, req.query.category);
         if (threads && threads.length > 0) {
@@ -232,7 +232,7 @@ export const createThread = async (req, res) => {
     }
 
     // Explicit test-only mock fallback for synthetic test identities (e.g. "u-1")
-    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
+    if (isStage2MockEnabled()) {
       const { title, category, description } = req.body || {};
       const newThread = {
         id: `thread-${Date.now()}`,
@@ -343,7 +343,7 @@ export const addReply = async (req, res) => {
     }
 
     // Explicit test-only mock fallback
-    if (isStage2MockEnabled() || process.env.NODE_ENV !== "production") {
+    if (isStage2MockEnabled()) {
       const thread = inMemoryThreads.find((t) => String(t.id) === String(threadIdParam));
       if (!thread) {
         return res.status(404).json({ success: false, message: "Discussion or parent post not found" });

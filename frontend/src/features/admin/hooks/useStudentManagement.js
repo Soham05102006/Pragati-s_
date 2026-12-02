@@ -1,33 +1,6 @@
 import { useState, useEffect } from "react";
 import { getStudents } from "../services/adminService";
 
-const mockStudents = [
-  {
-    id: "stu_001",
-    name: "Vedant Bende",
-    email: "vedant@college.edu",
-    college: { name: "IIT Bombay" },
-    gpa: 8.9,
-    status: "Verified",
-  },
-  {
-    id: "stu_002",
-    name: "Ankit Arora",
-    email: "ankit@bits.edu",
-    college: { name: "BITS Pilani" },
-    gpa: 7.5,
-    status: "Pending",
-  },
-  {
-    id: "stu_003",
-    name: "Mukesh Chandra",
-    email: "mukesh@ranchi.edu",
-    college: { name: "Ranchi University" },
-    gpa: 6.2,
-    status: "Blocked",
-  },
-];
-
 const useStudentManagement = () => {
     const [students, setStudents] = useState([]);
 
@@ -58,8 +31,8 @@ const useStudentManagement = () => {
                     setStudents(formatted);
                 }
             } catch (err) {
-                console.warn("Using mock student data:", err?.message);
                 setError(err?.message || "Failed to load students");
+                setStudents([]);
             } finally {
                 if (isMounted) setLoading(false);
             }

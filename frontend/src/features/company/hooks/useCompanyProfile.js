@@ -1,63 +1,67 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import api from "../../../services/api";
+
 export const useCompanyProfile = () => {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    
-     const [profile, setProfile] = useState(null);
-     const [loading, setLoading] = useState(true);
-     const [error, setError] = useState("");
+  const fetchProfile = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const res = await api.get("/v1/company/profile");
+      const raw = res.data?.data;
+      if (!raw || typeof raw !== "object") {
+        setProfile(null);
+        return;
+      }
+      setProfile({
+        ...raw,
+        fullName: raw.fullName || raw.name || "",
+        avatarUrl: raw.avatarUrl || raw.logo_url || "",
+        role: "company",
+      });
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Failed to load profile");
+      setProfile(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
- 
-     // UPDATE PROFILE
-     const saveProfile = async (updatedData) => {
-         try {
-             // simulate API delay
-             await new Promise((resolve) =>
-                 setTimeout(resolve, 1000)
-             );
-             // update local frontend state
-             setProfile(updatedData);
-             return {
-                 success: true,
-             };
-         } catch (err) {
-             return {
-                 success: false,
-                 error: "Failed to update profile",
-             };
-         }
-     };
-     useEffect(() => {
-          const fetchProfile = async () => {
-         try {
-             setLoading(true);
-             //   const data = await getAdminProfile();
-             const data = {
-                 fullName: "IIT Delhi",
-                 email: "iitdelhi@pragati.dev",
-                 avatarUrl: "https://via.placeholder.com/150",
-                 role: "company",
-                 verified: true,
-                 bio: "",
-                 contactInfo: {
-                     phone: "+91-9876543210",
-                     timezone: "Asia/Kolkata",
-                 },
-             };
-             setProfile(data);
-             setError("");
-         } catch (err) {
-             console.log(err);
-             setError("Failed to load profile");
-         } finally {
-             setLoading(false);
-         }
-     };
-         fetchProfile();
-     }, []);
-     return {
-         profile,
-         loading,
-         error,
-         saveProfile,
-     };
- };  
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  const saveProfile = async (updatedData) => {
+    try {
+      const payload = {
+        ...updatedData,
+        name: updatedData.name || updatedData.fullName,
+      };
+      const res = await api.put("/v1/company/profile", payload);
+      const raw = res.data?.data || payload;
+      setProfile({
+        ...raw,
+        fullName: raw.fullName || raw.name || "",
+        avatarUrl: raw.avatarUrl || raw.logo_url || "",
+        role: "company",
+      });
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        error: err?.response?.data?.message || err?.message || "Failed to update profile",
+      };
+    }
+  };
+
+  return {
+    profile,
+    loading,
+    error,
+    saveProfile,
+    refreshProfile: fetchProfile,
+  };
+};

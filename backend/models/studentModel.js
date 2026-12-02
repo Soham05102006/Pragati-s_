@@ -48,6 +48,7 @@ const buildFilter = (filters) => {
 // ─── Format a DB row into the API response shape ─────────────────────────────
 const formatStudent = (row, skills = []) => ({
   id:              row.id,
+  userId:          row.user_id ?? null,
   enrollmentNo:    row.enrollment_no,
   name:            row.name,
   fullName:        row.full_name,
@@ -156,18 +157,20 @@ export const resolveDepartmentId = async (clientOrPool, department, collegeId = 
   if (collegeId != null) {
     const result = await clientOrPool.query(
       `SELECT id FROM departments
-       WHERE college_id = $2
+       WHERE (college_id = $2 OR college_id IS NULL)
          AND (LOWER(TRIM(name)) = LOWER(TRIM($1::text)) OR code = $1::text)
-       ORDER BY id
+       ORDER BY CASE WHEN college_id = $2 THEN 0 ELSE 1 END, id
        LIMIT 1`,
       [dept, collegeId]
     );
     return result.rows[0]?.id ?? null;
   }
 
+  // Only match shared global departments (college_id IS NULL) when collegeId is absent
   const result = await clientOrPool.query(
     `SELECT id FROM departments
-     WHERE LOWER(TRIM(name)) = LOWER(TRIM($1::text)) OR code = $1::text
+     WHERE college_id IS NULL
+       AND (LOWER(TRIM(name)) = LOWER(TRIM($1::text)) OR code = $1::text)
      ORDER BY id
      LIMIT 1`,
     [dept]
@@ -256,16 +259,24 @@ export const updateStudent = async (id, data, skills) => {
 
     const department =
       data.department !== undefined ? data.department : null;
+    const shouldReconcileDepartment =
+      data.department !== undefined || data.collegeId !== undefined;
     let departmentId = undefined;
-    if (data.department !== undefined) {
-      let targetCollegeId = data.collegeId;
-      if (targetCollegeId === undefined) {
-        const existingStudent = await client.query('SELECT college_id FROM students WHERE id = $1', [id]);
-        targetCollegeId = existingStudent.rows[0]?.college_id ?? null;
-      }
+
+    if (shouldReconcileDepartment) {
+      const existingRes = await client.query(
+        'SELECT college_id, department FROM students WHERE id = $1',
+        [id]
+      );
+      const existingRow = existingRes.rows[0];
+      const targetCollegeId =
+        data.collegeId !== undefined ? data.collegeId : (existingRow?.college_id ?? null);
+      const targetDepartment =
+        data.department !== undefined ? data.department : (existingRow?.department ?? null);
+
       departmentId = await resolveDepartmentId(
         client,
-        department,
+        targetDepartment,
         targetCollegeId
       );
     }
@@ -277,7 +288,7 @@ export const updateStudent = async (id, data, skills) => {
         email            = COALESCE($3, email),
         phone            = COALESCE($4, phone),
         department       = COALESCE($5, department),
-        department_id    = COALESCE($6, department_id),
+        department_id    = CASE WHEN $21::boolean THEN $6 ELSE department_id END,
         course           = COALESCE($7, course),
         semester         = COALESCE($8, semester),
         batch            = COALESCE($9, batch),
@@ -315,6 +326,7 @@ export const updateStudent = async (id, data, skills) => {
         data.college !== undefined ? data.college : null,
         data.collegeId !== undefined ? data.collegeId : null,
         id,
+        shouldReconcileDepartment,
       ]
     );
 

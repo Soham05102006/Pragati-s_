@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedStudentInterviews.js");
 
 const rows = [
   { title: "Technical Interview — Full Stack", type: "Technical", offset: 2, status: "scheduled", result: "PENDING", attendance: "pending", meeting: "https://meet.google.com/mock-pragati-technical", feedback: null },

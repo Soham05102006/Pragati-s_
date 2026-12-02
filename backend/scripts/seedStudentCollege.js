@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedStudentCollege.js");
 
 const DEMO_COLLEGE_NAME = "Pragati Demo College";
 

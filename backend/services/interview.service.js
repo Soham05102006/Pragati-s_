@@ -32,8 +32,7 @@ const getInterviewById = async (id) => {
   return result.rows[0];
 };
 
-const createInterview = async ({ applicationId, scheduledAt, interviewType, interviewerId, studentId }) => {
-  const meetingLink = `https://meet.google.com/mock-pragati-${Math.random().toString(36).slice(2, 7)}-${Math.random().toString(36).slice(2, 7)}`;
+const createInterview = async ({ applicationId, scheduledAt, interviewType, interviewerId, studentId, meetingLink = null }) => {
   let interviewStudentId = studentId ? Number(studentId) : null;
 
   if (applicationId) {

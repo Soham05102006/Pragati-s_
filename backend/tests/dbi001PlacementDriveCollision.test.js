@@ -55,55 +55,107 @@ test('DBI-001: Placement Drive and Recruitment Drive ID namespace isolation', as
     return;
   }
 
-  // 1. Check placement drive ID 2 (Microsoft)
-  const pdResult = await pool.query(
-    'SELECT id, company, role, drive_date, status FROM placement_drives WHERE id = 2'
-  );
-  assert.strictEqual(pdResult.rows.length, 1);
-  const pd = pdResult.rows[0];
-  assert.strictEqual(pd.id, 2);
-  assert.strictEqual(pd.company, 'Microsoft');
+  // Self-contained fixture proving namespace isolation between placement_drives and recruitment_drives/interviews
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  let testCompanyId = null;
+  let testRecruitmentDriveId = null;
+  let testPlacementDriveId = null;
+  let testInterviewId = null;
 
-  // 2. Check recruitment drive ID 2 (UptoSkills)
-  const rdResult = await pool.query(
-    'SELECT id, company_id, title, status FROM recruitment_drives WHERE id = 2'
-  );
-  assert.strictEqual(rdResult.rows.length, 1);
-  const rd = rdResult.rows[0];
-  assert.strictEqual(rd.id, 2);
-  assert.ok(rd.title.includes('Full Stack Web Developer'));
+  try {
+    const compRes = await pool.query(
+      `INSERT INTO companies (name, email, status)
+       VALUES ($1, $2, 'approved') RETURNING id`,
+      [`DBI001 Test Corp ${suffix}`, `dbi001_${suffix}@college.edu`]
+    );
+    testCompanyId = compRes.rows[0].id;
 
-  // 3. Check interviews with drive_id = 2 belong to recruitment drive, not placement drive
-  const ivResult = await pool.query(
-    'SELECT id, drive_id, student_id, status FROM interviews WHERE drive_id = 2'
-  );
-  assert.ok(ivResult.rows.length > 0, 'UptoSkills must have recruitment interviews');
-  for (const iv of ivResult.rows) {
-    assert.strictEqual(iv.drive_id, 2, 'Interview references recruitment_drives(id)');
-  }
+    // Create a placement_drive whose drive_date is in the past and status is 'Open'
+    const pdRes = await pool.query(
+      `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+       VALUES ($1, 'Platform Engineer', '18 LPA', CURRENT_DATE - INTERVAL '10 days', CURRENT_DATE - INTERVAL '15 days', 'Open', 'Bengaluru')
+       RETURNING id, company`,
+      [`DBI001Microsoft_${suffix}`]
+    );
+    testPlacementDriveId = pdRes.rows[0].id;
 
-  // 4. Verify getPlacementDriveById(2) computes Microsoft status purely from placement_drives.
-  // Microsoft drive_date is 2026-10-18, which is < CURRENT_DATE (2026-11-27).
-  // Without the collision, it evaluates to 'Completed' (no longer blocked by UptoSkills interview 6).
-  const drive = await getPlacementDriveById(2);
-  assert.ok(drive, 'Microsoft drive must exist');
-  assert.strictEqual(drive.id, 2);
-  assert.strictEqual(drive.company, 'Microsoft');
-  assert.strictEqual(drive.status, 'Completed', 'Past placement drive must evaluate as Completed regardless of UptoSkills interviews');
+    // Create a recruitment_drive and matching interview (referencing recruitment_drives, not placement_drives)
+    const rdRes = await pool.query(
+      `INSERT INTO recruitment_drives (id, company_id, title, status)
+       VALUES (
+         GREATEST($1, (SELECT COALESCE(MAX(id), 0) + 1 FROM recruitment_drives)),
+         $2,
+         $3,
+         'active'
+       )
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id, title`,
+      [testPlacementDriveId, testCompanyId, `Full Stack Web Developer ${suffix}`]
+    );
+    if (rdRes.rows.length > 0) {
+      testRecruitmentDriveId = rdRes.rows[0].id;
+    } else {
+      const rdAlt = await pool.query(
+        `INSERT INTO recruitment_drives (company_id, title, status)
+         VALUES ($1, $2, 'active') RETURNING id, title`,
+        [testCompanyId, `Full Stack Web Developer ${suffix}`]
+      );
+      testRecruitmentDriveId = rdAlt.rows[0].id;
+    }
 
-  // 5. Verify getActivePlacementDrivesCount executes clean SQL without joining interviews
-  const activeCount = await getActivePlacementDrivesCount();
-  assert.ok(typeof activeCount === 'number');
-  assert.ok(activeCount >= 0);
+    const ivRes = await pool.query(
+      `INSERT INTO interviews (drive_id, status)
+       VALUES ($1, 'scheduled') RETURNING id`,
+      [testRecruitmentDriveId]
+    );
+    testInterviewId = ivRes.rows[0].id;
 
-  // 6. Verify getAllPlacementDrives executes cleanly
-  const allDrives = await getAllPlacementDrives();
-  assert.ok(Array.isArray(allDrives));
-  assert.ok(allDrives.length > 0);
-  for (const d of allDrives) {
-    assert.ok(d.id, 'Drive must have an id');
-    assert.ok(d.company, 'Drive must have a company name');
-    assert.ok(d.status, 'Drive must have a status');
-    assert.ok(Array.isArray(d.rounds), 'Drive must have rounds array');
+    // 1. Verify placement_drive and recruitment_drive exist independently in separate namespaces
+    const pdCheck = await pool.query('SELECT id, company FROM placement_drives WHERE id = $1', [testPlacementDriveId]);
+    assert.strictEqual(pdCheck.rows.length, 1);
+
+    const rdCheck = await pool.query('SELECT id, title FROM recruitment_drives WHERE id = $1', [testRecruitmentDriveId]);
+    assert.strictEqual(rdCheck.rows.length, 1);
+    assert.ok(rdCheck.rows[0].title.includes('Full Stack Web Developer'));
+
+    const ivCheck = await pool.query('SELECT id, drive_id FROM interviews WHERE id = $1', [testInterviewId]);
+    assert.strictEqual(ivCheck.rows.length, 1);
+    assert.strictEqual(ivCheck.rows[0].drive_id, testRecruitmentDriveId);
+
+    // 2. Verify getPlacementDriveById evaluates status purely from placement_drives.drive_date (Completed)
+    // regardless of active interviews referencing recruitment_drives(id)
+    const drive = await getPlacementDriveById(testPlacementDriveId);
+    assert.ok(drive, 'Test placement drive must exist');
+    assert.strictEqual(drive.id, testPlacementDriveId);
+    assert.strictEqual(drive.status, 'Completed', 'Past placement drive must evaluate as Completed regardless of recruitment interviews');
+
+    // 3. Verify getActivePlacementDrivesCount executes clean SQL without joining interviews
+    const activeCount = await getActivePlacementDrivesCount();
+    assert.ok(typeof activeCount === 'number');
+    assert.ok(activeCount >= 0);
+
+    // 4. Verify getAllPlacementDrives executes cleanly
+    const allDrives = await getAllPlacementDrives();
+    assert.ok(Array.isArray(allDrives));
+    assert.ok(allDrives.length > 0);
+    for (const d of allDrives) {
+      assert.ok(d.id, 'Drive must have an id');
+      assert.ok(d.company, 'Drive must have a company name');
+      assert.ok(d.status, 'Drive must have a status');
+      assert.ok(Array.isArray(d.rounds), 'Drive must have rounds array');
+    }
+  } finally {
+    if (testInterviewId) {
+      await pool.query('DELETE FROM interviews WHERE id = $1', [testInterviewId]).catch(() => {});
+    }
+    if (testRecruitmentDriveId) {
+      await pool.query('DELETE FROM recruitment_drives WHERE id = $1', [testRecruitmentDriveId]).catch(() => {});
+    }
+    if (testPlacementDriveId) {
+      await pool.query('DELETE FROM placement_drives WHERE id = $1', [testPlacementDriveId]).catch(() => {});
+    }
+    if (testCompanyId) {
+      await pool.query('DELETE FROM companies WHERE id = $1', [testCompanyId]).catch(() => {});
+    }
   }
 });

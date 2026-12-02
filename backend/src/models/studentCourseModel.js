@@ -851,6 +851,15 @@ export const deleteLessonNote = async (studentId, lessonId, noteId) => {
   return { id: result.rows[0].id, deleted: true };
 };
 
+const getResourceSigningSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be configured in production');
+  }
+  return 'development-resource-secret';
+};
+
 export const createResourceDownloadUrl = async (studentId, resourceId) => {
   const result = await pool.query(
     `SELECT lr.id, lr.file_url, l.id AS lesson_id, cm.course_id, tc.status
@@ -883,7 +892,7 @@ export const createResourceDownloadUrl = async (studentId, resourceId) => {
   }
 
   const expires = Math.floor(Date.now() / 1000) + RESOURCE_TOKEN_TTL_SECONDS;
-  const secret = process.env.JWT_SECRET || 'development-resource-secret';
+  const secret = getResourceSigningSecret();
   const signature = crypto
     .createHmac('sha256', secret)
     .update(`${resource.id}:${studentId}:${expires}`)
@@ -903,13 +912,15 @@ export const resolveResourceDownload = async (resourceId, studentId, expires, si
     throw error;
   }
 
-  const secret = process.env.JWT_SECRET || 'development-resource-secret';
+  const secret = getResourceSigningSecret();
   const expected = crypto
     .createHmac('sha256', secret)
     .update(`${resourceId}:${studentId}:${Number(expires)}`)
     .digest('hex');
 
-  if (!signature || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const signatureBuf = signature ? Buffer.from(String(signature), 'utf8') : null;
+  if (!signatureBuf || signatureBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(expectedBuf, signatureBuf)) {
     const error = new Error('Invalid download signature');
     error.statusCode = 403;
     throw error;

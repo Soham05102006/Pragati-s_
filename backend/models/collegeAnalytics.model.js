@@ -3,8 +3,8 @@
  */
 import { pool } from "../config/db.js";
 import {
-  getActivePlacementDrivesCount,
-  getCompanyDirectoryCount,
+  getCollegeActiveDrivesCount,
+  getCollegeCompaniesCount,
 } from "../services/college.dashboard.service.js";
 
 /**
@@ -84,9 +84,9 @@ export const getDashboardAnalytics = async (collegeId, filters = {}) => {
   );
   const topRecruiter = recRes.rows[0]?.top_recruiter || null;
 
-  // These shared directory counts match the records exposed by the College pages.
-  const activeDrives = await getActivePlacementDrivesCount();
-  const totalCompanies = await getCompanyDirectoryCount();
+  // College-scoped active drives and distinct recruiting companies match Dashboard single source of truth
+  const activeDrives = await getCollegeActiveDrivesCount(collegeId);
+  const totalCompanies = await getCollegeCompaniesCount(collegeId);
 
   return {
     college_id: collegeId,

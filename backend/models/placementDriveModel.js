@@ -11,6 +11,7 @@ END`;
 const BASE_DRIVE_QUERY = `
   SELECT 
     pd.id,
+    pd.college_id,
     pd.company,
     pd.role,
     pd.package,
@@ -67,6 +68,7 @@ export const getPlacementDriveById = async (id) => {
 
 export const createPlacementDrive = async (data) => {
   const {
+    college_id = null,
     company,
     role,
     package: pkg,
@@ -85,10 +87,11 @@ export const createPlacementDrive = async (data) => {
 
     const driveResult = await client.query(
       `INSERT INTO placement_drives
-      (company, role, package, drive_date, deadline, status, location, hiring_process)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      (college_id, company, role, package, drive_date, deadline, status, location, hiring_process)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *`,
       [
+        college_id ?? null,
         company,
         role,
         pkg,

@@ -6,6 +6,7 @@ import { pool } from "../config/db.js";
 import { getMyProfile, getProfileCompleteness } from "./studentProfile.service.js";
 import { resolveStudentId } from "../utils/studentProfileIdentity.js";
 import { syncStudentFirebaseProfile } from "./studentFirebaseProfile.service.js";
+import { resolveDepartmentId } from "../models/studentModel.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -186,14 +187,27 @@ export const saveOnboardingStep = async (user, rawStep, body = {}, file = null) 
       }
     }
 
+    const existingStudentRes = await pool.query(
+      `SELECT college_id, department, department_id FROM students WHERE id = $1 LIMIT 1`,
+      [studentId],
+    );
+    const existingStudent = existingStudentRes.rows[0] || {};
+    const nextCollegeId = collegeId !== null ? collegeId : (existingStudent.college_id ?? null);
+    const shouldReconcileDept =
+      collegeId !== null && Number(collegeId) !== Number(existingStudent.college_id ?? NaN);
+    const nextDepartmentId = shouldReconcileDept
+      ? await resolveDepartmentId(pool, existingStudent.department || null, nextCollegeId)
+      : (existingStudent.department_id ?? null);
+
     await pool.query(
       `UPDATE students
        SET name = $1,
            phone = $2,
            college_id = COALESCE($3, college_id),
+           department_id = CASE WHEN $5::boolean THEN $4 ELSE department_id END,
            updated_at = NOW()
-       WHERE id = $4`,
-      [text(body.fullName), text(body.phone) || null, collegeId, studentId],
+       WHERE id = $6`,
+      [text(body.fullName), text(body.phone) || null, collegeId, nextDepartmentId, shouldReconcileDept, studentId],
     );
 
     await pool.query(
@@ -221,6 +235,7 @@ export const saveOnboardingStep = async (user, rawStep, body = {}, file = null) 
   }
 
   if (step === 2) {
+    const deptText = text(body.department) || null;
     await pool.query(
       `INSERT INTO student_academic_details
         (student_id, institution_name, department, course, degree, semester, graduation_year, cgpa, admission_year, academic_email)
@@ -239,7 +254,7 @@ export const saveOnboardingStep = async (user, rawStep, body = {}, file = null) 
       [
         studentId,
         text(body.institutionName) || null,
-        text(body.department) || null,
+        deptText,
         text(body.course) || null,
         text(body.degree) || null,
         body.semester === "" || body.semester === undefined ? null : Number(body.semester),
@@ -249,6 +264,20 @@ export const saveOnboardingStep = async (user, rawStep, body = {}, file = null) 
         text(body.academicEmail) || null,
       ],
     );
+
+    if (body.department !== undefined) {
+      const stuRes = await pool.query(`SELECT college_id FROM students WHERE id = $1 LIMIT 1`, [studentId]);
+      const studentCollegeId = stuRes.rows[0]?.college_id ?? null;
+      const resolvedDeptId = await resolveDepartmentId(pool, deptText, studentCollegeId);
+      await pool.query(
+        `UPDATE students
+         SET department = $1,
+             department_id = $2,
+             updated_at = NOW()
+         WHERE id = $3`,
+        [deptText, resolvedDeptId, studentId],
+      );
+    }
   }
 
   if (step === 3) {

@@ -121,6 +121,12 @@ const getCollegeId = async (req) => {
     return Number(collegeId);
   }
 
+  if (role !== "admin") {
+    const error = new Error("Access forbidden: insufficient permissions.");
+    error.statusCode = 403;
+    throw error;
+  }
+
   const requestedId =
     req.query.collegeId || req.query.college_id;
 
@@ -134,11 +140,6 @@ const getCollegeId = async (req) => {
     }
 
     return parsedId;
-  }
-
-  if (req.user) {
-    const collegeId = await resolveCollegeId(req.user);
-    return collegeId ? Number(collegeId) : null;
   }
 
   return null;

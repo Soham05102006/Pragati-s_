@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { resolveDbSslConfig } from '../config/db.js';
 import { runMigrations } from '../scripts/migrate.js';
 import {
   updateNomination,
@@ -77,7 +78,7 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
     // 2. Instantiate a dedicated pg.Client for completely isolated test execution
     isolatedClient = new pg.Client({
       connectionString: process.env.POSTGRESQL_URI,
-      ssl: { rejectUnauthorized: false },
+      ssl: resolveDbSslConfig(process.env.POSTGRESQL_URI, process.env),
     });
     await isolatedClient.connect();
 
@@ -129,6 +130,7 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
         id SERIAL PRIMARY KEY,
         student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
         college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+        drive_id INTEGER,
         company_id INTEGER,
         company_name VARCHAR(255),
         role VARCHAR(100),
@@ -137,7 +139,8 @@ describe('College Module — Isolated Test Schema Tenant Isolation & Security Su
         status VARCHAR(50) DEFAULT 'Nominated',
         remarks TEXT,
         nomination_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (student_id, company_id)
       );
 
       CREATE TABLE shortlisted_students (

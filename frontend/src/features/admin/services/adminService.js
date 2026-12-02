@@ -1,5 +1,4 @@
 import api from "../../../services/api";
-import { mockNeedsRecruitment, mockRankings } from "../mockCollegeData";
 
 // Use the shared axios client from src/services/api.js
 const API = api;
@@ -234,26 +233,16 @@ export const adminService = {
 
 //For college needing recruitment
 export const getNeedsRecruitment = async () => {
-  try {
-    const response = await API.get("/api/v1/admin/colleges/needs-recruitment");
-    const colleges = response.data?.colleges ?? (Array.isArray(response.data) ? response.data : []);
-    return { colleges: colleges.length > 0 ? colleges : mockNeedsRecruitment };
-  } catch (error) {
-    console.warn("Using mock data for colleges needing recruitment:", error?.message || error);
-    return { colleges: mockNeedsRecruitment };
-  }
+  const response = await API.get("/api/v1/admin/colleges/needs-recruitment", getConfig());
+  const colleges = response.data?.colleges ?? (Array.isArray(response.data) ? response.data : []);
+  return { colleges };
 };
 
 //To fetch rankings of college
 export const getCollegeRankings = async () => {
-  try {
-    const response = await API.get("/api/v1/admin/colleges/rankings");
-    const rankings = response.data?.rankings ?? (Array.isArray(response.data) ? response.data : []);
-    return { rankings: rankings.length > 0 ? rankings : mockRankings };
-  } catch (error) {
-    console.warn("Using mock data for college rankings:", error?.message || error);
-    return { rankings: mockRankings };
-  }
+  const response = await API.get("/api/v1/admin/colleges/rankings", getConfig());
+  const rankings = response.data?.rankings ?? (Array.isArray(response.data) ? response.data : []);
+  return { rankings };
 };
 
 export const approveCollege = async (id) => {
@@ -360,84 +349,6 @@ export const fetchActivityFeed = async () => {
   }
 };
 
-// Mock Drive Data - Fallback when backend is unavailable
-
-const mockDrives = [
-  {
-    id: "drive_101",
-    title: "MERN Batch 1",
-    company: { id: "comp_001", name: "TechCorp Ltd" },
-    status: "active",
-    currentStage: "training",
-    candidates: 120,
-    createdAt: "2024-04-01T00:00:00Z",
-  },
-  {
-    id: "drive_102",
-    title: "Java Dev Drive",
-    company: { id: "comp_003", name: "InfoSys" },
-    status: "active",
-    currentStage: "screening",
-    candidates: 80,
-    createdAt: "2024-04-15T00:00:00Z",
-  },
-  {
-    id: "drive_103",
-    title: "Data Science Drive",
-    company: { id: "comp_002", name: "Analytics Plus" },
-    status: "frozen",
-    currentStage: "shortlist",
-    candidates: 45,
-    createdAt: "2024-03-10T00:00:00Z",
-  },
-];
-
-const mockDriveDetail = {
-  id: "drive_101",
-  title: "MERN Stack Fresher Drive 2024",
-  company: { id: "comp_001", name: "TechCorp Ltd" },
-  status: "active",
-  currentStage: "training",
-  criteria: { minGpa: 7.0, maxOpenings: 30 },
-  pipeline: {
-    applied: 240,
-    screened: 180,
-    training: 120,
-    shortlisted: 48,
-    interviews: 0,
-    selected: 0,
-  },
-  assignedTest: { id: "assess_403", title: "MERN Stack Screening Test" },
-  assignedCourse: { id: "course_201", title: "MERN Full Stack Development" },
-};
-
-const mockCandidates = [
-  {
-    studentId: "stu_001",
-    name: "Vedant Bende",
-    college: "IIT Bombay",
-    currentStage: "training",
-    assessmentScore: 72,
-    trainingCompletion: "80%",
-  },
-  {
-    studentId: "stu_002",
-    name: "Ankit A.",
-    college: "BITS Pilani",
-    currentStage: "training",
-    assessmentScore: 68,
-    trainingCompletion: "65%",
-  },
-  {
-    studentId: "stu_003",
-    name: "Mukesh C.",
-    college: "Ranchi University",
-    currentStage: "screened",
-    assessmentScore: 55,
-    trainingCompletion: "0%",
-  },
-];
-
 export const PIPELINE_STAGES = [
   "application",
   "screening",
@@ -447,257 +358,101 @@ export const PIPELINE_STAGES = [
   "selection",
 ];
 
-// Feature Flag: Use mock data instead of backend APIs
-// Set to false to use real backend APIs (when available)
-const USE_MOCK_DATA = false;
-
 export const createDrive = async (driveData) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      drive: {
-        id: `drive_${Date.now()}`,
-        ...driveData,
-        status: "active",
-        currentStage: "application",
-        candidates: 0,
-      },
-    };
-  }
-
-  try {
-    const response = await API.post(
-      "/api/v1/admin/drives",
-      driveData,
-      getConfig()
-    );
-    return response.data;
-  } catch (error) {
-    console.log(error);
-    throw error;
-  }
+  const response = await API.post(
+    "/api/v1/admin/drives",
+    driveData,
+    getConfig()
+  );
+  return response.data;
 };
 
 export const getDriveById = async (driveId) => {
-  if (USE_MOCK_DATA) {
-    return mockDriveDetail;
-  }
-
-  try {
-    const response = await API.get(
-      `/api/v1/admin/drives/${driveId}`,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    return mockDriveDetail;
-  }
+  const response = await API.get(
+    `/api/v1/admin/drives/${driveId}`,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const getCandidates = async (driveId) => {
-  if (USE_MOCK_DATA) {
-    return mockCandidates;
-  }
-
-  try {
-    const response = await API.get(
-      `/api/v1/admin/drives/${driveId}/candidates`,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    return mockCandidates;
-  }
+  const response = await API.get(
+    `/api/v1/admin/drives/${driveId}/candidates`,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const advanceDrive = async (driveId) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      message: "Drive advanced successfully",
-    };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/drives/${driveId}/advance`,
-      {},
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.patch(
+    `/api/v1/admin/drives/${driveId}/advance`,
+    {},
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const freezeDrive = async (driveId) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      status: "frozen",
-    };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/drives/${driveId}/freeze`,
-      {},
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.patch(
+    `/api/v1/admin/drives/${driveId}/freeze`,
+    {},
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const unfreezeDrive = async (driveId) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      status: "active",
-    };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/drives/${driveId}/unfreeze`,
-      {},
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.patch(
+    `/api/v1/admin/drives/${driveId}/unfreeze`,
+    {},
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const moveCandidate = async (driveId, payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      ...payload,
-    };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/drives/${driveId}/move-candidate`,
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.patch(
+    `/api/v1/admin/drives/${driveId}/move-candidate`,
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const shortlistCandidates = async (driveId, payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      shortlistedCount: payload.topN,
-    };
-  }
-
-  try {
-    const response = await API.patch(
-      `/api/v1/admin/drives/${driveId}/shortlist`,
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.patch(
+    `/api/v1/admin/drives/${driveId}/shortlist`,
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const assignTest = async (driveId, payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      assignedTest: payload,
-    };
-  }
-
-  try {
-    const response = await API.post(
-      `/api/v1/admin/drives/${driveId}/assign-test`,
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.post(
+    `/api/v1/admin/drives/${driveId}/assign-test`,
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const assignCourse = async (driveId, payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      assignedCourse: payload,
-    };
-  }
-
-  try {
-    const response = await API.post(
-      `/api/v1/admin/drives/${driveId}/assign-course`,
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.post(
+    `/api/v1/admin/drives/${driveId}/assign-course`,
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const updateDrive = async (driveId, payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      updatedDrive: payload,
-    };
-  }
-
-  try {
-    const response = await API.put(
-      `/api/v1/admin/drives/${driveId}`,
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    throw error;
-  }
+  const response = await API.put(
+    `/api/v1/admin/drives/${driveId}`,
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 const getToken = () => localStorage.getItem("token");
@@ -821,74 +576,6 @@ export const assignAssessment = async (assessmentId, payloadOrDriveId) => {
   }
 };
 
-// Mock Mentor Data - Fallback when backend is unavailable
-const mockMentors = [
-  {
-    id: "mentor_001",
-    name: "Rohit Sharma",
-    email: "rohit@uptoskills.com",
-    expertise: ["MERN", "React", "Node.js"],
-    rating: 4.8,
-    activeBatches: 3,
-    isActive: true,
-  },
-  {
-    id: "mentor_002",
-    name: "Priya Singh",
-    email: "priya@uptoskills.com",
-    expertise: ["AI/ML", "Python"],
-    rating: 4.2,
-    activeBatches: 1,
-    isActive: true,
-  },
-  {
-    id: "mentor_003",
-    name: "Arjun Das",
-    email: "arjun@uptoskills.com",
-    expertise: ["Java", "Spring Boot"],
-    rating: 3.8,
-    activeBatches: 0,
-    isActive: false,
-  },
-];
-
-const mockMentorPerformance = {
-  mentor: {
-    id: "mentor_001",
-    name: "Rohit Sharma",
-  },
-  rating: 4.8,
-  totalReviews: 32,
-  completionRate: "87%",
-  avgAssignmentScore: 74,
-  recentFeedback: [
-    {
-      studentId: "stu_001",
-      rating: 5,
-      comment: "Very helpful and clear explanations.",
-    },
-    {
-      studentId: "stu_002",
-      rating: 4,
-      comment: "Good depth on backend topics.",
-    },
-  ],
-  batchHistory: [
-    {
-      driveId: "drive_101",
-      batchId: "batch_301",
-      title: "MERN Batch 1",
-      status: "active",
-    },
-    {
-      driveId: "drive_099",
-      batchId: "batch_280",
-      title: "React Dev Batch",
-      status: "completed",
-    },
-  ],
-};
-
 // Mentor Management APIs
 
 export const getMentors = async (params = {}) => {
@@ -1004,54 +691,17 @@ export const addDisputeNote = async (id, note) => {
   return response.data;
 };
 
-// Mock Notification Data
-
-const mockNotifications = [
-  {
-    id: "notif_501",
-    subject: "MERN Drive Now Open",
-    recipientCount: 1432,
-    status: "sent",
-  },
-];
-
-const mockTemplates = [
-  {
-    id: "tmpl_001",
-    name: "Drive Opening",
-    subject: "New Drive Now Open",
-  },
-];
-
 // =========================
 // Notification APIs
 // =========================
 
 export const sendNotification = async (payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      message: "Notification sent successfully",
-      notification: {
-        id: "notif_501",
-        ...payload,
-        status: "sent",
-      },
-    };
-  }
-
-  try {
-    const response = await API.post(
-      "/api/v1/admin/notifications/send",
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-    throw error;
-  }
+  const response = await API.post(
+    "/api/v1/admin/notifications/send",
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const searchNotificationUsers = async ({ q, role = "all" }) => {
@@ -1063,84 +713,32 @@ export const searchNotificationUsers = async ({ q, role = "all" }) => {
 };
 
 export const scheduleNotification = async (payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      message: "Notification scheduled successfully",
-      notification: {
-        id: "notif_502",
-        ...payload,
-        status: "scheduled",
-      },
-    };
-  }
-
-  try {
-    const response = await API.post(
-      "/api/v1/admin/notifications/schedule",
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-    throw error;
-  }
+  const response = await API.post(
+    "/api/v1/admin/notifications/schedule",
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const getNotificationTemplates = async () => {
-  if (USE_MOCK_DATA) {
-    return {
-      templates: mockTemplates,
-    };
-  }
-
-  try {
-    const response = await API.get(
-      "/api/v1/admin/notifications/templates",
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-
-    return {
-      templates: mockTemplates,
-    };
-  }
+  const response = await API.get(
+    "/api/v1/admin/notifications/templates",
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const createNotificationTemplate = async (payload) => {
-  if (USE_MOCK_DATA) {
-    return {
-      success: true,
-      template: {
-        id: `tmpl_${Date.now()}`,
-        ...payload,
-      },
-    };
-  }
-
-  try {
-    const response = await API.post(
-      "/api/v1/admin/notifications/templates",
-      payload,
-      getConfig(),
-    );
-
-    return response.data;
-  } catch (error) {
-    console.log(error);
-    throw error;
-  }
+  const response = await API.post(
+    "/api/v1/admin/notifications/templates",
+    payload,
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const deleteNotificationTemplate = async (id) => {
-  if (USE_MOCK_DATA) {
-    return { success: true, id };
-  }
   const response = await API.delete(
     `/api/v1/admin/notifications/templates/${id}`,
     getConfig(),

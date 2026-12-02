@@ -61,39 +61,33 @@ export const useExportReports = (onExportSuccess) => {
     const operator = report.generatedBy || "Placement Officer";
 
     const content = report.content || {};
-    const summary = content.summary || {
-      totalRegistered: 340,
-      totalPlaced: 289,
-      placementRate: "85%",
-      averagePackage: "7.8 LPA"
-    };
+    const summary = content.summary && typeof content.summary === "object" ? content.summary : {};
+    const records = Array.isArray(content.records) ? content.records : [];
 
-    const records = (Array.isArray(content.records) && content.records.length > 0)
-      ? content.records
-      : [
-          { sNo: 1, rollNo: `${dept}2601`, studentName: "Aarav Sharma", department: dept, company: company !== "All Companies" ? company : "Google", package: "24 LPA", status: "Placed" },
-          { sNo: 2, rollNo: `${dept}2602`, studentName: "Kunal Shah", department: dept, company: company !== "All Companies" ? company : "Microsoft", package: "22 LPA", status: "Placed" },
-          { sNo: 3, rollNo: `${dept}2603`, studentName: "Riya Sen", department: dept, company: company !== "All Companies" ? company : "TCS", package: "4.5 LPA", status: "Placed" }
-        ];
+    const summaryCardsHtml = Object.keys(summary).length > 0
+      ? Object.entries(summary).map(([k, v]) => {
+          const label = k.replace(/([A-Z])/g, " $1").toUpperCase();
+          return `
+            <div class="summary-card">
+              <div class="summary-num">${v}</div>
+              <div class="summary-lbl">${label}</div>
+            </div>
+          `;
+        }).join("")
+      : `<p style="font-size:12px;color:#64748b;">No summary metrics recorded for this report.</p>`;
 
-    const summaryCardsHtml = Object.entries(summary).map(([k, v]) => {
-      const label = k.replace(/([A-Z])/g, " $1").toUpperCase();
-      return `
-        <div class="summary-card">
-          <div class="summary-num">${v}</div>
-          <div class="summary-lbl">${label}</div>
-        </div>
-      `;
-    }).join("");
+    const tableHeadersHtml = records.length > 0
+      ? Object.keys(records[0]).map((col) => {
+          return `<th>${col.replace(/([A-Z])/g, " $1").toUpperCase()}</th>`;
+        }).join("")
+      : "";
 
-    const tableHeadersHtml = Object.keys(records[0] || {}).map((col) => {
-      return `<th>${col.replace(/([A-Z])/g, " $1").toUpperCase()}</th>`;
-    }).join("");
-
-    const tableRowsHtml = records.map((row, idx) => {
-      const cells = Object.values(row).map((val) => `<td>${val !== null && val !== undefined ? val : "-"}</td>`).join("");
-      return `<tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">${cells}</tr>`;
-    }).join("");
+    const tableRowsHtml = records.length > 0
+      ? records.map((row, idx) => {
+          const cells = Object.values(row).map((val) => `<td>${val !== null && val !== undefined ? val : "-"}</td>`).join("");
+          return `<tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">${cells}</tr>`;
+        }).join("")
+      : `<tr><td colspan="1" style="text-align:center;color:#64748b;">No detail records included in this report.</td></tr>`;
 
     printWindow.document.write(`
       <html>

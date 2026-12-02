@@ -543,7 +543,63 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
     companyId,
   ]);
 
-  return rows[0] || null;
+  const updatedOffer = rows[0] || null;
+  if (!updatedOffer) return null;
+
+  try {
+    const metaRes = await pool.query(
+      `SELECT s.user_id, c.name AS company_name
+       FROM students s
+       LEFT JOIN companies c ON c.id = $2
+       WHERE s.id = $1
+       LIMIT 1`,
+      [updatedOffer.student_id, companyId]
+    );
+    const studentUserId = metaRes.rows[0]?.user_id || null;
+    const companyName = metaRes.rows[0]?.company_name || null;
+
+    if (offerStatus === 'ACCEPTED') {
+      await pool.query(
+        `UPDATE students
+         SET placement_status = 'Placed',
+             placed_at = COALESCE($2, placed_at),
+             package = COALESCE($3, package)
+         WHERE id = $1`,
+        [updatedOffer.student_id, companyName, updatedOffer.package || updatedOffer.salary || null]
+      );
+      if (updatedOffer.drive_id) {
+        await pool.query(
+          `UPDATE student_drive_progress
+           SET stage = 'selected', current_stage = 'selection', updated_at = NOW()
+           WHERE student_id = $1 AND drive_id = $2`,
+          [updatedOffer.student_id, updatedOffer.drive_id]
+        );
+      }
+    } else if (['DECLINED', 'REVOKED', 'EXPIRED'].includes(offerStatus) && updatedOffer.drive_id) {
+      await pool.query(
+        `UPDATE student_drive_progress
+         SET stage = $3, updated_at = NOW()
+         WHERE student_id = $1 AND drive_id = $2`,
+        [updatedOffer.student_id, updatedOffer.drive_id, statusLower]
+      );
+    }
+
+    if (studentUserId) {
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, message, type, link_url, created_at)
+         VALUES ($1, $2, $3, 'offer_status', '/student/placement', NOW())`,
+        [
+          studentUserId,
+          `Offer Status Updated: ${offerStatus}`,
+          `Your offer${updatedOffer.job_title ? ` for ${updatedOffer.job_title}` : ''} is now ${offerStatus}.`,
+        ]
+      );
+    }
+  } catch (syncError) {
+    console.warn('Offer status updated, but placement/notification sync failed:', syncError.message);
+  }
+
+  return updatedOffer;
 };
 
 // =====================================================

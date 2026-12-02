@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import Joi from 'joi';
+import { resolveCollegeId } from '../services/collegeContext.service.js';
 
 // @desc    List all colleges
 // @route   GET /api/v1/admin/colleges
@@ -50,12 +51,8 @@ export const verifyStudentProfile = async (req, res) => {
 
     // If request user is college, verify they own this student
     if (req.user && req.user.role === 'college') {
-      const collegeRes = await pool.query(
-        'SELECT id FROM colleges WHERE user_id = $1 OR user_id = (SELECT auth_user_id FROM users WHERE id = $1)',
-        [req.user.id]
-      );
-      const college = collegeRes.rows[0];
-      if (!college || String(student.college_id) !== String(college.id)) {
+      const collegeId = await resolveCollegeId(req.user);
+      if (!collegeId || String(student.college_id) !== String(collegeId)) {
         return res.status(403).json({ success: false, error: 'Not authorized to verify student from another college' });
       }
     }
@@ -88,6 +85,8 @@ export const verifyStudentProfile = async (req, res) => {
 // @access  Private (College only)
 export const registerStudentRoster = async (req, res) => {
   const schema = Joi.object({
+    collegeId: Joi.number().integer().positive().optional(),
+    college_id: Joi.number().integer().positive().optional(),
     students: Joi.array().items(
       Joi.object({
         name: Joi.string().required(),
@@ -102,14 +101,24 @@ export const registerStudentRoster = async (req, res) => {
   }
 
   try {
-    const collegeRes = await pool.query(
-      'SELECT id, name FROM colleges WHERE user_id = $1 OR user_id = (SELECT auth_user_id FROM users WHERE id = $1)',
-      [req.user.id]
-    );
-    if (collegeRes.rows.length === 0) {
-      return res.status(404).json({ success: false, error: 'College profile not found' });
+    let collegeId = null;
+    if (req.user?.role === 'admin') {
+      const requestedId = Number(req.body?.collegeId ?? req.body?.college_id);
+      if (!Number.isInteger(requestedId) || requestedId <= 0) {
+        return res.status(400).json({ success: false, error: 'Valid collegeId is required when administrator registers a roster' });
+      }
+      const exists = await pool.query('SELECT id FROM colleges WHERE id = $1', [requestedId]);
+      if (exists.rows.length === 0) {
+        return res.status(404).json({ success: false, error: 'Target college not found' });
+      }
+      collegeId = exists.rows[0].id;
+    } else {
+      collegeId = await resolveCollegeId(req.user);
+      if (!collegeId) {
+        return res.status(403).json({ success: false, error: 'Unable to resolve verified college profile for this account' });
+      }
     }
-    const college = collegeRes.rows[0];
+    const college = { id: collegeId };
 
     const newStudents = req.body.students;
     const roster = [];
@@ -126,7 +135,21 @@ export const registerStudentRoster = async (req, res) => {
         await pool.query(
           `INSERT INTO students (name, email, user_id, college_id, status, created_at, updated_at)
            VALUES ($1, $2, $3, $4, 'active', NOW(), NOW())
-           ON CONFLICT (email) DO UPDATE SET college_id = EXCLUDED.college_id, updated_at = NOW()`,
+           ON CONFLICT (email) DO UPDATE SET
+             college_id = EXCLUDED.college_id,
+             department_id = CASE
+               WHEN students.college_id IS DISTINCT FROM EXCLUDED.college_id THEN (
+                 SELECT d2.id
+                 FROM departments d2
+                 WHERE (d2.college_id = EXCLUDED.college_id OR d2.college_id IS NULL)
+                   AND students.department IS NOT NULL
+                   AND (LOWER(TRIM(d2.name)) = LOWER(TRIM(students.department)) OR d2.code = students.department)
+                 ORDER BY CASE WHEN d2.college_id = EXCLUDED.college_id THEN 0 ELSE 1 END, d2.id
+                 LIMIT 1
+               )
+               ELSE students.department_id
+             END,
+             updated_at = NOW()`,
           [student.name, student.email, userCheck.rows[0].id, college.id]
         );
       }

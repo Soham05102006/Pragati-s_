@@ -10,7 +10,8 @@ import {
 } from "../services/twoFactor.service.js";
 import { sendTwoFactorCodeEmail } from "../services/mail.service.js";
 
-const ALLOWED_ROLES = ["student", "mentor", "admin", "college", "company"];
+// Public self-registration must never mint privileged 'admin' accounts
+const ALLOWED_ROLES = ["student", "mentor", "college", "company"];
 
 export const DUMMY_USERS = {
   // Demo Student
@@ -137,7 +138,7 @@ export const login = async (req, res) => {
       try {
         const code = await generateLoginOtp(user.email);
         if (process.env.NODE_ENV === "development") {
-          console.log(`🔐 [2FA DEV] Verification code for ${user.email}: ${code}`);
+          console.log(`🔐 [2FA DEV] Verification code generated for ${user.email}`);
         }
         await sendTwoFactorCodeEmail({ toEmail: user.email, code });
       } catch (otpError) {
@@ -179,9 +180,9 @@ export const login = async (req, res) => {
           `SELECT id FROM students WHERE user_id = $1 OR LOWER(email) = LOWER($2) LIMIT 1`,
           [effectiveUserId, email]
         );
-        effectiveStudentId = sRes.rows[0]?.id || 1;
+        effectiveStudentId = sRes.rows[0]?.id ?? null;
       } catch (e) {
-        effectiveStudentId = 1;
+        effectiveStudentId = null;
       }
     }
 

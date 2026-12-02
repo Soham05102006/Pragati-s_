@@ -53,7 +53,14 @@ export const getEligibleForDrive = async (driveId, collegeId = null) => {
 };
 
 // ─── Get Drive Nominees (registered / pending approval) ──────────────────────
-export const getDriveNominees = async (driveId) => {
+export const getDriveNominees = async (driveId, collegeId = null) => {
+  const params = [driveId];
+  let collegeFilter = '';
+  if (collegeId) {
+    params.push(Number(collegeId));
+    collegeFilter = `AND es.college_id = $${params.length}`;
+  }
+
   const result = await pool.query(
     `SELECT
        dn.*,
@@ -68,8 +75,9 @@ export const getDriveNominees = async (driveId) => {
      FROM drive_nominees dn
      JOIN eligible_students es ON es.id = dn.student_id
      WHERE dn.drive_id = $1
+     ${collegeFilter}
      ORDER BY dn.registered_at DESC`,
-    [driveId]
+    params
   );
   return result.rows;
 };
@@ -92,18 +100,24 @@ export const setNomineeEligibility = async (driveId, studentId, approved, approv
 };
 
 // ─── Get all nominations for a drive (paginated) ─────────────────────────────
-export const getDriveNominations = async (driveId, { status, limit, offset } = {}) => {
+export const getDriveNominations = async (driveId, { status, limit, offset, collegeId = null } = {}) => {
   const params = [driveId];
   let statusFilter = '';
+  let collegeFilter = '';
   if (status) {
     params.push(status);
     statusFilter = `AND dn.status = $${params.length}`;
+  }
+  if (collegeId) {
+    params.push(Number(collegeId));
+    collegeFilter = `AND es.college_id = $${params.length}`;
   }
 
   const countRes = await pool.query(
     `SELECT COUNT(*)
      FROM drive_nominations dn
-     WHERE dn.drive_id = $1 ${statusFilter}`,
+     JOIN eligible_students es ON es.id = dn.student_id
+     WHERE dn.drive_id = $1 ${statusFilter} ${collegeFilter}`,
     params
   );
   const total = parseInt(countRes.rows[0].count);
@@ -128,6 +142,7 @@ export const getDriveNominations = async (driveId, { status, limit, offset } = {
      JOIN placement_drives    pd ON pd.id    = dn.drive_id
      WHERE dn.drive_id = $1
      ${statusFilter}
+     ${collegeFilter}
      ORDER BY dn.nominated_at DESC
      LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
     dataParams

@@ -62,11 +62,6 @@ export const COMPLETION_THRESHOLD = {
   MAXIMUM: 100,
 };
 
-// Mock service response delay
-export const MOCK_API_CONFIG = {
-  DELAY: 500,
-};
-
 // Certificate-related user-facing messages
 export const CERTIFICATE_MESSAGES = {
   FETCH_ERROR:

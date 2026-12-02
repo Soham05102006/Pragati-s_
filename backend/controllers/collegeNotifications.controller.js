@@ -1,4 +1,16 @@
 import * as service from "../services/collegeNotifications.service.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
+
+const requireCollegeId = async (req, res) => {
+  const collegeId = await resolveCollegeId(req.user);
+  if (!collegeId) {
+    res.status(403).json({
+      error: "No college is linked to this account",
+    });
+    return null;
+  }
+  return collegeId;
+};
 
 /**
  * Location:
@@ -7,7 +19,9 @@ import * as service from "../services/collegeNotifications.service.js";
 
 export const getNotifications = async (req, res) => {
   try {
-    const notifications = await service.getNotifications();
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const notifications = await service.getNotifications(collegeId);
     res.status(200).json(notifications);
   } catch (err) {
     res.status(err.statusCode || 500).json({
@@ -18,7 +32,9 @@ export const getNotifications = async (req, res) => {
 
 export const getNotificationById = async (req, res) => {
   try {
-    const notification = await service.getNotification(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const notification = await service.getNotification(req.params.id, collegeId);
     res.status(200).json(notification);
   } catch (err) {
     res.status(err.statusCode || 500).json({
@@ -29,7 +45,9 @@ export const getNotificationById = async (req, res) => {
 
 export const createNotification = async (req, res) => {
   try {
-    const notification = await service.addNotification(req.body);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const notification = await service.addNotification(req.body, collegeId);
 
     res.status(201).json({
       message: "Notification created successfully.",
@@ -44,9 +62,12 @@ export const createNotification = async (req, res) => {
 
 export const updateNotification = async (req, res) => {
   try {
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
     const notification = await service.editNotification(
       req.params.id,
-      req.body
+      req.body,
+      collegeId
     );
 
     res.status(200).json({
@@ -62,7 +83,9 @@ export const updateNotification = async (req, res) => {
 
 export const deleteNotification = async (req, res) => {
   try {
-    const result = await service.removeNotification(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const result = await service.removeNotification(req.params.id, collegeId);
 
     res.status(200).json(result);
   } catch (err) {
@@ -74,7 +97,9 @@ export const deleteNotification = async (req, res) => {
 
 export const sendNotification = async (req, res) => {
   try {
-    const notification = await service.sendNotification(req.params.id);
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const notification = await service.sendNotification(req.params.id, collegeId);
 
     res.status(200).json({
       message: "Notification sent successfully.",
@@ -89,7 +114,9 @@ export const sendNotification = async (req, res) => {
 
 export const getNotificationHistory = async (req, res) => {
   try {
-    const history = await service.getNotificationHistory();
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const history = await service.getNotificationHistory(collegeId);
 
     res.status(200).json(history);
   } catch (err) {

@@ -137,8 +137,8 @@ describe('Dashboard Company Semantics & Dispute Endpoint Authorization', () => {
 
     // Source 4: Active placement drive for 'Company Delta' with eligible department matching College 1
     const driveRes = await pool.query(
-      `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status)
-       VALUES ('Company Delta', 'SDE 1', '14 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open')
+      `INSERT INTO placement_drives (company, role, package, drive_date, deadline, status, location)
+       VALUES ('Company Delta', 'SDE 1', '14 LPA', CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '5 days', 'Open', 'Bengaluru')
        RETURNING id;`
     );
     driveId = driveRes.rows[0].id;

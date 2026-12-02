@@ -2,7 +2,7 @@
 
 import express from "express";
 
-import authMiddleware, { optionalAuthMiddleware } from "../middleware/authMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
 import * as validator from "../validators/college.department.validator.js";
 import * as controller from "../controllers/college.department.controller.js";
@@ -11,14 +11,14 @@ import * as courseController from "../controllers/college.course.controller.js";
 const router = express.Router();
 
 // ------------------------------------------------------------
-// Read endpoints (optional auth attaches college context when available)
+// Protected read endpoints (strictly scoped to authenticated college/admin roles)
 // NOTE: '/search' is declared BEFORE '/:id' so Express doesn't
 // mistake "search" for a department id.
 // ------------------------------------------------------------
-router.get("/search", optionalAuthMiddleware, controller.searchDepartments);
-router.get("/", optionalAuthMiddleware, controller.getDepartments);
-router.get("/:id", optionalAuthMiddleware, controller.getDepartmentById);
-router.get("/:id/courses", optionalAuthMiddleware, courseController.getCoursesByDepartment);
+router.get("/search", authMiddleware, roleMiddleware("admin", "hod", "college"), controller.searchDepartments);
+router.get("/", authMiddleware, roleMiddleware("admin", "hod", "college"), controller.getDepartments);
+router.get("/:id", authMiddleware, roleMiddleware("admin", "hod", "college"), controller.getDepartmentById);
+router.get("/:id/courses", authMiddleware, roleMiddleware("admin", "hod", "college"), courseController.getCoursesByDepartment);
 
 // ------------------------------------------------------------
 // Protected write endpoints

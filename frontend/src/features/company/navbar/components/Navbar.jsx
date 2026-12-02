@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 
-import { GlobalSearch } from "./GlobalSearch";
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 

@@ -27,11 +27,13 @@ import {
 } from '../controllers/collegeNominationStatistics.controller.js'
 import { sanitizeInput } from '../validators/collegeRequests.validator.js'
 import authMiddleware from '../middleware/authMiddleware.js'
+import roleMiddleware from '../middleware/roleMiddleware.js'
 
 const router = express.Router()
 
-// Apply authentication and sanitization to all routes
+// Apply authentication, college role verification, and sanitization to all routes
 router.use(authMiddleware)
+router.use(roleMiddleware('college'))
 router.use(sanitizeInput)
 
 // Eligibility Routes

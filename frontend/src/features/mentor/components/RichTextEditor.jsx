@@ -37,17 +37,8 @@ export default function RichTextEditor({ register, errors, setValue, watch, temp
     toast.success("Template applied successfully!");
   };
 
-  const handleMockFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Simulate file upload
-      toast.loading("Uploading file...", { duration: 1000 });
-      setTimeout(() => {
-        const fileMarkdown = `\n[📎 Attached File: ${file.name}](https://storage.uptoskills.com/uploads/${file.name})\n`;
-        setValue("problemStatement", currentContent + fileMarkdown);
-        toast.success(`Uploaded ${file.name} successfully!`);
-      }, 1000);
-    }
+  const handleFileAttachmentNotice = () => {
+    toast.error("Direct file storage upload is unavailable. Paste a hosted URL using the link toolbar button.");
   };
 
   return (
@@ -211,19 +202,15 @@ export default function RichTextEditor({ register, errors, setValue, watch, temp
 
           <div className="h-4 w-px bg-gray-200 mx-1" />
 
-          {/* File Upload Trigger */}
-          <label
-            title="Attach File"
-            className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all cursor-pointer flex items-center"
+          {/* Link External Attachment Trigger */}
+          <button
+            type="button"
+            title="Attach File Link"
+            onClick={handleFileAttachmentNotice}
+            className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all flex items-center"
           >
             <FileUp className="w-4 h-4" />
-            <input
-              type="file"
-              onChange={handleMockFileUpload}
-              className="hidden"
-              accept=".pdf,.doc,.docx,.zip,.json,.png,.jpg,.jpeg"
-            />
-          </label>
+          </button>
         </div>
 
         {/* Text Area Input */}

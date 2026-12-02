@@ -111,9 +111,10 @@ export const getCollegeActiveDrivesCount = async (collegeId) => {
       AND s.college_id = $1
     LEFT JOIN drive_eligibility de
       ON de.drive_id = pd.id
-    WHERE pd.status IN ('Active', 'Open', 'Upcoming')
+    WHERE (${SQL_DRIVE_STATUS_CASE}) IN ('Active', 'Open', 'Upcoming')
       AND (
-        s.college_id = $1
+        pd.college_id = $1
+        OR s.college_id = $1
         OR EXISTS (
           SELECT 1
           FROM students s2
@@ -210,7 +211,8 @@ export const getCollegeCompaniesCount = async (collegeId) => {
         AND pd.company IS NOT NULL
         AND TRIM(pd.company) <> ''
         AND (
-          s.college_id = $1
+          pd.college_id = $1
+          OR s.college_id = $1
           OR EXISTS (
             SELECT 1
             FROM students s2
@@ -321,7 +323,7 @@ export const getDashboardOverview = async (userId) => {
       await getCollegeDepartmentsCount(college);
 
     const activeDrives =
-      await getActivePlacementDrivesCount();
+      await getCollegeActiveDrivesCount(college.id);
 
     const placedResult = await pool.query(
       `SELECT COUNT(*) AS count
@@ -384,9 +386,11 @@ export const getDashboardStats = async (userId) => {
       jobPostings,
       placedResult,
       nominationStatistics,
+      facultyResult,
+      internshipsTableRes,
     ] = await Promise.all([
-      getActivePlacementDrivesCount(),
-      getCompanyDirectoryCount(),
+      getCollegeActiveDrivesCount(college.id),
+      getCollegeCompaniesCount(college.id),
       getJobPostingsCount(),
       pool.query(
         `SELECT COUNT(*)::int AS count
@@ -396,9 +400,53 @@ export const getDashboardStats = async (userId) => {
         [college.id]
       ),
       getNominationStatistics(college.id),
+      pool.query(
+        `SELECT
+           CASE
+             WHEN COALESCE(SUM(ds.total_faculty), 0) > 0 THEN SUM(ds.total_faculty)::int
+             ELSE COUNT(DISTINCT NULLIF(TRIM(d.hod), ''))::int
+           END AS count
+         FROM departments d
+         LEFT JOIN department_statistics ds ON ds.department_id = d.id
+         WHERE COALESCE(d.is_active, TRUE) = TRUE
+           AND (
+             d.college_id = $1
+             OR d.id IN (
+               SELECT DISTINCT department_id
+               FROM students
+               WHERE college_id = $1 AND department_id IS NOT NULL
+             )
+             OR d.name IN (
+               SELECT DISTINCT department
+               FROM students
+               WHERE college_id = $1 AND department IS NOT NULL
+             )
+           )`,
+        [college.id]
+      ),
+      pool.query(`SELECT to_regclass('public.internships') AS tbl`),
     ]);
 
     const placements = placedResult.rows[0].count;
+    const facultyCount = parseInt(facultyResult.rows[0]?.count || 0, 10);
+    let internshipsStat = {
+      id: 11,
+      title: 'Internships',
+      value: 'N/A',
+      unavailable: true,
+      message: 'Internship tracking is not configured in the database schema.',
+    };
+    if (internshipsTableRes.rows[0]?.tbl) {
+      const intRes = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM internships WHERE college_id = $1`,
+        [college.id]
+      );
+      internshipsStat = {
+        id: 11,
+        title: 'Internships',
+        value: String(parseInt(intRes.rows[0]?.count || 0, 10)),
+      };
+    }
 
     const placementRate =
       totalStudents > 0
@@ -489,6 +537,12 @@ export const getDashboardStats = async (userId) => {
         title: 'Shortlisted',
         value: String(nominationStatistics.total_shortlisted),
       },
+      {
+        id: 10,
+        title: 'Faculty',
+        value: String(facultyCount),
+      },
+      internshipsStat,
     ];
 
     return {

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { pool } from "../config/db.js";
+import { assertSafeDemoSeedExecution } from "../utils/demoSeedGuard.js";
+
+assertSafeDemoSeedExecution("seedMentorDemoData.js");
 
 const mentorUserIdArg = process.argv.find((arg) => arg.startsWith("--mentor-user-id="));
 const mentorUserId = Number(mentorUserIdArg?.split("=")[1]);

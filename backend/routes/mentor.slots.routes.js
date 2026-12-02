@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
+import { isStage2MockEnabled } from "../config/testMockConfig.js";
 import {
   cancelMentorSlotBooking,
   createMentorSlot,
@@ -98,11 +99,11 @@ router.get("/weekly", async (req, res, next) => {
     }
     const userRole = req.user.role;
     const userStudentId = String(req.user.studentId ?? req.user.id ?? "");
-    const isProduction = process.env.NODE_ENV === "production";
+    const useMocks = isStage2MockEnabled();
     const userRef = req.user.userId || req.user.id || req.user.uid;
 
     let dbSlots = [];
-    if (isProduction || isDatabaseUserReference(userRef)) {
+    if (!useMocks || isDatabaseUserReference(userRef)) {
       try {
         const result = await listMentorSlots(userRef, userRole);
         if (result && result.status >= 400) {
@@ -112,15 +113,15 @@ router.get("/weekly", async (req, res, next) => {
           dbSlots = result.slots;
         }
       } catch (error) {
-        if (isProduction || !isConnectionError(error)) {
+        if (!useMocks || !isConnectionError(error)) {
           return res.status(500).json({ success: false, message: "Failed to load slots" });
         }
       }
     }
 
-    const combined = isProduction
-      ? dbSlots
-      : [...mockSlots, ...dbSlots.filter((d) => !mockSlots.some((m) => m.id === d.id))];
+    const combined = useMocks
+      ? [...mockSlots, ...dbSlots.filter((d) => !mockSlots.some((m) => m.id === d.id))]
+      : dbSlots;
 
     if (userRole === "student") {
       const sanitized = combined.map((s) => {
@@ -156,10 +157,10 @@ router.post("/", roleMiddleware("mentor", "admin"), async (req, res, next) => {
       return res.status(400).json({ success: false, message: "A valid slot date is required" });
     }
 
-    const isProduction = process.env.NODE_ENV === "production";
+    const useMocks = isStage2MockEnabled();
     const userRef = req.user.userId || req.user.id || req.user.uid;
 
-    if (isProduction || isDatabaseUserReference(userRef)) {
+    if (!useMocks || isDatabaseUserReference(userRef)) {
       try {
         const result = await createMentorSlot(userRef, req.body);
         if (result && result.status) {
@@ -170,13 +171,13 @@ router.post("/", roleMiddleware("mentor", "admin"), async (req, res, next) => {
           });
         }
       } catch (error) {
-        if (isProduction || !isConnectionError(error)) {
+        if (!useMocks || !isConnectionError(error)) {
           return res.status(500).json({ success: false, message: "Failed to create slot" });
         }
       }
     }
 
-    if (isProduction) {
+    if (!useMocks) {
       return res.status(500).json({ success: false, message: "Slot creation service unavailable" });
     }
 
@@ -203,11 +204,8 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
       return res.status(400).json({ success: false, message: "Valid slotId is required" });
     }
 
-    const isProduction = process.env.NODE_ENV === "production";
-    if (slotId.startsWith("slot-") || mockBookings[slotId]) {
-      if (isProduction) {
-        return res.status(404).json({ success: false, message: "Booking not found for this slot" });
-      }
+    const useMocks = isStage2MockEnabled();
+    if (useMocks && (slotId.startsWith("slot-") || mockBookings[slotId])) {
       const booking = mockBookings[slotId];
       if (!booking) {
         return res.status(404).json({ success: false, message: "Booking not found for this slot" });
@@ -240,7 +238,7 @@ router.get("/bookings/:slotId", roleMiddleware("mentor", "admin", "student"), as
 
 router.post("/bookings", roleMiddleware("mentor", "admin", "student"), async (req, res, next) => {
   try {
-    const isProduction = process.env.NODE_ENV === "production";
+    const useMocks = isStage2MockEnabled();
     const { slotId, notes, email } = req.body || {};
     const isStudent = req.user?.role === "student";
     const authStudentId = String(req.user?.studentId ?? req.user?.id ?? "");
@@ -256,10 +254,7 @@ router.post("/bookings", roleMiddleware("mentor", "admin", "student"), async (re
           ? req.body.studentName.trim()
           : authStudentName);
 
-    if (slotId && String(slotId).startsWith("slot-")) {
-      if (isProduction) {
-        return res.status(404).json({ success: false, message: "Slot not found" });
-      }
+    if (useMocks && slotId && String(slotId).startsWith("slot-")) {
       const slot = mockSlots.find((s) => String(s.id) === String(slotId));
       if (!slot) return res.status(404).json({ success: false, message: "Slot not found" });
       if (slot.status === "Booked") return res.status(400).json({ success: false, message: "Slot is already booked" });
@@ -317,11 +312,8 @@ router.post("/bookings/:bookingId/cancel", roleMiddleware("mentor", "admin", "st
       return res.status(400).json({ success: false, message: "Valid bookingId is required" });
     }
 
-    const isProduction = process.env.NODE_ENV === "production";
-    if (bookingId.startsWith("booking-") || Object.values(mockBookings).some((b) => b.bookingId === bookingId)) {
-      if (isProduction) {
-        return res.status(404).json({ success: false, message: "Booking not found" });
-      }
+    const useMocks = isStage2MockEnabled();
+    if (useMocks && (bookingId.startsWith("booking-") || Object.values(mockBookings).some((b) => b.bookingId === bookingId))) {
       const matchingSlotKey = Object.keys(mockBookings).find((k) => mockBookings[k]?.bookingId === bookingId);
       if (!matchingSlotKey) {
         return res.status(404).json({ success: false, message: "Booking not found" });

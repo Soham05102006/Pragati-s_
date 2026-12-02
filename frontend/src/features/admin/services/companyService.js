@@ -1,5 +1,4 @@
 import api from "../../../services/api";
-import { mockCompanies, mockActiveDrives, mockRankings } from "../adminCompanyMockData";
 
 const normalizeCompany = (company) => {
   if (!company) return null;
@@ -23,26 +22,6 @@ const normalizeCompanies = (companies) => {
   return Array.isArray(companies)
     ? companies.map(normalizeCompany)
     : [];
-};
-
-const applyMockStatusUpdate = (companyId, payload) => {
-  const company = mockCompanies.find((c) => c.id === Number(companyId));
-  if (!company) return null;
-
-  company.status = payload.status;
-  if (!company.activityLogs) {
-    company.activityLogs = [];
-  }
-
-  company.activityLogs.unshift({
-    id: Date.now(),
-    action: `Company ${payload.status.charAt(0).toUpperCase() + payload.status.slice(1)}`,
-    actor: "Admin",
-    reason: payload.reason || "",
-    timestamp: new Date().toLocaleString(),
-  });
-
-  return normalizeCompany(company);
 };
 
 export const getCompanies = async (filters = {}) => {
@@ -138,33 +117,21 @@ export const getCompanyDrives = async (id) => {
 };
 
 export const getActiveDrives = async () => {
-  try {
-    // const response = await api.get("/companies/active-drives");
-    const response = await api.get("/v1/admin/company/active-drives");
-    return response.data?.companies ?? response.data?.drives ?? response.data ?? mockActiveDrives;
-  } catch (error) {
-    console.warn("Active drives API unavailable, using mock data", error?.message);
-    return mockActiveDrives;
-  }
+  const response = await api.get("/v1/admin/company/active-drives");
+  return response.data?.companies ?? response.data?.drives ?? response.data ?? [];
 };
 
 export const getCompanyRankings = async (filters = {}) => {
-  try {
-    const params = new URLSearchParams();
+  const params = new URLSearchParams();
 
-    if (filters.limit) params.append("limit", filters.limit);
-    if (filters.sort) params.append("sort", filters.sort);
+  if (filters.limit) params.append("limit", filters.limit);
+  if (filters.sort) params.append("sort", filters.sort);
 
-    const queryString = params.toString();
-    // const url = queryString ? `/companies/rankings?${queryString}` : "/companies/rankings";
-    const url = queryString
-      ? `/v1/admin/company/rankings?${queryString}`
-      : "/v1/admin/company/rankings";
+  const queryString = params.toString();
+  const url = queryString
+    ? `/v1/admin/company/rankings?${queryString}`
+    : "/v1/admin/company/rankings";
 
-    const response = await api.get(url);
-    return response.data?.rankings ?? response.data ?? mockRankings;
-  } catch (error) {
-    console.warn("Company rankings API unavailable, using mock data", error?.message);
-    return mockRankings;
-  }
+  const response = await api.get(url);
+  return response.data?.rankings ?? response.data ?? [];
 };

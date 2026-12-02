@@ -3,94 +3,11 @@ import {
   getSupportTicketsByCollege,
   getSupportTicketById,
 } from '../models/collegeSupportTickets.model.js';
-import { pool } from '../config/db.js';
+import { resolveCollegeId } from '../services/collegeContext.service.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const resolveCollegeId = async (user) => {
-  if (!user) return null;
-  try {
-    // If role is explicitly provided and not college/admin, fail closed immediately
-    if (user.role && user.role !== 'college' && user.role !== 'admin') {
-      return null;
-    }
-
-    const rawId = user.id ?? user.userId ?? user.uid;
-    const numericId = parseInt(rawId, 10);
-
-    if (Number.isSafeInteger(numericId) && numericId > 0) {
-      // Direct college_id if already present on token
-      if (user.collegeId && Number.isSafeInteger(Number(user.collegeId))) {
-        return Number(user.collegeId);
-      }
-      if (user.college_id && Number.isSafeInteger(Number(user.college_id))) {
-        return Number(user.college_id);
-      }
-
-      // Step 1: Prioritize matching authenticated user's auth_user_id against colleges.user_id
-      const resViaAuth = await pool.query(
-        `SELECT c.id FROM colleges c
-         JOIN users u ON c.user_id::text = u.auth_user_id::text
-         WHERE u.id = $1
-           AND u.role = 'college'`,
-        [numericId]
-      );
-
-      // Ambiguous multiple colleges: fail closed
-      if (resViaAuth.rows.length > 1) {
-        console.error(
-          `[SECURITY] Ambiguous college identity in resolveCollegeId: User ${numericId} matched ${resViaAuth.rows.length} colleges. Failing closed.`
-        );
-        return null;
-      }
-
-      if (resViaAuth.rows.length === 1) {
-        return resViaAuth.rows[0].id;
-      }
-
-      // Step 2: Fallback to direct c.user_id = u.id with role enforcement
-      const resViaDirect = await pool.query(
-        `SELECT c.id FROM colleges c
-         JOIN users u ON c.user_id = u.id
-         WHERE u.id = $1
-           AND u.role = 'college'`,
-        [numericId]
-      );
-
-      if (resViaDirect.rows.length > 1) {
-        console.error(
-          `[SECURITY] Ambiguous college identity in resolveCollegeId direct match: User ${numericId} matched ${resViaDirect.rows.length} colleges. Failing closed.`
-        );
-        return null;
-      }
-
-      if (resViaDirect.rows.length === 1) {
-        return resViaDirect.rows[0].id;
-      }
-
-      // Non-college role or zero matches: fail closed (unsafe fallback eliminated)
-      return null;
-    }
-
-    if (user.email) {
-      const resByEmail = await pool.query(
-        `SELECT c.id FROM colleges c
-         JOIN users u ON LOWER(u.email) = LOWER(c.email) OR u.auth_user_id::text = c.user_id::text
-         WHERE LOWER(c.email) = LOWER($1)
-           AND u.role = 'college'`,
-        [user.email]
-      );
-      if (resByEmail.rows.length === 1) return resByEmail.rows[0].id;
-      if (resByEmail.rows.length > 1) {
-        console.error(`[SECURITY] Ambiguous college identity by email: ${user.email}. Failing closed.`);
-        return null;
-      }
-    }
-  } catch (err) {
-    console.error('resolveCollegeId error:', err.message);
-  }
-  return null;
-};
+export { resolveCollegeId };
 
 export const submitTicket = async (req, res) => {
   try {

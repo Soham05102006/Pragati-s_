@@ -38,7 +38,7 @@ const getStudentInterviews = async (user) => {
   const studentId = await resolveStudentId(user);
   const result = await pool.query(
     `${baseInterviewQuery}
-     WHERE i.student_id = $1
+     WHERE COALESCE(i.student_id, sdp.student_id) = $1
      ORDER BY i.scheduled_at ASC NULLS LAST, i.id DESC`,
     [studentId],
   );
@@ -50,7 +50,7 @@ const getInterview = async (user, interviewId) => {
   const studentId = await resolveStudentId(user);
   const result = await pool.query(
     `${baseInterviewQuery}
-     WHERE i.id = $1 AND i.student_id = $2
+     WHERE i.id = $1 AND COALESCE(i.student_id, sdp.student_id) = $2
      LIMIT 1`,
     [interviewId, studentId],
   );
@@ -81,10 +81,18 @@ const confirmInterview = async (user, interviewId) => {
 
   const studentId = await resolveStudentId(user);
   const result = await pool.query(
-    `UPDATE interviews
+    `UPDATE interviews i
      SET status = 'confirmed', confirmed_at = NOW(), updated_at = NOW()
-     WHERE id = $1 AND student_id = $2 AND LOWER(COALESCE(status, '')) IN ('scheduled', 'invited')
-     RETURNING id, status, confirmed_at AS "confirmedAt"`,
+     WHERE i.id = $1
+       AND (
+         i.student_id = $2
+         OR EXISTS (
+           SELECT 1 FROM student_drive_progress sdp
+           WHERE sdp.id = i.application_id AND sdp.student_id = $2
+         )
+       )
+       AND LOWER(COALESCE(i.status, '')) IN ('scheduled', 'invited')
+     RETURNING i.id, i.status, i.confirmed_at AS "confirmedAt"`,
     [interviewId, studentId],
   );
 

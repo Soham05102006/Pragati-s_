@@ -18,101 +18,8 @@ const getAvatarBgColor = (avatar) => {
   return "#3b82f6";
 };
 
-/* ---------- Resume Generator (rezi-style, with sample fallback data) ---------- */
+/* ---------- Resume Generator ---------- */
 
-const SAMPLE = {
-  phone: "+91 98765 43210",
-  location: "New Delhi, India",
-  degree: "Bachelor of Technology, Computer Science & Engineering",
-  graduationYear: "2026",
-  coursework:
-    "Data Structures, Algorithms, DBMS, Operating Systems, Computer Networks, Machine Learning",
-  skills: ["Python", "Java", "JavaScript", "C++", "SQL"],
-  tools: "React, Node.js, Express, Tailwind CSS, Git, GitHub, Postman, VS Code",
-  databases: "PostgreSQL, MySQL, MongoDB",
-  languages: "English (advanced), Hindi (native)",
-  experience: [
-    {
-      company: "TechNova Solutions, Remote",
-      date: "Jun 2025 - Aug 2025",
-      role: "Software Development Intern",
-      bullets: [
-        "Built REST APIs using Node.js and PostgreSQL, reducing response time by 30%",
-        "Developed responsive React components used across the company dashboard",
-      ],
-    },
-    {
-      company: "CodeCraft Labs, New Delhi",
-      date: "Jan 2025 - Mar 2025",
-      role: "Web Development Intern",
-      bullets: [
-        "Designed and shipped 6 landing pages with React and Tailwind CSS",
-        "Improved page load speed by 25% through code splitting and image optimization",
-      ],
-    },
-    {
-      company: "DataMinds Analytics, Remote",
-      date: "May 2024 - Jul 2024",
-      role: "Machine Learning Intern",
-      bullets: [
-        "Trained classification models in Python with 91% accuracy on a customer dataset",
-        "Prepared data cleaning pipelines using Pandas and NumPy",
-      ],
-    },
-  ],
-  projects: [
-    {
-      title: "Smart Recruitment Portal",
-      date: "Jan 2026",
-      bullets: [
-        "Built a full-stack hiring platform with candidate filtering, shortlisting and PDF export",
-        "Used React, Express and PostgreSQL with JWT based authentication",
-      ],
-    },
-    {
-      title: "SkyPulse Weather App",
-      date: "Oct 2025",
-      bullets: [
-        "Created a weather dashboard with live forecasts and charts using Open-Meteo and Chart.js",
-        "Stored search history and user preferences in PostgreSQL",
-      ],
-    },
-    {
-      title: "Netflix Clone",
-      date: "Aug 2025",
-      bullets: [
-        "Developed a streaming UI with movie browsing, search and watchlist features",
-        "Implemented backend APIs with Express and PostgreSQL",
-      ],
-    },
-  ],
-  leadership: [
-    {
-      title: "Technical Lead, College Coding Club",
-      date: "2024 - Present",
-      bullets: [
-        "Organized 5 coding workshops and a hackathon with 150+ participants",
-      ],
-    },
-  ],
-  certifications: [
-    {
-      certification_name: "Python for Data Science",
-      issuing_organization: "NPTEL",
-      issue_date: "Mar 2025",
-    },
-    {
-      certification_name: "Full Stack Web Development",
-      issuing_organization: "Coursera",
-      issue_date: "Nov 2024",
-    },
-    {
-      certification_name: "Oracle Certified Java Foundations Associate",
-      issuing_organization: "Oracle",
-      issue_date: "Jul 2024",
-    },
-  ],
-};
 const generateResumePdf = (candidate) => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
@@ -220,20 +127,19 @@ const generateResumePdf = (candidate) => {
     y += 5;
   };
 
-  /* ================= DATA (real data first, sample as fallback) ================= */
+  /* ================= DATA ================= */
 
-  const name = text(candidate.name) || "Candidate Name";
-  const email =
-    pick(candidate.email, `${name.toLowerCase().replace(/\s+/g, ".")}@example.com`);
-  const phone = pick(candidate.phone, SAMPLE.phone);
-  const location = pick(candidate.location, SAMPLE.location);
-  const college = pick(candidate.college, "Pragati Institute of Technology");
-  const degree = pick(candidate.degree, SAMPLE.degree);
-  const gradYear = pick(candidate.graduationYear, SAMPLE.graduationYear);
-  const skills = pickArray(candidate.skills, SAMPLE.skills);
-  const experience = pickArray(candidate.experience, SAMPLE.experience);
-  const projects = pickArray(candidate.projects, SAMPLE.projects);
-  const certs = pickArray(candidate.certifications, SAMPLE.certifications);
+  const name = text(candidate.name) || "Candidate";
+  const email = text(candidate.email);
+  const phone = text(candidate.phone);
+  const location = text(candidate.location);
+  const college = text(candidate.college);
+  const degree = text(candidate.degree);
+  const gradYear = text(candidate.graduationYear);
+  const skills = pickArray(candidate.skills, []);
+  const experience = pickArray(candidate.experience, []);
+  const projects = pickArray(candidate.projects, []);
+  const certs = pickArray(candidate.certifications, []);
 
   /* ================= HEADER ================= */
 
@@ -245,65 +151,65 @@ const generateResumePdf = (candidate) => {
     y += 9;
   });
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.text(
-    [email, phone, location].map(text).join("  \u2022  "),
-    margin + 1.5,
-    y
-  );
-  y += 6;
+  const contactLine = [email, phone, location].map(text).filter(Boolean).join("  \u2022  ");
+  if (contactLine) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text(contactLine, margin + 1.5, y);
+    y += 6;
+  }
 
   /* ================= EDUCATION ================= */
 
-  addSection("Education");
-  addRow(college, gradYear);
-  addItalic(
-    [text(degree), candidate.gpa ? `GPA: ${candidate.gpa} / 10.0` : "GPA: 8.5 / 10.0"]
+  if (college || degree || gradYear || candidate.gpa) {
+    addSection("Education");
+    if (college || gradYear) addRow(college || "College", gradYear);
+    const eduLine = [text(degree), candidate.gpa ? `GPA: ${candidate.gpa} / 10.0` : ""]
       .filter(Boolean)
-      .join(", ")
-  );
-addItalic(`Relevant coursework: ${SAMPLE.coursework}`);
+      .join(", ");
+    if (eduLine) addItalic(eduLine);
+  }
 
   /* ================= PROFESSIONAL EXPERIENCE ================= */
 
-  addSection("Professional Experience");
-  experience.forEach((exp) => {
-    addRow(exp.company, exp.date);
-    addItalic(exp.role);
-    (exp.bullets || []).forEach(addBullet);
-  });
+  if (experience.length > 0) {
+    addSection("Professional Experience");
+    experience.forEach((exp) => {
+      addRow(exp.company, exp.date);
+      addItalic(exp.role);
+      (exp.bullets || []).forEach(addBullet);
+    });
+  }
 
-  /* ================= PROJECTS & EXTRACURRICULAR ================= */
+  /* ================= PROJECTS ================= */
 
-  addSection("Projects & Extracurricular");
-  projects.forEach((p) => {
-    addRow(p.title, p.date);
-    (p.bullets || []).forEach(addBullet);
-  });
-    SAMPLE.leadership.forEach((l) => {
-    addRow(l.title, l.date);
-    (l.bullets || []).forEach(addBullet);
-  });
+  if (projects.length > 0) {
+    addSection("Projects");
+    projects.forEach((p) => {
+      addRow(p.title, p.date);
+      (p.bullets || []).forEach(addBullet);
+    });
+  }
 
   /* ================= CERTIFICATIONS ================= */
 
-  addSection("Certifications");
-  certs.forEach((cert) => {
-    addRow(cert.certification_name, cert.issue_date);
-    addItalic(cert.issuing_organization);
-    if (cert.credential_id) addBullet(`Credential ID: ${cert.credential_id}`);
-    if (cert.credential_url) addBullet(`Credential URL: ${cert.credential_url}`);
-    if (cert.expiry_date) addBullet(`Expiry Date: ${cert.expiry_date}`);
-  });
+  if (certs.length > 0) {
+    addSection("Certifications");
+    certs.forEach((cert) => {
+      addRow(cert.certification_name, cert.issue_date);
+      addItalic(cert.issuing_organization);
+      if (cert.credential_id) addBullet(`Credential ID: ${cert.credential_id}`);
+      if (cert.credential_url) addBullet(`Credential URL: ${cert.credential_url}`);
+      if (cert.expiry_date) addBullet(`Expiry Date: ${cert.expiry_date}`);
+    });
+  }
 
   /* ================= SKILLS ================= */
 
+  if (skills.length > 0) {
     addSection("Skills");
-  addLabelLine("Programming languages: ", skills.join(", "));
-  addLabelLine("Frameworks / tools: ", SAMPLE.tools);
-  addLabelLine("Databases: ", SAMPLE.databases);
-  addLabelLine("Languages: ", SAMPLE.languages);
+    addLabelLine("Technical Skills: ", skills.join(", "));
+  }
 
   /* ================= SAVE ================= */
 

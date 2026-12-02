@@ -1,4 +1,6 @@
 require('dotenv').config();
+import { assertSafeDemoSeedExecution } from '../utils/demoSeedGuard.js';
+assertSafeDemoSeedExecution('scripts/seed.js');
 import connectDB from '../config/db.js';
 const sequelize = connectDB.sequelize;
 
