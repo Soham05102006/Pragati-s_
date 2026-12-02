@@ -28,6 +28,7 @@ import {
 import { useAuth } from "../../../../context/AuthContext";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 import { useTheme } from "../../../../context/ThemeContext";
+import ToastContainer from "../ToastContainer";
 import uptoskillsLogo from "../../../../assets/uptoskills-logo.jpg";
 export default function MentorLayout() {
   const { logout, user, token } = useAuth();
@@ -424,6 +425,7 @@ export default function MentorLayout() {
 
         {/* Inner Content Injection Frame */}
         <main className="w-full p-4 sm:p-6 flex-1">
+          <ToastContainer />
           <Outlet context={{ darkMode }} />
         </main>
       </div>

@@ -20,7 +20,7 @@ const useAdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const loadAll = async (range = timeRange) => {
+  const loadAll = async (range = timeRange, isCancelled = () => false) => {
     try {
       setLoading(true);
       const [statsRes, funnelRes, companyRes, collegeRes, activityRes, analyticsRes] =
@@ -33,6 +33,8 @@ const useAdminDashboard = () => {
           fetchExtendedAnalytics(range),
         ]);
 
+      if (isCancelled()) return;
+
       setStats(statsRes || { totalDrives: 0, totalStudents: 0, totalCompanies: 0, totalColleges: 0 });
       setFunnel(Array.isArray(funnelRes?.funnel) ? funnelRes.funnel : []);
       setCompanies(Array.isArray(companyRes?.companies) ? companyRes.companies : []);
@@ -41,15 +43,22 @@ const useAdminDashboard = () => {
       setAnalytics(analyticsRes || null);
       setError(null);
     } catch (err) {
+      if (isCancelled()) return;
       console.error("useAdminDashboard Error:", err);
       setError("Failed to load dashboard metrics from PostgreSQL");
     } finally {
-      setLoading(false);
+      if (!isCancelled()) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadAll(timeRange);
+    let cancelled = false;
+    loadAll(timeRange, () => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [timeRange]);
 
   return {

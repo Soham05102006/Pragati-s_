@@ -1,5 +1,20 @@
 import api from "../../../services/api";
 
+const pendingCompanyGets = new Map();
+
+const coalesceCompanyGet = (key, fetcher) => {
+  if (pendingCompanyGets.has(key)) {
+    return pendingCompanyGets.get(key);
+  }
+  const promise = Promise.resolve()
+    .then(fetcher)
+    .finally(() => {
+      pendingCompanyGets.delete(key);
+    });
+  pendingCompanyGets.set(key, promise);
+  return promise;
+};
+
 const normalizeCompany = (company) => {
   if (!company) return null;
 
@@ -25,46 +40,46 @@ const normalizeCompanies = (companies) => {
 };
 
 export const getCompanies = async (filters = {}) => {
-  try {
-    const params = new URLSearchParams();
+  const params = new URLSearchParams();
 
-    if (filters.name) params.append("name", filters.name);
-    if (filters.industry) params.append("industry", filters.industry);
-    if (filters.status) params.append("status", filters.status);
-    if (filters.page) params.append("page", filters.page);
-    if (filters.limit) params.append("limit", filters.limit);
+  if (filters.name) params.append("name", filters.name);
+  if (filters.industry) params.append("industry", filters.industry);
+  if (filters.status) params.append("status", filters.status);
+  if (filters.page) params.append("page", filters.page);
+  if (filters.limit) params.append("limit", filters.limit);
 
-    const queryString = params.toString();
-    // const url = queryString ? `/companies?${queryString}` : "/companies";
-    const url = queryString
-      ? `/v1/admin/company?${queryString}`
-      : "/v1/admin/company";
+  const queryString = params.toString();
+  const url = queryString
+    ? `/v1/admin/company?${queryString}`
+    : "/v1/admin/company";
 
-    const response = await api.get(url);
-    const companies =
-  response.data?.data ??
-  response.data?.companies ??
-  response.data ??
-  [];
-  console.log("Admin API Response:", response.data);
-console.log("Companies:", companies);
-    return normalizeCompanies(companies);
-  } catch (error) {
-    console.error("Company list API error:", error?.message);
-    throw error;
-  }
+  return coalesceCompanyGet(`list:${url}`, async () => {
+    try {
+      const response = await api.get(url);
+      const companies =
+        response.data?.data ??
+        response.data?.companies ??
+        response.data ??
+        [];
+      return normalizeCompanies(companies);
+    } catch (error) {
+      console.error("Company list API error:", error?.message);
+      throw error;
+    }
+  });
 };
 
 export const getCompanyById = async (id) => {
-  try {
-    // const response = await api.get(`/companies/${id}`);
-    const response = await api.get(`/v1/admin/company/${id}`);
-    const company = response.data?.company ?? response.data;
-    return normalizeCompany(company);
-  } catch (error) {
-    console.error("Company detail API error:", error?.message);
-    throw error;
-  }
+  return coalesceCompanyGet(`detail:${id}`, async () => {
+    try {
+      const response = await api.get(`/v1/admin/company/${id}`);
+      const company = response.data?.company ?? response.data;
+      return normalizeCompany(company);
+    } catch (error) {
+      console.error("Company detail API error:", error?.message);
+      throw error;
+    }
+  });
 };
 
 export const updateCompanyStatus = async (companyId, payload) => {
@@ -117,8 +132,10 @@ export const getCompanyDrives = async (id) => {
 };
 
 export const getActiveDrives = async () => {
-  const response = await api.get("/v1/admin/company/active-drives");
-  return response.data?.companies ?? response.data?.drives ?? response.data ?? [];
+  return coalesceCompanyGet("active-drives", async () => {
+    const response = await api.get("/v1/admin/company/active-drives");
+    return response.data?.companies ?? response.data?.drives ?? response.data ?? [];
+  });
 };
 
 export const getCompanyRankings = async (filters = {}) => {
@@ -132,6 +149,8 @@ export const getCompanyRankings = async (filters = {}) => {
     ? `/v1/admin/company/rankings?${queryString}`
     : "/v1/admin/company/rankings";
 
-  const response = await api.get(url);
-  return response.data?.rankings ?? response.data ?? [];
+  return coalesceCompanyGet(`rankings:${url}`, async () => {
+    const response = await api.get(url);
+    return response.data?.rankings ?? response.data ?? [];
+  });
 };

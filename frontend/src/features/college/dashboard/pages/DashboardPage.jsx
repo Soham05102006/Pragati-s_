@@ -103,6 +103,7 @@ const DashboardPage = () => {
     admissionsAnalytics,
     isLoading,
     error,
+    refresh,
   } = useDashboardData();
 
   const glassCard = darkMode
@@ -187,6 +188,30 @@ const DashboardPage = () => {
 
           </div>
         </header>
+
+        {error && !isLoading && (
+          <div
+            role="alert"
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border px-5 py-4 text-sm ${
+              darkMode
+                ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                : "bg-rose-50 border-rose-200 text-rose-700"
+            }`}
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={refresh}
+              className={`self-start sm:self-auto px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                darkMode
+                  ? "bg-rose-500/20 hover:bg-rose-500/30 text-rose-200"
+                  : "bg-white hover:bg-rose-100 border border-rose-200 text-rose-700"
+              }`}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
 
         {/* Statistics */}

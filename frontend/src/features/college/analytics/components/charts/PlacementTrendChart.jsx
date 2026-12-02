@@ -1,4 +1,5 @@
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import { EmptyState } from "../common/EmptyState";
 import { headingText, subtleText } from "../../utils/analyticsHelpers";
 
@@ -24,7 +25,7 @@ export const PlacementTrendChart = ({ data = [], darkMode = false }) => {
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Placement Trends</h4>
       <div className="w-full h-[220px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="tealGrad" x1="0" y1="0" x2="0" y2="1">
@@ -38,7 +39,7 @@ export const PlacementTrendChart = ({ data = [], darkMode = false }) => {
             <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#00bea3", strokeWidth: 1, strokeDasharray: "4 4" }} />
             <Area type="monotone" dataKey="placed" stroke="#00bea3" fill="url(#tealGrad)" strokeWidth={2.5} dot={{ r: 4, fill: "#00bea3", stroke: darkMode ? "#0D1119" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#00bea3", stroke: darkMode ? "#0D1119" : "#fff", strokeWidth: 2 }} />
           </AreaChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );

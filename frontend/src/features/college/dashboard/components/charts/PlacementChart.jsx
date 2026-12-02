@@ -2,11 +2,11 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 
 import ChartWrapper from "./ChartWrapper";
 
@@ -61,7 +61,7 @@ const PlacementChart = ({ data, darkMode }) => {
           No placement records are available for this college yet.
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <AreaChart
             data={chartData}
             margin={{ top: 15, right: 12, left: -18, bottom: 2 }}
@@ -114,7 +114,7 @@ const PlacementChart = ({ data, darkMode }) => {
               dot={{ r: 3, fill: "#38BDF8", strokeWidth: 0 }}
             />
           </AreaChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       )}
     </ChartWrapper>
   );

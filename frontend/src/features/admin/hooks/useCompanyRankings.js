@@ -23,7 +23,24 @@ export default function useCompanyRankings() {
     };
 
     useEffect(() => {
-        fetchRankings();
+        let active = true;
+        const load = async () => {
+            try {
+                setLoading(true);
+                const data = await getCompanyRankings();
+                if (active) setRankings(data);
+            } catch (error) {
+                if (active) {
+                    console.error("Error fetching company rankings:", error);
+                }
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
+        load();
+        return () => {
+            active = false;
+        };
     }, []);
 
     return {

@@ -19,8 +19,8 @@ import {
   Bar,
   XAxis,
   YAxis,
-  ResponsiveContainer,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 
 const PIE_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444"];
 const BAR_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6"];
@@ -400,7 +400,7 @@ const MentorDashboard = () => {
                 </Link>
               </div>
               <div style={{ width: "100%", height: 130, minWidth: 0 }}>
-                <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={130}>
+                <SafeResponsiveContainer minWidth={100} minHeight={130}>
                 <BarChart
                   data={data?.menteesByDomain || []}
                   layout="vertical"
@@ -431,7 +431,7 @@ const MentorDashboard = () => {
                     }}
                   />
                 </BarChart>
-              </ResponsiveContainer>
+                </SafeResponsiveContainer>
               </div>
             </div>
 

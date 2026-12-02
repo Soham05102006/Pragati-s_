@@ -1,4 +1,5 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import { EmptyState } from "../common/EmptyState";
 import { headingText, subtleText } from "../../utils/analyticsHelpers";
 
@@ -26,7 +27,7 @@ export const StudentPerformanceChart = ({ data = [], darkMode = false }) => {
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Student Performance by CGPA</h4>
       <div className="w-full h-[240px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={240}>
+        <SafeResponsiveContainer minWidth={100} minHeight={240}>
           <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#1F2A3D" : "#F3F4F6"} vertical={false} />
             <XAxis dataKey="range" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
@@ -36,7 +37,7 @@ export const StudentPerformanceChart = ({ data = [], darkMode = false }) => {
             <Bar dataKey="placed" name="Placed" fill="#00bea3" radius={[6, 6, 0, 0]} maxBarSize={30} />
             <Bar dataKey="unplaced" name="Unplaced" fill="#8FB4F5" radius={[6, 6, 0, 0]} maxBarSize={30} />
           </BarChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );

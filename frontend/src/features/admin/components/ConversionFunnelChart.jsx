@@ -1,7 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
@@ -10,6 +9,7 @@ import {
   Tooltip,
   Cell,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { ChevronRight, UserCheck, ArrowUpRight } from "lucide-react";
 
 const ConversionFunnelChart = ({ funnel = [], darkMode = false }) => {
@@ -97,7 +97,7 @@ const ConversionFunnelChart = ({ funnel = [], darkMode = false }) => {
 
       {/* Main Bar Funnel */}
       <div className="w-full h-[220px] min-w-0">
-        <ResponsiveContainer width="100%" height={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={200}>
           <BarChart
             data={safeFunnel}
             layout="vertical"
@@ -167,7 +167,7 @@ const ConversionFunnelChart = ({ funnel = [], darkMode = false }) => {
               ))}
             </Bar>
           </BarChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
 
       {/* Footer Navigation */}

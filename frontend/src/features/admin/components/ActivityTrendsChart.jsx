@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
   XAxis,
@@ -10,6 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { TrendingUp, ArrowUpRight } from "lucide-react";
 
 const ActivityTrendsChart = ({
@@ -190,7 +190,7 @@ const ActivityTrendsChart = ({
         </div>
       ) : (
         <div className="w-full min-w-0 h-[280px] sm:h-[320px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <SafeResponsiveContainer minWidth={100} minHeight={260}>
             <AreaChart
               data={safeData}
               margin={{
@@ -318,7 +318,7 @@ const ActivityTrendsChart = ({
                 />
               )}
             </AreaChart>
-          </ResponsiveContainer>
+          </SafeResponsiveContainer>
         </div>
       )}
     </div>

@@ -437,15 +437,22 @@ export const getDashboardStats = async (userId) => {
       message: 'Internship tracking is not configured in the database schema.',
     };
     if (internshipsTableRes.rows[0]?.tbl) {
-      const intRes = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM internships WHERE college_id = $1`,
-        [college.id]
+      const colCheck = await pool.query(
+        `SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'internships' AND column_name = 'college_id'
+         LIMIT 1`
       );
-      internshipsStat = {
-        id: 11,
-        title: 'Internships',
-        value: String(parseInt(intRes.rows[0]?.count || 0, 10)),
-      };
+      if (colCheck.rows.length > 0) {
+        const intRes = await pool.query(
+          `SELECT COUNT(*)::int AS count FROM internships WHERE college_id = $1`,
+          [college.id]
+        );
+        internshipsStat = {
+          id: 11,
+          title: 'Internships',
+          value: String(parseInt(intRes.rows[0]?.count || 0, 10)),
+        };
+      }
     }
 
     const placementRate =
@@ -807,7 +814,7 @@ export const getPlacementAnalytics = async (userId) => {
         COALESCE(
           AVG(
             NULLIF(
-              regexp_replace(package, '[^0-9.]', '', 'g'),
+              (regexp_match(COALESCE(package, ''), '([0-9]+(?:\.[0-9]+)?)'))[1],
               ''
             )::numeric
           ),

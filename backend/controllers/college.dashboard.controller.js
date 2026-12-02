@@ -11,8 +11,8 @@ import { resolveUserIntId } from "../utils/userResolver.js";
 
 export const getDashboardData = async (req, res, next) => {
   try {
-    const userId = req.user.userId;
-    const intUserId = await resolveUserIntId(userId);
+    const rawUserId = req.user?.id ?? req.user?.uid ?? req.user?.userId;
+    const intUserId = await resolveUserIntId(rawUserId);
     // We pass intUserId to all services so they can filter by the specific college
     const [
       overview,
@@ -31,10 +31,6 @@ export const getDashboardData = async (req, res, next) => {
       getRevenueAnalyticsservices(intUserId),
       getAdmissionsAnalyticsservices(intUserId)
     ]);
-
-    //fake
-    console.log("Dashboard userId:", userId);
-     console.log("Dashboard intUserId:", intUserId);
 
     return res.status(200).json({
       success: true,

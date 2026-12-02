@@ -1,6 +1,7 @@
 import {
-  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis,
 } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import ChartWrapper from "./ChartWrapper";
 
 const RevenueTooltip = ({ active, payload, label, darkMode }) => {
@@ -50,7 +51,7 @@ const RevenueChart = ({ data, darkMode }) => {
             </div>
           )}
           <div className="min-h-0 flex-1">
-            <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={180}>
+            <SafeResponsiveContainer minWidth={100} minHeight={180}>
               <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -18, bottom: 2 }}>
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
@@ -64,7 +65,7 @@ const RevenueChart = ({ data, darkMode }) => {
                 <Tooltip content={<RevenueTooltip darkMode={darkMode} />} />
                 <Area type="natural" dataKey="revenue" stroke="#34D399" strokeWidth={3} fill="url(#revenueGradient)" activeDot={{ r: 5 }} />
               </AreaChart>
-            </ResponsiveContainer>
+            </SafeResponsiveContainer>
           </div>
         </div>
       ) : (

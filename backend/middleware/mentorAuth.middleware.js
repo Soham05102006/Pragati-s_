@@ -23,12 +23,23 @@ const mentorAuth = async (req, res, next) => {
       });
     }
 
-    const rawId = decoded.userId || decoded.id || decoded.uid;
+    const rawId = decoded.id ?? decoded.uid ?? decoded.userId;
     const resolvedUserId = await resolveUserIntId(rawId);
 
+    if (!Number.isInteger(resolvedUserId) || resolvedUserId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid token",
+      });
+    }
+
     const mentorRes = await pool.query(
-      `SELECT id, is_active FROM mentors WHERE user_id = $1 OR id = $1 LIMIT 1`,
-      [resolvedUserId || rawId]
+      `SELECT id, is_active
+       FROM mentors
+       WHERE user_id = $1 OR id = $1
+       ORDER BY CASE WHEN user_id = $1 THEN 0 ELSE 1 END
+       LIMIT 1`,
+      [resolvedUserId]
     );
 
     if (mentorRes.rows.length === 0 || !mentorRes.rows[0].is_active) {

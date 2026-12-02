@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
@@ -11,6 +10,7 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { Building2, ArrowUpRight } from "lucide-react";
 
 const CompanyPerformanceBarChart = ({
@@ -142,7 +142,7 @@ const CompanyPerformanceBarChart = ({
         </div>
       ) : (
         <div className="w-full min-w-0 h-[320px] sm:h-[340px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <SafeResponsiveContainer minWidth={100} minHeight={280}>
             <BarChart
               data={displayData}
               layout="vertical"
@@ -249,7 +249,7 @@ const CompanyPerformanceBarChart = ({
                 />
               )}
             </BarChart>
-          </ResponsiveContainer>
+          </SafeResponsiveContainer>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import {
-  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis,
 } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import ChartWrapper from "./ChartWrapper";
 
 const CustomTooltip = ({ active, payload, label, darkMode }) => {
@@ -33,7 +34,7 @@ const AdmissionsChart = ({ data, darkMode }) => {
           No admission records are available for the selected period.
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -18, bottom: 2 }}>
             <defs>
               <linearGradient id="admissionsGradient" x1="0" y1="0" x2="0" y2="1">
@@ -56,7 +57,7 @@ const AdmissionsChart = ({ data, darkMode }) => {
               dot={{ r: 3, fill: "#60A5FA", strokeWidth: 0 }}
             />
           </AreaChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       )}
     </ChartWrapper>
   );

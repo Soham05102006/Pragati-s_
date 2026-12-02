@@ -2,7 +2,6 @@
 import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
@@ -11,6 +10,7 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { GraduationCap, ArrowUpRight } from "lucide-react";
 
 const CollegeParticipationChart = ({
@@ -126,7 +126,7 @@ const CollegeParticipationChart = ({
               minWidth: "100%",
             }}
           >
-            <ResponsiveContainer width="100%" height="100%">
+            <SafeResponsiveContainer minWidth={100} minHeight={280}>
              <BarChart
   data={safeColleges}
   margin={{
@@ -216,7 +216,7 @@ const CollegeParticipationChart = ({
                   maxBarSize={22}
                 />
               </BarChart>
-            </ResponsiveContainer>
+            </SafeResponsiveContainer>
           </div>
         ) : (
           <div

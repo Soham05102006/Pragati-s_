@@ -2,13 +2,13 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   PieChart,
   Pie,
   Cell,
   Sector,
   Tooltip,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { GraduationCap, ArrowUpRight } from "lucide-react";
 
 const COLORS = [
@@ -143,7 +143,7 @@ const DepartmentDonutChart = ({ data = [], darkMode = false }) => {
 
             {/* Donut Chart */}
             <div className="relative w-full h-[220px]">
-              <ResponsiveContainer width="100%" height="100%">
+              <SafeResponsiveContainer minWidth={100} minHeight={200}>
                 <PieChart>
                   <Tooltip
                     contentStyle={{
@@ -194,7 +194,7 @@ const DepartmentDonutChart = ({ data = [], darkMode = false }) => {
                     ))}
                   </Pie>
                 </PieChart>
-              </ResponsiveContainer>
+              </SafeResponsiveContainer>
 
               {/* Center Label - Number Only */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

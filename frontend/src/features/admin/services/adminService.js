@@ -2,6 +2,20 @@ import api from "../../../services/api";
 
 // Use the shared axios client from src/services/api.js
 const API = api;
+const pendingDashboardGets = new Map();
+
+const coalesceDashboardGet = (key, fetcher) => {
+  if (pendingDashboardGets.has(key)) {
+    return pendingDashboardGets.get(key);
+  }
+  const promise = Promise.resolve()
+    .then(fetcher)
+    .finally(() => {
+      pendingDashboardGets.delete(key);
+    });
+  pendingDashboardGets.set(key, promise);
+  return promise;
+};
 
 const getConfig = () => ({
   headers: {
@@ -281,36 +295,42 @@ export const suspendCollege = async (id, reason) => {
   }
 };
 export const fetchDashboardStats = async () => {
-  try {
-    const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
-    return response.data;
-  } catch (error) {
-    console.warn("fetchDashboardStats error:", error?.message || error);
-    return null;
-  }
+  return coalesceDashboardGet("dashboard:stats", async () => {
+    try {
+      const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
+      return response.data;
+    } catch (error) {
+      console.warn("fetchDashboardStats error:", error?.message || error);
+      return null;
+    }
+  });
 };
 
 export const fetchDashboardFunnel = async () => {
-  try {
-    const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
-    return response.data;
-  } catch (error) {
-    console.warn("fetchDashboardFunnel error:", error?.message || error);
-    return { funnel: [] };
-  }
+  return coalesceDashboardGet("dashboard:funnel", async () => {
+    try {
+      const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
+      return response.data;
+    } catch (error) {
+      console.warn("fetchDashboardFunnel error:", error?.message || error);
+      return { funnel: [] };
+    }
+  });
 };
 
 export const fetchCompanyStats = async () => {
-  try {
-    const response = await API.get(
-      "/api/v1/admin/dashboard/company-stats",
-      getConfig(),
-    );
-    return response.data;
-  } catch (error) {
-    console.warn("fetchCompanyStats error:", error?.message || error);
-    return { companies: [] };
-  }
+  return coalesceDashboardGet("dashboard:company-stats", async () => {
+    try {
+      const response = await API.get(
+        "/api/v1/admin/dashboard/company-stats",
+        getConfig(),
+      );
+      return response.data;
+    } catch (error) {
+      console.warn("fetchCompanyStats error:", error?.message || error);
+      return { companies: [] };
+    }
+  });
 };
 
 export const fetchCollegePerformance = async () => {

@@ -1,4 +1,5 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import { EmptyState } from "../common/EmptyState";
 import { headingText, subtleText } from "../../utils/analyticsHelpers";
 
@@ -24,7 +25,7 @@ export const DepartmentAnalyticsChart = ({ data = [], darkMode = false }) => {
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Department Placement %</h4>
       <div className="w-full h-[220px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#1F2A3D" : "#F3F4F6"} vertical={false} />
             <XAxis dataKey="dept" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
@@ -32,7 +33,7 @@ export const DepartmentAnalyticsChart = ({ data = [], darkMode = false }) => {
             <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "rgba(0,190,163,0.08)" : "rgba(0,190,163,0.06)" }} />
             <Bar dataKey="rate" fill="#00bea3" radius={[6, 6, 0, 0]} maxBarSize={36} />
           </BarChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );

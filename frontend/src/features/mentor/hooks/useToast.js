@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
+import { useAuth } from "../../../context/AuthContext";
 
 import {
   getRecentNotifications,
@@ -24,6 +25,7 @@ const NotificationSchema = z.object({
 
 export default function useToast() {
   const navigate = useNavigate();
+  const { userRole, isAuthenticated } = useAuth();
 
   const [notifications, setNotifications] = useState([]);
 
@@ -82,6 +84,10 @@ export default function useToast() {
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated || userRole !== "mentor") {
+      return;
+    }
+
     if (hasLoaded.current) {
       return;
     }
@@ -116,7 +122,7 @@ export default function useToast() {
       Object.values(timeoutRefs.current).forEach(clearTimeout);
       timeoutRefs.current = {};
     };
-  }, [navigate, addToast]);
+  }, [isAuthenticated, userRole, navigate, addToast]);
 
   return {
     notifications,

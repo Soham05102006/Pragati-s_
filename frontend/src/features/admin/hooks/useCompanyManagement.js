@@ -82,8 +82,32 @@ export default function useCompanyManagement() {
   }, []);
 
   useEffect(() => {
-    fetchCompanies();
-  }, [fetchCompanies]);
+    let active = true;
+    const loadInitialCompanies = async () => {
+      try {
+        setLoading(true);
+        const data = await getCompanies();
+        if (!active) return;
+        const list = Array.isArray(data) ? data : data?.companies || [];
+        setCompanies(
+          list.map((c) => ({
+            ...c,
+            status: (c.status || "pending").toLowerCase(),
+          }))
+        );
+      } catch (error) {
+        if (active) {
+          console.error("Error fetching companies:", error);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadInitialCompanies();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return {
     companies,

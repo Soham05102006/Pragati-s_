@@ -1,4 +1,5 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import { EmptyState } from "../common/EmptyState";
 import { headingText, subtleText } from "../../utils/analyticsHelpers";
 
@@ -24,7 +25,7 @@ export const HiringTrendChart = ({ data = [], darkMode = false }) => {
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${subtleText(darkMode)}`}>Hiring Trajectory</h4>
       <div className="w-full h-[220px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#1F2A3D" : "#F3F4F6"} vertical={false} />
             <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} stroke={darkMode ? "#6B7280" : "#9CA3AF"} />
@@ -32,7 +33,7 @@ export const HiringTrendChart = ({ data = [], darkMode = false }) => {
             <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ stroke: "#8FB4F5", strokeWidth: 1, strokeDasharray: "4 4" }} />
             <Line type="monotone" dataKey="hired" stroke="#8FB4F5" strokeWidth={2.5} dot={{ r: 4, fill: "#8FB4F5", stroke: darkMode ? "#0D1119" : "#fff", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#8FB4F5", stroke: darkMode ? "#0D1119" : "#fff", strokeWidth: 2 }} />
           </LineChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );

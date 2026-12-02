@@ -1,4 +1,5 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
+import SafeResponsiveContainer from "../../../../../components/common/SafeResponsiveContainer";
 import { EmptyState } from "../common/EmptyState";
 import { headingText, subtleText } from "../../utils/analyticsHelpers";
 
@@ -25,7 +26,7 @@ export const PackageDistributionChart = ({ data = [], darkMode = false }) => {
     }`}>
       <h4 className={`text-xs font-bold uppercase tracking-wider mb-1 ${subtleText(darkMode)}`}>Package Distribution</h4>
       <div className="w-full h-[220px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={220}>
+        <SafeResponsiveContainer minWidth={100} minHeight={220}>
           <PieChart>
             <Pie data={data} cx="50%" cy="45%" innerRadius={45} outerRadius={65} paddingAngle={3} dataKey="count" nameKey="range">
               {data.map((_, i) => (
@@ -35,7 +36,7 @@ export const PackageDistributionChart = ({ data = [], darkMode = false }) => {
             <Tooltip content={<CustomTooltip darkMode={darkMode} />} />
             <Legend iconSize={8} wrapperStyle={{ fontSize: "11px", paddingTop: "5px" }} />
           </PieChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );

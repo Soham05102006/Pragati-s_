@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ResponsiveContainer,
   PieChart,
   Pie,
   Cell,
   Tooltip,
   Sector,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 import { Users2, ArrowUpRight } from "lucide-react";
 
 const STAKEHOLDER_COLORS = {
@@ -120,8 +120,8 @@ const StakeholderPieChart = ({ data = [], darkMode = false }) => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-4">
           {/* Centered Donut Visualization */}
-          <div className="relative w-full h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="relative w-full min-w-0 h-[220px]">
+            <SafeResponsiveContainer minWidth={100} minHeight={200}>
               <PieChart>
                 <Pie
                   activeIndex={activeIndex}
@@ -173,7 +173,7 @@ const StakeholderPieChart = ({ data = [], darkMode = false }) => {
                   ]}
                 />
               </PieChart>
-            </ResponsiveContainer>
+            </SafeResponsiveContainer>
 
             {/* Centered Dynamic Focus Counter */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">

@@ -2,7 +2,6 @@ import "./../styles/candidateFunnelChart.css";
 import { useTheme } from "../../../context/ThemeContext";
 
 import {
-  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
@@ -11,6 +10,7 @@ import {
   CartesianGrid,
   Cell,
 } from "recharts";
+import SafeResponsiveContainer from "../../../components/common/SafeResponsiveContainer";
 
 const COLORS = [
   "#6366F1",
@@ -30,7 +30,7 @@ const CandidateFunnelChart = ({ data }) => {
       </div>
 
       <div className="chart-wrapper w-full h-[300px] min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
+        <SafeResponsiveContainer minWidth={100} minHeight={300}>
           <BarChart
   data={data || []}
   barCategoryGap={28}
@@ -90,7 +90,7 @@ const CandidateFunnelChart = ({ data }) => {
               ))}
             </Bar>
           </BarChart>
-        </ResponsiveContainer>
+        </SafeResponsiveContainer>
       </div>
     </div>
   );
