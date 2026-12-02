@@ -21,199 +21,221 @@ const getAvatarBgColor = (avatar) => {
 /* ---------- Resume Generator ---------- */
 
 const generateResumePdf = (candidate) => {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-
-  const margin = 20;
+  const margin = 18;
   const rightX = pageWidth - margin;
-  const contentWidth = pageWidth - margin * 2;
-  const bottomLimit = pageHeight - 15;
+  const contentWidth = rightX - margin;
+  const bottomLimit = pageHeight - 16;
+  let y = 22;
 
-  let y = 28;
+  const clean = (value) => {
+    if (value === null || value === undefined) return '';
+    if (Array.isArray(value)) return value.map(clean).filter(Boolean).join(', ');
+    if (typeof value === 'object') return '';
+    return String(value).trim();
+  };
 
-  const text = (v) => String(v ?? "").trim();
-  const pick = (value, fallback) => (text(value) ? value : fallback);
-  const pickArray = (value, fallback) =>
-    Array.isArray(value) && value.length ? value : fallback;
-
-  const ensure = (h = 6) => {
-    if (y + h > bottomLimit) {
+  const first = (...values) => values.map(clean).find(Boolean) || '';
+  const asArray = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
+  const dateOf = (item) => first(item?.date, item?.duration, item?.period, item?.issue_date, item?.graduationYear);
+  const addPageIfNeeded = (height = 5) => {
+    if (y + height > bottomLimit) {
       doc.addPage();
-      y = 20;
+      y = 18;
     }
   };
-
-  const bulletDot = (x, yy) => {
-    doc.setFillColor(0, 0, 0);
-    doc.circle(x, yy - 1, 0.55, "F");
+  const setText = (font = 'normal', size = 8.5) => {
+    doc.setFont('helvetica', font);
+    doc.setFontSize(size);
+    doc.setTextColor(0, 0, 0);
   };
-
+  const writeWrapped = (value, x, maxWidth, lineHeight = 4) => {
+    const valueText = clean(value);
+    if (!valueText) return;
+    const lines = doc.splitTextToSize(valueText, maxWidth);
+    lines.forEach((line) => {
+      addPageIfNeeded(lineHeight + 1);
+      doc.text(line, x, y);
+      y += lineHeight;
+    });
+  };
   const addSection = (heading) => {
-    ensure(14);
-    y += 4;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(0, 0, 0);
+    addPageIfNeeded(13);
+    y += 3;
+    setText('normal', 8.5);
     doc.text(heading.toUpperCase(), margin, y);
-    y += 2;
-    doc.setDrawColor(60, 60, 60);
-    doc.setLineWidth(0.3);
+    y += 2.2;
+    doc.setDrawColor(70, 70, 70);
+    doc.setLineWidth(0.25);
     doc.line(margin, y, rightX, y);
-    y += 6;
+    y += 5.5;
   };
-
-  const addRow = (left, right) => {
-    ensure(6);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.setTextColor(0, 0, 0);
-    const lines = doc.splitTextToSize(text(left), contentWidth - 32);
-    doc.text(lines[0] || "", margin + 1.5, y);
-    if (text(right)) doc.text(text(right), rightX - 1.5, y, { align: "right" });
+  const addRow = (left, right = '') => {
+    if (!clean(left) && !clean(right)) return;
+    addPageIfNeeded(6);
+    setText('bold', 8.7);
+    const rightText = clean(right);
+    const rightWidth = rightText ? doc.getTextWidth(rightText) : 0;
+    const leftWidth = Math.max(30, contentWidth - (rightWidth ? rightWidth + 5 : 0));
+    const lines = doc.splitTextToSize(clean(left), leftWidth);
+    doc.text(lines[0] || '', margin + 1, y);
+    if (rightText) doc.text(rightText, rightX - 1, y, { align: 'right' });
+    y += 4.2;
     for (let i = 1; i < lines.length; i++) {
+      addPageIfNeeded(5);
+      doc.text(lines[i], margin + 1, y);
       y += 4.2;
-      ensure(5);
-      doc.text(lines[i], margin + 1.5, y);
     }
-    y += 5;
   };
-
-  const addItalic = (value) => {
-    if (!text(value)) return;
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(8);
-    doc.setTextColor(0, 0, 0);
-    doc.splitTextToSize(text(value), contentWidth - 10).forEach((line) => {
-      ensure(5);
-      doc.text(line, margin + 6, y);
-      y += 4;
-    });
-    y += 1;
-  };
-
-  const addBullet = (value) => {
-    if (!text(value)) return;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(0, 0, 0);
-    const lines = doc.splitTextToSize(text(value), contentWidth - 16);
-    lines.forEach((line, i) => {
-      ensure(5);
-      if (i === 0) bulletDot(margin + 8, y);
-      doc.text(line, margin + 12, y);
-      y += 4;
-    });
+  const addSubline = (value, italic = true) => {
+    if (!clean(value)) return;
+    addPageIfNeeded(5);
+    setText(italic ? 'italic' : 'normal', 8);
+    writeWrapped(value, margin + 5, contentWidth - 7, 3.9);
     y += 0.5;
   };
-
-  const addLabelLine = (label, value) => {
-    ensure(6);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(0, 0, 0);
-    doc.text(label, margin + 1.5, y);
-    const labelW = doc.getTextWidth(label);
-
-    doc.setFont("helvetica", "normal");
-    doc.splitTextToSize(value, contentWidth - labelW - 3).forEach((line, i) => {
-      if (i > 0) {
-        y += 4;
-        ensure(5);
+  const addBullet = (value) => {
+    if (!clean(value)) return;
+    const lines = doc.splitTextToSize(clean(value), contentWidth - 13);
+    lines.forEach((line, index) => {
+      addPageIfNeeded(5);
+      if (index === 0) {
+        doc.setFillColor(0, 0, 0);
+        doc.circle(margin + 7, y - 1, 0.45, 'F');
       }
-      doc.text(line, margin + 1.5 + labelW, y);
+      setText('normal', 8);
+      doc.text(line, margin + 11, y);
+      y += 3.9;
     });
-    y += 5;
+    y += 0.4;
+  };
+  const getBullets = (item) => {
+    const raw = first(item?.bullets, item?.responsibilities, item?.description, item?.details, item?.summary);
+    if (Array.isArray(item?.bullets)) return item.bullets.map(clean).filter(Boolean);
+    if (Array.isArray(item?.responsibilities)) return item.responsibilities.map(clean).filter(Boolean);
+    return raw ? raw.split(/\n|\r|•/).map((part) => part.replace(/^[-*\s]+/, '').trim()).filter(Boolean) : [];
   };
 
-  /* ================= DATA ================= */
+  // Missing profile fields are filled with clearly illustrative demo content,
+  // so the downloaded PDF looks complete while real candidate data takes priority.
+  const name = first(candidate?.name, 'Sample Candidate');
+  const email = first(candidate?.email, 'candidate@example.com');
+  const phone = first(candidate?.phone, '+91 98765 43210');
+  const location = first(candidate?.location, candidate?.city, candidate?.address, 'New Delhi, India');
+  const college = first(candidate?.college, candidate?.institution, candidate?.university, 'ABC Institute of Technology');
+  const degree = first(candidate?.degree, candidate?.course, candidate?.qualification, 'B.Tech in Computer Science and Engineering');
+  const graduationYear = first(candidate?.graduationYear, candidate?.graduation_year, candidate?.passingYear, '2026');
+  const gpa = first(candidate?.gpa, candidate?.cgpa, candidate?.percentage, '8.2/10');
+  const coursework = first(candidate?.relevantCoursework, candidate?.coursework, candidate?.relevant_coursework, 'Data Structures and Algorithms, Database Management Systems, Operating Systems, Computer Networks');
+  const experience = asArray(candidate?.experience || candidate?.workExperience || candidate?.work_experience).length
+    ? asArray(candidate?.experience || candidate?.workExperience || candidate?.work_experience)
+    : [{ company: 'Tech Solutions Pvt. Ltd.', role: 'Software Developer Intern', location: 'Remote', date: 'Jan 2026 – Apr 2026', bullets: ['Developed and tested responsive application features using React and JavaScript.', 'Integrated REST APIs and collaborated with team members to resolve application issues.', 'Improved code readability by creating reusable components and documenting key workflows.'] }];
+  const projects = asArray(candidate?.projects).length ? asArray(candidate?.projects) : [
+    { title: 'Student Management System', date: '2025', technologies: 'Python, Flask, MySQL, HTML, CSS', bullets: ['Built a web application to manage student records, courses, and academic information.', 'Implemented CRUD operations and database connectivity with input validation.'] },
+    { title: 'Personal Portfolio Website', date: '2025', technologies: 'React, JavaScript, Tailwind CSS', bullets: ['Created a responsive portfolio to present technical skills and project work.', 'Designed reusable UI components and optimized layouts for mobile and desktop screens.'] }
+  ];
+  const certifications = asArray(candidate?.certifications).length ? asArray(candidate?.certifications) : [
+    { certification_name: 'Python Programming', issuing_organization: 'Example Learning Platform', issue_date: '2025' },
+    { certification_name: 'Introduction to Cloud Computing', issuing_organization: 'Example Learning Platform', issue_date: '2025' }
+  ];
+  const extracurricular = asArray(candidate?.extracurricular || candidate?.activities || candidate?.leadership).length
+    ? asArray(candidate?.extracurricular || candidate?.activities || candidate?.leadership)
+    : [{ title: 'Technical Team Volunteer', date: '2024 – 2025', bullets: ['Supported the organization of college technical events and student activities.'] }];
+  const skills = candidate?.skills && (Array.isArray(candidate.skills) ? candidate.skills.length : Object.keys(candidate.skills).length)
+    ? candidate.skills
+    : { 'Programming Languages': 'Python, JavaScript, SQL', 'Frameworks & Tools': 'React, Node.js, Flask, Git, GitHub', 'Databases': 'MySQL, MongoDB' };
+  const languages = first(candidate?.languages, 'English, Hindi');
 
-  const name = text(candidate.name) || "Candidate";
-  const email = text(candidate.email);
-  const phone = text(candidate.phone);
-  const location = text(candidate.location);
-  const college = text(candidate.college);
-  const degree = text(candidate.degree);
-  const gradYear = text(candidate.graduationYear);
-  const skills = pickArray(candidate.skills, []);
-  const experience = pickArray(candidate.experience, []);
-  const projects = pickArray(candidate.projects, []);
-  const certs = pickArray(candidate.certifications, []);
+  // Header: name and contact details, matching the supplied one-column resume.
+  setText('normal', 23);
+  writeWrapped(name, margin + 1, contentWidth - 2, 8.5);
+  const contact = [email, phone, location].filter(Boolean).join('  •  ');
+  addPageIfNeeded(6);
+  setText('bold', 8);
+  writeWrapped(contact, margin + 1, contentWidth - 2, 4.2);
+  y += 2;
+  setText('italic', 6.5);
+  doc.setTextColor(110, 110, 110);
+  doc.text('Illustrative sample content is used wherever candidate details are unavailable.', margin + 1, y);
+  y += 3;
 
-  /* ================= HEADER ================= */
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(24);
-  doc.setTextColor(0, 0, 0);
-  doc.splitTextToSize(name, contentWidth).forEach((line) => {
-    doc.text(line, margin + 1.5, y);
-    y += 9;
-  });
-
-  const contactLine = [email, phone, location].map(text).filter(Boolean).join("  \u2022  ");
-  if (contactLine) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.text(contactLine, margin + 1.5, y);
-    y += 6;
+  // Education
+  if (college || degree || graduationYear || gpa || coursework) {
+    addSection('Education');
+    addRow(college || degree || 'Education', graduationYear);
+    const educationDetails = [degree, gpa ? `GPA: ${gpa}` : ''].filter(Boolean).join(', ');
+    if (educationDetails) addSubline(educationDetails);
+    if (coursework) addSubline(`Relevant coursework: ${coursework}`, false);
   }
 
-  /* ================= EDUCATION ================= */
-
-  if (college || degree || gradYear || candidate.gpa) {
-    addSection("Education");
-    if (college || gradYear) addRow(college || "College", gradYear);
-    const eduLine = [text(degree), candidate.gpa ? `GPA: ${candidate.gpa} / 10.0` : ""]
-      .filter(Boolean)
-      .join(", ");
-    if (eduLine) addItalic(eduLine);
-  }
-
-  /* ================= PROFESSIONAL EXPERIENCE ================= */
-
-  if (experience.length > 0) {
-    addSection("Professional Experience");
-    experience.forEach((exp) => {
-      addRow(exp.company, exp.date);
-      addItalic(exp.role);
-      (exp.bullets || []).forEach(addBullet);
+  // Professional Experience
+  if (experience.length) {
+    addSection('Professional Experience');
+    experience.forEach((item) => {
+      addRow(first(item.company, item.organization, item.employer, item.title, item.role), dateOf(item));
+      const role = first(item.role, item.position, item.job_title);
+      const companyLocation = first(item.location, item.work_location);
+      const subline = [role, companyLocation].filter(Boolean).join(' | ');
+      if (subline) addSubline(subline);
+      getBullets(item).forEach(addBullet);
+      y += 1;
     });
   }
 
-  /* ================= PROJECTS ================= */
-
-  if (projects.length > 0) {
-    addSection("Projects");
-    projects.forEach((p) => {
-      addRow(p.title, p.date);
-      (p.bullets || []).forEach(addBullet);
+  // Projects and extracurricular activities
+  if (projects.length || extracurricular.length) {
+    addSection('Projects & Extracurricular');
+    projects.forEach((item) => {
+      addRow(first(item.title, item.name, item.project_name), dateOf(item));
+      const tech = first(item.technologies, item.techStack, item.tech_stack, item.tools);
+      if (tech) addSubline(tech, false);
+      getBullets(item).forEach(addBullet);
+      y += 1;
+    });
+    extracurricular.forEach((item) => {
+      if (typeof item === 'string') {
+        addRow(item);
+      } else {
+        addRow(first(item.title, item.role, item.position, item.name), dateOf(item));
+        getBullets(item).forEach(addBullet);
+      }
+      y += 1;
     });
   }
 
-  /* ================= CERTIFICATIONS ================= */
-
-  if (certs.length > 0) {
-    addSection("Certifications");
-    certs.forEach((cert) => {
-      addRow(cert.certification_name, cert.issue_date);
-      addItalic(cert.issuing_organization);
-      if (cert.credential_id) addBullet(`Credential ID: ${cert.credential_id}`);
-      if (cert.credential_url) addBullet(`Credential URL: ${cert.credential_url}`);
-      if (cert.expiry_date) addBullet(`Expiry Date: ${cert.expiry_date}`);
+  // Certifications
+  if (certifications.length) {
+    addSection('Certifications');
+    certifications.forEach((cert) => {
+      addRow(first(cert.certification_name, cert.name, cert.title), first(cert.issue_date, cert.date, cert.issued));
+      const issuer = first(cert.issuing_organization, cert.issuer, cert.organization);
+      if (issuer) addSubline(issuer);
+      if (cert.credential_id) addSubline(`Credential ID: ${cert.credential_id}`, false);
+      if (cert.credential_url) addSubline(`Credential URL: ${cert.credential_url}`, false);
     });
   }
 
-  /* ================= SKILLS ================= */
-
-  if (skills.length > 0) {
-    addSection("Skills");
-    addLabelLine("Technical Skills: ", skills.join(", "));
+  // Skills: supports either an array or categorized object.
+  const hasSkills = Array.isArray(skills) ? skills.length > 0 : skills && typeof skills === 'object' && Object.values(skills).some((v) => clean(v));
+  if (hasSkills || clean(candidate?.languages)) {
+    addSection('Skills');
+    if (Array.isArray(skills)) {
+      addSubline(`Technical Skills: ${skills.map(clean).filter(Boolean).join(', ')}`, false);
+    } else if (skills && typeof skills === 'object') {
+      Object.entries(skills).forEach(([category, values]) => {
+        const value = Array.isArray(values) ? values.map(clean).filter(Boolean).join(', ') : clean(values);
+        if (value) addSubline(`${category}: ${value}`, false);
+      });
+    }
+      if (languages) {
+      const languageText = Array.isArray(languages) ? languages.map(clean).filter(Boolean).join(', ') : clean(languages);
+      if (languageText) addSubline(`Languages: ${languageText}`, false);
+    }
   }
 
-  /* ================= SAVE ================= */
-
-  const safeName = name.replace(/[^a-z0-9_-]/gi, "_");
+  const safeName = name.replace(/[^a-z0-9_-]/gi, '_') || 'Candidate';
   doc.save(`${safeName}_resume.pdf`);
 };
 

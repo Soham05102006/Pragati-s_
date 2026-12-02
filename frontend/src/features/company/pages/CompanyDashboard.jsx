@@ -104,7 +104,9 @@ const toArray = (data) => {
   if (Array.isArray(data?.data)) return data.data;
   if (Array.isArray(data?.items)) return data.items;
   if (Array.isArray(data?.rows)) return data.rows;
+  if (Array.isArray(data?.offers)) return data.offers;
   if (Array.isArray(data?.interviews)) return data.interviews;
+  if (Array.isArray(data?.data?.offers)) return data.data.offers;
   if (Array.isArray(data?.data?.interviews)) return data.data.interviews;
   if (Array.isArray(data?.data?.items)) return data.data.items;
   return [];
@@ -422,8 +424,50 @@ const DashboardContent = () => {
     };
   }, []);
 
-  /* Offers are counted from candidates whose current status is Offered.
-     This keeps the dashboard in sync with Candidate Management. */
+  /* ---------- Offers: real data from the Offers page API ---------- */
+  /* Same endpoint the Offers page uses: GET /v1/company/offers
+     Reloads on first open and every time the user returns to this tab
+     (e.g. after generating / editing / deleting an offer). */
+  const [offersList, setOffersList] = useState([]);
+  const [offersTotal, setOffersTotal] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadOffers = async () => {
+      try {
+        const response = await api.get("/v1/company/offers");
+        const body = response?.data;
+        const rows = toArray(body?.data ?? body?.offers ?? body);
+        const total = num(
+          body?.pagination?.totalItems ??
+            body?.pagination?.total ??
+            body?.total
+        );
+        if (!cancelled) {
+          setOffersList(rows);
+          setOffersTotal(Math.max(rows.length, total));
+        }
+      } catch (err) {
+        console.error("Dashboard: failed to load offers", err);
+      }
+    };
+
+    const refreshOffers = () => {
+      if (document.visibilityState === "hidden") return;
+      loadOffers();
+    };
+
+    loadOffers();
+    window.addEventListener("focus", refreshOffers);
+    document.addEventListener("visibilitychange", refreshOffers);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refreshOffers);
+      document.removeEventListener("visibilitychange", refreshOffers);
+    };
+  }, []);
 
   /* ---------- Collect candidates from every page (in the background) ---------- */
   const [collected, setCollected] = useState({});
@@ -567,9 +611,18 @@ const DashboardContent = () => {
     current[key] += 1;
   });
 
-  const offered = current.offered;
   /* Hired = candidates who are Selected (selection) or Offered */
   const hired = current.selection + current.offered;
+
+  /* ---------- Offers stats (from the Offers page data) ---------- */
+  const offerStatusCount = (status) =>
+    offersList.filter(
+      (offer) => String(offer?.status ?? "").trim().toLowerCase() === status
+    ).length;
+
+  const offersAccepted = offerStatusCount("accepted");
+  const offersPending = offerStatusCount("pending");
+  const totalOffers = offersTotal;
 
   /* ---------- Funnel chart ---------- */
 
@@ -776,15 +829,19 @@ const DashboardContent = () => {
       footer: `${percent(totalInterviews, totalCandidates)}% of applicants`,
     },
     {
+      /* Offers: live data from the Offers page (/v1/company/offers) */
       key: "offers",
       label: "Offers",
-      value: offered,
+      value: totalOffers,
       icon: RiAwardLine,
       color: "#22c55e",
       color2: "#10b981",
       pill: "Released",
-      progress: percent(offered, totalCandidates),
-      footer: `${percent(offered, totalCandidates)}% of applicants got offers`,
+      progress: percent(totalOffers, totalCandidates),
+      footer:
+        totalOffers > 0
+          ? `${offersAccepted} accepted · ${offersPending} pending`
+          : "No offers generated yet",
     },
   ];
 

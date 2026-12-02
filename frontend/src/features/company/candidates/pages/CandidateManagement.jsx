@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { X, Eye, Pencil, GraduationCap, Briefcase, Star } from 'lucide-react';
 import { CandidateHeader } from '../components/CandidateHeader';
@@ -178,6 +178,8 @@ const MobileCandidateCards = ({
 
 /* ─── Main Page ─────────────────────────────────────────────────────────── */
 
+const BULK_STAGES = ['Assessment', 'Interview', 'Training', 'Selection', 'Offered'];
+
 const CandidateManagement = () => {
   const {
     candidates,
@@ -204,6 +206,15 @@ const CandidateManagement = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
+
+  // Move Stage menu: click se khulta hai, Move Stage button par dobara click
+  // ya kisi stage par click karne par hi band hota hai
+  const [stageMenuOpen, setStageMenuOpen] = useState(false);
+
+  // Jab selection khatam ho jaye (bar gayab ho), menu bhi band ho jaye
+  useEffect(() => {
+    if (selectedIds.length === 0) setStageMenuOpen(false);
+  }, [selectedIds.length]);
 
   // Edit modal state
   const [editingCandidate, setEditingCandidate] = useState(null);
@@ -318,6 +329,8 @@ const CandidateManagement = () => {
 
   const handleBulkMoveStage = async (stageName) => {
     if (selectedIds.length === 0) return;
+    // Stage par click hote hi menu band
+    setStageMenuOpen(false);
     try {
       setIsUpdating(true);
       await bulkMoveCandidatesStage(selectedIds, stageName);
@@ -495,29 +508,46 @@ const CandidateManagement = () => {
               >
                 Reject
               </button>
-              <div className="relative group">
+
+              {/* Move Stage: click par khulta hai, sirf Move Stage par dobara click
+                  ya kisi stage par click karne se band hota hai */}
+              <div className="relative">
                 <button
+                  type="button"
+                  onClick={() => setStageMenuOpen((open) => !open)}
                   disabled={isUpdating}
+                  aria-haspopup="menu"
+                  aria-expanded={stageMenuOpen}
                   className="px-3 sm:px-4 py-2 bg-indigo-900 hover:bg-indigo-800 disabled:opacity-50 text-xs font-bold uppercase tracking-wider rounded-xl transition border border-indigo-700"
                 >
                   Move Stage ▾
                 </button>
-                <div className="absolute bottom-full mb-2 right-0 hidden group-hover:block bg-[#1e1b4b] border border-indigo-700 rounded-xl shadow-xl overflow-hidden min-w-[140px] z-50 text-indigo-100">
-                  {['Assessment', 'Interview', 'Training', 'Selection', 'Offered'].map(stageName => (
-                    <button
-                      key={stageName}
-                      type="button"
-                      onClick={() => handleBulkMoveStage(stageName)}
-                      className="w-full text-left px-4 py-2 hover:bg-indigo-900 text-xs font-semibold"
-                    >
-                      {stageName}
-                    </button>
-                  ))}
-                </div>
+
+                {stageMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute bottom-full mb-2 right-0 bg-[#1e1b4b] border border-indigo-700 rounded-xl shadow-xl overflow-hidden min-w-[140px] z-50 text-indigo-100"
+                  >
+                    {BULK_STAGES.map((stageName) => (
+                      <button
+                        key={stageName}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleBulkMoveStage(stageName)}
+                        className="w-full text-left px-4 py-2 hover:bg-indigo-900 text-xs font-semibold"
+                      >
+                        {stageName}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
             <button
-              onClick={() => setSelectedIds([])}
+              onClick={() => {
+                setStageMenuOpen(false);
+                setSelectedIds([]);
+              }}
               className="text-xs text-indigo-300 hover:text-white transition ml-2 font-medium"
             >
               Cancel
