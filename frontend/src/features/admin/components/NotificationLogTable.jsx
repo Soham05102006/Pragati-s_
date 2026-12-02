@@ -1,4 +1,5 @@
 import React from "react";
+import { formatNotificationDateParts } from "../utils/notificationDate";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import AdminTableEmptyState from "./AdminTableEmptyState";
 
@@ -17,8 +18,8 @@ export default function NotificationLogTable({
   onSort,
   darkMode = false,
 }) {
-  const triggerSort = onSort || handleSort || (() => {});
-  const triggerView = onSelect || onViewNotification || (() => {});
+  const triggerSort = onSort || handleSort || (() => { });
+  const triggerView = onSelect || onViewNotification || (() => { });
 
   const renderSortIcon = (field) => {
     if (sortField !== field) return null;
@@ -31,19 +32,17 @@ export default function NotificationLogTable({
 
   return (
     <div
-      className={`rounded-2xl border shadow-sm overflow-hidden w-full ${
-        darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
-      }`}
+      className={`rounded-2xl border shadow-sm overflow-hidden w-full ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
+        }`}
     >
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
             <tr
-              className={`border-b ${
-                darkMode
+              className={`border-b ${darkMode
                   ? "bg-[#1c1c1c] border-[#383838] text-gray-400"
                   : "bg-gray-50 border-gray-200 text-gray-500"
-              }`}
+                }`}
             >
               <th
                 onClick={() => triggerSort("sentAt")}
@@ -119,12 +118,23 @@ export default function NotificationLogTable({
                 <tr
                   key={notification.id}
                   onClick={() => triggerView(notification)}
-                  className={`transition-colors duration-150 cursor-pointer ${
-                    darkMode ? "hover:bg-[#2A2A2A]/60" : "hover:bg-gray-50"
-                  }`}
+                  className={`transition-colors duration-150 cursor-pointer ${darkMode ? "hover:bg-[#2A2A2A]/60" : "hover:bg-gray-50"
+                    }`}
                 >
                   <td className={`px-4 py-3.5 text-xs font-medium ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                    {notification.sentAt || "-"}
+                    {(() => {
+                      const { date, time } = formatNotificationDateParts(notification.sentAt);
+                      return (
+                        <div className="leading-tight">
+                          <div className="whitespace-nowrap">{date}</div>
+                          {time && (
+                            <div className="text-[11px] text-gray-400 whitespace-nowrap mt-0.5">
+                              {time}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
 
                   <td className={`px-4 py-3.5 text-xs font-semibold ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
@@ -166,9 +176,8 @@ export default function NotificationLogTable({
 
       {totalPages > 1 && previousPage && nextPage && (
         <div
-          className={`flex flex-col md:flex-row items-center justify-between px-6 py-3 border-t text-xs ${
-            darkMode ? "bg-[#1c1c1c] border-[#383838]" : "bg-gray-50 border-gray-200"
-          }`}
+          className={`flex flex-col md:flex-row items-center justify-between px-6 py-3 border-t text-xs ${darkMode ? "bg-[#1c1c1c] border-[#383838]" : "bg-gray-50 border-gray-200"
+            }`}
         >
           <p className={darkMode ? "text-gray-400" : "text-gray-600"}>
             Page <span className="font-semibold text-orange-500">{currentPage}</span> of{" "}
@@ -179,9 +188,8 @@ export default function NotificationLogTable({
             <button
               onClick={previousPage}
               disabled={currentPage === 1}
-              className={`px-3 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-white"
-              }`}
+              className={`px-3 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-white"
+                }`}
             >
               Previous
             </button>
@@ -189,9 +197,8 @@ export default function NotificationLogTable({
             <button
               onClick={nextPage}
               disabled={currentPage === totalPages}
-              className={`px-3 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-white"
-              }`}
+              className={`px-3 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${darkMode ? "border-[#383838] text-gray-300 hover:bg-[#2A2A2A]" : "border-gray-200 text-gray-700 hover:bg-white"
+                }`}
             >
               Next
             </button>
@@ -219,9 +226,8 @@ function StatusBadge({ status, darkMode = false }) {
     );
   }
   return (
-    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-      darkMode ? "bg-gray-800 border-gray-700 text-gray-300" : "bg-gray-100 border-gray-200 text-gray-600"
-    }`}>
+    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${darkMode ? "bg-gray-800 border-gray-700 text-gray-300" : "bg-gray-100 border-gray-200 text-gray-600"
+      }`}>
       {status || "Draft"}
     </span>
   );

@@ -103,7 +103,7 @@ function useCollegeManagement() {
         return matchesSearch && matchesStatus && matchesDepartment;
     });
 
-    const itemsPerPage = 5;
+    const itemsPerPage = Math.max(filteredColleges.length, 20);
     const lastIndex = currentPage * itemsPerPage;
     const firstIndex = lastIndex - itemsPerPage;
     const currentColleges = filteredColleges.slice(firstIndex, lastIndex);

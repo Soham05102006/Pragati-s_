@@ -55,11 +55,11 @@ const NominatedTable = ({
       <div
         className={`w-full h-80 flex flex-col items-center justify-center rounded-3xl border gap-4 ${
           darkMode
-            ? "bg-[#2D2D2D] border-[#3D3D3D] text-white"
+            ? "bg-[#0D1119] border-[#1F2A3D] text-white"
             : "bg-white border-slate-200 text-slate-800"
         }`}
       >
-        <Loader2 className="animate-spin text-[#ff7a00]" size={36} />
+        <Loader2 className="animate-spin text-[#1558C9]" size={36} />
         <span className="text-sm font-medium opacity-70">
           Loading nominated student records...
         </span>
@@ -113,12 +113,12 @@ const NominatedTable = ({
     const name = student.name || student.full_name || "Student";
     let title = "";
     let description = "";
-    let actionColor = "bg-[#ff7a00] hover:bg-[#e06b00]";
+    let actionColor = "bg-[#1558C9] hover:bg-[#1249A8]";
 
     if (type === "renominate") {
       title = "Confirm Re-Nomination";
       description = `Are you sure you want to re-nominate ${name}? This will reset their interview metrics for this company cycle.`;
-      actionColor = "bg-indigo-600 hover:bg-indigo-700";
+      actionColor = "bg-[#1558C9] hover:bg-[#1249A8]";
     } else if (type === "select") {
       title = "Mark as Selected";
       description = `Confirm placement selection status for ${name}. This completes their recruitment path.`;
@@ -179,19 +179,19 @@ const NominatedTable = ({
 
   const headerClass = `h-14 px-5 flex items-center text-xs font-semibold uppercase tracking-wider ${
     darkMode
-      ? "bg-[#1A1A1A]/60 text-gray-300 border-b border-[#3D3D3D]"
+      ? "bg-[#030407]/60 text-gray-300 border-b border-[#1F2A3D]"
       : "bg-slate-50 text-slate-500 border-b border-slate-200"
   }`;
 
   const rowClass = `h-16 px-5 flex items-center min-w-0 ${
-    darkMode ? "border-b border-[#3D3D3D]" : "border-b border-slate-200"
+    darkMode ? "border-b border-[#1F2A3D]" : "border-b border-slate-200"
   }`;
 
   return (
     <div
       className={`w-full overflow-hidden rounded-3xl border transition-all duration-300 ${
         darkMode
-          ? "bg-[#2D2D2D] border-[#3D3D3D] shadow-lg shadow-black/20"
+          ? "bg-[#0D1119] border-[#1F2A3D] shadow-lg shadow-black/20"
           : "bg-white border-slate-200 shadow-lg"
       }`}
     >
@@ -260,7 +260,7 @@ const NominatedTable = ({
                       checked={selectedIds.includes(studentId)}
                       onChange={() => onToggleSelect(studentId)}
                       onClick={(e) => e.stopPropagation()}
-                      className="h-4 w-4 rounded accent-[#ff7a00] cursor-pointer"
+                      className="h-4 w-4 rounded accent-[#1558C9] cursor-pointer"
                       aria-label={`Select ${studentName}`}
                     />
                   </div>
@@ -269,7 +269,7 @@ const NominatedTable = ({
                   <div className="flex min-w-0 items-center gap-3">
                     <CircleUserRound
                       size={24}
-                      className={`shrink-0 ${darkMode ? avatar?.dark || "text-slate-400" : avatar?.light || "text-slate-500"}`}
+                      className={`shrink-0 ${darkMode ? "text-slate-400" : "text-slate-500"}`}
                     />
                     <span className="truncate font-medium">{studentName}</span>
                   </div>
@@ -306,9 +306,9 @@ const NominatedTable = ({
                       title="View Details"
                       className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 ${
                         isSelectedForDetail
-                          ? `${darkMode ? "bg-[#ff6d34] text-white" : "bg-[#ff7a00] text-white"}`
+                          ? `${darkMode ? "bg-[#1558C9] text-white" : "bg-[#1558C9] text-white"}`
                           : darkMode
-                          ? "bg-[#2D2D2D] text-gray-300 hover:bg-[#3D3D3D]"
+                          ? "bg-[#0D1119] text-gray-300 hover:bg-[#1F2A3D]"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                     >
@@ -320,7 +320,7 @@ const NominatedTable = ({
                         <button
                           onClick={() => onEditNomination?.(student)}
                           title="Edit Nomination"
-                          className="flex h-9 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white hover:bg-amber-600 transition-all duration-200"
+                          className="flex h-9 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1558C9] text-white hover:bg-[#1249A8] transition-all duration-200"
                         >
                           <Pencil size={16} />
                         </button>
@@ -330,7 +330,7 @@ const NominatedTable = ({
                         <button
                           onClick={() => requestAction(student, "renominate")}
                           title="Re-Nominate"
-                          className={`flex h-9 items-center justify-center gap-1.5 rounded-xl bg-indigo-500 text-white hover:bg-indigo-600 transition-all duration-200 text-xs font-semibold whitespace-nowrap ${
+                          className={`flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#1558C9] text-white hover:bg-[#1249A8] transition-all duration-200 text-xs font-semibold whitespace-nowrap ${
                             compactView ? "w-10 shrink-0" : "px-3"
                           }`}
                         >
@@ -354,10 +354,7 @@ const NominatedTable = ({
 
                       {actions.canRemove && (
                         <button
-                          onClick={() => {
-                            onRemoveNomination?.(student);
-                            toast.success(`Removed nomination for ${studentName}`);
-                          }}
+                          onClick={() => onRemoveNomination?.(student)}
                           title="Remove Nomination"
                           className="flex h-9 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500 text-white hover:bg-red-600 transition-all duration-200"
                         >
@@ -402,14 +399,14 @@ const NominatedTable = ({
             className={`relative w-full max-w-md p-6 rounded-3xl shadow-2xl border
             ${
               darkMode
-                ? "bg-[#2D2D2D] border-[#3D3D3D] text-white"
+                ? "bg-[#0D1119] border-[#1F2A3D] text-white"
                 : "bg-white border-slate-100 text-slate-800"
             }`}
           >
             <div className="flex items-start gap-4">
               <div
                 className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                  darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+                  darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
                 }`}
               >
                 <HelpCircle size={24} />
@@ -434,7 +431,7 @@ const NominatedTable = ({
                 className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors
                   ${
                     darkMode
-                      ? "bg-[#2D2D2D] text-gray-300 hover:bg-[#1A1A1A]"
+                      ? "bg-[#0D1119] text-gray-300 hover:bg-[#030407]"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
               >

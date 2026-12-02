@@ -79,8 +79,8 @@ const Pagination = ({
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className={`rounded-xl px-2.5 py-1.5 text-xs font-medium border focus:outline-none transition-colors ${
                 darkMode
-                  ? "bg-[#2D2D2D] border-[#3D3D3D] text-white focus:border-[#ff7a00]"
-                  : "bg-white border-slate-200 text-slate-700 focus:border-[#ff7a00]"
+                  ? "bg-[#0D1119] border-[#1F2A3D] text-white focus:border-[#1558C9]"
+                  : "bg-white border-slate-200 text-slate-700 focus:border-[#1558C9]"
               }`}
             >
               {pageSizeOptions.map((option) => (
@@ -114,7 +114,7 @@ const Pagination = ({
               : "hover:scale-105 active:scale-95"
           } ${
             darkMode
-              ? "bg-[#2D2D2D] text-gray-300 border-[#3D3D3D] hover:bg-[#3D3D3D]"
+              ? "bg-[#0D1119] text-gray-300 border-[#1F2A3D] hover:bg-[#1F2A3D]"
               : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100 shadow-sm"
           }`}
         >
@@ -144,9 +144,9 @@ const Pagination = ({
                 onClick={() => handlePageClick(page)}
                 className={`h-9 w-9 rounded-xl text-xs font-bold transition-all border ${
                   isSelected
-                    ? "bg-[#ff7a00] text-white border-[#ff7a00] shadow-md shadow-orange-500/20"
+                    ? "bg-[#1558C9] text-white border-[#1558C9] shadow-md shadow-[#1558C9]/20"
                     : darkMode
-                    ? "bg-[#2D2D2D] text-gray-300 border-[#3D3D3D] hover:bg-[#3D3D3D]"
+                    ? "bg-[#0D1119] text-gray-300 border-[#1F2A3D] hover:bg-[#1F2A3D]"
                     : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100 shadow-sm"
                 }`}
               >
@@ -167,7 +167,7 @@ const Pagination = ({
               : "hover:scale-105 active:scale-95"
           } ${
             darkMode
-              ? "bg-[#2D2D2D] text-gray-300 border-[#3D3D3D] hover:bg-[#3D3D3D]"
+              ? "bg-[#0D1119] text-gray-300 border-[#1F2A3D] hover:bg-[#1F2A3D]"
               : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100 shadow-sm"
           }`}
         >

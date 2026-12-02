@@ -8,9 +8,9 @@ export const searchDepartments = (
 
   return departments.filter(
     (department) =>
-      department.name.toLowerCase().includes(search) ||
-      department.code.toLowerCase().includes(search) ||
-      department.hod.toLowerCase().includes(search)
+      (department.name && department.name.toLowerCase().includes(search)) ||
+      (department.code && department.code.toLowerCase().includes(search)) ||
+      (department.hod && department.hod.toLowerCase().includes(search))
   );
 };
 export const searchCourses = (
@@ -32,16 +32,57 @@ export const searchCourses = (
 };
 
 export const filterDepartments = (
-  departments,
-  filter
+  departments = [],
+  filter = ""
 ) => {
-  if (!filter || filter === "ALL") {
+  if (!filter || filter === "ALL" || filter === "") {
     return departments;
   }
 
   return departments.filter(
-    (department) => department.code === filter
+    (department) =>
+      department.code === filter ||
+      department.name === filter ||
+      String(department.id) === String(filter)
   );
+};
+
+export const filterDepartmentsByCourse = (
+  departments = [],
+  courseFilter = "",
+  courses = []
+) => {
+  if (!courseFilter || courseFilter === "ALL" || courseFilter === "") {
+    return departments;
+  }
+
+  const selectedCourse = courses.find(
+    (c) =>
+      String(c.id) === String(courseFilter) ||
+      c.courseCode === courseFilter ||
+      c.courseName === courseFilter
+  );
+
+  if (!selectedCourse) {
+    return departments;
+  }
+
+  const courseDeptId = selectedCourse.departmentId ?? selectedCourse.department_id;
+  const courseDeptCode = (selectedCourse.departmentCode || "").toUpperCase();
+  const courseDeptName = (selectedCourse.departmentName || "").toLowerCase();
+
+  return departments.filter((department) => {
+    if (courseDeptId && department.id && Number(department.id) === Number(courseDeptId)) {
+      return true;
+    }
+    if (courseDeptCode && department.code && department.code.toUpperCase() === courseDeptCode) {
+      return true;
+    }
+    if (courseDeptName && department.name && department.name.toLowerCase() === courseDeptName) {
+      return true;
+    }
+    return false;
+  });
 };
 
 export const calculateTotalStudents = (

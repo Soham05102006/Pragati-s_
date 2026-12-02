@@ -254,17 +254,21 @@ const CandidateManagement = () => {
   };
 
   const handleSaveEdit = async (updatedFields) => {
-    try {
-      setIsUpdating(true);
-      await updateCandidate(editingCandidate.id, updatedFields);
-      toast.success('Candidate updated successfully');
-      setEditingCandidate(null);
-    } catch (err) {
-      toast.error('Failed to update candidate');
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  try {
+    setIsUpdating(true);
+    await updateCandidate(
+      editingCandidate.id,
+      updatedFields,
+      editingCandidate.status   // original status
+    );
+    toast.success('Candidate updated successfully');
+    setEditingCandidate(null);
+  } catch (err) {
+    toast.error('Failed to update candidate');
+  } finally {
+    setIsUpdating(false);
+  }
+};
 
   // Selection handlers
   const handleToggleSelect = (id) => {

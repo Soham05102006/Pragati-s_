@@ -1,3 +1,4 @@
+import { useState } from "react";
 import toast from "react-hot-toast";
 import {
   advanceDrive,
@@ -13,8 +14,14 @@ const DriveActionBar = ({
   onOpenShortlist,
   darkMode = false,
 }) => {
+  const [loadingAction, setLoadingAction] = useState(null);
+
   if (!drive) return null;
 
+  const isFrozen =
+    drive.frozen === true ||
+    drive.frozen === "true" ||
+    (drive.status || "").toLowerCase() === "frozen";
   const currentIndex = PIPELINE_STAGES.indexOf(drive.currentStage);
 
   const nextStage =
@@ -30,13 +37,16 @@ const DriveActionBar = ({
     if (!confirmed) return;
 
     try {
+      setLoadingAction("advance");
       await advanceDrive(drive.id);
       toast.success("Stage advanced successfully");
       await refreshDrive();
       await refreshCandidates();
     } catch (error) {
       console.error(error);
-      toast.error(error?.response?.data?.message || "Failed to advance stage");
+      toast.error(error?.response?.data?.error || error?.response?.data?.message || "Failed to advance stage");
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -48,12 +58,15 @@ const DriveActionBar = ({
     if (!confirmed) return;
 
     try {
+      setLoadingAction("freeze");
       await freezeDrive(drive.id);
       toast.success("Pipeline frozen successfully");
       await refreshDrive();
     } catch (error) {
       console.error(error);
-      toast.error(error?.response?.data?.message || "Failed to freeze pipeline");
+      toast.error(error?.response?.data?.error || error?.response?.data?.message || "Failed to freeze pipeline");
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -65,12 +78,15 @@ const DriveActionBar = ({
     if (!confirmed) return;
 
     try {
+      setLoadingAction("unfreeze");
       await unfreezeDrive(drive.id);
       toast.success("Pipeline unfrozen successfully");
       await refreshDrive();
     } catch (error) {
       console.error(error);
-      toast.error(error?.response?.data?.message || "Failed to unfreeze pipeline");
+      toast.error(error?.response?.data?.error || error?.response?.data?.message || "Failed to unfreeze pipeline");
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -84,36 +100,38 @@ const DriveActionBar = ({
         <button
           onClick={handleAdvanceStage}
           disabled={
-            drive.status === "frozen" || drive.currentStage === "selection"
+            loadingAction !== null || isFrozen || drive.currentStage === "selection"
           }
           className="rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
-          Advance Stage
+          {loadingAction === "advance" ? "Advancing..." : "Advance Stage"}
         </button>
 
         {/* Freeze */}
-        {drive.status !== "frozen" && (
+        {!isFrozen && (
           <button
             onClick={handleFreeze}
-            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer ${darkMode
+            disabled={loadingAction !== null}
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${darkMode
                 ? "border-amber-500/30 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20"
                 : "border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
               }`}
           >
-            Freeze Pipeline
+            {loadingAction === "freeze" ? "Freezing..." : "Freeze Pipeline"}
           </button>
         )}
 
         {/* Unfreeze */}
-        {drive.status === "frozen" && (
+        {isFrozen && (
           <button
             onClick={handleUnfreeze}
-            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer ${darkMode
+            disabled={loadingAction !== null}
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${darkMode
                 ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
                 : "border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
               }`}
           >
-            Unfreeze Pipeline
+            {loadingAction === "unfreeze" ? "Unfreezing..." : "Unfreeze Pipeline"}
           </button>
         )}
 

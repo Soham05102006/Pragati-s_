@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { toast } from "react-hot-toast";
 
@@ -33,7 +34,13 @@ const AssignCourseModal = ({ open, onClose, driveId, refreshDrive }) => {
       onClose();
     } catch (error) {
       console.error(error);
-      toast.error("Failed to assign course");
+
+      toast.error(
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to assign course"
+      );
     } finally {
       setSubmitting(false);
     }

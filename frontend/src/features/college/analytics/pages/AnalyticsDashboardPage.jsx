@@ -65,7 +65,7 @@ const AnalyticsDashboardPage = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-[400px] flex items-center justify-center ${darkMode ? "bg-[#1A1A1A]" : "bg-slate-100"}`}>
+      <div className={`min-h-[400px] flex items-center justify-center ${darkMode ? "bg-[#030407]" : "bg-slate-100"}`}>
         <LoadingSpinner darkMode={darkMode} />
       </div>
     );
@@ -73,20 +73,20 @@ const AnalyticsDashboardPage = () => {
 
   if (error) {
     return (
-      <div className={`min-h-[400px] flex items-center justify-center ${darkMode ? "bg-[#1A1A1A]" : "bg-slate-100"}`}>
+      <div className={`min-h-[400px] flex items-center justify-center ${darkMode ? "bg-[#030407]" : "bg-slate-100"}`}>
         <ErrorState message={error} darkMode={darkMode} onRetry={refresh} />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex w-full max-w-full min-w-0 flex-col gap-8 px-2 py-4 sm:px-4 lg:px-6">
       {/* Header */}
       <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b ${
-        darkMode ? "border-[#3D3D3D]" : "border-gray-200"
+        darkMode ? "border-[#1F2A3D]" : "border-gray-200"
       }`}>
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-[#ff6d34] to-[#ff8f66] shadow-lg shadow-orange-500/20`}>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-[#1558C9] to-[#1249A8] shadow-lg shadow-[#1558C9]/20`}>
             <BarChart3 className="w-6 h-6 text-white" />
           </div>
           <div>
@@ -103,7 +103,7 @@ const AnalyticsDashboardPage = () => {
             onClick={refresh}
             className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl border transition-all ${
               darkMode
-                ? "border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]"
+                ? "border-[#1F2A3D] text-gray-300 hover:bg-[#1F2A3D]"
                 : "border-gray-200 text-gray-600 hover:bg-gray-50"
             }`}
           >
@@ -113,7 +113,7 @@ const AnalyticsDashboardPage = () => {
           <button
             onClick={() => executeExport("pdf")}
             disabled={exporting}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-[#ff6d34] to-[#ff8f66] text-white hover:shadow-lg hover:shadow-orange-500/25 hover:-translate-y-0.5 transition-all duration-200"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-[#1558C9] to-[#1249A8] text-white hover:shadow-lg hover:shadow-[#1558C9]/25 hover:-translate-y-0.5 transition-all duration-200"
           >
             <Download className="w-3.5 h-3.5" />
             {exporting ? "Exporting..." : "Export PDF"}
@@ -122,18 +122,16 @@ const AnalyticsDashboardPage = () => {
       </div>
 
       {/* Tabs */}
-      <div className={`flex gap-1 p-1.5 rounded-2xl w-fit ${darkMode ? "bg-[#2D2D2D]" : "bg-gray-100"}`}>
+      <div className={`flex gap-1 p-1.5 rounded-2xl w-fit ${darkMode ? "bg-[#0D1119]" : "bg-gray-100"}`}>
         {TABS.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
             className={`flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-xl transition-all duration-200 ${
               activeTab === id
-                ? darkMode
-                  ? "bg-[#00bea3] text-white shadow-lg shadow-teal-500/20"
-                  : "bg-[#00bea3] text-white shadow-lg shadow-teal-500/25"
+                ? "bg-[#1558C9] text-white shadow-lg shadow-[#1558C9]/25"
                 : darkMode
-                ? "text-gray-400 hover:text-white hover:bg-[#3D3D3D]"
+                ? "text-gray-400 hover:text-white hover:bg-[#1F2A3D]"
                 : "text-gray-500 hover:text-[#2D3436] hover:bg-white"
             }`}
           >

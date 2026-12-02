@@ -56,8 +56,8 @@ const ShortlistedStudents = ({
             onClick={() => setShowAll(false)}
             className={`group flex items-center gap-2 transition-colors ${
               darkMode
-                ? "text-[#ff6d34] hover:text-[#ff8a5c]"
-                : "text-[#ff7a00] hover:text-[#e06b00]"
+                ? "text-[#8FB4F5] hover:text-[#ff8a5c]"
+                : "text-[#1558C9] hover:text-[#1249A8]"
             }`}
           >
             <ArrowLeft
@@ -87,7 +87,7 @@ const ShortlistedStudents = ({
   return (
     <div
       className={`rounded-3xl p-6 shadow-lg ${
-        darkMode ? "bg-[#2D2D2D]" : "bg-white"
+        darkMode ? "bg-[#0D1119]" : "bg-white"
       }`}
     >
       {/* Header */}
@@ -114,8 +114,8 @@ const ShortlistedStudents = ({
           onClick={() => setShowAll(true)}
           className={`group flex items-center gap-2 transition-colors ${
             darkMode
-              ? "text-[#ff6d34] hover:text-[#ff8a5c]"
-              : "text-[#ff7a00] hover:text-[#e06b00]"
+              ? "text-[#8FB4F5] hover:text-[#ff8a5c]"
+              : "text-[#1558C9] hover:text-[#1249A8]"
           }`}
         >
           <span className="transition-transform duration-200 group-hover:-translate-x-0.5">
@@ -132,7 +132,7 @@ const ShortlistedStudents = ({
       {/* Loading State */}
       {isLoading ? (
         <div className="flex h-56 items-center justify-center gap-3">
-          <Loader2 className="animate-spin text-[#ff7a00]" size={28} />
+          <Loader2 className="animate-spin text-[#1558C9]" size={28} />
           <span className={darkMode ? "text-slate-400" : "text-slate-500"}>
             Loading shortlist records...
           </span>

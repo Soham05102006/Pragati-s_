@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
 import useCompanyManagement from "../hooks/useCompanyManagement";
 import CompanyTable from "../components/CompanyTable";
@@ -7,20 +7,23 @@ import { updateCompanyStatus } from "../services/companyService";
 import toast from "react-hot-toast";
 import { Rocket, Trophy, Building2, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import CountUp from "../../../components/common/CountUpNumber";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 export default function CompanyManagement() {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const { darkMode } = useOutletContext();
   const navigate = useNavigate();
 
   const {
     loading,
+    setCompanies,
+    fetchCompanies,
     filteredCompanies,
-    currentCompanies,
-    currentPage,
-    setCurrentPage,
-    totalPages,
     search,
     setSearch,
     industry,
@@ -29,21 +32,90 @@ export default function CompanyManagement() {
     setLocation,
     status,
     setStatus,
-    fetchCompanies,
   } = useCompanyManagement();
 
-  const handleStatusChange = async (companyId, newStatus) => {
+  // Filter ya per-page limit change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, industry, location, status, itemsPerPage]);
+
+  const totalItems = filteredCompanies.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+
+  // Agar total pages kam ho jaayein toh currentPage clamp karo
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedCompanies = filteredCompanies.slice(startIndex, startIndex + itemsPerPage);
+  const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + itemsPerPage, totalItems);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
+  };
+
+  const applyLocalStatus = (companyId, normalizedStatus, reason = "") => {
+    setCompanies((prev) =>
+      prev.map((comp) => {
+        const sameId =
+          String(comp.id) === String(companyId) ||
+          String(comp.companyId) === String(companyId);
+        if (!sameId) return comp;
+
+        return {
+          ...comp,
+          status: normalizedStatus,
+          ...(reason ? { reason } : {}),
+        };
+      })
+    );
+  };
+
+  const handleStatusChange = async (companyId, newStatus, reason = "") => {
+    const normalizedStatus = (newStatus || "").toLowerCase();
+    const displayStatus =
+      normalizedStatus === "reinstate" || normalizedStatus === "reinstated"
+        ? "approved"
+        : normalizedStatus;
+
     try {
       setActionLoading(true);
       setError(null);
-      await updateCompanyStatus(companyId, { status: newStatus, reason: "" });
-      fetchCompanies();
-      toast.success(`Company ${newStatus} successfully`);
+
+      // Turant UI status update taaki button/badge "approved" dikhe
+      applyLocalStatus(companyId, displayStatus, reason);
+
+      const updated = await updateCompanyStatus(companyId, {
+        status: normalizedStatus,
+        reason,
+      });
+
+      const serverStatus = String(updated?.status || normalizedStatus).toLowerCase();
+      applyLocalStatus(companyId, serverStatus, reason);
+      await fetchCompanies();
+      toast.success(`Company ${serverStatus} successfully`);
     } catch (err) {
       const errorMsg =
         err?.response?.data?.message || err.message || "Failed to update company status";
       setError(errorMsg);
       toast.error(errorMsg);
+      await fetchCompanies();
     } finally {
       setActionLoading(false);
     }
@@ -175,10 +247,6 @@ export default function CompanyManagement() {
 
       {/* Main Table / State */}
       <div className="space-y-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Showing {filteredCompanies.length} Registered Companies
-        </p>
-
         {loading ? (
           <div
             className={`rounded-2xl border p-6 space-y-4 animate-pulse ${
@@ -195,12 +263,103 @@ export default function CompanyManagement() {
             ))}
           </div>
         ) : (
-          <CompanyTable
-            companies={currentCompanies}
-            onStatusChange={handleStatusChange}
-            darkMode={darkMode}
-            actionLoading={actionLoading}
-          />
+          <>
+            <CompanyTable
+              companies={paginatedCompanies}
+              onStatusChange={handleStatusChange}
+              darkMode={darkMode}
+              actionLoading={actionLoading}
+            />
+
+            {/* Pagination Controls: Show [5 v] per page • Showing X-Y of Z  |  < Prev 1 2 Next > */}
+            {totalItems > 0 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+                <div className="flex items-center gap-2 flex-wrap text-gray-400">
+                  <span>Show</span>
+                  <select
+                    value={itemsPerPage}
+                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                    aria-label="Records per page"
+                    className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                      darkMode
+                        ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                        : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+                    }`}
+                  >
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option
+                        key={size}
+                        value={size}
+                        className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                      >
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                  <span>per page</span>
+                  <span>•</span>
+                  <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+                    Showing {showingFrom}–{showingTo} of {totalItems}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                      currentPage === 1
+                        ? "opacity-40 cursor-not-allowed text-gray-500"
+                        : darkMode
+                        ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                    }`}
+                  >
+                    &lt; Prev
+                  </button>
+
+                  {getPageNumbers().map((pageNum, idx) =>
+                    pageNum === "..." ? (
+                      <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                          currentPage === pageNum
+                            ? "bg-orange-500 text-white shadow-sm"
+                            : darkMode
+                            ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                            : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                    className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                      currentPage === totalPages
+                        ? "opacity-40 cursor-not-allowed text-gray-500"
+                        : darkMode
+                        ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+                    }`}
+                  >
+                    Next &gt;
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

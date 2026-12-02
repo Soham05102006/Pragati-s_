@@ -29,6 +29,10 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
       if (safeStudent.placedAt) return `Placed at ${safeStudent.placedAt}${safeStudent.package ? ` (${safeStudent.package})` : ''}`;
       return "Placed";
     } else if (safeStudent.placementStatus === "Eligible") {
+      const shortlistedItem = placements.find((p) => p.status === "Interview Scheduled" || p.status === "Shortlisted");
+      if (shortlistedItem) return `Shortlisted for ${shortlistedItem.company} (${shortlistedItem.ctc || 'Drive'})`;
+      const nominatedItem = placements.find((p) => p.status === "Applied" || p.status === "Nominated");
+      if (nominatedItem) return `Nominated for ${nominatedItem.company} placement drive`;
       return "Eligible and actively participating in placement drives";
     }
     return "Preparing for placements";

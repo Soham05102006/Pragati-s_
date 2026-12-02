@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import studentImage from "./images/student.png";
 import manager from "./images/managers.png";
 import mentor from "./images/mentor.png";
-import { loginApi } from './services/auth.services';
+import { loginApi, verifyTwoFactorApi } from './services/auth.services';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../../components/common/ThemeToggle';
 
@@ -15,6 +15,8 @@ const AuthPage = () => {
   const [errors, setErrors] = useState({});
   const [submitMessage, setSubmitMessage] = useState({ type: '', text: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(null); // { token }
+  const [otpCode, setOtpCode] = useState('');
   const { login, isAuthenticated, userRole } = useAuth();
 
   const getRedirectPath = (role) => (role === 'admin' ? '/admin' : `/${role}/dashboard`);
@@ -113,6 +115,11 @@ const AuthPage = () => {
       });
 
       if (result.success) {
+        if (result.requiresTwoFactor) {
+          setTwoFactor({ token: result.twoFactorToken });
+          setSubmitMessage({ type: 'success', text: 'A verification code was sent to your email.' });
+          return;
+        }
         setSubmitMessage({ type: 'success', text: 'Signed in successfully.' });
         login(result.role, result.token);
         navigate(getRedirectPath(result.role));
@@ -123,6 +130,29 @@ const AuthPage = () => {
     } catch (err) {
       setSubmitMessage({ type: 'error', text: 'An unexpected error occurred. Please try again.' });
       console.error('Login error:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
+    if (!otpCode.trim()) {
+      setSubmitMessage({ type: 'error', text: 'Please enter the verification code.' });
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmitMessage({ type: '', text: '' });
+    try {
+      const result = await verifyTwoFactorApi({ twoFactorToken: twoFactor.token, code: otpCode.trim() });
+      if (result.success) {
+        login(result.role, result.token);
+        navigate(getRedirectPath(result.role));
+        return;
+      }
+      setSubmitMessage({ type: 'error', text: result.message || 'Invalid verification code' });
+    } catch (err) {
+      setSubmitMessage({ type: 'error', text: 'Verification failed. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -194,6 +224,46 @@ const AuthPage = () => {
               </div>
             )}
 
+            {twoFactor ? (
+              <form className="space-y-4" onSubmit={handleVerifyOtp} noValidate>
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Verification Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
+                    className={`block w-full px-4 py-3 bg-white dark:bg-slate-800 border rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 font-medium focus:outline-none focus:ring-2 transition-all duration-200 text-sm shadow-sm text-center tracking-[0.5em] text-lg ${current.focusRing} ${current.focusBorder} border-gray-200 dark:border-slate-700`}
+                  />
+                  <p className="text-xs text-gray-400 font-medium pl-1">Enter the 6-digit code sent to your email (valid for 10 minutes).</p>
+                </div>
+
+                {submitMessage.text && (
+                  <p className={`text-sm font-medium ${submitMessage.type === 'success' ? 'text-emerald-600' : 'text-red-500'}`}>
+                    {submitMessage.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={`w-full mt-2 flex justify-center py-3 px-4 rounded-xl shadow-md text-sm font-bold text-white ${current.bgColor} opacity-90 hover:opacity-100 active:scale-[0.99] transition-all duration-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed`}
+                >
+                  {isSubmitting ? 'Verifying...' : 'Verify & Sign In'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setTwoFactor(null); setOtpCode(''); setSubmitMessage({ type: '', text: '' }); }}
+                  className="w-full text-xs font-semibold text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                >
+                  &larr; Back to sign in
+                </button>
+              </form>
+            ) : (
             <form className="space-y-4" onSubmit={handleSubmit} noValidate>
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">Email Address</label>
@@ -248,6 +318,7 @@ const AuthPage = () => {
                 {isSubmitting ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
+            )}
 
             <div className="text-center space-y-2">
               <p className="text-sm text-gray-400 font-medium">

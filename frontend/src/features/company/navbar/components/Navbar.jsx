@@ -1,4 +1,3 @@
-
 import "./../styles/navbar.css";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -814,6 +813,20 @@ const loadRecent = () => {
   catch { return []; }
 };
 
+// Read/unread state of notifications is persisted here (array of read IDs)
+const NOTIF_READ_KEY = "company_notifications_read";
+const loadNotifications = () => {
+  try {
+    const readIds = JSON.parse(localStorage.getItem(NOTIF_READ_KEY)) || [];
+    return INITIAL_NOTIFICATIONS.map((notification) => ({
+      ...notification,
+      read: readIds.includes(notification.id),
+    }));
+  } catch {
+    return INITIAL_NOTIFICATIONS;
+  }
+};
+
 const Navbar = ({ openSidebar, setOpenSidebar }) => {
 
   const navigate = useNavigate();
@@ -851,7 +864,7 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   // ----------------------------------------
 
   const [notifications, setNotifications] = useState(
-    INITIAL_NOTIFICATIONS
+    loadNotifications
   );
 
   const [bellOpen, setBellOpen] = useState(false);
@@ -946,6 +959,17 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
   const unreadCount = notifications.filter(
     (notification) => !notification.read
   ).length;
+
+  // Persist read notifications so they stay read after refresh
+  useEffect(() => {
+    try {
+      const readIds = notifications
+        .filter((notification) => notification.read)
+        .map((notification) => notification.id);
+
+      localStorage.setItem(NOTIF_READ_KEY, JSON.stringify(readIds));
+    } catch {}
+  }, [notifications]);
 
   const handleMarkRead = (id) => {
     setNotifications((previous) =>
@@ -1414,4 +1438,3 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
   );
 };
 export default Navbar;
- 

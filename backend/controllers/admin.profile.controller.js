@@ -126,6 +126,9 @@ export const updateAdminProfile = async (req, res) => {
     const newAvatarUrl = body.avatarUrl !== undefined ? body.avatarUrl : (body.avatar_url !== undefined ? body.avatar_url : existing.avatar_url);
     const newDept = body.department !== undefined ? body.department : existing.department;
     const newDesig = body.designation !== undefined ? body.designation : existing.designation;
+    const newEmail = body.email !== undefined && body.email !== null && String(body.email).trim() !== ''
+      ? String(body.email).trim()
+      : existing.email;
 
     // Merge settings and preferences
     const existingSettings = existing.settings && typeof existing.settings === 'object' ? existing.settings : {};
@@ -157,6 +160,7 @@ export const updateAdminProfile = async (req, res) => {
            avatar_url = $4,
            department = $5,
            designation = $6,
+           email = $10,
            settings = $7::jsonb,
            preferences = $8::jsonb,
            updated_at = NOW()
@@ -171,7 +175,8 @@ export const updateAdminProfile = async (req, res) => {
         newDesig,
         JSON.stringify(mergedSettings),
         JSON.stringify(mergedPrefs),
-        userId
+        userId,
+        newEmail
       ]
     );
 
@@ -186,6 +191,9 @@ export const updateAdminProfile = async (req, res) => {
     });
   } catch (err) {
     console.error('[updateAdminProfile] Error:', err);
+    if (err.code === '23505') {
+      return res.status(409).json({ success: false, error: 'Email is already in use by another account' });
+    }
     res.status(500).json({ success: false, error: 'Failed to update admin profile' });
   }
 };

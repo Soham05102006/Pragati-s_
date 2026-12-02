@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { getDepartments } from "../../services/companyJobPostingService";
 
 const DepartmentFilter = ({
@@ -27,13 +27,13 @@ const DepartmentFilter = ({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-[#ff6d34] ${
+      className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
         darkMode
-          ? 'bg-[#1A1A1A] border-[#3D3D3D] text-white'
+          ? 'bg-[#0b1220] border-slate-800 text-white'
           : 'border border-slate-300 focus:border-blue-500 focus:ring-blue-200'
       }`}
     >
-      <option value="" className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}>
+      <option value="" className={darkMode ? 'bg-[#151d30] text-white' : 'bg-white text-gray-900'}>
         Department
       </option>
 
@@ -41,7 +41,7 @@ const DepartmentFilter = ({
         <option
           key={department.id}
           value={department.name}
-          className={darkMode ? 'bg-[#2D2D2D] text-white' : 'bg-white text-gray-900'}
+          className={darkMode ? 'bg-[#151d30] text-white' : 'bg-white text-gray-900'}
         >
           {department.name}
         </option>
@@ -51,3 +51,4 @@ const DepartmentFilter = ({
 };
 
 export default DepartmentFilter;
+

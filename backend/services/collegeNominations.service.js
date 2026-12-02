@@ -101,7 +101,6 @@ export const nominateStudentService = async (data, executor = pool) => {
       if (!targetCompanyName) targetCompanyName = drive.company;
       if (!targetRole) targetRole = drive.role;
       if (!targetPackage) targetPackage = drive.package;
-      if (!targetCompanyId) targetCompanyId = drive.id;
     }
   }
 
@@ -115,8 +114,18 @@ export const nominateStudentService = async (data, executor = pool) => {
     }
   }
 
-  if (!targetCompanyId) targetCompanyId = targetDriveId || 1;
-  if (!targetCompanyName) targetCompanyName = 'Campus Recruitment';
+  if (!targetCompanyId || isNaN(Number(targetCompanyId))) {
+    const err = new Error('Company is required for nomination');
+    err.statusCode = 400;
+    throw err;
+  }
+  const companyRes = await executor.query('SELECT id, name FROM companies WHERE id = $1', [targetCompanyId]);
+  if (companyRes.rows.length === 0) {
+    const err = new Error('Selected company does not exist');
+    err.statusCode = 400;
+    throw err;
+  }
+  targetCompanyName = companyRes.rows[0].name;
   if (!targetRole) targetRole = 'Associate';
 
   let numericPackage = 0;

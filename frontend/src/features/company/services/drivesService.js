@@ -71,6 +71,16 @@ export const drivesService = {
     }
   },
 
+  deleteDrive: async (driveId) => {
+    try {
+      const response = await api.delete(`/v1/company/drives/${driveId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting drive:', error);
+      throw error;
+    }
+  },
+
   listCandidates: async (driveId) => {
     try {
       const response = await api.get(`/v1/company/drives/${driveId}/candidates`);

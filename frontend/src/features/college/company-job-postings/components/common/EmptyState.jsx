@@ -1,8 +1,8 @@
-import { Inbox } from "lucide-react";
+﻿import { Inbox } from "lucide-react";
 
 const EmptyState = ({ message = "No Data Found", darkMode }) => {
   return (
-    <div className={`rounded-xl shadow-md p-12 text-center ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+    <div className={`rounded-xl shadow-md p-12 text-center ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
       <Inbox
         size={60}
         className={`mx-auto mb-4 ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}
@@ -16,3 +16,4 @@ const EmptyState = ({ message = "No Data Found", darkMode }) => {
 };
 
 export default EmptyState;
+

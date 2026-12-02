@@ -150,7 +150,20 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     mutationFn: async (nominationId) => {
       return await removeNominationService(nominationId);
     },
-    onSuccess: () => {
+    onMutate: async (nominationId) => {
+      await queryClient.cancelQueries({ queryKey: ["nominations", "nominated"] });
+      const previous = queryClient.getQueriesData({ queryKey: ["nominations", "nominated"] });
+      queryClient.setQueriesData({ queryKey: ["nominations", "nominated"] }, (old) =>
+        old?.data
+          ? { ...old, data: old.data.filter((n) => String(n.id) !== String(nominationId)) }
+          : old
+      );
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      ctx?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => {
       invalidateNominationQueries();
     },
   });
@@ -255,8 +268,7 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     (eligibleQuery.isFetching && !eligibleQuery.data) ||
     (nominatedQuery.isFetching && !nominatedQuery.data) ||
     nominateStudentMutation.isPending ||
-    updateNominationMutation.isPending ||
-    removeNominationMutation.isPending;
+    updateNominationMutation.isPending;
 
   const error = eligibleQuery.error?.message || nominatedQuery.error?.message || null;
 

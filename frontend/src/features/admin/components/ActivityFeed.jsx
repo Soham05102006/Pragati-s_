@@ -161,7 +161,7 @@ const ActivityFeed = ({
                 `}
               >
                 {activityIcons[
-                  activity.action
+                  activity?.action
                 ] ||
                   activityIcons.default}
               </div>

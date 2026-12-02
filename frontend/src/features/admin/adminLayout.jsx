@@ -4,8 +4,10 @@ import { Outlet } from "react-router-dom";
 import AdminNavbar from "./adminNavbar/AdminNavbar";
 import AdminSidebar from "./adminSidebar/AdminSidebar";
 import AdminFooter from "./adminFooter/AdminFooter";
+import SystemAlertsBanner from "./components/SystemAlertsBanner";
 import { useAdminProfile } from "./hooks/useAdminProfile";
 import { useTheme } from "../../context/ThemeContext";
+import "./admin-theme.css";
 
 const AdminLayout = () => {
   const { profile, loading, error, saveProfile } = useAdminProfile();
@@ -14,7 +16,7 @@ const AdminLayout = () => {
 
   return (
     <div
-      className={`admin-shell min-h-screen transition-colors duration-300 ${
+      className={`admin-shell admin-theme min-h-screen transition-colors duration-300 ${
         darkMode ? "bg-[#1E1E1E] text-white" : "bg-slate-50 text-slate-900"
       }`}
     >
@@ -35,6 +37,7 @@ const AdminLayout = () => {
         />
 
         <div className="flex-1 min-w-0 md:ml-[270px] flex flex-col min-h-screen overflow-x-hidden pt-16">
+          <SystemAlertsBanner darkMode={darkMode} />
           <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
             <Outlet
               context={{

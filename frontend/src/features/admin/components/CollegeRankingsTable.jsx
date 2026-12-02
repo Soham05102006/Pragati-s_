@@ -1,32 +1,42 @@
-import React from "react";
+import React, { useState } from "react";
 import AdminTableEmptyState from "./AdminTableEmptyState";
 
+const INITIAL_VISIBLE_COUNT = 5;
+
 function CollegeRankingTable({ rankings = [], darkMode = false }) {
+  const [showAll, setShowAll] = useState(false);
+
   const getColor = (rate) => {
     if (rate >= 50) return "bg-emerald-500";
     if (rate >= 30) return "bg-amber-500";
     return "bg-rose-500";
   };
 
+  const safeRankings = Array.isArray(rankings) ? rankings : [];
+  const hasMore = safeRankings.length > INITIAL_VISIBLE_COUNT;
+  const displayedRankings = showAll
+    ? safeRankings
+    : safeRankings.slice(0, INITIAL_VISIBLE_COUNT);
+
   return (
     <div
-      className={`rounded-2xl border shadow-sm overflow-hidden transition ${
+      className={`min-w-0 w-full rounded-2xl border shadow-sm overflow-hidden transition ${
         darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
       }`}
     >
-      <div className="p-5 border-b border-gray-200 dark:border-[#383838] flex items-center justify-between">
-        <div>
-          <h2 className={`text-base font-bold ${darkMode ? "text-white" : "text-gray-900"}`}>
+      <div className="p-3.5 sm:p-5 border-b border-gray-200 dark:border-[#383838] flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className={`text-sm sm:text-base font-bold ${darkMode ? "text-white" : "text-gray-900"}`}>
             Campus Performance Rankings
           </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
             Institutional comparison based on student participation and selection rates.
           </p>
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full table-auto text-left">
           <thead>
             <tr
               className={`border-b ${
@@ -35,26 +45,26 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                   : "bg-gray-50 border-gray-200 text-gray-500"
               }`}
             >
-              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-center w-20">
+              <th className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-[10px] sm:text-xs font-semibold uppercase tracking-tight sm:tracking-wider text-center">
                 Rank
               </th>
-              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">
+              <th className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-[10px] sm:text-xs font-semibold uppercase tracking-tight sm:tracking-wider">
                 College
               </th>
-              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">
+              <th className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-[10px] sm:text-xs font-semibold uppercase tracking-tight sm:tracking-wider">
                 Selection Rate
               </th>
-              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-center">
+              <th className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-[10px] sm:text-xs font-semibold uppercase tracking-tight sm:tracking-wider text-center">
                 Participation Rate
               </th>
-              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-right">
+              <th className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-[10px] sm:text-xs font-semibold uppercase tracking-tight sm:tracking-wider text-right">
                 Total Selected
               </th>
             </tr>
           </thead>
 
           <tbody className="divide-y divide-gray-100 dark:divide-[#333333]">
-            {rankings.length === 0 ? (
+            {displayedRankings.length === 0 ? (
               <AdminTableEmptyState
                 colSpan={5}
                 title="No ranking data available"
@@ -62,7 +72,7 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                 darkMode={darkMode}
               />
             ) : (
-              rankings.map((college, idx) => {
+              displayedRankings.map((college, idx) => {
                 const rankNum = Number(college.rank || idx + 1);
                 const isTop1 = rankNum === 1;
                 const isTop3 = rankNum <= 3;
@@ -75,9 +85,9 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                     }`}
                   >
                     {/* Rank */}
-                    <td className="px-4 py-3.5 text-center">
+                    <td className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-center">
                       <span
-                        className={`inline-flex items-center justify-center w-7 h-7 rounded-xl font-bold text-xs ${
+                        className={`inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs ${
                           isTop1
                             ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
                             : isTop3
@@ -92,16 +102,16 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                     </td>
 
                     {/* College */}
-                    <td className="px-4 py-3.5 font-medium">
-                      <span className={darkMode ? "text-gray-200" : "text-gray-900"}>
+                    <td className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 font-medium text-[11px] sm:text-sm">
+                      <span className={`break-words ${darkMode ? "text-gray-200" : "text-gray-900"}`}>
                         {college.name || "Academic Institution"}
                       </span>
                     </td>
 
                     {/* Selection Rate */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3 min-w-[200px]">
-                        <div className={`w-28 h-2 rounded-full overflow-hidden ${darkMode ? "bg-[#333333]" : "bg-gray-200"}`}>
+                    <td className="px-1.5 sm:px-4 py-2.5 sm:py-3.5">
+                      <div className="flex items-center gap-1.5 sm:gap-3">
+                        <div className={`w-10 sm:w-28 h-1.5 sm:h-2 rounded-full overflow-hidden shrink-0 ${darkMode ? "bg-[#333333]" : "bg-gray-200"}`}>
                           <div
                             className={`h-full ${getColor(Number(college.selectionRate || 0))}`}
                             style={{
@@ -109,21 +119,21 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
                             }}
                           />
                         </div>
-                        <span className={`text-xs font-semibold ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
+                        <span className={`text-[10px] sm:text-xs font-semibold whitespace-nowrap ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
                           {Number(college.selectionRate || 0).toFixed(1)}%
                         </span>
                       </div>
                     </td>
 
                     {/* Participation Rate */}
-                    <td className="px-4 py-3.5 text-center font-medium text-xs">
+                    <td className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-center font-medium text-[10px] sm:text-xs whitespace-nowrap">
                       <span className={darkMode ? "text-gray-300" : "text-gray-700"}>
                         {Number(college.participationRate || 0).toFixed(1)}%
                       </span>
                     </td>
 
                     {/* Total Selected */}
-                    <td className="px-4 py-3.5 text-right font-bold text-xs text-orange-500">
+                    <td className="px-1.5 sm:px-4 py-2.5 sm:py-3.5 text-right font-bold text-[10px] sm:text-xs text-orange-500">
                       {college.totalSelected ?? 0} Students
                     </td>
                   </tr>
@@ -133,6 +143,21 @@ function CollegeRankingTable({ rankings = [], darkMode = false }) {
           </tbody>
         </table>
       </div>
+
+      {hasMore && (
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-t border-gray-200 dark:border-[#383838] flex items-center justify-between text-xs">
+          <span className={darkMode ? "text-gray-400" : "text-gray-500"}>
+            Showing {displayedRankings.length} of {safeRankings.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="font-semibold text-orange-500 hover:text-orange-400 cursor-pointer"
+          >
+            {showAll ? `Show Top ${INITIAL_VISIBLE_COUNT}` : `View All (${safeRankings.length})`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

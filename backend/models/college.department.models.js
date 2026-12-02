@@ -82,7 +82,7 @@ const getConfiguredDepartmentsQuery = (whereClause = "") => `
 
   SELECT
     matched.department_id AS id,
-    matched.configured_name AS name,
+    COALESCE(department.name, matched.configured_name) AS name,
     department.code,
     department.hod,
     department.description,
@@ -93,10 +93,9 @@ const getConfiguredDepartmentsQuery = (whereClause = "") => `
 
     (matched.department_id IS NULL) AS is_configured_only,
 
-    COUNT(DISTINCT student.id)::int AS total_students,
+    COALESCE(NULLIF(COUNT(DISTINCT student.id)::int, 0), statistics.total_students, 0)::int AS total_students,
 
-    COUNT(DISTINCT course.id)
-      FILTER (WHERE course.is_active = TRUE)::int AS total_courses,
+    COALESCE(NULLIF(COUNT(DISTINCT course.id) FILTER (WHERE course.is_active = TRUE)::int, 0), statistics.total_courses, 0)::int AS total_courses,
 
     COALESCE(statistics.total_faculty, 0)::int AS total_faculty,
 
@@ -136,6 +135,7 @@ const getConfiguredDepartmentsQuery = (whereClause = "") => `
     matched.configured_name,
     matched.position,
     department.id,
+    department.name,
     department.code,
     department.hod,
     department.description,
@@ -143,6 +143,8 @@ const getConfiguredDepartmentsQuery = (whereClause = "") => `
     department.is_active,
     department.created_at,
     department.updated_at,
+    statistics.total_students,
+    statistics.total_courses,
     statistics.total_faculty,
     statistics.average_credits
 

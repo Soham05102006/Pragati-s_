@@ -70,6 +70,7 @@ export const StudentProfilePage = () => {
     loading: academicsLoading,
     error: academicsError,
     cgpa: calculatedCGPA,
+    averageAttendance,
     refetch: refetchAcademics
   } = useAcademicPerformance(studentId);
 
@@ -80,14 +81,15 @@ export const StudentProfilePage = () => {
     refetch: refetchPlacements
   } = usePlacementTracking(studentId);
 
-  // Compute effective profile with CGPA dynamically derived from semester academic records if available
+  // Compute effective profile with CGPA and attendance dynamically derived from semester academic records if available
   const effectiveProfile = React.useMemo(() => {
     if (!profile) return profile;
     return {
       ...profile,
       cgpa: calculatedCGPA && !isNaN(calculatedCGPA) && calculatedCGPA > 0 ? calculatedCGPA : (profile.cgpa ?? 0),
+      attendance: averageAttendance && averageAttendance !== "0%" ? averageAttendance : (profile.attendance || "Not recorded"),
     };
-  }, [profile, calculatedCGPA]);
+  }, [profile, calculatedCGPA, averageAttendance]);
 
   const isLoading = profileLoading || academicsLoading || placementsLoading;
   const isError = Boolean(profileError);
@@ -99,11 +101,7 @@ export const StudentProfilePage = () => {
   };
 
   const handleBack = () => {
-    if (window.history.length > 2) {
-      navigate(-1);
-    } else {
-      navigate("/college/student-performance");
-    }
+    navigate("/college/student-performance");
   };
 
   const handleAcceptOffer = (offerId, companyName) => {

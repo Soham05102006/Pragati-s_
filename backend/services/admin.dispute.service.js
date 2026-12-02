@@ -1,6 +1,7 @@
 ﻿// backend/services/admin.dispute.service.js
 
 import { pool } from '../config/db.js';
+import { notifyAdminsWithPreference } from './admin.preferences.service.js';
 
 const buildTimeline = (dispute, notes = []) => {
   const events = [];
@@ -345,6 +346,10 @@ const escalateDispute = async (id, reason, escalatorId) => {
     );
 
     await client.query('COMMIT');
+    notifyAdminsWithPreference('emailNotifications', {
+      title: 'Dispute Escalated',
+      message: `Dispute #${id} was escalated to urgent priority. Reason: ${reason}`,
+    }).catch(() => {});
     return formatDisputeRecord(result.rows[0]);
   } catch (err) {
     await client.query('ROLLBACK');

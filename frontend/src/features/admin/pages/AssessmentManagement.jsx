@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -7,6 +7,7 @@ import AssessmentTable from "../components/AssessmentTable";
 import AssessmentCreateModal from "../components/AssessmentCreateModal";
 import AssessmentEditModal from "../components/AssessmentEditModal";
 import ArchiveAssessmentModal from "../components/ArchiveAssessmentModal";
+import RestoreAssessmentModal from "../components/RestoreAssessmentModal";
 import PublishAssessmentModal from "../components/PublishAssessmentModal";
 
 import useAssessments from "../hooks/useAssessments";
@@ -15,7 +16,11 @@ import {
   updateAssessment,
   publishAssessment,
   archiveAssessment,
+  restoreAssessment,
 } from "../services/adminService";
+import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 const AssessmentManagement = () => {
   const { darkMode } = useOutletContext();
@@ -34,6 +39,8 @@ const AssessmentManagement = () => {
   const [difficulty, setDifficulty] = useState("All");
   const [status, setStatus] = useState("All");
   const [submitting, setSubmitting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
 
   const [openCreateModal, setOpenCreateModal] = useState(false);
   const [openEditModal, setOpenEditModal] = useState(false);
@@ -41,6 +48,9 @@ const AssessmentManagement = () => {
 
   const [openArchiveModal, setOpenArchiveModal] = useState(false);
   const [selectedArchiveAssessment, setSelectedArchiveAssessment] = useState(null);
+
+  const [openRestoreModal, setOpenRestoreModal] = useState(false);
+  const [selectedRestoreAssessment, setSelectedRestoreAssessment] = useState(null);
 
   const [openPublishModal, setOpenPublishModal] = useState(false);
   const [selectedPublishAssessment, setSelectedPublishAssessment] = useState(null);
@@ -124,6 +134,32 @@ const AssessmentManagement = () => {
   };
 
   /* =========================
+     RESTORE
+  ========================= */
+
+  const handleRestoreClick = (assessment) => {
+    setSelectedRestoreAssessment(assessment);
+    setOpenRestoreModal(true);
+  };
+
+  const handleRestoreAssessment = async (assessmentId) => {
+    if (submitting || !assessmentId) return;
+    try {
+      setSubmitting(true);
+      await restoreAssessment(assessmentId);
+      toast.success("Assessment restored successfully");
+      setOpenRestoreModal(false);
+      setSelectedRestoreAssessment(null);
+      await refreshAssessments();
+    } catch (err) {
+      console.error("Restore assessment failed:", err);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to restore assessment");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* =========================
      PUBLISH
   ========================= */
 
@@ -168,6 +204,44 @@ const AssessmentManagement = () => {
     });
   }, [filteredAssessments, type, difficulty, status]);
 
+  // Tab, filter, ya per-page limit change hone par page 1 par reset karo
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, search, type, difficulty, status, itemsPerPage]);
+
+  const totalDisplayed = displayedAssessments.length;
+  const totalPages = Math.max(1, Math.ceil(totalDisplayed / itemsPerPage));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedAssessments = displayedAssessments.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
+  const showingFrom = totalDisplayed === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + itemsPerPage, totalDisplayed);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+    const result = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+        result.push("...");
+      }
+      result.push(sorted[i]);
+    }
+    return result;
+  };
+
   /* =========================
      LOADING
   ========================= */
@@ -207,7 +281,7 @@ const AssessmentManagement = () => {
       />
 
       {/* Search & Filters */}
-      <div className={`p-4 rounded-2xl border shadow-sm ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"} grid grid-cols-1 md:grid-cols-4 gap-4`}>
+      <div className={`mt-4 p-4 rounded-2xl border shadow-sm ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"} grid grid-cols-1 md:grid-cols-4 gap-4`}>
         <input
           type="text"
           placeholder="Search Assessment"
@@ -221,9 +295,9 @@ const AssessmentManagement = () => {
           onChange={(e) => setType(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>MCQ</option>
-          <option>Coding</option>
+          <option value="All">All Types</option>
+          <option value="MCQ">MCQ</option>
+          <option value="Coding">Coding</option>
         </select>
 
         <select
@@ -231,10 +305,10 @@ const AssessmentManagement = () => {
           onChange={(e) => setDifficulty(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>Easy</option>
-          <option>Medium</option>
-          <option>Hard</option>
+          <option value="All">All Difficulty</option>
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
         </select>
 
         <select
@@ -242,25 +316,122 @@ const AssessmentManagement = () => {
           onChange={(e) => setStatus(e.target.value)}
           className={`border rounded-xl px-3.5 py-2.5 text-sm transition outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white placeholder-gray-500 focus:border-orange-500 focus:ring-1 focus:ring-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500"}`}
         >
-          <option>All</option>
-          <option>Active</option>
-          <option>Draft</option>
-          <option>Archived</option>
+          <option value="All">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Draft">Draft</option>
+          <option value="Archived">Archived</option>
         </select>
       </div>
 
       {/* Count */}
-      <p className="mb-4 text-sm font-medium md:text-base">
-        Showing {displayedAssessments.length} of {assessments.length} assessments
-      </p>
+      <div className="mt-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p className="text-sm font-medium md:text-base">
+          Showing {showingFrom}–{showingTo} of {totalDisplayed} filtered assessments ({assessments.length} total)
+        </p>
+        {totalDisplayed > 0 && (
+          <p className="text-xs text-gray-400">
+            Page {currentPage} of {totalPages}
+          </p>
+        )}
+      </div>
 
       {/* Table */}
       <AssessmentTable
-        assessments={displayedAssessments}
+        assessments={paginatedAssessments}
         onEdit={handleEditClick}
         onArchive={handleArchiveClick}
         onPublish={handlePublishClick}
+        onRestore={handleRestoreClick}
       />
+
+      {/* Pagination Controls: Show [5 v] per page • Showing X-Y of Z  |  < Prev 1 2 Next > */}
+      {totalDisplayed > 0 && (
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap text-gray-400">
+            <span>Show</span>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => setItemsPerPage(Number(e.target.value))}
+              aria-label="Records per page"
+              className={`px-2.5 py-1 rounded-lg border font-semibold outline-none cursor-pointer transition ${
+                darkMode
+                  ? "bg-[#242424] border-[#383838] text-white focus:border-orange-500"
+                  : "bg-white border-gray-200 text-gray-800 focus:border-orange-500"
+              }`}
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option
+                  key={size}
+                  value={size}
+                  className={darkMode ? "bg-[#242424] text-white" : "bg-white text-gray-900"}
+                >
+                  {size}
+                </option>
+              ))}
+            </select>
+            <span>per page</span>
+            <span>•</span>
+            <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+              Showing {showingFrom}–{showingTo} of {totalDisplayed}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === 1
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              &lt; Prev
+            </button>
+
+            {getPageNumbers().map((pageNum, idx) =>
+              pageNum === "..." ? (
+                <span key={`dots-${idx}`} className="px-2 py-1 text-gray-500">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                    currentPage === pageNum
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : darkMode
+                      ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                      : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                currentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed text-gray-500"
+                  : darkMode
+                  ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
+              }`}
+            >
+              Next &gt;
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create Modal */}
       <AssessmentCreateModal
@@ -289,6 +460,17 @@ const AssessmentManagement = () => {
         }}
         assessment={selectedArchiveAssessment}
         onArchive={handleArchiveAssessment}
+      />
+
+      {/* Restore Modal */}
+      <RestoreAssessmentModal
+        isOpen={openRestoreModal}
+        onClose={() => {
+          setOpenRestoreModal(false);
+          setSelectedRestoreAssessment(null);
+        }}
+        assessment={selectedRestoreAssessment}
+        onRestore={handleRestoreAssessment}
       />
 
       {/* Publish Modal */}

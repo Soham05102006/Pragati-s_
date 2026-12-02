@@ -70,20 +70,20 @@ const NominationStatistics = () => {
             } ${
               darkMode
                 ? `
-                  bg-[#2D2D2D]
-                  border border-[#3D3D3D]
+                  bg-[#0D1119]
+                  border border-[#1F2A3D]
                   shadow-lg shadow-black/20
-                  hover:border-[#ff6d34]/30
+                  hover:border-[#8FB4F5]/30
                   hover:shadow-2xl
-                  hover:shadow-[#ff6d34]/10
+                  hover:shadow-[#8FB4F5]/10
                 `
                 : `
                   bg-white
                   border border-slate-200
                   shadow-sm
-                  hover:border-[#ff7a00]/30
+                  hover:border-[#1558C9]/30
                   hover:shadow-xl
-                  hover:shadow-[#ff7a00]/20
+                  hover:shadow-[#1558C9]/20
                 `
             }`}
           >
@@ -110,13 +110,13 @@ const NominationStatistics = () => {
                 {/* Icon Container */}
                 <div
                   className={`w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-105 ${
-                    darkMode ? "bg-[#ff6d34]/10" : "bg-[#ff7a00]/10"
+                    darkMode ? "bg-[#1558C9]/10" : "bg-[#1558C9]/10"
                   }`}
                 >
                   <Icon
                     strokeWidth={2.2}
                     className={`w-4 h-4 md:w-6 md:h-6 ${
-                      darkMode ? "text-[#ff6d34]" : "text-[#ff7a00]"
+                      darkMode ? "text-[#8FB4F5]" : "text-[#1558C9]"
                     }`}
                   />
                 </div>

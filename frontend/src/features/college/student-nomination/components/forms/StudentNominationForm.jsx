@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import api from "../../../../../services/api";
 import { useOutletContext } from "react-router-dom";
 import { UserPlus, Briefcase } from "lucide-react";
 
@@ -24,7 +25,25 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   // When a drive is pre-selected, pre-fill and lock company/role/package
   const driveMode = !!selectedDrive;
 
+  const [companies, setCompanies] = useState([]);
+  const [companiesError, setCompaniesError] = useState("");
+
+  useEffect(() => {
+    if (driveMode) return;
+    let active = true;
+    api
+      .get("/companies/list")
+      .then((res) => {
+        if (active) setCompanies(res.data?.data || []);
+      })
+      .catch(() => {
+        if (active) setCompaniesError("Could not load companies.");
+      });
+    return () => { active = false; };
+  }, [driveMode]);
+
   const [formData, setFormData] = useState({
+    companyId: "",
     company: "",
     role: driveMode ? (selectedDrive?.role || "") : "",
     package: driveMode ? (selectedDrive?.package || "") : "",
@@ -36,7 +55,10 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   /* ── Validation ─────────────────────────────────────────────────── */
   const validate = () => {
     const e = {};
-    if (!driveMode && !formData.company?.trim()) {
+    if (!driveMode) {
+      e.drive = "Select a placement drive at the top of the page before nominating.";
+    }
+    if (!driveMode && !formData.companyId) {
       e.company = "Company is required.";
     }
     if (!formData.role.trim()) {
@@ -69,8 +91,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       // API fields
       student_id: student?.id,
       studentId: student?.id,
-      company_id: driveMode ? selectedDrive?.id || 1 : 1,
-      companyId: driveMode ? selectedDrive?.id || 1 : 1,
+      company_id: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
+      companyId: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
       company_name: driveMode ? selectedDrive?.company || "" : formData.company || "",
       companyName: driveMode ? selectedDrive?.company || "" : formData.company || "",
       drive_id: driveMode ? selectedDrive?.id : null,
@@ -86,8 +108,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       errors[field]
         ? "border-red-500 focus:border-red-500"
         : darkMode
-        ? "border-[#3D3D3D] bg-[#1A1A1A] focus:border-[#ff7a00] text-white"
-        : "border-slate-300 bg-white focus:border-[#ff7a00] text-slate-800"
+        ? "border-[#1F2A3D] bg-[#030407] focus:border-[#1558C9] text-white"
+        : "border-slate-300 bg-white focus:border-[#1558C9] text-slate-800"
     }`;
 
   const labelCls = `mb-1.5 block text-sm font-medium`;
@@ -95,18 +117,18 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
   return (
     <div
       className={`mx-auto w-full max-w-5xl rounded-3xl border shadow-xl ${
-        darkMode ? "border-[#3D3D3D] bg-[#2D2D2D] text-white" : "border-slate-200 bg-white text-slate-800"
+        darkMode ? "border-[#1F2A3D] bg-[#0D1119] text-white" : "border-slate-200 bg-white text-slate-800"
       }`}
     >
       {/* ── Header ─────────────────────────────────────────────────── */}
       <div
         className={`flex items-center gap-3 border-b px-8 py-6 ${
-          darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+          darkMode ? "border-[#1F2A3D]" : "border-slate-200"
         }`}
       >
         <div
           className={`rounded-2xl p-3 ${
-            darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+            darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
           }`}
         >
           <UserPlus size={24} />
@@ -126,12 +148,12 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
         {driveMode && (
           <div
             className={`flex items-start gap-4 rounded-2xl border p-5 ${
-              darkMode ? "border-[#ff6d34]/20 bg-[#ff6d34]/5" : "border-orange-200 bg-orange-50"
+              darkMode ? "border-[#8FB4F5]/20 bg-[#1558C9]/5" : "border-blue-200 bg-blue-50"
             }`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
-                darkMode ? "bg-[#ff6d34]/15 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+                darkMode ? "bg-[#1558C9]/15 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
               }`}
             >
               {selectedDrive?.company?.charAt(0)?.toUpperCase() || "D"}
@@ -147,7 +169,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                   <Briefcase size={11} /> {selectedDrive?.role || "—"}
                 </span>
                 {selectedDrive?.package && (
-                  <span className="font-semibold text-[#ff7a00]">{selectedDrive.package}</span>
+                  <span className="font-semibold text-[#1558C9]">{selectedDrive.package}</span>
                 )}
                 {selectedDrive?.driveDate && (
                   <span>
@@ -172,13 +194,13 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           <h3 className="mb-4 text-base font-semibold">Student Information</h3>
           <div
             className={`rounded-2xl border p-5 ${
-              darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-200 bg-slate-50"
+              darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-200 bg-slate-50"
             }`}
           >
             <div className="flex items-center gap-4">
               <div
                 className={`flex h-14 w-14 items-center justify-center rounded-2xl text-xl font-bold ${
-                  darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34]" : "bg-orange-100 text-[#ff7a00]"
+                  darkMode ? "bg-[#1558C9]/10 text-[#8FB4F5]" : "bg-blue-100 text-[#1558C9]"
                 }`}
               >
                 {student?.name?.charAt(0)?.toUpperCase() || "S"}
@@ -191,7 +213,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
               </div>
             </div>
 
-            <div className={`my-4 border-t ${darkMode ? "border-[#3D3D3D]" : "border-slate-200"}`} />
+            <div className={`my-4 border-t ${darkMode ? "border-[#1F2A3D]" : "border-slate-200"}`} />
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[
@@ -215,6 +237,8 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           </div>
         </div>
 
+        {errors.drive && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{errors.drive}</p>}
+
         {/* ── Nomination Details ──────────────────────────────────── */}
         <div>
           <h3 className="mb-4 text-base font-semibold">Nomination Details</h3>
@@ -223,15 +247,20 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
             {!driveMode && (
               <div>
                 <label className={labelCls}>Company *</label>
-                <input
-                  type="text"
-                  value={formData.company || ""}
-                  onChange={(e) =>
-                    setFormData((p) => ({ ...p, company: e.target.value }))
-                  }
-                  placeholder="e.g. Google"
+                <select
+                  value={formData.companyId}
+                  onChange={(e) => {
+                    const picked = companies.find((c) => String(c.id) === e.target.value);
+                    setFormData((p) => ({ ...p, companyId: e.target.value, company: picked?.name || "" }));
+                  }}
                   className={inputCls("company")}
-                />
+                >
+                  <option value="">Select a company</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                {companiesError && <p className="mt-1 text-xs text-red-500">{companiesError}</p>}
                 {errors.company && (
                   <p className="mt-1 text-xs text-red-500">{errors.company}</p>
                 )}
@@ -245,7 +274,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                 <div
                   className={`flex h-[46px] items-center rounded-xl border px-4 text-sm font-medium ${
                     darkMode
-                      ? "border-[#3D3D3D] bg-[#1A1A1A] text-slate-300"
+                      ? "border-[#1F2A3D] bg-[#030407] text-slate-300"
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
@@ -274,7 +303,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
                 <div
                   className={`flex h-[46px] items-center rounded-xl border px-4 text-sm font-medium ${
                     darkMode
-                      ? "border-[#3D3D3D] bg-[#1A1A1A] text-slate-300"
+                      ? "border-[#1F2A3D] bg-[#030407] text-slate-300"
                       : "border-slate-200 bg-slate-50 text-slate-700"
                   }`}
                 >
@@ -303,10 +332,10 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
               <label className={labelCls}>Status</label>
               <div
                 className={`flex h-[46px] items-center rounded-xl border px-4 ${
-                  darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-slate-200 bg-slate-50"
+                  darkMode ? "border-[#1F2A3D] bg-[#030407]" : "border-slate-200 bg-slate-50"
                 }`}
               >
-                <span className="rounded-full bg-[#ff6d34]/10 px-3 py-1 text-xs font-semibold text-[#ff6d34]">
+                <span className="rounded-full bg-[#1558C9]/10 px-3 py-1 text-xs font-semibold text-[#8FB4F5]">
                   Nominated
                 </span>
               </div>
@@ -334,7 +363,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
         {/* ── Actions ─────────────────────────────────────────────── */}
         <div
           className={`flex items-center justify-end gap-4 border-t pt-6 ${
-            darkMode ? "border-[#3D3D3D]" : "border-slate-200"
+            darkMode ? "border-[#1F2A3D]" : "border-slate-200"
           }`}
         >
           <button
@@ -342,7 +371,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
             onClick={onClose}
             className={`rounded-xl border px-6 py-3 text-sm font-medium transition cursor-pointer ${
               darkMode
-                ? "border-[#3D3D3D] text-gray-300 hover:bg-[#1A1A1A]"
+                ? "border-[#1F2A3D] text-gray-300 hover:bg-[#030407]"
                 : "border-slate-300 text-slate-700 hover:bg-slate-100"
             }`}
           >
@@ -351,7 +380,7 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
           <button
             type="button"
             onClick={handleNominate}
-            className="rounded-xl bg-[#ff7a00] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#e06b00] active:scale-[0.98] cursor-pointer shadow-lg"
+            className="rounded-xl bg-[#1558C9] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#1249A8] active:scale-[0.98] cursor-pointer shadow-lg"
           >
             Nominate Student
           </button>

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   getNotifications,
   getSentNotificationsAPI,
@@ -8,8 +9,11 @@ import {
 
 const formatTimeAgo = (dateValue) => {
   if (!dateValue) return "Just now";
+
   const date = new Date(dateValue);
+
   if (isNaN(date.getTime())) return String(dateValue);
+
   const now = new Date();
   const diffMs = now - date;
   const diffSec = Math.floor(diffMs / 1000);
@@ -20,6 +24,7 @@ const formatTimeAgo = (dateValue) => {
   if (diffDay > 0) return `${diffDay}d ago`;
   if (diffHr > 0) return `${diffHr}h ago`;
   if (diffMin > 0) return `${diffMin}m ago`;
+
   return "Just now";
 };
 
@@ -32,15 +37,19 @@ export default function useNotifications() {
 
   const normalizeNotification = (item) => {
     const isRead = Boolean(item.isRead ?? item.is_read ?? item.read);
+
     return {
+      ...item,
       id: item.id,
       title: item.title || "Notification",
       message: item.message || item.body || "",
       type: item.type || "info",
       read: isRead,
-      isRead: isRead,
+      isRead,
       createdAt: item.createdAt || item.created_at,
-      timeAgo: item.timeAgo || formatTimeAgo(item.createdAt || item.created_at),
+      timeAgo:
+        item.timeAgo ||
+        formatTimeAgo(item.createdAt || item.created_at),
       actionLink: item.actionLink || item.linkUrl || item.link_url,
       recipientName: item.recipientName,
       recipientEmail: item.recipientEmail,
@@ -50,8 +59,11 @@ export default function useNotifications() {
     };
   };
 
-  const fetchNotifications = async () => {
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  const fetchNotifications = useCallback(async () => {
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
     if (!token) {
       window.location.href = "/login";
       return;
@@ -59,62 +71,87 @@ export default function useNotifications() {
 
     try {
       setLoading(true);
+      setError(null);
+
       const [receivedItems, sentItems] = await Promise.all([
         getNotifications(),
-        getSentNotificationsAPI().catch(() => []),
+        getSentNotificationsAPI().catch((err) => {
+          console.error("Failed to fetch sent notifications:", err);
+          return [];
+        }),
       ]);
 
-      const normalizedReceived = (Array.isArray(receivedItems) ? receivedItems : []).map(normalizeNotification);
-      const normalizedSent = (Array.isArray(sentItems) ? sentItems : []).map(normalizeNotification);
+      setNotifications(
+        (Array.isArray(receivedItems) ? receivedItems : []).map(
+          normalizeNotification
+        )
+      );
 
-      setNotifications(normalizedReceived);
-      setSentNotifications(normalizedSent);
-      setError(null);
+      setSentNotifications(
+        (Array.isArray(sentItems) ? sentItems : []).map(
+          normalizeNotification
+        )
+      );
     } catch (err) {
       if (err?.response?.status === 401 || err?.status === 401) {
         window.location.href = "/login";
         return;
       }
-      setError(err.message || "Failed to fetch notifications");
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to fetch notifications"
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchNotifications();
-  }, []);
+  }, [fetchNotifications]);
 
-  const unreadCount = useMemo(() => {
-    return notifications.filter((n) => !n.read).length;
-  }, [notifications]);
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
 
   const filteredNotifications = useMemo(() => {
     if (filter === "Sent") return sentNotifications;
     if (filter === "Unread") return notifications.filter((n) => !n.read);
     if (filter === "Read") return notifications.filter((n) => n.read);
+
     return notifications;
   }, [notifications, sentNotifications, filter]);
 
   const markAsRead = async (id) => {
     const success = await markNotificationAsReadAPI(id);
+
     if (!success) {
       throw new Error("Failed to mark notification as read");
     }
+
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true, isRead: true } : n))
+      prev.map((n) =>
+        n.id === id ? { ...n, read: true, isRead: true } : n
+      )
     );
+
     return true;
   };
 
   const markAllAsRead = async () => {
     const success = await markNotificationAsReadAPI("all");
+
     if (!success) {
       throw new Error("Failed to mark all notifications as read");
     }
+
     setNotifications((prev) =>
       prev.map((n) => ({ ...n, read: true, isRead: true }))
     );
+
     return true;
   };
 
@@ -130,11 +167,17 @@ export default function useNotifications() {
         recipients: notificationData.recipients || [],
       });
 
-      // Refetch both received & sent notifications from the database
       await fetchNotifications();
+
       return { success: true };
     } catch (err) {
-      return { success: false, error: err.message || "Failed to send notification" };
+      return {
+        success: false,
+        error:
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to send notification",
+      };
     }
   };
 

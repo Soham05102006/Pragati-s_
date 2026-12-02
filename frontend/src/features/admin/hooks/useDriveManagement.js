@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import {
   getDrives,
   createDrive,
   freezeDrive as apiFreezeDrive,
   unfreezeDrive as apiUnfreezeDrive
 } from "../services/adminService";
+import { getPreferredItemsPerPage } from "./useItemsPerPagePreference";
 
 export default function useDriveManagement() {
   const [drives, setDrives] = useState([]);
@@ -15,10 +17,11 @@ export default function useDriveManagement() {
   const [stage, setStage] = useState("all");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = getPreferredItemsPerPage();
 
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
   const [error, setError] = useState("");
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -61,19 +64,33 @@ export default function useDriveManagement() {
   // Filter Drives
   const filteredDrives = drives.filter((drive) => {
     const titleMatch = drive.title || "";
-    const matchSearch = titleMatch
-      .toLowerCase()
-      .includes(debouncedSearch.toLowerCase());
-
     const companyName = drive.company?.name || "";
+    const matchSearch =
+      !debouncedSearch.trim() ||
+      titleMatch.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+      companyName.toLowerCase().includes(debouncedSearch.toLowerCase());
+
     const matchCompany =
       company === "all" || companyName === company;
 
+    const normalizedFilterStatus = String(status || "all").toLowerCase();
+    const driveStatus = String(drive.status || "").toLowerCase();
+    const isDriveFrozen =
+      drive.frozen === true ||
+      drive.frozen === "true" ||
+      driveStatus === "frozen";
     const matchStatus =
-      status === "all" || drive.status === status;
+      normalizedFilterStatus === "all" ||
+      (normalizedFilterStatus === "frozen"
+        ? isDriveFrozen
+        : normalizedFilterStatus === "active"
+          ? driveStatus === "active" && !isDriveFrozen
+          : driveStatus === normalizedFilterStatus);
 
+    const normalizedFilterStage = String(stage || "all").toLowerCase();
     const matchStage =
-      stage === "all" || drive.currentStage === stage;
+      normalizedFilterStage === "all" ||
+      String(drive.currentStage || "").toLowerCase() === normalizedFilterStage;
 
     return (
       matchSearch &&
@@ -84,13 +101,16 @@ export default function useDriveManagement() {
   });
 
   // Pagination
-  const totalPages = Math.ceil(
-    filteredDrives.length / itemsPerPage
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredDrives.length / itemsPerPage)
   );
 
+  const safePage = currentPage > totalPages ? 1 : currentPage;
+
   const currentDrives = filteredDrives.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    (safePage - 1) * itemsPerPage,
+    safePage * itemsPerPage
   );
 
   // Add Drive
@@ -139,12 +159,18 @@ export default function useDriveManagement() {
   const freezeDrive = async (id) => {
     try {
       setError("");
+      setActionLoadingId(id);
       const plainId = String(id).replace("drive_", "");
       await apiFreezeDrive(plainId);
+      toast.success("Drive frozen successfully");
       await fetchDrives();
     } catch (err) {
       console.error("freezeDrive error:", err);
-      setError("Unable to freeze drive");
+      const msg = err?.response?.data?.error || err?.response?.data?.message || "Unable to freeze drive";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -152,12 +178,18 @@ export default function useDriveManagement() {
   const unfreezeDrive = async (id) => {
     try {
       setError("");
+      setActionLoadingId(id);
       const plainId = String(id).replace("drive_", "");
       await apiUnfreezeDrive(plainId);
+      toast.success("Drive unfrozen successfully");
       await fetchDrives();
     } catch (err) {
       console.error("unfreezeDrive error:", err);
-      setError("Unable to unfreeze drive");
+      const msg = err?.response?.data?.error || err?.response?.data?.message || "Unable to unfreeze drive";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -178,7 +210,7 @@ export default function useDriveManagement() {
     stage,
     setStage,
 
-    currentPage,
+    currentPage: safePage,
     setCurrentPage,
 
     totalPages,
@@ -193,6 +225,7 @@ export default function useDriveManagement() {
     addDrive,
 
     loading,
+    actionLoadingId,
     error,
 
     deleteDrive,

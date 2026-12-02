@@ -63,6 +63,56 @@ const getNotifications = async (req, res, next) => {
   }
 };
 
+const getUnreadCount = async (req, res, next) => {
+  try {
+    const { companyId, intUserId } = await getCompanyIdAndUser(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const count = await service.getUnreadCount(intUserId);
+    return res.status(200).json({ success: true, data: { count } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const markAsRead = async (req, res, next) => {
+  try {
+    const notificationId = Number(req.params.id);
+    if (!Number.isInteger(notificationId) || notificationId <= 0) {
+      return res.status(400).json({ success: false, error: 'Invalid notification id' });
+    }
+
+    const { companyId, intUserId } = await getCompanyIdAndUser(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const data = await service.markAsRead(intUserId, notificationId);
+    if (!data) {
+      return res.status(404).json({ success: false, error: 'Notification not found' });
+    }
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const markAllAsRead = async (req, res, next) => {
+  try {
+    const { companyId, intUserId } = await getCompanyIdAndUser(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, error: 'Company profile not found' });
+    }
+
+    const data = await service.markAllAsRead(intUserId);
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const sendNotification = async (req, res, next) => {
   try {
     const recipientValidation = validateRecipient(req.body);
@@ -125,6 +175,9 @@ export {
   getCompanyIdAndUser,
   validateRecipient,
   getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
   sendNotification,
   scheduleNotification
 };
