@@ -1,13 +1,16 @@
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
+import { useAuth } from "../../../context/AuthContext";
 import { getAdminProfile, updateAdminProfile } from "../services/adminService";
 
 export const useAdminProfile = () => {
+  const { user } = useAuth();
+  const authEmail = user?.email || "";
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const normalizeProfile = (data) => {
+  const normalizeProfile = useCallback((data) => {
     const timezone = data?.contactInfo?.timezone || data?.settings?.timezone || data?.preferences?.timezone || "Asia/Kolkata";
     const phone = data?.phone || data?.contactInfo?.phone || "";
 
@@ -16,7 +19,7 @@ export const useAdminProfile = () => {
       adminId: data?.adminId || (data?.id ? `adm_${data.id}` : "adm_001"),
       fullName: data?.fullName || data?.name || data?.full_name || "Master System Admin",
       name: data?.name || data?.fullName || data?.full_name || "Master System Admin",
-      email: data?.email || "admin@pragati.edu",
+      email: data?.email || authEmail || "",
       avatarUrl: data?.avatarUrl || data?.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
       role: data?.role || "admin",
       department: data?.department || "Enterprise Administration",
@@ -31,7 +34,7 @@ export const useAdminProfile = () => {
         "view_reports"
       ],
       verified: true,
-      bio: data?.bio || "Chief System Administrator for Pragati Placement Ecosystem.",
+      bio: data?.bio || "Chief System Administrator for Uptoskills Admin.",
       phone: phone,
       contactInfo: {
         phone: phone,
@@ -42,7 +45,7 @@ export const useAdminProfile = () => {
       createdAt: data?.createdAt || data?.created_at,
       updatedAt: data?.updatedAt || data?.updated_at
     };
-  };
+  }, [authEmail]);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -73,7 +76,7 @@ export const useAdminProfile = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [normalizeProfile]);
 
   const saveProfile = async (updatedData) => {
     try {

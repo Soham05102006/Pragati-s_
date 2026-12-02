@@ -63,8 +63,8 @@ export default function StudentExportButton({
       // Title & Header Branding
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
-      doc.setTextColor(255, 107, 0); // Pragati Orange #FF6B00
-      doc.text("PRAGATI PLACEMENT ECOSYSTEM", 40, 42);
+      doc.setTextColor(255, 107, 0); // Uptoskills Orange #FF6B00
+      doc.text("UPTOSKILLS ADMIN", 40, 42);
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
@@ -134,7 +134,7 @@ export default function StudentExportButton({
             doc.setFont("helvetica", "bold");
             doc.setFontSize(9.5);
             doc.setTextColor(255, 107, 0);
-            doc.text("PRAGATI — Candidate Talent Directory (Continued)", 40, 28);
+            doc.text("UPTOSKILLS ADMIN — Candidate Talent Directory (Continued)", 40, 28);
           }
 
           // Bottom footer with running page count
@@ -149,7 +149,7 @@ export default function StudentExportButton({
           doc.setFont("helvetica", "normal");
           doc.setFontSize(8);
           doc.setTextColor(156, 163, 175);
-          doc.text("Pragati Enterprise Administration  •  Confidential Talent Record", 40, pageHeight - 18);
+          doc.text("Uptoskills Admin  •  Confidential Talent Record", 40, pageHeight - 18);
 
           const pageString = `Page ${data.pageNumber} of ${totalPages}`;
           const pageStringWidth = doc.getTextWidth(pageString);
@@ -158,7 +158,7 @@ export default function StudentExportButton({
       });
 
       const dateStr = new Date().toISOString().slice(0, 10);
-      const filename = `pragati_candidate_roster_${dateStr}.pdf`;
+      const filename = `uptoskills_admin_candidate_roster_${dateStr}.pdf`;
       doc.save(filename);
 
       toast.success(`Exported complete roster (${recordsToExport.length} candidates)`);

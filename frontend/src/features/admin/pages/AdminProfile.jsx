@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext, useLocation } from "react-router-dom";
+import { useAuth } from "../../../context/AuthContext";
 import { useAdminProfile } from "../hooks/useAdminProfile";
 import {
   Shield,
@@ -19,6 +20,8 @@ import {
 export default function AdminProfile() {
   const { darkMode } = useOutletContext();
   const location = useLocation();
+  const { user } = useAuth();
+  const authEmail = user?.email || "";
   const { profile, loading, error, saveProfile } = useAdminProfile();
 
   const [activeTab, setActiveTab] = useState(
@@ -27,10 +30,10 @@ export default function AdminProfile() {
 
   const [formData, setFormData] = useState({
     fullName: profile?.fullName || "Master System Admin",
-    email: profile?.email || "admin@pragati.edu",
+    email: profile?.email || authEmail || "",
     phone: profile?.contactInfo?.phone || "+91-9876543210",
     timezone: profile?.contactInfo?.timezone || "Asia/Kolkata",
-    bio: profile?.bio || "Chief System Administrator for Pragati Placement Ecosystem.",
+    bio: profile?.bio || "Chief System Administrator for Uptoskills Admin.",
     department: profile?.department || "Enterprise Administration",
     designation: profile?.designation || "Super Administrator",
   });
@@ -68,10 +71,10 @@ export default function AdminProfile() {
     if (profile) {
       setFormData({
         fullName: profile.fullName || "Master System Admin",
-        email: profile.email || "admin@pragati.edu",
+        email: profile.email || authEmail || "",
         phone: profile.contactInfo?.phone || profile.phone || "",
         timezone: profile.contactInfo?.timezone || profile.settings?.timezone || "Asia/Kolkata",
-        bio: profile.bio || "Chief System Administrator for Pragati Placement Ecosystem.",
+        bio: profile.bio || "Chief System Administrator for Uptoskills Admin.",
         department: profile.department || "Enterprise Administration",
         designation: profile.designation || "Super Administrator",
       });
@@ -87,7 +90,7 @@ export default function AdminProfile() {
         timezone: prefs.timezone || profile.contactInfo?.timezone || "Asia/Kolkata",
       });
     }
-  }, [profile]);
+  }, [profile, authEmail]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -226,7 +229,7 @@ export default function AdminProfile() {
             <div className="w-full mt-6 pt-6 border-t border-gray-200 dark:border-[#383838] space-y-3 text-left text-xs">
               <div className="flex items-center gap-2.5 text-gray-400">
                 <Mail className="w-4 h-4 text-orange-500 shrink-0" />
-                <span className="truncate">{formData.email}</span>
+                <span className="truncate">{formData.email || "Email not configured"}</span>
               </div>
               <div className="flex items-center gap-2.5 text-gray-400">
                 <Phone className="w-4 h-4 text-orange-500 shrink-0" />
@@ -281,6 +284,7 @@ export default function AdminProfile() {
                     <input
                       type="email"
                       value={formData.email}
+                      placeholder="Email not configured"
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className={`w-full text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
                         darkMode

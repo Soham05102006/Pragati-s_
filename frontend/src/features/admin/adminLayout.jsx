@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import AdminNavbar from "./adminNavbar/AdminNavbar";
@@ -13,6 +13,14 @@ const AdminLayout = () => {
   const { profile, loading, error, saveProfile } = useAdminProfile();
   const [openSidebar, setOpenSidebar] = useState(false);
   const { isDark: darkMode, toggleTheme: setDarkMode } = useTheme();
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "Uptoskills Admin";
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
 
   return (
     <div

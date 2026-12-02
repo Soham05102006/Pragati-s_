@@ -142,7 +142,7 @@ export default function AdminSidebar({
 
         {/* Brand / Logo */}
         <div
-          className={`shrink-0 flex items-center gap-3 px-5 py-3 border-b ${
+          className={`shrink-0 flex items-center gap-3 px-5 py-3 min-h-16 border-b ${
             darkMode ? "border-[#333333]" : "border-gray-200"
           }`}
         >
@@ -153,14 +153,11 @@ export default function AdminSidebar({
               className="w-full h-full object-contain"
             />
           </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight leading-tight">
-              <span className="text-orange-500">Pragati</span>{" "}
+          <div className="min-w-0 flex-1 pr-6 md:pr-0">
+            <h1 className="text-lg font-bold tracking-tight leading-tight whitespace-nowrap">
+              <span className="text-orange-500">Uptoskills</span>{" "}
               <span className={darkMode ? "text-white" : "text-gray-900"}>Admin</span>
             </h1>
-            <p className="text-[10px] font-medium tracking-wider text-gray-400 uppercase">
-              Enterprise Console
-            </p>
           </div>
         </div>
 

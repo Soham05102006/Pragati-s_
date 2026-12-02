@@ -62,10 +62,10 @@ export default function AdminNavbar({
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
         </button>
 
-        {/* Enterprise Badge */}
+        {/* Admin Role Badge */}
         <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/20">
           <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-          Enterprise Admin
+          Admin
         </span>
 
         {/* User Profile avatar */}
