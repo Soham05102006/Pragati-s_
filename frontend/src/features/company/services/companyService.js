@@ -3,7 +3,7 @@ import axios from "axios";
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL
     ? `${import.meta.env.VITE_API_URL}/api/v1/company`
-    : "http://localhost:5001/api/v1/company",
+    : "http://localhost:5000/api/v1/company",
 });
 
 const getBackendAssetUrl = (url) => {

@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useForm, Controller } from "react-hook-form";
@@ -28,8 +29,6 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react";
 
-import "./../styles/companySettings.css";
-
 import {
   companySettingsSchema,
   logoUploadSchema,
@@ -46,53 +45,14 @@ import {
 } from "../services/companyService";
 
 // =========================================
-// HEADER (same design as TrainingHeader)
+// DEFAULT COMPANY LOGO
+// Place uptoskills-logo.png inside public/
 // =========================================
 
-const SettingsHeader = () => (
-  <div
-    className="
-      relative mb-6 overflow-hidden rounded-3xl
-      bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600
-      px-5 py-7 sm:px-8 sm:py-8
-      shadow-lg shadow-indigo-600/20
-      dark:border dark:border-indigo-900
-      dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]
-      dark:shadow-black/30
-    "
-  >
-    {/* dotted pattern */}
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 dark:opacity-60"
-      style={{
-        backgroundImage:
-          "radial-gradient(rgba(255,255,255,0.16) 1.5px, transparent 1.5px)",
-        backgroundSize: "22px 22px",
-      }}
-    />
-
-    <div className="relative min-w-0">
-      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
-        <SettingsIcon size={14} className="text-white" />
-        <span className="text-xs font-semibold text-white">
-          Settings center
-        </span>
-      </div>
-
-      <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-        Company Settings
-      </h1>
-
-      <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
-        Manage your company profile and preferences.
-      </p>
-    </div>
-  </div>
-);
+const DEFAULT_COMPANY_LOGO = "/uptoskills-logo.png";
 
 // =========================================
-// DEFAULT COMPANY SETTINGS
+// DEFAULT SETTINGS
 // =========================================
 
 const DEFAULT_SETTINGS = {
@@ -115,19 +75,100 @@ const DEFAULT_SETTINGS = {
   },
 };
 
-const CompanySettings = () => {
-  // =========================================
-  // STATES
-  // =========================================
+// =========================================
+// REUSABLE STYLES
+// =========================================
 
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
+
+const labelClass =
+  "mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300";
+
+const iconInputClass =
+  "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400";
+
+// =========================================
+// HEADER
+// =========================================
+
+const SettingsHeader = () => (
+  <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 px-5 py-7 shadow-xl shadow-indigo-600/20 sm:px-8 sm:py-9 dark:from-slate-950 dark:via-indigo-950 dark:to-blue-950">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 opacity-30"
+      style={{
+        backgroundImage:
+          "radial-gradient(rgba(255,255,255,0.5) 1px, transparent 1px)",
+        backgroundSize: "22px 22px",
+      }}
+    />
+
+    <div className="relative">
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5">
+        <SettingsIcon size={14} className="text-white" />
+        <span className="text-xs font-semibold text-white">
+          Settings Center
+        </span>
+      </div>
+
+      <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+        Company Settings
+      </h1>
+
+      <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">
+        Manage your company profile, recruitment preferences and team access.
+      </p>
+    </div>
+  </div>
+);
+
+// =========================================
+// SECTION HEADING
+// =========================================
+
+const SectionHeading = ({ title, description }) => (
+  <div className="mb-6">
+    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+      {title}
+    </h2>
+    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      {description}
+    </p>
+  </div>
+);
+
+// =========================================
+// FORM FIELD
+// =========================================
+
+const FormField = ({ label, error, children }) => (
+  <div className="min-w-0">
+    <label className={labelClass}>{label}</label>
+    {children}
+    {error && (
+      <p className="mt-1.5 text-xs font-medium text-red-500">
+        {error.message}
+      </p>
+    )}
+  </div>
+);
+
+// =========================================
+// MAIN COMPONENT
+// =========================================
+
+const CompanySettings = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
-  const [logoPreview, setLogoPreview] = useState(null);
+  const [logoPreview, setLogoPreview] = useState(
+    DEFAULT_COMPANY_LOGO
+  );
+
   const [showLogoViewer, setShowLogoViewer] = useState(false);
   const [errorBanner, setErrorBanner] = useState(null);
-
   const [activeTab, setActiveTab] = useState("profile");
 
   // Team states
@@ -146,7 +187,6 @@ const CompanySettings = () => {
   });
 
   const logoInputRef = useRef(null);
-  const temporaryLogoUrl = useRef(null);
 
   // =========================================
   // REACT HOOK FORM
@@ -174,7 +214,6 @@ const CompanySettings = () => {
         setIsLoading(true);
 
         const response = await getCompanySettings();
-
         const data = response?.data || response || {};
 
         if (!isMounted) return;
@@ -188,14 +227,18 @@ const CompanySettings = () => {
           },
         });
 
-        setLogoPreview(data.companyLogo || null);
+        setLogoPreview(
+          data.companyLogo ||
+            data.logoUrl ||
+            DEFAULT_COMPANY_LOGO
+        );
       } catch (error) {
         console.error("Error loading company settings:", error);
 
         if (isMounted) {
           setErrorBanner(
             error.response?.data?.message ||
-            "Unable to load company settings."
+              "Unable to load company settings. Please check your connection."
           );
         }
       } finally {
@@ -213,19 +256,7 @@ const CompanySettings = () => {
   }, [reset]);
 
   // =========================================
-  // CLEANUP TEMPORARY LOGO URL
-  // =========================================
-
-  useEffect(() => {
-    return () => {
-      if (temporaryLogoUrl.current) {
-        URL.revokeObjectURL(temporaryLogoUrl.current);
-      }
-    };
-  }, []);
-
-  // =========================================
-  // LOGO VIEWER (OPEN / CLOSE)
+  // LOGO VIEWER
   // =========================================
 
   const handleOpenLogoViewer = () => {
@@ -237,7 +268,6 @@ const CompanySettings = () => {
     setShowLogoViewer(false);
   };
 
-  // Close viewer on Escape + lock page scroll while open
   useEffect(() => {
     if (!showLogoViewer) return;
 
@@ -261,8 +291,10 @@ const CompanySettings = () => {
   // =========================================
   // LOGO UPLOAD
   // =========================================
+
   const handleLogoUpload = async (event) => {
     const file = event.target.files?.[0];
+
     if (!file) return;
 
     const validation = logoUploadSchema.safeParse({ file });
@@ -278,27 +310,81 @@ const CompanySettings = () => {
 
       const response = await uploadCompanyLogo(file);
 
-      console.log("Logo upload response:", response);
-
       const uploadedLogo =
         response?.logoUrl ||
         response?.data?.logoUrl ||
+        response?.data?.companyLogo ||
         response?.data?.logo ||
         response?.logo;
 
-      if (uploadedLogo) {
-        setLogoPreview(uploadedLogo);
-        toast.success("Company logo uploaded successfully!");
-      } else {
-        toast.error("Logo uploaded, but image URL was not returned.");
+      if (!uploadedLogo) {
+        throw new Error("Logo URL was not returned by the server.");
       }
+
+      setLogoPreview(uploadedLogo);
+      toast.success("Company logo uploaded successfully!");
     } catch (error) {
       console.error("Logo upload error:", error);
-      toast.error("Failed to upload company logo.");
+
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to upload company logo."
+      );
     } finally {
       setIsUploadingLogo(false);
       event.target.value = "";
     }
+  };
+
+  // =========================================
+// REMOVE COMPANY LOGO
+// =========================================
+
+const handleRemoveLogo = async () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to remove the company logo?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setIsUploadingLogo(true);
+
+    // Update the company settings with an empty logo
+    await updateCompanySettings({
+      companyLogo: null,
+      logoUrl: null,
+    });
+
+    // Show the default logo
+    setLogoPreview(DEFAULT_COMPANY_LOGO);
+
+    toast.success("Company logo removed successfully!");
+  } catch (error) {
+    console.error("Remove logo error:", error);
+
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to remove company logo."
+    );
+  } finally {
+    setIsUploadingLogo(false);
+  }
+};
+
+  // =========================================
+  // LOGO IMAGE FALLBACK
+  // =========================================
+
+  const handleLogoError = (event) => {
+    if (event.currentTarget.dataset.fallbackApplied === "true") {
+      event.currentTarget.style.display = "none";
+      return;
+    }
+
+    event.currentTarget.dataset.fallbackApplied = "true";
+    event.currentTarget.src = DEFAULT_COMPANY_LOGO;
   };
 
   // =========================================
@@ -313,7 +399,6 @@ const CompanySettings = () => {
       await updateCompanySettings(data);
 
       reset(data);
-
       toast.success("Company settings saved successfully.");
     } catch (error) {
       console.error("Error saving company settings:", error);
@@ -349,7 +434,7 @@ const CompanySettings = () => {
 
       toast.error(
         error.response?.data?.message ||
-        "Failed to load team members."
+          "Failed to load team members."
       );
     } finally {
       setLoadingTeam(false);
@@ -363,7 +448,7 @@ const CompanySettings = () => {
   }, [activeTab]);
 
   // =========================================
-  // OPEN ADD MEMBER MODAL
+  // ADD TEAM MEMBER
   // =========================================
 
   const handleAddMember = () => {
@@ -379,7 +464,7 @@ const CompanySettings = () => {
   };
 
   // =========================================
-  // OPEN EDIT MEMBER MODAL
+  // EDIT TEAM MEMBER
   // =========================================
 
   const handleEditMember = (member) => {
@@ -395,7 +480,7 @@ const CompanySettings = () => {
   };
 
   // =========================================
-  // CLOSE MEMBER MODAL
+  // CLOSE TEAM MODAL
   // =========================================
 
   const handleCloseModal = () => {
@@ -412,7 +497,7 @@ const CompanySettings = () => {
   };
 
   // =========================================
-  // ESCAPE KEY TO CLOSE MODAL
+  // TEAM MODAL ESCAPE KEY
   // =========================================
 
   useEffect(() => {
@@ -480,7 +565,7 @@ const CompanySettings = () => {
 
       toast.error(
         error.response?.data?.message ||
-        "Failed to save team member."
+          "Failed to save team member."
       );
     } finally {
       setTeamActionLoading(false);
@@ -492,7 +577,7 @@ const CompanySettings = () => {
   // =========================================
 
   const handleToggleActive = async (member) => {
-    if (busyMemberId) return;
+    if (busyMemberId !== null) return;
 
     try {
       setBusyMemberId(member.id);
@@ -514,7 +599,7 @@ const CompanySettings = () => {
 
       toast.error(
         error.response?.data?.message ||
-        "Failed to update recruiter status."
+          "Failed to update recruiter status."
       );
     } finally {
       setBusyMemberId(null);
@@ -526,7 +611,7 @@ const CompanySettings = () => {
   // =========================================
 
   const handleDeleteMember = async (id) => {
-    if (busyMemberId) return;
+    if (busyMemberId !== null) return;
 
     const confirmed = window.confirm(
       "Are you sure you want to remove this recruiter?"
@@ -547,7 +632,7 @@ const CompanySettings = () => {
 
       toast.error(
         error.response?.data?.message ||
-        "Failed to remove recruiter."
+          "Failed to remove recruiter."
       );
     } finally {
       setBusyMemberId(null);
@@ -560,37 +645,40 @@ const CompanySettings = () => {
 
   if (isLoading) {
     return (
-      <div className="company-settings">
-        <div className="team-loading">
-          <span className="spinner" />
-          <p>Loading company settings...</p>
-        </div>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 rounded-2xl bg-slate-50 dark:bg-slate-950">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          Loading company settings...
+        </p>
       </div>
     );
   }
 
   // =========================================
-  // MAIN COMPONENT
+  // MAIN UI
   // =========================================
 
   return (
-    <div className="company-settings">
+    <div className="min-w-0 space-y-6 pb-8">
 
-      {/* HEADER */}
       <SettingsHeader />
 
       {/* ERROR BANNER */}
-      {errorBanner && (
-        <div className="error-banner" role="alert">
-          <FiAlertCircle className="error-icon" />
 
-          <span>{errorBanner}</span>
+      {errorBanner && (
+        <div
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+          role="alert"
+        >
+          <FiAlertCircle className="mt-0.5 shrink-0 text-lg" />
+
+          <span className="flex-1">{errorBanner}</span>
 
           <button
             type="button"
-            className="error-close"
             onClick={() => setErrorBanner(null)}
             aria-label="Close error message"
+            className="rounded-lg p-1 transition hover:bg-red-100 dark:hover:bg-red-900/40"
           >
             <FiX />
           </button>
@@ -598,81 +686,77 @@ const CompanySettings = () => {
       )}
 
       {/* TABS */}
-      <div className="settings-tabs">
+
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <button
           type="button"
-          className={activeTab === "profile" ? "active" : ""}
           onClick={() => setActiveTab("profile")}
+          className={`rounded-xl px-5 py-3 text-sm font-semibold transition ${
+            activeTab === "profile"
+              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+              : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          }`}
         >
           Company Profile
         </button>
 
         <button
           type="button"
-          className={activeTab === "team" ? "active" : ""}
           onClick={() => setActiveTab("team")}
+          className={`rounded-xl px-5 py-3 text-sm font-semibold transition ${
+            activeTab === "team"
+              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+              : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          }`}
         >
           Team Management
         </button>
       </div>
 
       {/* =====================================
-          COMPANY PROFILE TAB
+          COMPANY PROFILE
       ====================================== */}
 
       {activeTab === "profile" && (
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <div className="settings-container">
+          <div className="space-y-6">
 
             {/* COMPANY LOGO */}
-            <section className="settings-section">
-              <div className="section-heading">
-                <h2>Company Logo</h2>
-                <p>Upload your company logo.</p>
-              </div>
 
-              <div className="logo-section">
-                <div className="logo-box">
-                  {logoPreview ? (
-                    <button
-                      type="button"
-                      onClick={handleOpenLogoViewer}
-                      title="Click to view full logo"
-                      aria-label="View company logo in full size"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        padding: 0,
-                        margin: 0,
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <img
-                        src={logoPreview}
-                        alt="Company Logo"
-                        className="company-logo-preview"
-                      />
-                    </button>
-                  ) : (
-                    <FaBuilding size={40} />
-                  )}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+              <SectionHeading
+                title="Company Logo"
+                description="Upload and manage your company logo."
+              />
+
+              <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+                <div className="relative flex h-36 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={handleOpenLogoViewer}
+                    title="Click to view full logo"
+                    aria-label="View company logo"
+                    disabled={isUploadingLogo}
+                    className="flex h-full w-full items-center justify-center disabled:cursor-not-allowed"
+                  >
+                    <img
+                      src={logoPreview || DEFAULT_COMPANY_LOGO}
+                      alt="UpToSkills Company Logo"
+                      onError={handleLogoError}
+                      className="max-h-full max-w-full cursor-zoom-in object-contain"
+                    />
+                  </button>
 
                   {isUploadingLogo && (
-                    <div className="logo-loading">
-                      <span className="spinner" />
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-slate-900/80">
+                      <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
                     </div>
                   )}
                 </div>
 
-                <div className="logo-upload">
+                <div className="space-y-3">
                   <input
                     ref={logoInputRef}
-                    id="logo-input"
                     type="file"
                     accept="image/png,image/jpeg,image/jpg"
                     onChange={handleLogoUpload}
@@ -682,200 +766,128 @@ const CompanySettings = () => {
 
                   <button
                     type="button"
-                    className="upload-btn"
                     disabled={isUploadingLogo}
-                    onClick={() =>
-                      logoInputRef.current?.click()
-                    }
+                    onClick={() => logoInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <FiUpload />
-
-                    {isUploadingLogo
-                      ? "Uploading..."
-                      : "Upload New Logo"}
+                    {isUploadingLogo ? "Uploading..." : "Upload New Logo"}
                   </button>
 
-                  <p className="logo-hint">
-                    Recommended: 512x512px, PNG or JPG.
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Recommended size: 512 × 512px, PNG or JPG.
+                  </p>
+
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Click on the logo to view it in full size.
                   </p>
                 </div>
               </div>
             </section>
 
-            <div className="section-divider" />
-
             {/* COMPANY INFORMATION */}
-            <section className="settings-section">
-              <div className="section-heading">
-                <h2>Company Information</h2>
-                <p>
-                  Update your company's basic information.
-                </p>
-              </div>
 
-              <div className="section-content">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+              <SectionHeading
+                title="Company Information"
+                description="Update your company's basic information."
+              />
 
-                {/* COMPANY NAME AND INDUSTRY */}
-                <div className="form-row">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-                  <div className="form-group">
-                    <label htmlFor="companyName">
-                      Company Name
-                    </label>
+                <FormField label="Company Name" error={errors.companyName}>
+                  <div className="relative">
+                    <FaBuilding className={iconInputClass} />
 
-                    <div className="input-wrapper">
-                      <FaBuilding className="input-icon" />
-
-                      <Controller
-                        name="companyName"
-                        control={control}
-                        render={({ field }) => (
-                          <input
-                            {...field}
-                            id="companyName"
-                            type="text"
-                            placeholder="Enter company name"
-                            className={`form-input ${errors.companyName ? "error" : ""
-                              }`}
-                          />
-                        )}
-                      />
-                    </div>
-
-                    {errors.companyName && (
-                      <p className="error-message">
-                        {errors.companyName.message}
-                      </p>
-                    )}
+                    <Controller
+                      name="companyName"
+                      control={control}
+                      render={({ field }) => (
+                        <input
+                          {...field}
+                          type="text"
+                          placeholder="Enter company name"
+                          className={`${inputClass} pl-11 ${
+                            errors.companyName ? "border-red-400" : ""
+                          }`}
+                        />
+                      )}
+                    />
                   </div>
+                </FormField>
 
-                  <div className="form-group">
-                    <label htmlFor="industry">
-                      Industry
-                    </label>
+                <FormField label="Industry" error={errors.industry}>
+                  <div className="relative">
+                    <FiBriefcase className={iconInputClass} />
 
-                    <div className="input-wrapper">
-                      <FiBriefcase className="input-icon" />
-
-                      <Controller
-                        name="industry"
-                        control={control}
-                        render={({ field }) => (
-                          <select
-                            {...field}
-                            id="industry"
-                            className={`form-input ${errors.industry ? "error" : ""
-                              }`}
-                          >
-                            <option value="">
-                              Select Industry
-                            </option>
-                            <option value="Information Technology">
-                              Information Technology
-                            </option>
-                            <option value="Financial">
-                              Financial
-                            </option>
-                            <option value="Healthcare">
-                              Healthcare
-                            </option>
-                            <option value="E-commerce">
-                              E-commerce
-                            </option>
-                            <option value="Manufacturing">
-                              Manufacturing
-                            </option>
-                            <option value="Education">
-                              Education
-                            </option>
-                          </select>
-                        )}
-                      />
-                    </div>
-
-                    {errors.industry && (
-                      <p className="error-message">
-                        {errors.industry.message}
-                      </p>
-                    )}
+                    <Controller
+                      name="industry"
+                      control={control}
+                      render={({ field }) => (
+                        <select
+                          {...field}
+                          className={`${inputClass} pl-11`}
+                        >
+                          <option value="">Select Industry</option>
+                          <option value="Information Technology">
+                            Information Technology
+                          </option>
+                          <option value="Financial">Financial</option>
+                          <option value="Healthcare">Healthcare</option>
+                          <option value="E-commerce">E-commerce</option>
+                          <option value="Manufacturing">Manufacturing</option>
+                          <option value="Education">Education</option>
+                        </select>
+                      )}
+                    />
                   </div>
-                </div>
+                </FormField>
 
-                {/* WEBSITE AND EMAIL */}
-                <div className="form-row">
+                <FormField label="Website" error={errors.website}>
+                  <div className="relative">
+                    <FiGlobe className={iconInputClass} />
 
-                  <div className="form-group">
-                    <label htmlFor="website">
-                      Website
-                    </label>
-
-                    <div className="input-wrapper">
-                      <FiGlobe className="input-icon" />
-
-                      <Controller
-                        name="website"
-                        control={control}
-                        render={({ field }) => (
-                          <input
-                            {...field}
-                            id="website"
-                            type="url"
-                            placeholder="https://example.com"
-                            className={`form-input ${errors.website ? "error" : ""
-                              }`}
-                          />
-                        )}
-                      />
-                    </div>
-
-                    {errors.website && (
-                      <p className="error-message">
-                        {errors.website.message}
-                      </p>
-                    )}
+                    <Controller
+                      name="website"
+                      control={control}
+                      render={({ field }) => (
+                        <input
+                          {...field}
+                          type="url"
+                          placeholder="https://example.com"
+                          className={`${inputClass} pl-11`}
+                        />
+                      )}
+                    />
                   </div>
+                </FormField>
 
-                  <div className="form-group">
-                    <label htmlFor="contactEmail">
-                      Contact Email
-                    </label>
+                <FormField label="Contact Email" error={errors.contactEmail}>
+                  <div className="relative">
+                    <FiMail className={iconInputClass} />
 
-                    <div className="input-wrapper">
-                      <FiMail className="input-icon" />
-
-                      <Controller
-                        name="contactEmail"
-                        control={control}
-                        render={({ field }) => (
-                          <input
-                            {...field}
-                            id="contactEmail"
-                            type="email"
-                            placeholder="company@example.com"
-                            className={`form-input ${errors.contactEmail ? "error" : ""
-                              }`}
-                          />
-                        )}
-                      />
-                    </div>
-
-                    {errors.contactEmail && (
-                      <p className="error-message">
-                        {errors.contactEmail.message}
-                      </p>
-                    )}
+                    <Controller
+                      name="contactEmail"
+                      control={control}
+                      render={({ field }) => (
+                        <input
+                          {...field}
+                          type="email"
+                          placeholder="company@example.com"
+                          className={`${inputClass} pl-11`}
+                        />
+                      )}
+                    />
                   </div>
-                </div>
+                </FormField>
 
-                {/* COMPANY ADDRESS */}
-                <div className="form-row full-width">
-                  <div className="form-group">
-                    <label htmlFor="companyAddress">
-                      Company Address
-                    </label>
-
-                    <div className="input-wrapper">
-                      <FiMapPin className="input-icon" />
+                <div className="md:col-span-2">
+                  <FormField
+                    label="Company Address"
+                    error={errors.companyAddress}
+                  >
+                    <div className="relative">
+                      <FiMapPin className="absolute left-4 top-4 text-slate-400" />
 
                       <Controller
                         name="companyAddress"
@@ -883,384 +895,237 @@ const CompanySettings = () => {
                         render={({ field }) => (
                           <textarea
                             {...field}
-                            id="companyAddress"
                             rows={3}
                             placeholder="Enter company address"
-                            className={`form-input ${errors.companyAddress ? "error" : ""
-                              }`}
+                            className={`${inputClass} resize-y pl-11`}
                           />
                         )}
                       />
                     </div>
-
-                    {errors.companyAddress && (
-                      <p className="error-message">
-                        {errors.companyAddress.message}
-                      </p>
-                    )}
-                  </div>
+                  </FormField>
                 </div>
 
-                {/* DESCRIPTION */}
-                <div className="form-row full-width">
-                  <div className="form-group">
-                    <label htmlFor="description">
-                      Company Description
-                    </label>
-
+                <div className="md:col-span-2">
+                  <FormField
+                    label="Company Description"
+                    error={errors.description}
+                  >
                     <Controller
                       name="description"
                       control={control}
                       render={({ field }) => (
                         <textarea
                           {...field}
-                          id="description"
                           rows={4}
                           placeholder="Tell us about your company, core business, culture, etc."
-                          className={`form-input ${errors.description ? "error" : ""
-                            }`}
+                          className={`${inputClass} resize-y`}
                         />
                       )}
                     />
-
-                    {errors.description && (
-                      <p className="error-message">
-                        {errors.description.message}
-                      </p>
-                    )}
-                  </div>
+                  </FormField>
                 </div>
-
               </div>
             </section>
-
-            <div className="section-divider" />
 
             {/* RECRUITMENT PREFERENCES */}
-            <section className="settings-section">
-              <div className="section-heading">
-                <h2>Recruitment Preferences</h2>
-                <p>
-                  Configure your default recruitment preferences.
-                </p>
-              </div>
 
-              <div className="section-content">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+              <SectionHeading
+                title="Recruitment Preferences"
+                description="Configure your default recruitment preferences."
+              />
 
-                {/* WORK MODE AND PROBATION */}
-                <div className="form-row">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-                  <div className="form-group">
-                    <label htmlFor="defaultWorkMode">
-                      Default Work Mode
-                    </label>
-
-                    <Controller
-                      name="defaultWorkMode"
-                      control={control}
-                      render={({ field }) => (
-                        <select
-                          {...field}
-                          id="defaultWorkMode"
-                          className={`form-input ${errors.defaultWorkMode ? "error" : ""
-                            }`}
-                        >
-                          <option value="Hybrid">Hybrid</option>
-                          <option value="Remote">Remote</option>
-                          <option value="On-site">On-site</option>
-                        </select>
-                      )}
-                    />
-
-                    {errors.defaultWorkMode && (
-                      <p className="error-message">
-                        {errors.defaultWorkMode.message}
-                      </p>
+                <FormField
+                  label="Default Work Mode"
+                  error={errors.defaultWorkMode}
+                >
+                  <Controller
+                    name="defaultWorkMode"
+                    control={control}
+                    render={({ field }) => (
+                      <select {...field} className={inputClass}>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Remote">Remote</option>
+                        <option value="On-site">On-site</option>
+                      </select>
                     )}
-                  </div>
+                  />
+                </FormField>
 
-                  <div className="form-group">
-                    <label htmlFor="probationPeriod">
-                      Probation Period (Months)
-                    </label>
-
-                    <Controller
-                      name="probationPeriod"
-                      control={control}
-                      render={({ field }) => (
-                        <input
-                          id="probationPeriod"
-                          type="number"
-                          min="0"
-                          max="12"
-                          value={field.value ?? ""}
-                          onBlur={field.onBlur}
-                          ref={field.ref}
-                          name={field.name}
-                          onChange={(event) => {
-                            const value = event.target.value;
-
-                            field.onChange(
-                              value === "" ? "" : Number(value)
-                            );
-                          }}
-                          className={`form-input ${errors.probationPeriod ? "error" : ""
-                            }`}
-                        />
-                      )}
-                    />
-
-                    {errors.probationPeriod && (
-                      <p className="error-message">
-                        {errors.probationPeriod.message}
-                      </p>
+                <FormField
+                  label="Probation Period (Months)"
+                  error={errors.probationPeriod}
+                >
+                  <Controller
+                    name="probationPeriod"
+                    control={control}
+                    render={({ field }) => (
+                      <input
+                        type="number"
+                        min="0"
+                        max="12"
+                        value={field.value ?? ""}
+                        onChange={(event) =>
+                          field.onChange(
+                            event.target.value === ""
+                              ? ""
+                              : Number(event.target.value)
+                          )
+                        }
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        name={field.name}
+                        className={inputClass}
+                      />
                     )}
-                  </div>
+                  />
+                </FormField>
 
-                </div>
-
-                {/* NOTICE PERIOD AND CURRENCY */}
-                <div className="form-row">
-
-                  <div className="form-group">
-                    <label htmlFor="noticePeriod">
-                      Notice Period (Days)
-                    </label>
-
-                    <Controller
-                      name="noticePeriod"
-                      control={control}
-                      render={({ field }) => (
-                        <input
-                          id="noticePeriod"
-                          type="number"
-                          min="0"
-                          max="180"
-                          value={field.value ?? ""}
-                          onBlur={field.onBlur}
-                          ref={field.ref}
-                          name={field.name}
-                          onChange={(event) => {
-                            const value = event.target.value;
-
-                            field.onChange(
-                              value === "" ? "" : Number(value)
-                            );
-                          }}
-                          className={`form-input ${errors.noticePeriod ? "error" : ""
-                            }`}
-                        />
-                      )}
-                    />
-
-                    {errors.noticePeriod && (
-                      <p className="error-message">
-                        {errors.noticePeriod.message}
-                      </p>
+                <FormField
+                  label="Notice Period (Days)"
+                  error={errors.noticePeriod}
+                >
+                  <Controller
+                    name="noticePeriod"
+                    control={control}
+                    render={({ field }) => (
+                      <input
+                        type="number"
+                        min="0"
+                        max="180"
+                        value={field.value ?? ""}
+                        onChange={(event) =>
+                          field.onChange(
+                            event.target.value === ""
+                              ? ""
+                              : Number(event.target.value)
+                          )
+                        }
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        name={field.name}
+                        className={inputClass}
+                      />
                     )}
-                  </div>
+                  />
+                </FormField>
 
-                  <div className="form-group">
-                    <label htmlFor="currency">
-                      Currency
-                    </label>
-
-                    <Controller
-                      name="currency"
-                      control={control}
-                      render={({ field }) => (
-                        <select
-                          {...field}
-                          id="currency"
-                          className={`form-input ${errors.currency ? "error" : ""
-                            }`}
-                        >
-                          <option value="INR">INR (₹)</option>
-                          <option value="USD">USD ($)</option>
-                          <option value="EUR">EUR (€)</option>
-                          <option value="GBP">GBP (£)</option>
-                        </select>
-                      )}
-                    />
-
-                    {errors.currency && (
-                      <p className="error-message">
-                        {errors.currency.message}
-                      </p>
+                <FormField label="Currency" error={errors.currency}>
+                  <Controller
+                    name="currency"
+                    control={control}
+                    render={({ field }) => (
+                      <select {...field} className={inputClass}>
+                        <option value="INR">INR (₹)</option>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                      </select>
                     )}
-                  </div>
-
-                </div>
+                  />
+                </FormField>
               </div>
             </section>
 
-            <div className="section-divider" />
-
             {/* NOTIFICATION SETTINGS */}
-            <section className="settings-section">
-              <div className="section-heading">
-                <h2>Notification Settings</h2>
-                <p>
-                  Manage the notifications you want to receive.
-                </p>
-              </div>
 
-              <div className="section-content notification-section">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+              <SectionHeading
+                title="Notification Settings"
+                description="Manage the notifications you want to receive."
+              />
 
-                {/* EMAIL NOTIFICATIONS */}
-                <div className="notification-item">
-                  <label
-                    htmlFor="emailNotif"
-                    className="checkbox-wrapper"
+              <div className="space-y-4">
+                {[
+                  {
+                    name: "notifications.emailNotifications",
+                    id: "emailNotif",
+                    label: "Email notifications for new applications",
+                    description:
+                      "Get notified when candidates submit applications.",
+                  },
+                  {
+                    name: "notifications.interviewReminders",
+                    id: "interviewReminders",
+                    label: "Interview reminders",
+                    description:
+                      "Receive reminders before scheduled interviews.",
+                  },
+                  {
+                    name: "notifications.weeklyAnalyticsReport",
+                    id: "weeklyAnalytics",
+                    label: "Weekly analytics report",
+                    description:
+                      "Get a weekly summary of recruitment metrics.",
+                  },
+                  {
+                    name: "notifications.offerNotifications",
+                    id: "offerNotif",
+                    label: "Offer acceptance/decline notifications",
+                    description:
+                      "Get notified when candidates respond to offers.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
                   >
+                    <div>
+                      <label
+                        htmlFor={item.id}
+                        className="cursor-pointer text-sm font-semibold text-slate-800 dark:text-slate-200"
+                      >
+                        {item.label}
+                      </label>
+
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {item.description}
+                      </p>
+                    </div>
+
                     <Controller
-                      name="notifications.emailNotifications"
+                      name={item.name}
                       control={control}
                       render={({ field }) => (
-                        <input
-                          type="checkbox"
-                          id="emailNotif"
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          checked={Boolean(field.value)}
-                          onChange={(event) =>
-                            field.onChange(event.target.checked)
-                          }
-                          className="checkbox-input"
-                        />
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(field.value)}
+                          aria-label={item.label}
+                          onClick={() => field.onChange(!field.value)}
+                          className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+                            field.value
+                              ? "bg-indigo-600"
+                              : "bg-slate-300 dark:bg-slate-700"
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                              field.value ? "left-6" : "left-1"
+                            }`}
+                          />
+                        </button>
                       )}
                     />
-
-                    <span className="checkbox-label">
-                      Email notifications for new applications
-                    </span>
-                  </label>
-
-                  <p className="notification-desc">
-                    Get notified when candidates submit applications.
-                  </p>
-                </div>
-
-                {/* INTERVIEW REMINDERS */}
-                <div className="notification-item">
-                  <label
-                    htmlFor="interviewReminders"
-                    className="checkbox-wrapper"
-                  >
-                    <Controller
-                      name="notifications.interviewReminders"
-                      control={control}
-                      render={({ field }) => (
-                        <input
-                          type="checkbox"
-                          id="interviewReminders"
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          checked={Boolean(field.value)}
-                          onChange={(event) =>
-                            field.onChange(event.target.checked)
-                          }
-                          className="checkbox-input"
-                        />
-                      )}
-                    />
-
-                    <span className="checkbox-label">
-                      Interview reminders
-                    </span>
-                  </label>
-
-                  <p className="notification-desc">
-                    Receive reminders before scheduled interviews.
-                  </p>
-                </div>
-
-                {/* WEEKLY ANALYTICS */}
-                <div className="notification-item">
-                  <label
-                    htmlFor="weeklyAnalytics"
-                    className="checkbox-wrapper"
-                  >
-                    <Controller
-                      name="notifications.weeklyAnalyticsReport"
-                      control={control}
-                      render={({ field }) => (
-                        <input
-                          type="checkbox"
-                          id="weeklyAnalytics"
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          checked={Boolean(field.value)}
-                          onChange={(event) =>
-                            field.onChange(event.target.checked)
-                          }
-                          className="checkbox-input"
-                        />
-                      )}
-                    />
-
-                    <span className="checkbox-label">
-                      Weekly analytics report
-                    </span>
-                  </label>
-
-                  <p className="notification-desc">
-                    Get a weekly summary of recruitment metrics.
-                  </p>
-                </div>
-
-                {/* OFFER NOTIFICATIONS */}
-                <div className="notification-item">
-                  <label
-                    htmlFor="offerNotif"
-                    className="checkbox-wrapper"
-                  >
-                    <Controller
-                      name="notifications.offerNotifications"
-                      control={control}
-                      render={({ field }) => (
-                        <input
-                          type="checkbox"
-                          id="offerNotif"
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          checked={Boolean(field.value)}
-                          onChange={(event) =>
-                            field.onChange(event.target.checked)
-                          }
-                          className="checkbox-input"
-                        />
-                      )}
-                    />
-
-                    <span className="checkbox-label">
-                      Offer acceptance/decline notifications
-                    </span>
-                  </label>
-
-                  <p className="notification-desc">
-                    Get notified when candidates respond to offers.
-                  </p>
-                </div>
-
+                  </div>
+                ))}
               </div>
             </section>
           </div>
 
           {/* SAVE BUTTON */}
-          <div className="form-actions">
+
+          <div className="mt-6 flex justify-end">
             <button
               type="submit"
-              className="btn btn-primary"
               disabled={!isDirty || isSaving}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? (
                 <>
-                  <span className="spinner" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                   Saving...
                 </>
               ) : (
@@ -1275,22 +1140,23 @@ const CompanySettings = () => {
       )}
 
       {/* =====================================
-          TEAM MANAGEMENT TAB
+          TEAM MANAGEMENT
       ====================================== */}
 
       {activeTab === "team" && (
-        <div className="team-container">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
-          {/* TEAM HEADER */}
-          <div className="team-header">
-            <div className="team-heading">
-              <div className="team-heading-icon">
-                <Users size={21} />
+          <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <Users size={22} />
               </div>
 
               <div>
-                <h2>Recruiter & Team Management</h2>
-                <p>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Recruiter & Team Management
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Configure recruiter roles and manage team access.
                 </p>
               </div>
@@ -1298,49 +1164,56 @@ const CompanySettings = () => {
 
             <button
               type="button"
-              className="add-recruiter-btn"
               onClick={handleAddMember}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
-              <UserPlus size={15} />
+              <UserPlus size={16} />
               Add Recruiter
             </button>
           </div>
 
-          {/* TEAM LOADING */}
           {loadingTeam ? (
-            <div className="team-loading">
-              <span className="spinner" />
-              <p>Loading team members...</p>
+            <div className="flex min-h-[220px] flex-col items-center justify-center gap-3">
+              <div className="h-9 w-9 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Loading team members...
+              </p>
             </div>
           ) : team.length === 0 ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center px-5 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                <UserX size={32} />
+              </div>
 
-            /* EMPTY TEAM */
-            <div className="team-empty">
-              <UserX size={42} />
+              <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+                No Recruiters Found
+              </h3>
 
-              <h3>No Recruiters Found</h3>
-
-              <p>
+              <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
                 Click Add Recruiter to add your first team member.
               </p>
             </div>
           ) : (
-
-            /* TEAM TABLE */
-            <div className="team-table-wrapper">
-              <table className="team-table">
-                <thead>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left">
+                <thead className="bg-slate-50 dark:bg-slate-800/70">
                   <tr>
-                    <th>Name & Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: "right" }}>
+                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Name & Email
+                    </th>
+                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Role
+                    </th>
+                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Status
+                    </th>
+                    <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Actions
                     </th>
                   </tr>
                 </thead>
 
-                <tbody>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {team.map((member) => {
                     const isActive =
                       member.is_active === true ||
@@ -1350,57 +1223,64 @@ const CompanySettings = () => {
                       member.full_name || "Unknown Member";
 
                     return (
-                      <tr key={member.id}>
-                        <td>
-                          <div className="member-info">
-                            <div className="member-avatar">
+                      <tr
+                        key={member.id}
+                        className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                               {memberName.charAt(0).toUpperCase()}
                             </div>
 
-                            <div>
-                              <p className="member-name">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
                                 {memberName}
                               </p>
-
-                              <p className="member-email">
+                              <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
                                 {member.email}
                               </p>
                             </div>
                           </div>
                         </td>
 
-                        <td>
-                          <span className="member-role">
+                        <td className="px-6 py-4">
+                          <span className="inline-flex rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                             {member.role}
                           </span>
                         </td>
 
-                        <td>
+                        <td className="px-6 py-4">
                           <span
-                            className={`member-status ${isActive ? "active" : "inactive"
-                              }`}
+                            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                            }`}
                           >
-                            <span className="status-dot" />
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                isActive
+                                  ? "bg-emerald-500"
+                                  : "bg-slate-400"
+                              }`}
+                            />
                             {isActive ? "Active" : "Inactive"}
                           </span>
                         </td>
 
-                        <td>
-                          <div className="team-actions">
-
-                            {/* EDIT */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
                               title="Edit recruiter"
                               aria-label={`Edit ${memberName}`}
-                              onClick={() =>
-                                handleEditMember(member)
-                              }
+                              onClick={() => handleEditMember(member)}
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950"
                             >
-                              <Edit2 size={15} />
+                              <Edit2 size={16} />
                             </button>
 
-                            {/* ACTIVATE / DEACTIVATE */}
                             <button
                               type="button"
                               title={
@@ -1420,30 +1300,25 @@ const CompanySettings = () => {
                                   is_active: isActive,
                                 })
                               }
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-40 dark:hover:bg-emerald-950"
                             >
                               {isActive ? (
-                                <ToggleRight
-                                  size={19}
-                                  color="#059669"
-                                />
+                                <ToggleRight size={20} className="text-emerald-600" />
                               ) : (
-                                <ToggleLeft size={19} />
+                                <ToggleLeft size={20} />
                               )}
                             </button>
 
-                            {/* DELETE */}
                             <button
                               type="button"
                               title="Remove recruiter"
                               aria-label={`Remove ${memberName}`}
                               disabled={busyMemberId === member.id}
-                              onClick={() =>
-                                handleDeleteMember(member.id)
-                              }
+                              onClick={() => handleDeleteMember(member.id)}
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={16} />
                             </button>
-
                           </div>
                         </td>
                       </tr>
@@ -1462,7 +1337,7 @@ const CompanySettings = () => {
 
       {showTeamModal && (
         <div
-          className="team-modal-overlay"
+          className="fixed inset-0 z-[9990] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               handleCloseModal();
@@ -1470,45 +1345,44 @@ const CompanySettings = () => {
           }}
         >
           <div
-            className="team-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="team-modal-title"
+            className="my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900"
           >
-
-            {/* MODAL HEADER */}
-            <div className="team-modal-header">
+            <div className="flex items-start justify-between border-b border-slate-200 p-5 sm:p-6 dark:border-slate-800">
               <div>
-                <h3 id="team-modal-title">
-                  {editingMember
-                    ? "Edit Recruiter"
-                    : "Add Recruiter"}
+                <h3
+                  id="team-modal-title"
+                  className="text-xl font-bold text-slate-900 dark:text-white"
+                >
+                  {editingMember ? "Edit Recruiter" : "Add Recruiter"}
                 </h3>
 
-                <p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Configure recruiter access rights.
                 </p>
               </div>
 
               <button
                 type="button"
-                className="team-modal-close"
                 onClick={handleCloseModal}
                 disabled={teamActionLoading}
                 aria-label="Close modal"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-white"
               >
-                <FiX size={19} />
+                <FiX size={20} />
               </button>
             </div>
 
-            {/* MODAL FORM */}
             <form onSubmit={handleTeamFormSubmit}>
+              <div className="space-y-5 p-5 sm:p-6">
 
-              <div className="team-modal-body">
-
-                {/* FULL NAME */}
-                <div className="team-modal-field">
-                  <label htmlFor="teamMemberName">
+                <div>
+                  <label
+                    htmlFor="teamMemberName"
+                    className={labelClass}
+                  >
                     Full Name
                   </label>
 
@@ -1525,12 +1399,15 @@ const CompanySettings = () => {
                       }))
                     }
                     placeholder="Enter full name"
+                    className={`${inputClass} disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-slate-800`}
                   />
                 </div>
 
-                {/* EMAIL */}
-                <div className="team-modal-field">
-                  <label htmlFor="teamMemberEmail">
+                <div>
+                  <label
+                    htmlFor="teamMemberEmail"
+                    className={labelClass}
+                  >
                     Email Address
                   </label>
 
@@ -1547,12 +1424,15 @@ const CompanySettings = () => {
                       }))
                     }
                     placeholder="Enter email address"
+                    className={`${inputClass} disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-slate-800`}
                   />
                 </div>
 
-                {/* ROLE */}
-                <div className="team-modal-field">
-                  <label htmlFor="teamMemberRole">
+                <div>
+                  <label
+                    htmlFor="teamMemberRole"
+                    className={labelClass}
+                  >
                     Access Role
                   </label>
 
@@ -1565,43 +1445,33 @@ const CompanySettings = () => {
                         role: event.target.value,
                       }))
                     }
+                    className={inputClass}
                   >
-                    <option value="HR Manager">
-                      HR Manager
-                    </option>
-
-                    <option value="Recruiter">
-                      Recruiter
-                    </option>
-
-                    <option value="Interviewer">
-                      Interviewer
-                    </option>
+                    <option value="HR Manager">HR Manager</option>
+                    <option value="Recruiter">Recruiter</option>
+                    <option value="Interviewer">Interviewer</option>
                   </select>
                 </div>
-
               </div>
 
-              {/* MODAL FOOTER */}
-              <div className="team-modal-footer">
-
+              <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 p-5 sm:flex-row sm:justify-end sm:p-6 dark:border-slate-800 dark:bg-slate-950/50">
                 <button
                   type="button"
-                  className="modal-btn cancel"
                   onClick={handleCloseModal}
                   disabled={teamActionLoading}
+                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-white disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="modal-btn submit"
                   disabled={teamActionLoading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                 >
                   {teamActionLoading ? (
                     <>
-                      <span className="spinner" />
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                       Saving...
                     </>
                   ) : editingMember ? (
@@ -1610,7 +1480,6 @@ const CompanySettings = () => {
                     "Invite Recruiter"
                   )}
                 </button>
-
               </div>
             </form>
           </div>
@@ -1618,80 +1487,44 @@ const CompanySettings = () => {
       )}
 
       {/* =====================================
-          LOGO FULL-SIZE VIEWER (LIGHTBOX)
+          FULL SIZE LOGO VIEWER
       ====================================== */}
 
       {showLogoViewer &&
-        logoPreview &&
         createPortal(
           <div
+            className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 handleCloseLogoViewer();
               }
-            }}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              width: "100vw",
-              height: "100vh",
-              zIndex: 99999,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "24px",
-              background: "rgba(0, 0, 0, 0.8)",
             }}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label="Company logo preview"
-              style={{
-                position: "relative",
-                maxWidth: "90vw",
-                maxHeight: "90vh",
-                padding: "16px",
-                borderRadius: "16px",
-                background: "#ffffff",
-                boxShadow: "0 20px 50px rgba(0,0,0,0.4)",
-              }}
+              className="relative max-h-[90vh] max-w-[90vw] rounded-2xl bg-white p-5 shadow-2xl sm:p-7"
             >
               <button
                 type="button"
                 onClick={handleCloseLogoViewer}
                 aria-label="Close logo preview"
-                style={{
-                  position: "absolute",
-                  top: "-14px",
-                  right: "-14px",
-                  width: "36px",
-                  height: "36px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  border: "none",
-                  borderRadius: "50%",
-                  background: "#4f46e5",
-                  color: "#ffffff",
-                  cursor: "pointer",
-                }}
+                className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transition hover:bg-indigo-700"
               >
-                <FiX size={20} />
+                <FiX size={21} />
               </button>
 
               <img
-                src={logoPreview}
-                alt="Company Logo Full Size"
-                style={{
-                  display: "block",
-                  maxWidth: "30vw",
-                  maxHeight: "30vh",
-                  objectFit: "contain",
-                  borderRadius: "8px",
-                }}
+                src={logoPreview || DEFAULT_COMPANY_LOGO}
+                alt="UpToSkills Company Logo Full Size"
+                onError={handleLogoError}
+                className="block max-h-[75vh] max-w-[80vw] rounded-lg object-contain"
               />
+
+              <p className="mt-4 text-center text-xs font-medium text-slate-500">
+                Company Logo Preview
+              </p>
             </div>
           </div>,
           document.body
