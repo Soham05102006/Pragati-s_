@@ -119,14 +119,14 @@ const buildSummary = (type, records) => {
   return { totalRecords: records.length };
 };
 
-const listReports = async (filters = {}) => {
+const listReports = async (filters = {}, collegeId = null) => {
   const page = Number.parseInt(filters.page, 10) || 1;
   const limit = Number.parseInt(filters.limit, 10) || 20;
   const offset = (page - 1) * limit;
 
   const [reports, total] = await Promise.all([
-    model.getReports({ ...filters, limit, offset }),
-    model.countReports(filters),
+    model.getReports({ ...filters, collegeId, limit, offset }),
+    model.countReports({ ...filters, collegeId }),
   ]);
 
   return { reports, page, limit, total };
@@ -167,15 +167,16 @@ const generateReport = async (payload = {}, userId = null, collegeId = null) => 
       : `No matching database records were found for the selected filters.`,
   };
 
-  const report = await model.createReport(
-    buildReportPayload({
+  const report = await model.createReport({
+    ...buildReportPayload({
       ...payload,
       type: reportType,
       content,
       createdBy: userId,
       status: 'completed',
-    })
-  );
+    }),
+    collegeId,
+  });
 
   await model.createHistoryEntry({
     reportId: report.id,
@@ -185,19 +186,22 @@ const generateReport = async (payload = {}, userId = null, collegeId = null) => 
   return report;
 };
 
-const getReportById = (id) => model.getReportById(id);
+const getReportById = (id, collegeId = null) => model.getReportById(id, collegeId);
 
-const deleteReport = async (id) => {
+const deleteReport = async (id, collegeId = null) => {
+  const existing = await model.getReportById(id, collegeId);
+  if (!existing) return null;
+
   await model.createHistoryEntry({
     reportId: Number(id),
     action: 'deleted',
   });
 
-  return model.deleteReport(id);
+  return model.deleteReport(id, collegeId);
 };
 
-const previewReport = async (id) => {
-  const report = await model.getReportById(id);
+const previewReport = async (id, collegeId = null) => {
+  const report = await model.getReportById(id, collegeId);
   if (!report) return null;
 
   const rawContent =
@@ -229,11 +233,11 @@ const previewReport = async (id) => {
   };
 };
 
-const downloadReport = async (id) => {
-  const report = await model.getReportById(id);
+const downloadReport = async (id, collegeId = null) => {
+  const report = await model.getReportById(id, collegeId);
   if (!report) return null;
 
-  const result = await exportReport(id, 'pdf');
+  const result = await exportReport(id, 'pdf', collegeId);
 
   await model.createHistoryEntry({
     reportId: Number(id),

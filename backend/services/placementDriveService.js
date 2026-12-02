@@ -1,7 +1,7 @@
 import * as DriveModel from "../models/placementDriveModel.js";
 
-export const getPlacementDrives = async () => {
-  return await DriveModel.getAllPlacementDrives();
+export const getPlacementDrives = async (scope = {}) => {
+  return await DriveModel.getAllPlacementDrives(scope);
 };
 
 export const getPlacementDrive = async (id) => {
@@ -38,11 +38,11 @@ export const removePlacementDrive = async (id) => {
   return await DriveModel.deletePlacementDrive(id);
 };
 
-export const searchPlacementDrives = async (query) => {
-  if (!query) return await DriveModel.getAllPlacementDrives();
-  return await DriveModel.searchPlacementDrives(query);
+export const searchPlacementDrives = async (query, scope = {}) => {
+  if (!query) return await DriveModel.getAllPlacementDrives(scope);
+  return await DriveModel.searchPlacementDrives(query, scope);
 };
 
-export const getDriveStatistics = async () => {
-  return await DriveModel.getDriveStatistics();
+export const getDriveStatistics = async (scope = {}) => {
+  return await DriveModel.getDriveStatistics(scope);
 };

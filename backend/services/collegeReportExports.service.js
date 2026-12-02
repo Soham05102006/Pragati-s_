@@ -7,7 +7,7 @@ import {
 import { generateReportPdf } from '../utils/pdfGenerator.js';
 import { convertToCSV } from '../utils/exportHelper.js';
 
-const listExports = async (filters = {}) => {
+const listExports = async (filters = {}, collegeId = null) => {
   const page = parseInt(filters.page, 10) || 1;
   const limit = parseInt(filters.limit, 10) || 20;
   const offset = (page - 1) * limit;
@@ -15,12 +15,14 @@ const listExports = async (filters = {}) => {
   const [exportsData, total] = await Promise.all([
     model.getExports({
       ...filters,
+      collegeId,
       page,
       limit,
       offset,
     }),
     model.countExports({
       status: filters.status,
+      collegeId,
     }),
   ]);
 
@@ -32,12 +34,21 @@ const listExports = async (filters = {}) => {
   };
 };
 
-const createExport = async (payload = {}) => {
+const createExport = async (payload = {}, collegeId = null) => {
+  const targetReportId = payload.reportId || payload.report_id;
+  if (collegeId !== null && collegeId !== undefined && targetReportId) {
+    const ownedReport = await getReportById(targetReportId, collegeId);
+    if (!ownedReport) {
+      const err = new Error('Report not found');
+      err.statusCode = 404;
+      throw err;
+    }
+  }
   return model.createExport(payload);
 };
 
-const getExportById = async (id) => {
-  return model.getExportById(id);
+const getExportById = async (id, collegeId = null) => {
+  return model.getExportById(id, collegeId);
 };
 
 const escapeCsvValue = (value) => {
@@ -63,11 +74,13 @@ const escapeCsvValue = (value) => {
  * Generates PDF, CSV or Excel-compatible CSV report files.
  * Logs successful and failed exports.
  */
-const exportReport = async (reportId, format = 'pdf') => {
-  const report = await getReportById(reportId);
+const exportReport = async (reportId, format = 'pdf', collegeId = null) => {
+  const report = await getReportById(reportId, collegeId);
 
   if (!report) {
-    throw new Error(`Report with ID ${reportId} not found`);
+    const err = new Error(`Report with ID ${reportId} not found`);
+    err.statusCode = 404;
+    throw err;
   }
 
   const normFormat = (format || report.format || 'pdf').toLowerCase();

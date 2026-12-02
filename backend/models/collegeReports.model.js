@@ -9,10 +9,15 @@ import {
 
 import { buildStudentFilterWhere } from "./collegeAnalytics.model.js";
 
-const getReports = async ({ limit = 20, offset = 0, type, status } = {}) => {
+const getReports = async ({ limit = 20, offset = 0, type, status, collegeId = null } = {}) => {
   const values = [];
   let query =
-    'SELECT id, title, type, status, format, content, created_at AS "createdAt", updated_at AS "updatedAt" FROM generated_reports WHERE 1=1';
+    'SELECT id, title, type, status, format, content, college_id AS "collegeId", created_at AS "createdAt", updated_at AS "updatedAt" FROM generated_reports WHERE 1=1';
+
+  if (collegeId !== null && collegeId !== undefined) {
+    values.push(Number(collegeId));
+    query += ` AND college_id = $${values.length}`;
+  }
 
   if (type) {
     values.push(type);
@@ -30,9 +35,14 @@ const getReports = async ({ limit = 20, offset = 0, type, status } = {}) => {
   return (await pool.query(query, values)).rows;
 };
 
-const countReports = async ({ type, status } = {}) => {
+const countReports = async ({ type, status, collegeId = null } = {}) => {
   const values = [];
   let query = "SELECT COUNT(*)::INTEGER AS total FROM generated_reports WHERE 1=1";
+
+  if (collegeId !== null && collegeId !== undefined) {
+    values.push(Number(collegeId));
+    query += ` AND college_id = $${values.length}`;
+  }
 
   if (type) {
     values.push(type);
@@ -52,12 +62,17 @@ const createReport = async (payload = {}) => {
     Number.isInteger(Number(payload.createdBy)) && Number(payload.createdBy) > 0
       ? Number(payload.createdBy)
       : null;
+  const collegeId =
+    Number.isInteger(Number(payload.collegeId ?? payload.college_id)) &&
+    Number(payload.collegeId ?? payload.college_id) > 0
+      ? Number(payload.collegeId ?? payload.college_id)
+      : null;
 
   const result = await pool.query(
     `INSERT INTO generated_reports
-      (title, type, status, format, content, created_by, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-     RETURNING id, title, type, status, format, content,
+      (title, type, status, format, content, created_by, college_id, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+     RETURNING id, title, type, status, format, content, college_id AS "collegeId",
        created_at AS "createdAt", updated_at AS "updatedAt"`,
     [
       payload.title || "Generated Report",
@@ -66,6 +81,7 @@ const createReport = async (payload = {}) => {
       payload.format || "json",
       payload.content ? JSON.stringify(payload.content) : "{}",
       createdBy,
+      collegeId,
     ]
   );
 
@@ -82,21 +98,31 @@ const createHistoryEntry = async ({ reportId, action = "generated" } = {}) =>
     )
   ).rows[0];
 
-const getReportById = async (id) =>
-  (
-    await pool.query(
-      'SELECT id, title, type, status, format, content, created_at AS "createdAt", updated_at AS "updatedAt" FROM generated_reports WHERE id = $1',
-      [id]
-    )
-  ).rows[0] || null;
+const getReportById = async (id, collegeId = null) => {
+  const values = [id];
+  let query =
+    'SELECT id, title, type, status, format, content, college_id AS "collegeId", created_at AS "createdAt", updated_at AS "updatedAt" FROM generated_reports WHERE id = $1';
 
-const deleteReport = async (id) =>
-  (
-    await pool.query(
-      "DELETE FROM generated_reports WHERE id = $1 RETURNING id",
-      [id]
-    )
-  ).rows[0] || null;
+  if (collegeId !== null && collegeId !== undefined) {
+    values.push(Number(collegeId));
+    query += ` AND college_id = $${values.length}`;
+  }
+
+  return (await pool.query(query, values)).rows[0] || null;
+};
+
+const deleteReport = async (id, collegeId = null) => {
+  const values = [id];
+  let query = "DELETE FROM generated_reports WHERE id = $1";
+
+  if (collegeId !== null && collegeId !== undefined) {
+    values.push(Number(collegeId));
+    query += ` AND college_id = $${values.length}`;
+  }
+
+  query += " RETURNING id";
+  return (await pool.query(query, values)).rows[0] || null;
+};
 
 const getMonthlyReport = async (collegeId, { month } = {}) => {
   const result = month

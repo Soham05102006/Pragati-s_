@@ -64,9 +64,22 @@ export const useAnalyticsReports = (
         const mappedReportType =
           rawReportType === "overview" ? "dashboard" : rawReportType;
 
+        const exportParams = {};
+        if (activeFilters.batch && activeFilters.batch !== "All")
+          exportParams.batch = activeFilters.batch;
+        if (activeFilters.department && activeFilters.department !== "All")
+          exportParams.department = activeFilters.department;
+        if (activeFilters.company && activeFilters.company !== "All")
+          exportParams.company = activeFilters.company;
+        if (activeFilters.dateRange?.start)
+          exportParams.startDate = activeFilters.dateRange.start;
+        if (activeFilters.dateRange?.end)
+          exportParams.endDate = activeFilters.dateRange.end;
+
         const blob = await analyticsService.exportAnalytics(
           mappedFormat,
           mappedReportType,
+          exportParams,
         );
         const mimeType = mappedFormat === "pdf" ? "application/pdf" : "text/csv";
         const url = window.URL.createObjectURL(new Blob([blob], { type: mimeType }));
@@ -89,7 +102,14 @@ export const useAnalyticsReports = (
         setExporting(false);
       }
     },
-    [reportType],
+    [
+      reportType,
+      activeFilters.batch,
+      activeFilters.department,
+      activeFilters.company,
+      activeFilters.dateRange?.start,
+      activeFilters.dateRange?.end,
+    ],
   );
 
   const executeExport = useCallback(

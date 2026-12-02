@@ -4,11 +4,28 @@ import { resolveCollegeId } from '../services/collegeContext.service.js';
 import { resolveUserIntId } from '../utils/userResolver.js';
 import { successResponse, errorResponse } from '../utils/responseHandler.js';
 
+const resolveScopedCollegeId = async (req, res) => {
+  if (req.user?.role === 'admin') return { allowed: true, collegeId: null };
+  const collegeId = await resolveCollegeId(req.user);
+  if (!collegeId) {
+    res.status(404).json({
+      success: false,
+      message: 'College profile not found for this user.',
+      data: null
+    });
+    return { allowed: false, collegeId: null };
+  }
+  return { allowed: true, collegeId };
+};
+
 const getReports = async (req, res, next) => {
   try {
+    const scope = await resolveScopedCollegeId(req, res);
+    if (!scope.allowed) return;
+
     res.status(200).json({
       success: true,
-      data: await service.listReports(req.query)
+      data: await service.listReports(req.query, scope.collegeId)
     });
   } catch (error) {
     next(error);
@@ -56,7 +73,10 @@ const generateReport = async (req, res, next) => {
 
 const getReportById = async (req, res, next) => {
   try {
-    const report = await service.getReportById(req.params.id);
+    const scope = await resolveScopedCollegeId(req, res);
+    if (!scope.allowed) return;
+
+    const report = await service.getReportById(req.params.id, scope.collegeId);
 
     if (!report) {
       return res.status(404).json({
@@ -77,7 +97,10 @@ const getReportById = async (req, res, next) => {
 
 const deleteReport = async (req, res, next) => {
   try {
-    const deleted = await service.deleteReport(req.params.id);
+    const scope = await resolveScopedCollegeId(req, res);
+    if (!scope.allowed) return;
+
+    const deleted = await service.deleteReport(req.params.id, scope.collegeId);
 
     if (!deleted) {
       return res.status(404).json({
@@ -98,7 +121,10 @@ const deleteReport = async (req, res, next) => {
 
 const previewReport = async (req, res, next) => {
   try {
-    const preview = await service.previewReport(req.params.id);
+    const scope = await resolveScopedCollegeId(req, res);
+    if (!scope.allowed) return;
+
+    const preview = await service.previewReport(req.params.id, scope.collegeId);
 
     if (!preview) {
       return res.status(404).json({
@@ -119,7 +145,10 @@ const previewReport = async (req, res, next) => {
 
 const downloadReport = async (req, res, next) => {
   try {
-    const result = await service.downloadReport(req.params.id);
+    const scope = await resolveScopedCollegeId(req, res);
+    if (!scope.allowed) return;
+
+    const result = await service.downloadReport(req.params.id, scope.collegeId);
 
     if (!result) {
       return res.status(404).json({

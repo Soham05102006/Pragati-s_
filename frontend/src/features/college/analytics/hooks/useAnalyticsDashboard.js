@@ -22,20 +22,27 @@ export const useAnalyticsDashboard = (filters = {}) => {
       if (filters.dateRange?.start) params.startDate = filters.dateRange.start;
       if (filters.dateRange?.end) params.endDate = filters.dateRange.end;
 
-      const [dash, place, placeTrends, comp, dept, stud] = await Promise.all([
+      const [dash, place, placeTrends, comp, dept, stud, studStats] = await Promise.all([
         analyticsService.getDashboardAnalytics(params),
         analyticsService.getPlacementAnalytics(params),
         analyticsService.getPlacementTrends(params),
         analyticsService.getCompanyReport(params),
         analyticsService.getDepartmentReport(params),
         analyticsService.getStudentReport(params),
+        analyticsService.getStudentAnalytics(params),
       ]);
       setDashboardData(dash.data);
       setPlacementData(place.data);
       setPlacementTrendsData(placeTrends.data);
       setCompanyData(comp.data);
       setDepartmentData(dept.data);
-      setStudentData(stud.data);
+      setStudentData({
+        ...(stud?.data || {}),
+        studentPerformance:
+          studStats?.data?.studentPerformance ||
+          stud?.data?.studentPerformance ||
+          [],
+      });
     } catch (err) {
       setError(err.message || "Failed to fetch analytics data");
     } finally {

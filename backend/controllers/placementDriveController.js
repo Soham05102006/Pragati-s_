@@ -1,13 +1,32 @@
 import * as DriveService from "../services/placementDriveService.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
 import {
   authorizePlacementDriveCreate,
   authorizePlacementDriveAccess,
 } from "../utils/placementDriveOwnership.js";
 
+const resolveCollegeReadScope = async (req, res) => {
+  if (req.user?.role !== "college") {
+    return { allowed: true, collegeId: null };
+  }
+  const collegeId = await resolveCollegeId(req.user);
+  if (!collegeId) {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden: Unable to resolve verified college profile",
+    });
+    return { allowed: false, collegeId: null };
+  }
+  return { allowed: true, collegeId };
+};
+
 // Get all placement drives
 export const getPlacementDrives = async (req, res, next) => {
   try {
-    const drives = await DriveService.getPlacementDrives();
+    const scope = await resolveCollegeReadScope(req, res);
+    if (!scope.allowed) return;
+
+    const drives = await DriveService.getPlacementDrives({ collegeId: scope.collegeId });
     res.status(200).json(drives);
   } catch (error) {
     next(error);
@@ -17,7 +36,22 @@ export const getPlacementDrives = async (req, res, next) => {
 // Get placement drive by ID
 export const getPlacementDriveById = async (req, res, next) => {
   try {
+    const scope = await resolveCollegeReadScope(req, res);
+    if (!scope.allowed) return;
+
     const drive = await DriveService.getPlacementDrive(req.params.id);
+    if (
+      scope.collegeId !== null &&
+      drive.college_id !== null &&
+      drive.college_id !== undefined &&
+      Number(drive.college_id) !== Number(scope.collegeId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: You do not have permission to view this placement drive",
+      });
+    }
+
     res.status(200).json(drive);
   } catch (error) {
     next(error);
@@ -68,9 +102,14 @@ export const deletePlacementDrive = async (req, res, next) => {
 // Search placement drives
 export const searchPlacementDrives = async (req, res, next) => {
   try {
+    const scope = await resolveCollegeReadScope(req, res);
+    if (!scope.allowed) return;
+
     const { query } = req.query;
 
-    const results = await DriveService.searchPlacementDrives(query);
+    const results = await DriveService.searchPlacementDrives(query, {
+      collegeId: scope.collegeId,
+    });
 
     res.status(200).json(results);
   } catch (error) {
@@ -81,7 +120,12 @@ export const searchPlacementDrives = async (req, res, next) => {
 // Get placement drive statistics
 export const getDriveStatistics = async (req, res, next) => {
   try {
-    const stats = await DriveService.getDriveStatistics();
+    const scope = await resolveCollegeReadScope(req, res);
+    if (!scope.allowed) return;
+
+    const stats = await DriveService.getDriveStatistics({
+      collegeId: scope.collegeId,
+    });
     res.status(200).json(stats);
   } catch (error) {
     next(error);

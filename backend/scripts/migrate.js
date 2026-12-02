@@ -160,7 +160,8 @@ export const migrationFiles = [
   "071_remediate_phase1_department_integrity.sql",
   "072_ensure_nomination_shortlist_tenant_columns.sql",
   "073_add_placement_drives_college_id.sql",
-  "074_reconcile_phase4_runtime_schema.sql"
+  "074_reconcile_phase4_runtime_schema.sql",
+  "075_reconcile_college_reports_schema.sql"
 ];
 
 const DISPOSABLE_FRESH_DB_PATTERN =

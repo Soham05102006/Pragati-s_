@@ -1,32 +1,48 @@
 import { pool } from '../config/db.js';
 
-const getExports = async ({ page = 1, limit = 20, offset = 0, status } = {}) => {
+const getExports = async ({ page = 1, limit = 20, offset = 0, status, collegeId = null } = {}) => {
     const values = [];
     let query = `
-        SELECT id, report_id AS "reportId", format, status, error_message AS "errorMessage", created_at AS "createdAt"
-        FROM report_exports
+        SELECT re.id, re.report_id AS "reportId", re.format, re.status, re.error_message AS "errorMessage", re.created_at AS "createdAt"
+        FROM report_exports re
+        JOIN generated_reports gr ON gr.id = re.report_id
         WHERE 1=1
     `;
 
+    if (collegeId !== null && collegeId !== undefined) {
+        values.push(Number(collegeId));
+        query += ` AND gr.college_id = $${values.length}`;
+    }
+
     if (status) {
         values.push(status);
-        query += ` AND status = $${values.length}`;
+        query += ` AND re.status = $${values.length}`;
     }
 
     values.push(limit, offset);
-    query += ` ORDER BY created_at DESC LIMIT $${values.length - 1} OFFSET $${values.length}`;
+    query += ` ORDER BY re.created_at DESC LIMIT $${values.length - 1} OFFSET $${values.length}`;
 
     const result = await pool.query(query, values);
     return result.rows;
 };
 
-const countExports = async ({ status } = {}) => {
+const countExports = async ({ status, collegeId = null } = {}) => {
     const values = [];
-    let query = `SELECT COUNT(*)::INTEGER AS total FROM report_exports WHERE 1=1`;
+    let query = `
+        SELECT COUNT(*)::INTEGER AS total
+        FROM report_exports re
+        JOIN generated_reports gr ON gr.id = re.report_id
+        WHERE 1=1
+    `;
+
+    if (collegeId !== null && collegeId !== undefined) {
+        values.push(Number(collegeId));
+        query += ` AND gr.college_id = $${values.length}`;
+    }
 
     if (status) {
         values.push(status);
-        query += ` AND status = $${values.length}`;
+        query += ` AND re.status = $${values.length}`;
     }
 
     const result = await pool.query(query, values);
@@ -51,15 +67,21 @@ const createExport = async (payload = {}) => {
     return result.rows[0];
 };
 
-const getExportById = async (id) => {
-    const result = await pool.query(
-        `
-        SELECT id, report_id AS "reportId", format, status, error_message AS "errorMessage", created_at AS "createdAt"
-        FROM report_exports
-        WHERE id = $1
-        `,
-        [id]
-    );
+const getExportById = async (id, collegeId = null) => {
+    const values = [id];
+    let query = `
+        SELECT re.id, re.report_id AS "reportId", re.format, re.status, re.error_message AS "errorMessage", re.created_at AS "createdAt"
+        FROM report_exports re
+        JOIN generated_reports gr ON gr.id = re.report_id
+        WHERE re.id = $1
+    `;
+
+    if (collegeId !== null && collegeId !== undefined) {
+        values.push(Number(collegeId));
+        query += ` AND gr.college_id = $${values.length}`;
+    }
+
+    const result = await pool.query(query, values);
 
     return result.rows[0] || null;
 };

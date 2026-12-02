@@ -1,6 +1,6 @@
 import * as model from '../models/collegeReportHistory.model.js';
 
-const listHistory = async (filters = {}) => {
+const listHistory = async (filters = {}, collegeId = null) => {
     const page = parseInt(filters.page, 10) || 1;
     const limit = parseInt(filters.limit, 10) || 20;
     const offset = (page - 1) * limit;
@@ -8,11 +8,12 @@ const listHistory = async (filters = {}) => {
     const [history, total] = await Promise.all([
         model.getHistory({
             ...filters,
+            collegeId,
             page,
             limit,
             offset,
         }),
-        model.countHistory(),
+        model.countHistory({ collegeId }),
     ]);
 
     return {
@@ -23,12 +24,12 @@ const listHistory = async (filters = {}) => {
     };
 };
 
-const getHistoryById = async (id) => {
-    return model.getHistoryById(id);
+const getHistoryById = async (id, collegeId = null) => {
+    return model.getHistoryById(id, collegeId);
 };
 
-const deleteHistoryById = async (id) => {
-    return model.deleteHistoryById(id);
+const deleteHistoryById = async (id, collegeId = null) => {
+    return model.deleteHistoryById(id, collegeId);
 };
 
 export {

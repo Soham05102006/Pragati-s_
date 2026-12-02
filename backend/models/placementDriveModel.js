@@ -51,9 +51,16 @@ const BASE_DRIVE_QUERY = `
   LEFT JOIN drive_statistics ds ON pd.id = ds.drive_id
 `;
 
-export const getAllPlacementDrives = async () => {
+export const getAllPlacementDrives = async ({ collegeId = null } = {}) => {
+  const params = [];
+  let whereClause = "";
+  if (collegeId !== null && collegeId !== undefined) {
+    params.push(Number(collegeId));
+    whereClause = "WHERE (pd.college_id = $1 OR pd.college_id IS NULL)";
+  }
   const result = await pool.query(
-    `${BASE_DRIVE_QUERY} ORDER BY pd.drive_date DESC`
+    `${BASE_DRIVE_QUERY} ${whereClause} ORDER BY pd.drive_date DESC`,
+    params
   );
   return result.rows;
 };
@@ -277,22 +284,35 @@ export const deletePlacementDrive = async (id) => {
   return result.rows[0];
 };
 
-export const searchPlacementDrives = async (query) => {
+export const searchPlacementDrives = async (query, { collegeId = null } = {}) => {
   const searchPattern = `%${query}%`;
+  const params = [searchPattern];
+  let collegeFilter = "";
+  if (collegeId !== null && collegeId !== undefined) {
+    params.push(Number(collegeId));
+    collegeFilter = ` AND (pd.college_id = $${params.length} OR pd.college_id IS NULL)`;
+  }
 
   const result = await pool.query(
     `${BASE_DRIVE_QUERY}
-     WHERE pd.company ILIKE $1 OR pd.role ILIKE $1
+     WHERE (pd.company ILIKE $1 OR pd.role ILIKE $1)${collegeFilter}
      ORDER BY pd.drive_date DESC`,
-    [searchPattern]
+    params
   );
 
   return result.rows;
 };
 
-export const getDriveStatistics = async () => {
-  const result = await pool.query(`
-    SELECT
+export const getDriveStatistics = async ({ collegeId = null } = {}) => {
+  const params = [];
+  let whereClause = "";
+  if (collegeId !== null && collegeId !== undefined) {
+    params.push(Number(collegeId));
+    whereClause = "WHERE (pd.college_id = $1 OR pd.college_id IS NULL)";
+  }
+
+  const result = await pool.query(
+    `SELECT
       pd.id,
       pd.company,
       pd.role,
@@ -307,8 +327,10 @@ export const getDriveStatistics = async () => {
     FROM placement_drives pd
     LEFT JOIN drive_statistics ds
       ON pd.id = ds.drive_id
-    ORDER BY pd.drive_date DESC;
-  `);
+    ${whereClause}
+    ORDER BY pd.drive_date DESC;`,
+    params
+  );
 
   return result.rows;
 };

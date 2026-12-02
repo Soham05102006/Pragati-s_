@@ -10,7 +10,8 @@ import {
 /**
  * Helper to parse package numeric values in SQL
  */
-const SQL_AVG_PACKAGE = `COALESCE(AVG(NULLIF(regexp_replace(package, '[^0-9.]', '', 'g'), '')::numeric), 0)`;
+const SQL_PKG_VALUE = `NULLIF((regexp_match(COALESCE(package, ''), '([0-9]+(?:\\.[0-9]+)?)'))[1], '')::numeric`;
+const SQL_AVG_PACKAGE = `COALESCE(AVG(${SQL_PKG_VALUE}), 0)`;
 
 /**
  * Helper to build filter conditions and params for student queries
@@ -88,6 +89,65 @@ export const getDashboardAnalytics = async (collegeId, filters = {}) => {
   const activeDrives = await getCollegeActiveDrivesCount(collegeId);
   const totalCompanies = await getCollegeCompaniesCount(collegeId);
 
+  // Real package distribution across placed students matching filters
+  const pkgDistRes = await pool.query(
+    `SELECT
+      COUNT(*) FILTER (WHERE ${SQL_PKG_VALUE} < 5)::int AS band_0_5,
+      COUNT(*) FILTER (WHERE ${SQL_PKG_VALUE} >= 5 AND ${SQL_PKG_VALUE} < 10)::int AS band_5_10,
+      COUNT(*) FILTER (WHERE ${SQL_PKG_VALUE} >= 10 AND ${SQL_PKG_VALUE} < 15)::int AS band_10_15,
+      COUNT(*) FILTER (WHERE ${SQL_PKG_VALUE} >= 15)::int AS band_15_plus
+     FROM students
+     WHERE ${whereClause}
+       AND placement_status = 'Placed'
+       AND package IS NOT NULL
+       AND TRIM(package) <> ''
+       AND ${SQL_PKG_VALUE} IS NOT NULL`,
+    params
+  );
+  const pkgCounts = pkgDistRes.rows[0] || {};
+  const packageDistribution = [
+    { range: '< 5 LPA', count: pkgCounts.band_0_5 || 0 },
+    { range: '5 - 10 LPA', count: pkgCounts.band_5_10 || 0 },
+    { range: '10 - 15 LPA', count: pkgCounts.band_10_15 || 0 },
+    { range: '15+ LPA', count: pkgCounts.band_15_plus || 0 },
+  ].filter((band) => band.count > 0);
+
+  // Real monthly hiring series respecting filters
+  const hasFilters =
+    (filters.batch && filters.batch !== 'All') ||
+    (filters.department && filters.department !== 'All') ||
+    (filters.company && filters.company !== 'All') ||
+    Boolean(filters.startDate) ||
+    Boolean(filters.endDate);
+
+  let monthlyHiring = [];
+  if (!hasFilters) {
+    const monthlyRes = await pool.query(
+      `SELECT report_month AS month, total_placed::int AS hired
+       FROM monthly_reports
+       WHERE college_id = $1
+       ORDER BY report_month ASC`,
+      [collegeId]
+    );
+    monthlyHiring = monthlyRes.rows;
+  }
+
+  if (monthlyHiring.length === 0) {
+    const dynMonthlyRes = await pool.query(
+      `SELECT
+        TO_CHAR(COALESCE(updated_at, created_at), 'YYYY-MM') AS month,
+        COUNT(*)::int AS hired
+       FROM students
+       WHERE ${whereClause}
+         AND placement_status = 'Placed'
+       GROUP BY TO_CHAR(COALESCE(updated_at, created_at), 'YYYY-MM'),
+                DATE_TRUNC('month', COALESCE(updated_at, created_at))
+       ORDER BY DATE_TRUNC('month', COALESCE(updated_at, created_at)) ASC`,
+      params
+    );
+    monthlyHiring = dynMonthlyRes.rows;
+  }
+
   return {
     college_id: collegeId,
     total_students: total,
@@ -97,6 +157,8 @@ export const getDashboardAnalytics = async (collegeId, filters = {}) => {
     top_recruiter: topRecruiter,
     active_drives: activeDrives,
     total_companies: totalCompanies,
+    package_distribution: packageDistribution,
+    monthly_hiring: monthlyHiring,
   };
 };
 
@@ -120,7 +182,7 @@ export const getPlacementAnalytics = async (collegeId, filters = {}) => {
       COUNT(*)::int as total_students,
       COUNT(*) FILTER (WHERE placement_status = 'Placed')::int as total_placed,
       ${SQL_AVG_PACKAGE}::numeric(8,2) as average_package,
-      COALESCE(MAX(NULLIF(regexp_replace(package, '[^0-9.]', '', 'g'), '')::numeric), 0)::numeric(8,2) as highest_package
+      COALESCE(MAX(${SQL_PKG_VALUE}), 0)::numeric(8,2) as highest_package
      FROM students 
      WHERE ${whereClause} AND batch ~ '^[0-9]+$'
      GROUP BY batch 

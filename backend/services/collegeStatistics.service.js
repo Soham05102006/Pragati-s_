@@ -7,7 +7,7 @@ import * as collegeStatisticsModel from "../models/collegeStatistics.model.js";
  * Gets students statistics (status counts, CGPA distributions).
  */
 export const getStudentAnalytics = async (collegeId, query = {}) => {
-  const data = await collegeStatisticsModel.getStudentStatistics(collegeId);
+  const data = await collegeStatisticsModel.getStudentStatistics(collegeId, query);
   return {
     success: true,
     data,

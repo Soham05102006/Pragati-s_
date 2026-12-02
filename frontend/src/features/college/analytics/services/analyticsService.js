@@ -257,11 +257,11 @@ export const getStudentReport = async (params = {}) => {
   return data;
 };
 
-export const exportAnalytics = async (format, reportType = "dashboard") => {
+export const exportAnalytics = async (format, reportType = "dashboard", params = {}) => {
   const endpoint =
     format === "pdf" ? API_ENDPOINTS.EXPORT_PDF : API_ENDPOINTS.EXPORT_EXCEL;
   const { data } = await api.get(endpoint, {
-    params: { reportType },
+    params: { ...params, reportType },
     responseType: "blob",
   });
   return data;
