@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
@@ -9,7 +10,6 @@ import {
   Send,
   MessageSquare,
   BookOpen,
-  CheckCircle2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { submitSupportTicket } from "../services/collegeService";
@@ -39,24 +39,33 @@ const FAQS = [
 
 export default function CollegeHelpPage() {
   const { darkMode } = useOutletContext() || {};
+
   const [openFaq, setOpenFaq] = useState(0);
+
   const [ticket, setTicket] = useState({
     name: "",
     email: "",
     category: "Technical Issue",
     message: "",
   });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmitTicket = async (e) => {
     e.preventDefault();
-    if (!ticket.name.trim() || !ticket.email.trim() || !ticket.message.trim()) {
+
+    if (
+      !ticket.name.trim() ||
+      !ticket.email.trim() ||
+      !ticket.message.trim()
+    ) {
       toast.error("Please fill in all required fields.");
       return;
     }
 
     try {
       setIsSubmitting(true);
+
       const res = await submitSupportTicket({
         name: ticket.name.trim(),
         email: ticket.email.trim(),
@@ -65,85 +74,139 @@ export default function CollegeHelpPage() {
       });
 
       if (res && res.success) {
-        setTicket({ name: "", email: "", category: "Technical Issue", message: "" });
-        toast.success(res.message || "Support ticket submitted! Our team will contact you shortly.");
+        setTicket({
+          name: "",
+          email: "",
+          category: "Technical Issue",
+          message: "",
+        });
+
+        toast.success(
+          res.message ||
+            "Support ticket submitted! Our team will contact you shortly."
+        );
       } else {
-        toast.error((res && res.message) || "Failed to submit support ticket");
+        toast.error(res?.message || "Failed to submit support ticket");
       }
     } catch (err) {
-      toast.error(err.message || "An error occurred while submitting ticket");
+      toast.error(
+        err.message || "An error occurred while submitting ticket"
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const cardStyle = darkMode
+    ? "bg-[#080D1B] border-[#1E293B] shadow-[0_4px_25px_rgba(0,0,0,0.25)]"
+    : "bg-white border-[#DCE6F7] shadow-sm";
+
+  const mutedText = darkMode
+    ? "text-[#94A3B8]"
+    : "text-gray-500";
+
+  const inputStyle = `w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-all duration-300 ${
+    darkMode
+      ? "bg-[#050914] border-[#263653] text-white placeholder:text-gray-600 focus:border-[#2563EB] focus:shadow-[0_0_12px_rgba(37,99,235,0.2)]"
+      : "bg-white border-gray-300 text-gray-800 placeholder:text-gray-400 focus:border-[#2563EB] focus:shadow-[0_0_12px_rgba(37,99,235,0.12)]"
+  }`;
+
+  const iconBoxStyle =
+    "w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center text-[#3B82F6] shrink-0";
+
+  const labelStyle = `block text-xs font-semibold mb-2 ${
+    darkMode ? "text-gray-300" : "text-gray-700"
+  }`;
+
   return (
-    <div className={`p-6 max-w-5xl mx-auto space-y-8 ${darkMode ? "text-white" : "text-gray-800"}`}>
+    <div
+      className={`min-h-screen p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 ${
+        darkMode ? "text-white" : "text-[#111827]"
+      }`}
+    >
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2.5">
-          <HelpCircle className="w-7 h-7 text-[#ff6d34]" />
-          Help & Support Center
-        </h1>
-        <p className={`text-sm mt-1 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-          Find answers to common questions or reach out to the Uptoskills technical support team.
-        </p>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/30 flex items-center justify-center">
+            <HelpCircle className="w-6 h-6 text-[#3B82F6]" />
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Help & Support Center
+            </h1>
+
+            <p className={`text-sm mt-1 ${mutedText}`}>
+              Find answers to common questions or reach out to the Uptoskills
+              technical support team.
+            </p>
+          </div>
+        </div>
+
+        <div className="h-0.5 w-24 bg-linear-to-r from-[#2563EB] to-transparent mt-5 rounded-full" />
       </div>
 
       {/* Support Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+        {/* Email Support */}
         <div
-          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center text-[#ff6d34] shrink-0">
+          <div className={iconBoxStyle}>
             <Mail className="w-5 h-5" />
           </div>
-          <div>
+
+          <div className="min-w-0">
             <h3 className="text-sm font-bold">Email Support</h3>
-            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <p className={`text-xs mt-1 break-all ${mutedText}`}>
               support@uptoskills.com
             </p>
-            <span className="inline-block mt-2 text-[11px] font-semibold text-emerald-500">
+
+            <span className="inline-flex items-center gap-1.5 mt-3 text-[11px] font-semibold text-emerald-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               Avg. response: &lt; 2 hrs
             </span>
           </div>
         </div>
 
+        {/* Helpline */}
         <div
-          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500 shrink-0">
+          <div className={iconBoxStyle}>
             <Phone className="w-5 h-5" />
           </div>
+
           <div>
             <h3 className="text-sm font-bold">Helpline</h3>
-            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <p className={`text-xs mt-1 ${mutedText}`}>
               +91 98765 43210
             </p>
-            <span className="inline-block mt-2 text-[11px] font-semibold text-blue-500">
+
+            <span className="inline-block mt-3 text-[11px] font-semibold text-[#3B82F6]">
               Toll-free for Colleges
             </span>
           </div>
         </div>
 
+        {/* Working Hours */}
         <div
-          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+          className={`rounded-2xl border p-5 flex items-start gap-3.5 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-500 shrink-0">
+          <div className={iconBoxStyle}>
             <Clock className="w-5 h-5" />
           </div>
+
           <div>
             <h3 className="text-sm font-bold">Working Hours</h3>
-            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <p className={`text-xs mt-1 ${mutedText}`}>
               Monday – Friday
             </p>
-            <span className={`inline-block mt-2 text-[11px] font-semibold ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <span className={`inline-block mt-3 text-[11px] font-semibold ${mutedText}`}>
               9:00 AM – 6:00 PM IST
             </span>
           </div>
@@ -151,40 +214,65 @@ export default function CollegeHelpPage() {
       </div>
 
       {/* FAQs Section */}
-      <div
-        className={`rounded-2xl border p-6 transition-all ${
-          darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-        }`}
+      <section
+        className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:border-[#2563EB]/40 ${cardStyle}`}
       >
-        <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-gray-100 dark:border-[#3D3D3D]">
-          <BookOpen className="w-5 h-5 text-[#ff6d34]" />
-          <h2 className="text-base font-bold">Frequently Asked Questions</h2>
+        <div className="flex items-center gap-3 mb-5 pb-4 border-b border-[#64748B]/20">
+          <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+            <BookOpen className="w-5 h-5 text-[#3B82F6]" />
+          </div>
+
+          <div>
+            <h2 className="text-base font-bold">
+              Frequently Asked Questions
+            </h2>
+
+            <p className={`text-xs mt-1 ${mutedText}`}>
+              Quick answers to common college management questions
+            </p>
+          </div>
         </div>
 
         <div className="space-y-3">
           {FAQS.map((faq, index) => {
             const isOpen = openFaq === index;
+
             return (
               <div
                 key={index}
-                className={`rounded-xl border transition-all ${
-                  darkMode ? "border-[#3D3D3D] bg-[#1A1A1A]" : "border-gray-200 bg-gray-50/50"
+                className={`rounded-xl border overflow-hidden transition-all duration-300 ${
+                  isOpen
+                    ? "border-[#2563EB]/60 shadow-[0_0_14px_rgba(37,99,235,0.08)]"
+                    : darkMode
+                      ? "border-[#263653] bg-[#050914]"
+                      : "border-gray-200 bg-[#F8FAFC]"
                 }`}
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setOpenFaq(isOpen ? -1 : index)}
-                  className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-4"
+                  className="w-full px-4 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#2563EB]/5 transition-colors"
                 >
-                  <span className="text-sm font-semibold">{faq.q}</span>
+                  <span className="text-sm font-semibold">
+                    {faq.q}
+                  </span>
+
                   <ChevronDown
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-[#ff6d34]" : "text-gray-400"
+                    className={`w-4 h-4 shrink-0 transition-all duration-300 ${
+                      isOpen
+                        ? "rotate-180 text-[#3B82F6]"
+                        : "text-gray-400"
                     }`}
                   />
                 </button>
+
                 {isOpen && (
-                  <div className="px-4 pb-4 pt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-[#2D2D2D]">
+                  <div
+                    className={`px-4 pb-4 pt-3 text-xs leading-relaxed border-t border-[#2563EB]/20 ${
+                      darkMode ? "text-[#94A3B8]" : "text-gray-600"
+                    }`}
+                  >
                     {faq.a}
                   </div>
                 )}
@@ -192,115 +280,155 @@ export default function CollegeHelpPage() {
             );
           })}
         </div>
-      </div>
+      </section>
 
       {/* Support Ticket Submission */}
-      <div
-        className={`rounded-2xl border p-6 transition-all ${
-          darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-        }`}
+      <section
+        className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:border-[#2563EB]/40 ${cardStyle}`}
       >
-        <div className="flex items-center gap-2.5 mb-2 pb-3 border-b border-gray-100 dark:border-[#3D3D3D]">
-          <MessageSquare className="w-5 h-5 text-[#ff6d34]" />
+        <div className="flex items-center gap-3 pb-4 border-b border-[#64748B]/20">
+          <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+            <MessageSquare className="w-5 h-5 text-[#3B82F6]" />
+          </div>
+
           <div>
-            <h2 className="text-base font-bold">Submit a Support Ticket</h2>
-            <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-              Need personalized assistance? Send a message directly to our engineering desk.
+            <h2 className="text-base font-bold">
+              Submit a Support Ticket
+            </h2>
+
+            <p className={`text-xs mt-1 ${mutedText}`}>
+              Need personalized assistance? Send a message directly to our
+              engineering desk.
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmitTicket} className="mt-5 space-y-4 max-w-xl">
+        <form
+          onSubmit={handleSubmitTicket}
+          className="mt-5 space-y-5 max-w-xl"
+        >
+          {/* Name and Email */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <label className={labelStyle}>
                 Your Name *
               </label>
+
               <input
                 type="text"
                 required
                 placeholder="Dr. Rajesh Sharma"
                 value={ticket.name}
-                onChange={(e) => setTicket((prev) => ({ ...prev, name: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                  darkMode
-                    ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                    : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-                }`}
+                onChange={(e) =>
+                  setTicket((prev) => ({
+                    ...prev,
+                    name: e.target.value,
+                  }))
+                }
+                className={inputStyle}
               />
             </div>
 
             <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <label className={labelStyle}>
                 Official Email *
               </label>
+
               <input
                 type="email"
                 required
                 placeholder="admin@college.edu"
                 value={ticket.email}
-                onChange={(e) => setTicket((prev) => ({ ...prev, email: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                  darkMode
-                    ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                    : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-                }`}
+                onChange={(e) =>
+                  setTicket((prev) => ({
+                    ...prev,
+                    email: e.target.value,
+                  }))
+                }
+                className={inputStyle}
               />
             </div>
           </div>
 
+          {/* Category */}
           <div>
-            <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+            <label className={labelStyle}>
               Category
             </label>
+
             <select
               value={ticket.category}
-              onChange={(e) => setTicket((prev) => ({ ...prev, category: e.target.value }))}
-              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                darkMode
-                  ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                  : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
+              onChange={(e) =>
+                setTicket((prev) => ({
+                  ...prev,
+                  category: e.target.value,
+                }))
+              }
+              className={`${inputStyle} ${
+                darkMode ? "scheme:dark" : ""
               }`}
             >
-              <option value="Technical Issue">Technical Issue</option>
-              <option value="Placement Drive Configuration">Placement Drive Configuration</option>
-              <option value="Student Nomination Discrepancy">Student Nomination Discrepancy</option>
-              <option value="Report Generation & Export">Report Generation & Export</option>
-              <option value="Feature Request">Feature Request</option>
+              <option value="Technical Issue">
+                Technical Issue
+              </option>
+
+              <option value="Placement Drive Configuration">
+                Placement Drive Configuration
+              </option>
+
+              <option value="Student Nomination Discrepancy">
+                Student Nomination Discrepancy
+              </option>
+
+              <option value="Report Generation & Export">
+                Report Generation & Export
+              </option>
+
+              <option value="Feature Request">
+                Feature Request
+              </option>
             </select>
           </div>
 
+          {/* Issue Description */}
           <div>
-            <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+            <label className={labelStyle}>
               Description of the Issue *
             </label>
+
             <textarea
               rows={4}
               required
               placeholder="Describe what you experienced or what assistance you need..."
               value={ticket.message}
-              onChange={(e) => setTicket((prev) => ({ ...prev, message: e.target.value }))}
-              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                darkMode
-                  ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                  : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-              }`}
+              onChange={(e) =>
+                setTicket((prev) => ({
+                  ...prev,
+                  message: e.target.value,
+                }))
+              }
+              className={`${inputStyle} resize-y min-h-27.5`}
             />
           </div>
 
+          {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#ff6d34] hover:bg-[#e85d2b] transition-colors ${
-              isSubmitting ? "opacity-70 cursor-not-allowed" : ""
+            className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white bg-[#2563EB] border border-[#3B82F6] shadow-[0_0_15px_rgba(37,99,235,0.25)] hover:bg-[#1D4ED8] hover:shadow-[0_0_25px_rgba(37,99,235,0.45)] active:scale-95 transition-all duration-300 ${
+              isSubmitting
+                ? "opacity-60 cursor-not-allowed"
+                : ""
             }`}
           >
             <Send className="w-4 h-4" />
-            {isSubmitting ? "Sending Ticket..." : "Submit Ticket"}
+
+            {isSubmitting
+              ? "Sending Ticket..."
+              : "Submit Ticket"}
           </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
-

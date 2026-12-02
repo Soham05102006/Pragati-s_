@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useOutletContext, Link } from "react-router-dom";
 import {
@@ -17,7 +18,6 @@ import { changePassword } from "../services/collegeService";
 export default function CollegeSettingsPage() {
   const { darkMode } = useOutletContext() || {};
 
-  // Notification state
   const [notifications, setNotifications] = useState({
     driveAlerts: true,
     nominationUpdates: true,
@@ -25,12 +25,12 @@ export default function CollegeSettingsPage() {
     weeklyReport: false,
   });
 
-  // Password change state
   const [passwords, setPasswords] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
+
   const [showPassword, setShowPassword] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
@@ -44,18 +44,22 @@ export default function CollegeSettingsPage() {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
+
     if (!passwords.currentPassword) {
       toast.error("Please enter your current password");
       return;
     }
+
     if (passwords.newPassword.length < 8) {
       toast.error("New password must be at least 8 characters long");
       return;
     }
+
     if (passwords.newPassword !== passwords.confirmPassword) {
       toast.error("New passwords do not match");
       return;
     }
+
     if (passwords.currentPassword === passwords.newPassword) {
       toast.error("New password cannot be the same as current password");
       return;
@@ -63,6 +67,7 @@ export default function CollegeSettingsPage() {
 
     try {
       setIsSavingPassword(true);
+
       const res = await changePassword({
         currentPassword: passwords.currentPassword,
         newPassword: passwords.newPassword,
@@ -70,242 +75,353 @@ export default function CollegeSettingsPage() {
       });
 
       if (res && res.success) {
-        setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
+        setPasswords({
+          currentPassword: "",
+          newPassword: "",
+          confirmPassword: "",
+        });
+
         toast.success(res.message || "Password changed successfully!");
       } else {
-        toast.error((res && res.message) || "Failed to update password");
+        toast.error(res?.message || "Failed to update password");
       }
     } catch (err) {
-      toast.error(err.message || "An error occurred while updating password");
+      toast.error(
+        err.message || "An error occurred while updating password"
+      );
     } finally {
       setIsSavingPassword(false);
     }
   };
 
+  const cardStyle = darkMode
+    ? "bg-[#080D1B] border-[#1E293B] shadow-[0_4px_25px_rgba(0,0,0,0.25)]"
+    : "bg-white border-[#DCE6F7] shadow-sm";
+
+  const mutedText = darkMode ? "text-[#94A3B8]" : "text-gray-500";
+
+  const inputStyle = `w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-all duration-300 ${
+    darkMode
+      ? "bg-[#050914] border-[#263653] text-white placeholder:text-gray-600 focus:border-[#2563EB] focus:shadow-[0_0_12px_rgba(37,99,235,0.2)]"
+      : "bg-white border-gray-300 text-gray-800 placeholder:text-gray-400 focus:border-[#2563EB] focus:shadow-[0_0_12px_rgba(37,99,235,0.12)]"
+  }`;
+
+  const notificationsList = [
+    {
+      id: "driveAlerts",
+      title: "Drive Registration Alerts",
+      desc: "Get notified when a new placement drive is posted or updated",
+    },
+    {
+      id: "nominationUpdates",
+      title: "Student Nomination & Shortlist Updates",
+      desc: "Receive alerts when nominated students are shortlisted or placed",
+    },
+    {
+      id: "interviewReminders",
+      title: "Interview Schedule Reminders",
+      desc: "Get reminders 24 hours before student interview rounds commence",
+    },
+    {
+      id: "weeklyReport",
+      title: "Weekly Analytics Digest",
+      desc: "Receive an automated summary of placements, offers, and drive stats every Monday",
+    },
+  ];
+
   return (
-    <div className={`p-6 max-w-5xl mx-auto space-y-8 ${darkMode ? "text-white" : "text-gray-800"}`}>
+    <div
+      className={`min-h-screen p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 ${
+        darkMode ? "text-white" : "text-[#111827]"
+      }`}
+    >
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2.5">
-          <Settings className="w-7 h-7 text-[#ff6d34]" />
-          College Management Settings
-        </h1>
-        <p className={`text-sm mt-1 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-          Manage organization settings, notification preferences, and account security.
-        </p>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/30 flex items-center justify-center">
+            <Settings className="w-6 h-6 text-[#3B82F6]" />
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              College Management Settings
+            </h1>
+            <p className={`text-sm mt-1 ${mutedText}`}>
+              Manage organization settings, notification preferences, and
+              account security.
+            </p>
+          </div>
+        </div>
+
+        <div className="h-0.5 w-24 bg-linear-to-r from-[#2563EB] to-transparent mt-5 rounded-full" />
       </div>
 
-      {/* Grid of Sections */}
       <div className="space-y-6">
-        {/* Section 1: College Profile Quick Reference */}
-        <div
-          className={`rounded-2xl border p-6 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+        {/* Section 1: Institution Profile */}
+        <section
+          className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-[#3D3D3D]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#64748B]/20">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center text-[#ff6d34]">
-                <Building className="w-5 h-5" />
+              <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+                <Building className="w-5 h-5 text-[#3B82F6]" />
               </div>
+
               <div>
-                <h2 className="text-base font-bold">Institution Profile</h2>
-                <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                  Your institutional registration and placement cell contact details
+                <h2 className="text-base font-bold">
+                  Institution Profile
+                </h2>
+                <p className={`text-xs mt-1 ${mutedText}`}>
+                  Your institutional registration and placement cell contact
+                  details
                 </p>
               </div>
             </div>
+
             <Link
               to="/college/profile"
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#ff6d34] text-white hover:bg-[#e85d2b] transition-colors"
+              className="inline-flex items-center justify-center px-5 py-2.5 text-xs font-semibold rounded-xl bg-[#2563EB] text-white border border-[#3B82F6] shadow-[0_0_14px_rgba(37,99,235,0.2)] hover:bg-[#1D4ED8] hover:shadow-[0_0_22px_rgba(37,99,235,0.4)] transition-all duration-300"
             >
               View Full Profile
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 text-xs">
-            <div className={`p-3 rounded-lg ${darkMode ? "bg-[#1A1A1A]" : "bg-gray-50"}`}>
-              <span className={`block font-medium ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-5">
+            <div
+              className={`p-4 rounded-xl border ${
+                darkMode
+                  ? "bg-[#050914] border-[#1E293B]"
+                  : "bg-[#F8FAFC] border-gray-100"
+              }`}
+            >
+              <span className={`block text-xs font-medium ${mutedText}`}>
                 Role
               </span>
-              <span className="font-bold text-sm">College Administrator</span>
+              <span className="font-bold text-sm mt-1 block">
+                College Administrator
+              </span>
             </div>
-            <div className={`p-3 rounded-lg ${darkMode ? "bg-[#1A1A1A]" : "bg-gray-50"}`}>
-              <span className={`block font-medium ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <div
+              className={`p-4 rounded-xl border ${
+                darkMode
+                  ? "bg-[#050914] border-[#1E293B]"
+                  : "bg-[#F8FAFC] border-gray-100"
+              }`}
+            >
+              <span className={`block text-xs font-medium ${mutedText}`}>
                 Status
               </span>
-              <span className="font-bold text-sm text-emerald-500 flex items-center gap-1">
-                <CheckCircle className="w-4 h-4" /> Active & Verified
+              <span className="font-bold text-sm text-emerald-500 flex items-center gap-1.5 mt-1">
+                <CheckCircle className="w-4 h-4" />
+                Active & Verified
               </span>
             </div>
-            <div className={`p-3 rounded-lg ${darkMode ? "bg-[#1A1A1A]" : "bg-gray-50"}`}>
-              <span className={`block font-medium ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+
+            <div
+              className={`p-4 rounded-xl border ${
+                darkMode
+                  ? "bg-[#050914] border-[#1E293B]"
+                  : "bg-[#F8FAFC] border-gray-100"
+              }`}
+            >
+              <span className={`block text-xs font-medium ${mutedText}`}>
                 Security
               </span>
-              <span className="font-bold text-sm text-indigo-500 flex items-center gap-1">
-                <Shield className="w-4 h-4" /> Role-Based Isolation
+              <span className="font-bold text-sm text-[#3B82F6] flex items-center gap-1.5 mt-1">
+                <Shield className="w-4 h-4" />
+                Role-Based Isolation
               </span>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 2: Notification Preferences */}
-        <div
-          className={`rounded-2xl border p-6 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+        <section
+          className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#3D3D3D]">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500">
-              <Bell className="w-5 h-5" />
+          <div className="flex items-center gap-3 pb-5 border-b border-[#64748B]/20">
+            <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+              <Bell className="w-5 h-5 text-[#3B82F6]" />
             </div>
+
             <div>
-              <h2 className="text-base font-bold">Placement Notifications</h2>
-              <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+              <h2 className="text-base font-bold">
+                Placement Notifications
+              </h2>
+              <p className={`text-xs mt-1 ${mutedText}`}>
                 Control what emails and dashboard alerts you receive
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-gray-100 dark:divide-[#3D3D3D] mt-3">
-            {[
-              {
-                id: "driveAlerts",
-                title: "Drive Registration Alerts",
-                desc: "Get notified when a new placement drive is posted or updated",
-              },
-              {
-                id: "nominationUpdates",
-                title: "Student Nomination & Shortlist Updates",
-                desc: "Receive alerts when nominated students are shortlisted or placed",
-              },
-              {
-                id: "interviewReminders",
-                title: "Interview Schedule Reminders",
-                desc: "Get reminders 24 hours before student interview rounds commence",
-              },
-              {
-                id: "weeklyReport",
-                title: "Weekly Analytics Digest",
-                desc: "Receive an automated summary of placements, offers, and drive stats every Monday",
-              },
-            ].map((item) => (
-              <div key={item.id} className="py-3.5 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold">{item.title}</h3>
-                  <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{item.desc}</p>
+          <div className="divide-y divide-[#64748B]/20 mt-2">
+            {notificationsList.map((item) => (
+              <div
+                key={item.id}
+                className="py-4 flex items-center justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold">
+                    {item.title}
+                  </h3>
+                  <p className={`text-xs mt-1 ${mutedText}`}>
+                    {item.desc}
+                  </p>
                 </div>
+
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={notifications[item.id]}
+                  aria-label={item.title}
                   onClick={() => handleToggleNotification(item.id)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    notifications[item.id] ? "bg-[#ff6d34]" : darkMode ? "bg-gray-700" : "bg-gray-200"
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 ${
+                    notifications[item.id]
+                      ? "bg-[#2563EB] shadow-[0_0_12px_rgba(37,99,235,0.45)]"
+                      : darkMode
+                        ? "bg-[#334155]"
+                        : "bg-gray-300"
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      notifications[item.id] ? "translate-x-5" : "translate-x-0"
+                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform duration-300 ${
+                      notifications[item.id]
+                        ? "translate-x-5"
+                        : "translate-x-0"
                     }`}
                   />
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Section 3: Password & Security */}
-        <div
-          className={`rounded-2xl border p-6 transition-all ${
-            darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
-          }`}
+        <section
+          className={`rounded-2xl border p-5 sm:p-6 transition-all duration-300 hover:border-[#2563EB]/50 ${cardStyle}`}
         >
-          <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#3D3D3D]">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-              <Lock className="w-5 h-5" />
+          <div className="flex items-center gap-3 pb-5 border-b border-[#64748B]/20">
+            <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+              <Lock className="w-5 h-5 text-[#3B82F6]" />
             </div>
+
             <div>
-              <h2 className="text-base font-bold">Security & Password</h2>
-              <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+              <h2 className="text-base font-bold">
+                Security & Password
+              </h2>
+              <p className={`text-xs mt-1 ${mutedText}`}>
                 Update your administrative login password
               </p>
             </div>
           </div>
 
-          <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4 max-w-lg">
+          <form
+            onSubmit={handlePasswordSubmit}
+            className="mt-5 space-y-5 max-w-lg"
+          >
+            {/* Current Password */}
             <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <label
+                className={`block text-xs font-semibold mb-2 ${
+                  darkMode ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
                 Current Password
               </label>
+
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter current password"
                   value={passwords.currentPassword}
-                  onChange={(e) => setPasswords((prev) => ({ ...prev, currentPassword: e.target.value }))}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                    darkMode
-                      ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                      : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-                  }`}
+                  onChange={(e) =>
+                    setPasswords((prev) => ({
+                      ...prev,
+                      currentPassword: e.target.value,
+                    }))
+                  }
+                  className={inputStyle}
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? "Hide passwords" : "Show passwords"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#3B82F6] transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
             </div>
 
+            {/* New Password */}
             <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <label
+                className={`block text-xs font-semibold mb-2 ${
+                  darkMode ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
                 New Password
               </label>
+
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="At least 8 characters"
                 value={passwords.newPassword}
-                onChange={(e) => setPasswords((prev) => ({ ...prev, newPassword: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                  darkMode
-                    ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                    : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-                }`}
+                onChange={(e) =>
+                  setPasswords((prev) => ({
+                    ...prev,
+                    newPassword: e.target.value,
+                  }))
+                }
+                className={inputStyle}
               />
             </div>
 
+            {/* Confirm Password */}
             <div>
-              <label className={`block text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <label
+                className={`block text-xs font-semibold mb-2 ${
+                  darkMode ? "text-gray-300" : "text-gray-700"
+                }`}
+              >
                 Confirm New Password
               </label>
+
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="Re-enter new password"
                 value={passwords.confirmPassword}
-                onChange={(e) => setPasswords((prev) => ({ ...prev, confirmPassword: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${
-                  darkMode
-                    ? "bg-[#1A1A1A] border-[#3D3D3D] text-white focus:border-[#ff6d34]"
-                    : "bg-white border-gray-300 text-gray-800 focus:border-[#ff6d34]"
-                }`}
+                onChange={(e) =>
+                  setPasswords((prev) => ({
+                    ...prev,
+                    confirmPassword: e.target.value,
+                  }))
+                }
+                className={inputStyle}
               />
             </div>
 
             <button
               type="submit"
               disabled={isSavingPassword}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#ff6d34] hover:bg-[#e85d2b] transition-colors ${
-                isSavingPassword ? "opacity-70 cursor-not-allowed" : ""
+              className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white bg-[#2563EB] border border-[#3B82F6] shadow-[0_0_15px_rgba(37,99,235,0.25)] hover:bg-[#1D4ED8] hover:shadow-[0_0_25px_rgba(37,99,235,0.45)] active:scale-95 transition-all duration-300 ${
+                isSavingPassword
+                  ? "opacity-60 cursor-not-allowed"
+                  : ""
               }`}
             >
               <Save className="w-4 h-4" />
               {isSavingPassword ? "Updating..." : "Update Password"}
             </button>
           </form>
-        </div>
+        </section>
       </div>
     </div>
   );
 }
-
