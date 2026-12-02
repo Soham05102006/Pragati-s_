@@ -118,7 +118,13 @@ export default function DriveManagement() {
             <h3 className={`text-2xl sm:text-3xl font-extrabold mt-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
               <CountUp end={activeCount} duration={1.2} /> / {totalCount}
             </h3>
-            <div className="w-40 bg-[#1E1E1E] rounded-full h-2 mt-2 overflow-hidden border border-[#383838]/50">
+            <div
+              className={`w-40 rounded-full h-2 mt-2 overflow-hidden border ${
+                darkMode
+                  ? "bg-[#1E1E1E] border-[#383838]/50"
+                  : "bg-gray-200 border-gray-200"
+              }`}
+            >
               <div
                 className="bg-orange-500 h-full rounded-full transition-all duration-700"
                 style={{ width: `${activePercent}%` }}
