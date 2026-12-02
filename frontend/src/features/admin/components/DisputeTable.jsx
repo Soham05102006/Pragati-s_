@@ -1,15 +1,20 @@
+
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { Inbox } from "lucide-react";
 import DisputeStatusBadge from "./DisputeStatusBadge";
 import DisputePriorityBadge from "./DisputePriorityBadge";
 import DisputeTypeBadge from "./DisputeTypeBadge";
-import AdminTableEmptyState from "./AdminTableEmptyState";
 import { getAdminTimezone } from "../utils/adminDateTime";
 
 const SkeletonRow = ({ isDark }) => (
   <tr className="animate-pulse">
     {Array.from({ length: 8 }).map((_, index) => (
       <td key={index} className="px-3 py-3.5">
-        <div className={`h-5 w-full rounded ${isDark ? "bg-[#333333]" : "bg-gray-200"}`} />
+        <div
+          className={`h-5 w-full rounded ${
+            isDark ? "bg-[#333333]" : "bg-gray-200"
+          }`}
+        />
       </td>
     ))}
   </tr>
@@ -21,12 +26,26 @@ const SkeletonCards = ({ isDark }) => (
       <div
         key={index}
         className={`rounded-2xl border p-4 space-y-3 animate-pulse ${
-          isDark ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
+          isDark
+            ? "bg-[#242424] border-[#383838]"
+            : "bg-white border-gray-200"
         }`}
       >
-        <div className={`h-4 w-2/3 rounded ${isDark ? "bg-[#333333]" : "bg-gray-200"}`} />
-        <div className={`h-3 w-1/2 rounded ${isDark ? "bg-[#333333]" : "bg-gray-200"}`} />
-        <div className={`h-8 w-full rounded ${isDark ? "bg-[#333333]" : "bg-gray-200"}`} />
+        <div
+          className={`h-4 w-2/3 rounded ${
+            isDark ? "bg-[#333333]" : "bg-gray-200"
+          }`}
+        />
+        <div
+          className={`h-3 w-1/2 rounded ${
+            isDark ? "bg-[#333333]" : "bg-gray-200"
+          }`}
+        />
+        <div
+          className={`h-8 w-full rounded ${
+            isDark ? "bg-[#333333]" : "bg-gray-200"
+          }`}
+        />
       </div>
     ))}
   </div>
@@ -34,6 +53,7 @@ const SkeletonCards = ({ isDark }) => (
 
 const formatDate = (createdAt) => {
   if (!createdAt) return "-";
+
   return new Date(createdAt).toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -68,23 +88,43 @@ const DisputeTable = ({
     );
   }
 
+  // Responsive empty state
   if (!loading && list.length === 0) {
     return (
       <div
-        className={`rounded-2xl border shadow-sm w-full overflow-hidden ${
-          isDark ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
+        className={`w-full min-h-[260px] flex items-center justify-center rounded-2xl border shadow-sm ${
+          isDark
+            ? "bg-[#242424] border-[#383838]"
+            : "bg-white border-gray-200"
         }`}
       >
-        <table className="w-full text-left">
-          <tbody>
-            <AdminTableEmptyState
-              colSpan={8}
-              title="No disputes found"
-              description="Try changing your search keywords or filter criteria."
-              darkMode={isDark}
-            />
-          </tbody>
-        </table>
+        <div className="w-full flex flex-col items-center justify-center text-center px-4 py-10">
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-3 border ${
+              isDark
+                ? "bg-[#2A2A2A] border-[#383838] text-gray-400"
+                : "bg-gray-50 border-gray-200 text-gray-400"
+            }`}
+          >
+            <Inbox className="w-6 h-6 stroke-[1.5]" />
+          </div>
+
+          <h3
+            className={`text-sm font-semibold mb-1 ${
+              isDark ? "text-gray-200" : "text-gray-900"
+            }`}
+          >
+            No disputes found
+          </h3>
+
+          <p
+            className={`text-xs max-w-sm mx-auto ${
+              isDark ? "text-gray-400" : "text-gray-500"
+            }`}
+          >
+            Try changing your search keywords or filter criteria.
+          </p>
+        </div>
       </div>
     );
   }
@@ -97,13 +137,18 @@ const DisputeTable = ({
       ) : (
         <div className="grid grid-cols-1 gap-3 md:hidden">
           {list.map((dispute) => {
-            const filedBy = dispute.filedBy?.name || dispute.filed_by_name || "-";
-            const against = dispute.against?.name || dispute.against_name || "-";
+            const filedBy =
+              dispute.filedBy?.name || dispute.filed_by_name || "-";
+
+            const against =
+              dispute.against?.name || dispute.against_name || "-";
 
             return (
               <div
                 key={dispute.id}
-                onClick={() => navigate(`/admin/disputes/${dispute.id}`)}
+                onClick={() =>
+                  navigate(`/admin/disputes/${dispute.id}`)
+                }
                 className={`rounded-2xl border p-4 space-y-3 shadow-sm cursor-pointer transition-colors ${
                   isDark
                     ? "bg-[#242424] border-[#383838] hover:bg-[#2A2A2A]"
@@ -120,6 +165,7 @@ const DisputeTable = ({
                     >
                       #{dispute.id}
                     </span>
+
                     <h4
                       className={`text-sm font-semibold truncate ${
                         isDark ? "text-gray-100" : "text-gray-900"
@@ -129,7 +175,10 @@ const DisputeTable = ({
                     </h4>
                   </div>
 
-                  <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <DisputeStatusBadge status={dispute.status} />
                   </div>
                 </div>
@@ -140,17 +189,32 @@ const DisputeTable = ({
                     isDark ? "border-[#333333]" : "border-gray-100"
                   }`}
                 >
-                  <div className="space-y-1 min-w-0" onClick={(e) => e.stopPropagation()}>
-                    <span className="text-gray-400 block text-[11px]">Type & Priority</span>
+                  <div
+                    className="space-y-1 min-w-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="text-gray-400 block text-[11px]">
+                      Type & Priority
+                    </span>
+
                     <div className="flex flex-wrap items-center gap-1.5">
                       <DisputeTypeBadge type={dispute.type} />
-                      <DisputePriorityBadge priority={dispute.priority} />
+                      <DisputePriorityBadge
+                        priority={dispute.priority}
+                      />
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-gray-400 block text-[11px]">Filed Date</span>
-                    <span className={isDark ? "text-gray-300" : "text-gray-600"}>
+                    <span className="text-gray-400 block text-[11px]">
+                      Filed Date
+                    </span>
+
+                    <span
+                      className={
+                        isDark ? "text-gray-300" : "text-gray-600"
+                      }
+                    >
                       {formatDate(dispute.createdAt)}
                     </span>
                   </div>
@@ -165,7 +229,9 @@ const DisputeTable = ({
                 >
                   <button
                     type="button"
-                    onClick={() => navigate(`/admin/disputes/${dispute.id}`)}
+                    onClick={() =>
+                      navigate(`/admin/disputes/${dispute.id}`)
+                    }
                     className="w-full sm:w-auto flex items-center justify-center px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition text-xs font-semibold cursor-pointer shadow-xs active:scale-95"
                   >
                     Inspect
@@ -180,7 +246,9 @@ const DisputeTable = ({
       {/* Desktop / PC Table View */}
       <div
         className={`hidden md:block rounded-2xl border shadow-sm w-full overflow-x-auto ${
-          isDark ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-200"
+          isDark
+            ? "bg-[#242424] border-[#383838]"
+            : "bg-white border-gray-200"
         }`}
       >
         <table className="w-full text-left">
@@ -192,14 +260,30 @@ const DisputeTable = ({
                   : "bg-gray-50 border-gray-200 text-gray-500"
               }`}
             >
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">ID</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Filed By</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Against</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Type</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Status</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Priority</th>
-              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">Filed Date</th>
-              <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wider">Actions</th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                ID
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Filed By
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Against
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Type
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Priority
+              </th>
+              <th className="px-3 py-3 text-xs font-semibold uppercase tracking-wider">
+                Filed Date
+              </th>
+              <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wider">
+                Actions
+              </th>
             </tr>
           </thead>
 
@@ -213,9 +297,13 @@ const DisputeTable = ({
               list.map((dispute) => (
                 <tr
                   key={dispute.id}
-                  onClick={() => navigate(`/admin/disputes/${dispute.id}`)}
+                  onClick={() =>
+                    navigate(`/admin/disputes/${dispute.id}`)
+                  }
                   className={`transition-colors duration-150 cursor-pointer ${
-                    isDark ? "hover:bg-[#2A2A2A]/60" : "hover:bg-gray-50"
+                    isDark
+                      ? "hover:bg-[#2A2A2A]/60"
+                      : "hover:bg-gray-50"
                   }`}
                 >
                   <td
@@ -231,7 +319,9 @@ const DisputeTable = ({
                       isDark ? "text-gray-200" : "text-gray-900"
                     }`}
                   >
-                    {dispute.filedBy?.name || dispute.filed_by_name || "-"}
+                    {dispute.filedBy?.name ||
+                      dispute.filed_by_name ||
+                      "-"}
                   </td>
 
                   <td
@@ -239,7 +329,9 @@ const DisputeTable = ({
                       isDark ? "text-gray-300" : "text-gray-700"
                     }`}
                   >
-                    {dispute.against?.name || dispute.against_name || "-"}
+                    {dispute.against?.name ||
+                      dispute.against_name ||
+                      "-"}
                   </td>
 
                   <td className="px-3 py-3.5 whitespace-nowrap">
@@ -251,7 +343,9 @@ const DisputeTable = ({
                   </td>
 
                   <td className="px-3 py-3.5 whitespace-nowrap">
-                    <DisputePriorityBadge priority={dispute.priority} />
+                    <DisputePriorityBadge
+                      priority={dispute.priority}
+                    />
                   </td>
 
                   <td
@@ -268,7 +362,9 @@ const DisputeTable = ({
                   >
                     <button
                       type="button"
-                      onClick={() => navigate(`/admin/disputes/${dispute.id}`)}
+                      onClick={() =>
+                        navigate(`/admin/disputes/${dispute.id}`)
+                      }
                       className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition text-xs font-semibold cursor-pointer shadow-xs active:scale-95"
                     >
                       Inspect
