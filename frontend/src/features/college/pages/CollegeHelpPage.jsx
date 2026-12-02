@@ -97,7 +97,7 @@ export default function CollegeHelpPage() {
             darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
           }`}
         >
-          <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center text-[#ff6d34] flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center text-[#ff6d34] shrink-0">
             <Mail className="w-5 h-5" />
           </div>
           <div>
@@ -116,7 +116,7 @@ export default function CollegeHelpPage() {
             darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
           }`}
         >
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500 flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500 shrink-0">
             <Phone className="w-5 h-5" />
           </div>
           <div>
@@ -135,7 +135,7 @@ export default function CollegeHelpPage() {
             darkMode ? "bg-[#2D2D2D] border-[#3D3D3D]" : "bg-white border-gray-100 shadow-sm"
           }`}
         >
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-500 flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-500 shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div>
@@ -178,7 +178,7 @@ export default function CollegeHelpPage() {
                 >
                   <span className="text-sm font-semibold">{faq.q}</span>
                   <ChevronDown
-                    className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
                       isOpen ? "rotate-180 text-[#ff6d34]" : "text-gray-400"
                     }`}
                   />

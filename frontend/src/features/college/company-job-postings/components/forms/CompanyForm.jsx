@@ -401,7 +401,7 @@ const CompanyForm = ({
 
           disabled={isSubmitting}
 
-          className={`w-full bg-gradient-to-r from-[#080D1B] to-[#2563EB] hover:from-[#050914] hover:to-[#1D4ED8] text-white py-3 rounded-lg flex justify-center items-center gap-2 transition-all ${isSubmitting
+          className={`w-full bg-linear-to-r from-[#080D1B] to-[#2563EB] hover:from-[#050914] hover:to-[#1D4ED8] text-white py-3 rounded-lg flex justify-center items-center gap-2 transition-all ${isSubmitting
               ?
               "opacity-75 cursor-not-allowed"
               :

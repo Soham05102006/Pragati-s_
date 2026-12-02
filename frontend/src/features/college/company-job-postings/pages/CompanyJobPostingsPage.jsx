@@ -257,7 +257,7 @@ const CompanyJobPostingsPage = () => {
   }
 
   return (
-    <div className={`min-h-screen w-full max-w-none mx-0 px-3 sm:px-4 py-4 sm:py-6 lg:py-8 transition-colors duration-300 ${darkMode ? 'bg-[#0b1220]' : 'bg-gradient-to-br from-[#eaf3ff] via-[#f4f8ff] to-[#e2efff]'}`}>
+    <div className={`min-h-screen w-full max-w-none mx-0 px-3 sm:px-4 py-4 sm:py-6 lg:py-8 transition-colors duration-300 ${darkMode ? 'bg-[#0b1220]' : 'bg-linear-to-br from-[#eaf3ff] via-[#f4f8ff] to-[#e2efff]'}`}>
 
       {/* Error Notification Banner with Go Back & 5s Auto-Close */}
       {currentError && (
@@ -398,7 +398,7 @@ const CompanyJobPostingsPage = () => {
           <button
             type="button"
             onClick={handleAddCompany}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#080D1B] to-[#2563EB] px-5 py-3 font-semibold text-white shadow-sm transition hover:from-[#050914] hover:to-[#1D4ED8]"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#080D1B] to-[#2563EB] px-5 py-3 font-semibold text-white shadow-sm transition hover:from-[#050914] hover:to-[#1D4ED8]"
           >
             <Building2 size={18} />
             Add Company
@@ -420,7 +420,7 @@ const CompanyJobPostingsPage = () => {
 
       {isCompanyFormOpen && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-120 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={handleCloseCompanyForm}
         >
           <div
@@ -463,7 +463,7 @@ const CompanyJobPostingsPage = () => {
 
       {viewCompany && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-110 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setViewCompany(null)}
         >
           <div
@@ -500,7 +500,7 @@ const CompanyJobPostingsPage = () => {
         <button
           type="button"
           onClick={handleCreateJob}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#080D1B] to-[#2563EB] px-5 py-3 font-semibold text-white shadow-sm transition hover:from-[#050914] hover:to-[#1D4ED8]"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#080D1B] to-[#2563EB] px-5 py-3 font-semibold text-white shadow-sm transition hover:from-[#050914] hover:to-[#1D4ED8]"
         >
           <BriefcaseBusiness size={18} />
           Create Job Posting
@@ -523,7 +523,7 @@ const CompanyJobPostingsPage = () => {
 
       {isJobFormOpen && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-120 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={handleCancelEditJob}
         >
           <div
