@@ -1,9 +1,11 @@
+
 import React, { useState } from "react";
 import { Menu } from "lucide-react";
 import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 import { useTheme } from "../../../../context/ThemeContext";
+import logo from "../../../../assets/image.png";
 
 export default function StudentDashboardHeader({
   user,
@@ -22,6 +24,7 @@ export default function StudentDashboardHeader({
           : "bg-white border-gray-200 text-gray-900"
       }`}
     >
+      {/* Left Section */}
       <div className="flex items-center gap-4">
         <button
           onClick={onToggleSidebar}
@@ -34,21 +37,31 @@ export default function StudentDashboardHeader({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent"
-          >
-            PRAGATI
-          </span>
-          <span className="hidden sm:inline-flex rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
-            Student
-          </span>
-        </div>
-      </div>
 
+      
+{/* UptoSkills Logo */}
+<div className="flex items-center gap-2 min-w-0">
+  <div className="w-[160px] h-12 overflow-hidden flex items-center shrink-0">
+    <img
+      src={logo}
+      alt="UptoSkills Logo"
+      className="w-[160px] h-[160px] object-cover object-center"
+    />
+  </div>
+
+  <span className="hidden sm:inline-flex shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+    Student
+  </span>
+</div>
+</div>
+
+
+      {/* Right Section */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
         <ThemeToggle />
+
         <NotificationBell unreadCount={unreadCount} />
+
         <ProfileMenu
           user={user}
           isOpen={profileOpen}
