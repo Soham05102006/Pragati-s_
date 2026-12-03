@@ -172,28 +172,29 @@ const DepartmentForm = ({ onSubmit, onCancel, darkMode }) => {
           </div>
         )}
 
-        {/* Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 mt-8 sm:mt-10">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className={`w-full sm:w-auto px-6 py-3 rounded-lg border font-medium transition duration-200 disabled:opacity-50 ${
-              darkMode
-                ? "border-[#263B60] text-slate-300 hover:bg-[#172554]"
-                : "border-gray-300 text-gray-700 hover:bg-gray-100"
-            }`}
-          >
-            Cancel
-          </button>
+       {/* Buttons */}
+<div className="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 mt-8 sm:mt-10">
+  <button
+    type="button"
+    onClick={onCancel}
+    disabled={isSubmitting}
+    className={`w-full sm:w-auto px-6 py-3 rounded-lg border font-medium transition duration-200 disabled:opacity-50 ${
+      darkMode
+        ? "border-[#263B60] text-slate-300 hover:bg-[#172554]"
+        : "border-gray-300 text-gray-700 hover:bg-gray-100"
+    }`}
+  >
+    Cancel
+  </button>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#005BFF] hover:bg-[#0047CC] text-white font-semibold shadow-md transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? "Saving..." : "Save Department"}
-          </button>
+  <button
+    type="submit"
+    disabled={isSubmitting}
+    className="w-full sm:w-auto px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md shadow-blue-500/20 transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+  >
+    {isSubmitting ? "Saving..." : "Save Department"}
+  </button>
+
         </div>
       </form>
     </div>

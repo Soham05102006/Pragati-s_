@@ -119,8 +119,13 @@ const DepartmentsPage = () => {
         <button
           type="button"
           onClick={openDepartmentForm}
+HEAD
           className="w-full sm:w-auto mt-2 sm:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
         >
+
+          className="w-full sm:w-auto mt-2 sm:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-semibold transition"
+          
+ d0d65e81 (fix issues)
           {DEPARTMENT_PAGE.ADD_BUTTON}
         </button>
       </div>
@@ -203,12 +208,12 @@ const DepartmentsPage = () => {
           </div>
 
           <button
-            type="button"
-            onClick={() => openCourseForm()}
-            className="w-full md:w-auto mt-4 md:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
-          >
-            {COURSE_SECTION.ADD_BUTTON}
-          </button>
+  type="button"
+  onClick={() => openCourseForm()}
+  className="w-full md:w-auto mt-4 md:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
+>
+  {COURSE_SECTION.ADD_BUTTON}
+</button>
         </div>
 
         <CourseOverview
@@ -268,7 +273,7 @@ const DepartmentsPage = () => {
                 type="button"
                 onClick={closeCourseView}
                 aria-label="Close course details"
-                className="text-2xl text-gray-500 hover:text-red-500"
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
               >
                 ×
               </button>

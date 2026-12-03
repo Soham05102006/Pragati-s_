@@ -94,13 +94,14 @@ const PlacementDrivesPage = () => {
             Dashboard &rsaquo; Drive Management
           </p>
         </div>
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="flex items-center justify-center gap-2 bg-[#005BFF] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#0047CC] active:scale-95 transition-all shadow-sm shrink-0"
-        >
-          <Plus size={16} />
-          <span>New Placement Drive</span>
-        </button>
+        
+<button
+  onClick={() => setIsCreateOpen(true)}
+  className="flex items-center justify-center gap-2 bg-[#005BFF] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#0047CC] active:scale-95 transition-all shadow-sm shrink-0"
+>
+  <Plus size={16} />
+  <span>New Placement Drive</span>
+</button>
       </div>
 
       {/* Stats Counter Grid */}
