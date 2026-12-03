@@ -38,14 +38,43 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
     return "Preparing for placements";
   }, [safeStudent.placementStatus, safeStudent.placedAt, safeStudent.package, placements]);
 
+  const profileSummary = useMemo(() => {
+    const parts = [];
+    const name = safeStudent.name || "This student";
+    if (safeStudent.course && safeStudent.department) {
+      parts.push(`${name} is enrolled in ${safeStudent.course} (${safeStudent.department}).`);
+    } else if (safeStudent.course) {
+      parts.push(`${name} is enrolled in ${safeStudent.course}.`);
+    } else if (safeStudent.department) {
+      parts.push(`${name} belongs to the ${safeStudent.department} department.`);
+    } else {
+      parts.push(`${name}'s academic program details are not yet recorded.`);
+    }
+
+    const academicDetails = [];
+    if (safeStudent.semester) {
+      academicDetails.push(`semester ${safeStudent.semester}`);
+    }
+    if (safeStudent.cgpa !== undefined && safeStudent.cgpa !== null && safeStudent.cgpa !== "") {
+      academicDetails.push(`recorded CGPA of ${Number(safeStudent.cgpa).toFixed(2)}`);
+    }
+    if (academicDetails.length > 0) {
+      parts.push(`Current academic record: ${academicDetails.join(", ")}.`);
+    }
+
+    if (primarySkills && primarySkills !== "No skills listed yet") {
+      parts.push(`Listed skills include ${primarySkills}.`);
+    }
+
+    return parts.join(" ");
+  }, [safeStudent.name, safeStudent.course, safeStudent.department, safeStudent.semester, safeStudent.cgpa, primarySkills]);
+
   return (
     <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <h3 className={`text-sm font-bold mb-4 pb-2 border-b ${darkMode ? 'text-white border-[#1E3A5F]' : 'text-gray-800 border-gray-50'}`}>Profile Summary</h3>
       <div className="space-y-4">
         <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-          {safeStudent.name || "This student"} is a dedicated {safeStudent.course || "N/A"} student specializing in {safeStudent.department || "N/A"}. 
-          Currently in semester {safeStudent.semester || "N/A"}, maintains a cumulative grade point average of {safeStudent.cgpa || "0.00"}. 
-          Shows strong competency in software development and technical systems.
+          {profileSummary}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
