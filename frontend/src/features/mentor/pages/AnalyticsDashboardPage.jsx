@@ -325,6 +325,22 @@ export default function AnalyticsDashboardPage() {
       {/* Main Analytics Content */}
       {!loading && !error && analytics && (
         <div className="space-y-6">
+          {(analytics.totalSubmissions ?? 0) === 0 && (
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900"
+            >
+              <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">No analytics data recorded for this account and filter selection</p>
+                <p className="mt-0.5 text-amber-800">
+                  No student submissions, quiz attempts, or project evaluations are linked to your mentor profile for{" "}
+                  <strong>{resolvedEntityInfo.title}</strong> ({filters.batch || "All Batches"} · {filters.period || "All Time"}).
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* KPI Summary Grid */}
           <section>
             <KPIGrid data={analytics.kpis} />
