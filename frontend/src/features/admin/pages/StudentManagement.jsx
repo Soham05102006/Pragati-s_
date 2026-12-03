@@ -21,6 +21,9 @@ export default function StudentManagement() {
     setSearch,
     statusFilter,
     setStatusFilter,
+    collegeFilter,
+    setCollegeFilter,
+    colleges,
     filteredStudents,
     handleStatusChange,
   } = useStudentManagement();
@@ -28,7 +31,7 @@ export default function StudentManagement() {
   // Filter ya per-page limit change hone par page 1 par reset karo
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter, itemsPerPage]);
+  }, [search, statusFilter, collegeFilter, itemsPerPage]);
 
   const totalStudents = filteredStudents.length;
   const totalPages = Math.max(1, Math.ceil(totalStudents / itemsPerPage));
@@ -169,6 +172,23 @@ export default function StudentManagement() {
             }`}
           />
         </div>
+
+        <select
+          value={collegeFilter}
+          onChange={(e) => setCollegeFilter(e.target.value)}
+          className={`text-xs px-3 py-2.5 rounded-xl border outline-none cursor-pointer w-full md:w-auto ${
+            darkMode
+              ? "bg-[#1E1E1E] border-[#383838] text-white"
+              : "bg-gray-50 border-gray-200 text-gray-800"
+          }`}
+        >
+          <option value="all">All Colleges</option>
+          {colleges.map((col) => (
+            <option key={col} value={col}>
+              {col}
+            </option>
+          ))}
+        </select>
 
         <select
           value={statusFilter}

@@ -39,13 +39,13 @@ const validatePagination = (req,res,next) => {
         (
         isNaN(limit) ||
         Number(limit) < 1 ||
-        Number(limit) > 100
+        Number(limit) > 1000
         )
     ) {
         return res.status(400).json({
         error: true,
         message:
-            'Limit must be between 1 and 100.',
+            'Limit must be between 1 and 1000.',
         code: 'INVALID_LIMIT',
         });
     }

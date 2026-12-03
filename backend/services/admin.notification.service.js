@@ -265,6 +265,40 @@ const resolveTargetUsers = async (to = {}) => {
 
   if (specificUserId) {
     const numericId = Number(specificUserId);
+    if (Number.isInteger(numericId) && numericId < 0) {
+      const studentRes = await pool.query(
+        `SELECT id, user_id, COALESCE(NULLIF(TRIM(full_name), ''), NULLIF(TRIM(name), ''), email) AS full_name, email
+         FROM students WHERE id = ABS($1) LIMIT 1`,
+        [numericId]
+      );
+      if (studentRes.rows.length === 0) {
+        return { groupLabel: 'individual', specificUserId: null, users: [] };
+      }
+      const st = studentRes.rows[0];
+      if (st.user_id) {
+        const uRes = await pool.query(`SELECT id, role FROM users WHERE id = $1`, [st.user_id]);
+        return { groupLabel: 'individual', specificUserId: st.user_id, users: uRes.rows };
+      }
+      const existingUser = st.email
+        ? await pool.query(`SELECT id, role FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`, [st.email])
+        : { rows: [] };
+      let resolvedUserId = existingUser.rows[0]?.id;
+      if (!resolvedUserId) {
+        const inserted = await pool.query(
+          `INSERT INTO users (full_name, email, role, password_hash)
+           VALUES ($1, $2, 'student', 'unprovisioned_placeholder')
+           RETURNING id`,
+          [st.full_name || st.email || `Student ${st.id}`, st.email || `student_${st.id}@pragati.local`]
+        );
+        resolvedUserId = inserted.rows[0].id;
+      }
+      await pool.query(`UPDATE students SET user_id = $1 WHERE id = $2 AND user_id IS NULL`, [resolvedUserId, st.id]);
+      return {
+        groupLabel: 'individual',
+        specificUserId: resolvedUserId,
+        users: [{ id: resolvedUserId, role: 'student' }],
+      };
+    }
     if (Number.isInteger(numericId) && numericId > 0) {
       const res = await pool.query(`SELECT id, role FROM users WHERE id = $1`, [numericId]);
       return { groupLabel: 'individual', specificUserId: numericId, users: res.rows };
@@ -568,6 +602,25 @@ export const searchNotificationUsers = async ({ q = '', role = 'all' }) => {
   `;
 
   if (normalizedRole && normalizedRole !== 'all') {
+    if (normalizedRole === 'student') {
+      const res = await pool.query(
+        `SELECT id, name, email, role FROM (
+           SELECT u.id, ${displayNameExpr} AS name, u.email, u.role, COALESCE(s.created_at, u.created_at) AS sort_ts
+           ${baseFrom}
+           WHERE u.role = 'student' AND (${displayNameExpr} ILIKE $1 OR u.email ILIKE $1)
+           UNION ALL
+           SELECT -s.id AS id, COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS name, s.email, 'student' AS role, s.created_at AS sort_ts
+           FROM students s
+           WHERE s.user_id IS NULL
+             AND (COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) ILIKE $1 OR s.email ILIKE $1)
+         ) combined
+         ORDER BY sort_ts DESC NULLS LAST, ABS(id) DESC
+         LIMIT 50`,
+        [pattern]
+      );
+      return res.rows;
+    }
+
     const res = await pool.query(
       `SELECT u.id, ${displayNameExpr} AS name, u.email, u.role
        ${baseFrom}
@@ -580,10 +633,17 @@ export const searchNotificationUsers = async ({ q = '', role = 'all' }) => {
   }
 
   const res = await pool.query(
-    `SELECT u.id, ${displayNameExpr} AS name, u.email, u.role
-     ${baseFrom}
-     WHERE ${displayNameExpr} ILIKE $1 OR u.email ILIKE $1
-     ORDER BY u.id DESC
+    `SELECT id, name, email, role FROM (
+       SELECT u.id, ${displayNameExpr} AS name, u.email, u.role, COALESCE(s.created_at, u.created_at) AS sort_ts
+       ${baseFrom}
+       WHERE ${displayNameExpr} ILIKE $1 OR u.email ILIKE $1
+       UNION ALL
+       SELECT -s.id AS id, COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS name, s.email, 'student' AS role, s.created_at AS sort_ts
+       FROM students s
+       WHERE s.user_id IS NULL
+         AND (COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) ILIKE $1 OR s.email ILIKE $1)
+     ) combined
+     ORDER BY sort_ts DESC NULLS LAST, ABS(id) DESC
      LIMIT 50`,
     [pattern]
   );

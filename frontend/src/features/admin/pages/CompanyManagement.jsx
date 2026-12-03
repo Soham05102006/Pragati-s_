@@ -21,6 +21,7 @@ export default function CompanyManagement() {
 
   const {
     loading,
+    error: fetchError,
     setCompanies,
     fetchCompanies,
     filteredCompanies,
@@ -226,9 +227,9 @@ export default function CompanyManagement() {
         </div>
       </div>
 
-      {error && (
+      {(fetchError || error) && (
         <div className="p-4 rounded-xl border bg-rose-500/10 border-rose-500/20 text-rose-400 text-xs font-medium">
-          {error}
+          {fetchError || error}
         </div>
       )}
 

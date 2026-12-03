@@ -3,7 +3,7 @@ import { pool } from '../config/db.js';
 const getStats = async () => {
   const [drives, students, companies, colleges, applications] = await Promise.all([
     pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'active' AND COALESCE(frozen, false) = false)::int AS active FROM recruitment_drives"),
-    pool.query("SELECT COUNT(*)::int AS count FROM users WHERE role = 'student'"),
+    pool.query("SELECT COUNT(*)::int AS count FROM users u FULL OUTER JOIN students s ON s.user_id = u.id WHERE u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL)"),
     pool.query("SELECT COUNT(*) FROM companies"),
     pool.query("SELECT COUNT(*) FROM colleges"),
     pool.query("SELECT COUNT(*) FROM student_drive_progress"),

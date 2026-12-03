@@ -8,6 +8,7 @@ const useStudentManagement = () => {
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const [statusFilter, setStatusFilter] = useState("");
+    const [collegeFilter, setCollegeFilter] = useState("all");
     
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -26,7 +27,7 @@ const useStudentManagement = () => {
                         student_id: s.student_id || null,
                         name: s.name || s.full_name || "Student",
                         email: s.email || "-",
-                        college: s.college?.name ? s.college : { name: s.college || s.college_name || "-" },
+                        college: s.college_name || s.college || "Unassigned",
                         gpa: s.cgpa || s.gpa || "-",
                         status: s.status ? s.status.charAt(0).toUpperCase() + s.status.slice(1).toLowerCase() : "Pending",
                     }));
@@ -61,6 +62,10 @@ const useStudentManagement = () => {
         );
     };
 
+    const colleges = Array.from(
+        new Set(students.map((s) => s.college).filter(Boolean))
+    ).sort();
+
     const filteredStudents = students.filter((student) => {
         const matchesSearch =
         (student.name || "")
@@ -75,7 +80,12 @@ const useStudentManagement = () => {
         statusFilter.toLowerCase() === "all" ||
         (student.status || "").toLowerCase() === statusFilter.toLowerCase();
 
-        return matchesSearch && matchesStatus;
+        const matchesCollege =
+        !collegeFilter ||
+        collegeFilter.toLowerCase() === "all" ||
+        (student.college || "").toLowerCase() === collegeFilter.toLowerCase();
+
+        return matchesSearch && matchesStatus && matchesCollege;
     });
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -95,6 +105,9 @@ const useStudentManagement = () => {
         setSearch,
         statusFilter,
         setStatusFilter,
+        collegeFilter,
+        setCollegeFilter,
+        colleges,
         currentPage,
         setCurrentPage,
         filteredStudents,

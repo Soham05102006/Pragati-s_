@@ -6,7 +6,7 @@ import { pool } from '../config/db.js';
 
 const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, page = 1, limit = 100 }) => {
     const values = [];
-    const conditions = [`u.role = 'student'`];
+    const conditions = [`(u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL))`];
 
     if (search) {
         values.push(`%${search}%`);
@@ -15,7 +15,7 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
 
     if (college) {
         values.push(college);
-        conditions.push(`COALESCE(c.name, s.college) = $${values.length}`);
+        conditions.push(`COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') = $${values.length}`);
     }
 
     if (status) {
@@ -44,7 +44,7 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
     const countQuery = `
         SELECT COUNT(*)::int AS total
         FROM users u
-        LEFT JOIN students s ON s.user_id = u.id
+        FULL OUTER JOIN students s ON s.user_id = u.id
         LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
     `;
@@ -61,17 +61,18 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
     const query = `
         SELECT
             s.*,
-            u.id AS id,
+            COALESCE(u.id, -s.id) AS id,
             u.id AS user_id,
             s.id AS student_id,
-            COALESCE(s.full_name, s.name, u.full_name, u.email) AS name,
-            COALESCE(s.full_name, s.name, u.full_name, u.email) AS full_name,
-            COALESCE(s.email, u.email) AS email,
-            COALESCE(c.name, s.college, 'Unassigned') AS college_name,
-            COALESCE(c.name, s.college, 'Unassigned') AS college,
+            c.id AS college_id,
+            COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email, s.email) AS name,
+            COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email, s.email) AS full_name,
+            COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
+            COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college_name,
+            COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
             COALESCE(s.status, 'pending') AS status
         FROM users u
-        LEFT JOIN students s ON s.user_id = u.id
+        FULL OUTER JOIN students s ON s.user_id = u.id
         LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
         ORDER BY COALESCE(s.created_at, u.created_at) DESC
@@ -88,8 +89,8 @@ const parseStudentId = (id) => {
     if (typeof id === 'number') return id;
     if (!id) return null;
     const str = String(id).trim();
-    if (/^\d+$/.test(str)) return parseInt(str, 10);
-    const match = str.match(/(\d+)/);
+    if (/^-?\d+$/.test(str)) return parseInt(str, 10);
+    const match = str.match(/(-?\d+)/);
     if (match) return parseInt(match[1], 10);
     return null;
 };
@@ -98,24 +99,51 @@ const getStudentById = async (id) => {
     const numericId = parseStudentId(id);
     if (!numericId) return null;
 
+    if (numericId < 0) {
+        const { rows } = await pool.query(
+            `
+            SELECT
+                s.*,
+                -s.id AS id,
+                NULL::int AS user_id,
+                s.id AS student_id,
+                c.id AS college_id,
+                COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS name,
+                COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS full_name,
+                s.email,
+                COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college_name,
+                COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
+                COALESCE(s.status, 'pending') AS status
+            FROM students s
+            LEFT JOIN colleges c ON c.id = s.college_id
+            WHERE s.id = ABS($1)
+            LIMIT 1
+            `,
+            [numericId]
+        );
+        return rows[0] || null;
+    }
+
     const { rows } = await pool.query(
         `
         SELECT
             s.*,
-            u.id AS id,
+            COALESCE(u.id, -s.id) AS id,
             u.id AS user_id,
             s.id AS student_id,
-            COALESCE(s.full_name, s.name, u.full_name, u.email) AS name,
-            COALESCE(s.full_name, s.name, u.full_name, u.email) AS full_name,
-            COALESCE(s.email, u.email) AS email,
-            COALESCE(c.name, s.college, 'Unassigned') AS college_name,
-            COALESCE(c.name, s.college, 'Unassigned') AS college,
+            c.id AS college_id,
+            COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email, s.email) AS name,
+            COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email, s.email) AS full_name,
+            COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
+            COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college_name,
+            COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
             COALESCE(s.status, 'pending') AS status
         FROM users u
-        LEFT JOIN students s ON s.user_id = u.id
+        FULL OUTER JOIN students s ON s.user_id = u.id
         LEFT JOIN colleges c ON c.id = s.college_id
-        WHERE u.role = 'student' AND (u.id = $1 OR s.id = $1)
-        ORDER BY (u.id = $1) DESC
+        WHERE (u.role = 'student' AND (u.id = $1 OR s.id = $1))
+           OR (u.id IS NULL AND s.id = $1)
+        ORDER BY (u.id = $1) DESC NULLS LAST
         LIMIT 1
         `,
         [numericId]
@@ -149,12 +177,21 @@ const getStudentProgress = async (id) => {
 
 
 const resolveOrProvisionStudent = async (client, numericId) => {
+    if (numericId < 0) {
+        const res = await client.query(
+            `SELECT id AS student_id FROM students WHERE id = ABS($1) LIMIT 1`,
+            [numericId]
+        );
+        return res.rows[0]?.student_id || null;
+    }
+
     const res = await client.query(
         `SELECT u.id AS user_id, u.full_name, u.email, s.id AS student_id
          FROM users u
-         LEFT JOIN students s ON s.user_id = u.id
-         WHERE u.role = 'student' AND (u.id = $1 OR s.id = $1)
-         ORDER BY (u.id = $1) DESC
+         FULL OUTER JOIN students s ON s.user_id = u.id
+         WHERE (u.role = 'student' AND (u.id = $1 OR s.id = $1))
+            OR (u.id IS NULL AND s.id = $1)
+         ORDER BY (u.id = $1) DESC NULLS LAST
          LIMIT 1`,
         [numericId]
     );
@@ -429,11 +466,11 @@ const resetStudentPassword = async (id, actorId = null) => {
 };
 const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
     const values = [];
-    const conditions = [`u.role = 'student'`];
+    const conditions = [`(u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL))`];
 
     if (college) {
         values.push(college);
-        conditions.push(`COALESCE(NULLIF(TRIM(s.college), ''), c.name) = $${values.length}`);
+        conditions.push(`COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') = $${values.length}`);
     }
 
     if (skills) {
@@ -461,15 +498,15 @@ const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
     const { rows } = await pool.query(
         `
         SELECT
-            COALESCE(s.id, u.id) AS id,
-            COALESCE(NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email) AS full_name,
+            COALESCE(u.id, -s.id) AS id,
+            COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email, s.email) AS full_name,
             COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
-            COALESCE(NULLIF(TRIM(s.college), ''), c.name, '') AS college,
+            COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
             COALESCE(s.skills, '{}') AS skills,
             s.cgpa,
             COALESCE(s.status, 'pending') AS status
         FROM users u
-        LEFT JOIN students s ON s.user_id = u.id
+        FULL OUTER JOIN students s ON s.user_id = u.id
         LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
         ORDER BY COALESCE(s.created_at, u.created_at) DESC
