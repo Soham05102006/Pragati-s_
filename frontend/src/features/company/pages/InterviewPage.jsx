@@ -40,10 +40,51 @@ const getLocalDateString = (date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
+const getLocalTimeString = (date) =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
 const isPastDateTime = (date, time) => {
   if (!date || !time) return false;
   const selected = new Date(`${date}T${time}`);
   return Number.isNaN(selected.getTime()) || selected <= new Date();
+};
+
+/* ---------- TIMEZONE HELPERS ----------
+   User local (IST) date + time  ->  UTC date + time + ISO string (backend ko bhejne ke liye)
+   Server ka scheduledAt         ->  local Date object (screen par dikhane ke liye)
+*/
+const toUtcPayload = (date, time) => {
+  const local = new Date(`${date}T${time}`);
+  if (Number.isNaN(local.getTime())) return { date, time };
+  const iso = local.toISOString(); // e.g. 2026-12-04T07:30:00.000Z
+  return {
+    date: iso.slice(0, 10),
+    time: iso.slice(11, 16),
+    scheduledAt: iso,
+  };
+};
+
+const parseServerDate = (value) => {
+  if (!value) return null;
+  let str = String(value).trim();
+  // Agar timezone (Z / +05:30) nahi hai to server ka time UTC maan lo
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(str) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(str)) {
+    str = `${str.replace(" ", "T")}Z`;
+  }
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const getDisplayDate = (item) => {
+  const parsed = parseServerDate(item?.scheduledAt);
+  if (!parsed) return item?.date || "—";
+  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+const getDisplayTime = (item) => {
+  const parsed = parseServerDate(item?.scheduledAt);
+  if (!parsed) return item?.time || "—";
+  return parsed.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
 };
 
 const getErrorMessage = (error, fallback) =>
@@ -277,12 +318,10 @@ const ScheduleModal = ({ onClose, onSubmit, candidatesList = [], loadingCandidat
 /* ================= EDIT INTERVIEW MODAL ================= */
 
 const EditInterviewModal = ({ interview, onClose, onSave }) => {
-  const scheduledDate = interview.scheduledAt ? new Date(interview.scheduledAt) : null;
-  const hasValidDate = scheduledDate && !Number.isNaN(scheduledDate.getTime());
-  const initialDate = hasValidDate ? getLocalDateString(scheduledDate) : "";
-  const initialTime = hasValidDate
-    ? `${String(scheduledDate.getHours()).padStart(2, "0")}:${String(scheduledDate.getMinutes()).padStart(2, "0")}`
-    : "";
+  // Server ka scheduledAt -> local date/time (modal me wahi dikhega jo user ne select kiya tha)
+  const scheduledDate = parseServerDate(interview.scheduledAt);
+  const initialDate = scheduledDate ? getLocalDateString(scheduledDate) : "";
+  const initialTime = scheduledDate ? getLocalTimeString(scheduledDate) : "";
 
   const [form, setForm] = useState({
     date: initialDate,
@@ -474,7 +513,7 @@ const DeleteConfirmModal = ({ interview, onClose, onConfirm, isDeleting }) => {
         <div className="modal-body">
           <p>
             Are you sure you want to cancel the interview with <strong>{interview.candidate}</strong> for{" "}
-            <strong>{interview.round}</strong> on <strong>{interview.date}</strong>?
+            <strong>{interview.round}</strong> on <strong>{getDisplayDate(interview)}</strong>?
           </p>
         </div>
 
@@ -807,11 +846,11 @@ const MobileInterviewCards = ({ interviews, onEdit, onDelete, onFeedback, onNoti
             <div className="mobile-interview-details">
               <div className="mobile-interview-detail">
                 <span>DATE</span>
-                <p><FiCalendar size={14} /> {item.date || "—"}</p>
+                <p><FiCalendar size={14} /> {getDisplayDate(item)}</p>
               </div>
               <div className="mobile-interview-detail">
                 <span>TIME</span>
-                <p><FiClock size={14} /> {item.time || "—"}</p>
+                <p><FiClock size={14} /> {getDisplayTime(item)}</p>
               </div>
               <div className="mobile-interview-detail mobile-interview-interviewer">
                 <span>INTERVIEWER</span>
@@ -874,13 +913,13 @@ const InterviewsTable = ({ interviews, onEdit, onDelete, onFeedback, onNotifyCan
                 <td>
                   <div className="date-cell">
                     <FiCalendar size={14} />
-                    {row.date || "—"}
+                    {getDisplayDate(row)}
                   </div>
                 </td>
                 <td>
                   <div className="time-cell">
                     <FiClock size={14} />
-                    {row.time || "—"}
+                    {getDisplayTime(row)}
                   </div>
                 </td>
                 <td>
@@ -984,13 +1023,17 @@ const InterviewPage = () => {
   /* ---------- SCHEDULE INTERVIEW ---------- */
   const handleSchedule = async (form) => {
     try {
+      // Local (IST) date/time -> UTC, taaki backend aur display dono me same time rahe
+      const utc = toUtcPayload(form.date, form.time);
+
       await scheduleInterview({
         candidateId: Number(form.candidate),
         interviewer: form.interviewer.trim(),
         interviewerName: form.interviewer.trim(),
         round: form.roundType,
-        date: form.date,
-        time: form.time,
+        date: utc.date,
+        time: utc.time,
+        scheduledAt: utc.scheduledAt,
         meetingLink: form.meetingLink.trim(),
         autoNotify: form.autoNotify,
         notes: form.notes.trim(),
@@ -1066,8 +1109,16 @@ const InterviewPage = () => {
       const currentResult = normalizeResult(editingInterview.result);
       const newStatus = normalizeStatus(status);
 
-      // Scheduled -> scheduled, Completed -> completed, Cancelled -> cancelled
-      const updatePayload = { date, time, round, status: toApiStatus(newStatus) };
+      // Local (IST) date/time -> UTC (schedule ke time jaisa hi logic)
+      const utc = toUtcPayload(date, time);
+
+      const updatePayload = {
+        date: utc.date,
+        time: utc.time,
+        scheduledAt: utc.scheduledAt,
+        round,
+        status: toApiStatus(newStatus),
+      };
 
       await updateInterview(editingInterview.id, updatePayload);
 

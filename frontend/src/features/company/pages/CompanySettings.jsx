@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useForm, Controller } from "react-hook-form";
@@ -163,9 +162,10 @@ const CompanySettings = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
-  const [logoPreview, setLogoPreview] = useState(
-    DEFAULT_COMPANY_LOGO
-  );
+  const [logoPreview, setLogoPreview] = useState(DEFAULT_COMPANY_LOGO);
+
+  // 0 = try the current logo, 1 = try the default logo, 2 = show placeholder
+  const [logoStage, setLogoStage] = useState(0);
 
   const [showLogoViewer, setShowLogoViewer] = useState(false);
   const [errorBanner, setErrorBanner] = useState(null);
@@ -187,6 +187,31 @@ const CompanySettings = () => {
   });
 
   const logoInputRef = useRef(null);
+
+  // =========================================
+  // LOGO DISPLAY HELPERS
+  // =========================================
+
+  // Whenever the logo changes (new upload / loaded from API / removed),
+  // start fresh. This is what fixes the "black box after upload" bug.
+  useEffect(() => {
+    setLogoStage(0);
+  }, [logoPreview]);
+
+  const hasCustomLogo =
+    Boolean(logoPreview) && logoPreview !== DEFAULT_COMPANY_LOGO;
+
+  const logoSrc =
+    logoStage === 0 ? logoPreview || DEFAULT_COMPANY_LOGO : DEFAULT_COMPANY_LOGO;
+
+  const showLogoImage = logoStage < 2;
+
+  const handleLogoError = () => {
+    setLogoStage((current) => {
+      if (current === 0 && hasCustomLogo) return 1; // custom failed -> default
+      return 2; // default failed too -> placeholder
+    });
+  };
 
   // =========================================
   // REACT HOOK FORM
@@ -228,9 +253,7 @@ const CompanySettings = () => {
         });
 
         setLogoPreview(
-          data.companyLogo ||
-            data.logoUrl ||
-            DEFAULT_COMPANY_LOGO
+          data.companyLogo || data.logoUrl || DEFAULT_COMPANY_LOGO
         );
       } catch (error) {
         console.error("Error loading company settings:", error);
@@ -260,7 +283,7 @@ const CompanySettings = () => {
   // =========================================
 
   const handleOpenLogoViewer = () => {
-    if (!logoPreview || isUploadingLogo) return;
+    if (!showLogoImage || isUploadingLogo) return;
     setShowLogoViewer(true);
   };
 
@@ -321,7 +344,15 @@ const CompanySettings = () => {
         throw new Error("Logo URL was not returned by the server.");
       }
 
-      setLogoPreview(uploadedLogo);
+      // Cache-bust so the browser never shows a stale / failed cached image
+      // (skipped for data: and blob: URLs)
+      const isInlineUrl = /^(data|blob):/i.test(uploadedLogo);
+      const separator = uploadedLogo.includes("?") ? "&" : "?";
+      const freshLogo = isInlineUrl
+        ? uploadedLogo
+        : `${uploadedLogo}${separator}v=${Date.now()}`;
+
+      setLogoPreview(freshLogo);
       toast.success("Company logo uploaded successfully!");
     } catch (error) {
       console.error("Logo upload error:", error);
@@ -335,56 +366,6 @@ const CompanySettings = () => {
       setIsUploadingLogo(false);
       event.target.value = "";
     }
-  };
-
-  // =========================================
-// REMOVE COMPANY LOGO
-// =========================================
-
-const handleRemoveLogo = async () => {
-  const confirmed = window.confirm(
-    "Are you sure you want to remove the company logo?"
-  );
-
-  if (!confirmed) return;
-
-  try {
-    setIsUploadingLogo(true);
-
-    // Update the company settings with an empty logo
-    await updateCompanySettings({
-      companyLogo: null,
-      logoUrl: null,
-    });
-
-    // Show the default logo
-    setLogoPreview(DEFAULT_COMPANY_LOGO);
-
-    toast.success("Company logo removed successfully!");
-  } catch (error) {
-    console.error("Remove logo error:", error);
-
-    toast.error(
-      error.response?.data?.message ||
-        "Failed to remove company logo."
-    );
-  } finally {
-    setIsUploadingLogo(false);
-  }
-};
-
-  // =========================================
-  // LOGO IMAGE FALLBACK
-  // =========================================
-
-  const handleLogoError = (event) => {
-    if (event.currentTarget.dataset.fallbackApplied === "true") {
-      event.currentTarget.style.display = "none";
-      return;
-    }
-
-    event.currentTarget.dataset.fallbackApplied = "true";
-    event.currentTarget.src = DEFAULT_COMPANY_LOGO;
   };
 
   // =========================================
@@ -433,8 +414,7 @@ const handleRemoveLogo = async () => {
       console.error("Error fetching team:", error);
 
       toast.error(
-        error.response?.data?.message ||
-          "Failed to load team members."
+        error.response?.data?.message || "Failed to load team members."
       );
     } finally {
       setLoadingTeam(false);
@@ -564,8 +544,7 @@ const handleRemoveLogo = async () => {
       console.error("Error saving team member:", error);
 
       toast.error(
-        error.response?.data?.message ||
-          "Failed to save team member."
+        error.response?.data?.message || "Failed to save team member."
       );
     } finally {
       setTeamActionLoading(false);
@@ -598,8 +577,7 @@ const handleRemoveLogo = async () => {
       console.error("Error updating recruiter status:", error);
 
       toast.error(
-        error.response?.data?.message ||
-          "Failed to update recruiter status."
+        error.response?.data?.message || "Failed to update recruiter status."
       );
     } finally {
       setBusyMemberId(null);
@@ -631,8 +609,7 @@ const handleRemoveLogo = async () => {
       console.error("Error deleting recruiter:", error);
 
       toast.error(
-        error.response?.data?.message ||
-          "Failed to remove recruiter."
+        error.response?.data?.message || "Failed to remove recruiter."
       );
     } finally {
       setBusyMemberId(null);
@@ -660,7 +637,6 @@ const handleRemoveLogo = async () => {
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
-
       <SettingsHeader />
 
       {/* ERROR BANNER */}
@@ -720,7 +696,6 @@ const handleRemoveLogo = async () => {
       {activeTab === "profile" && (
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="space-y-6">
-
             {/* COMPANY LOGO */}
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
@@ -730,22 +705,33 @@ const handleRemoveLogo = async () => {
               />
 
               <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-                <div className="relative flex h-36 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                  <button
-                    type="button"
-                    onClick={handleOpenLogoViewer}
-                    title="Click to view full logo"
-                    aria-label="View company logo"
-                    disabled={isUploadingLogo}
-                    className="flex h-full w-full items-center justify-center disabled:cursor-not-allowed"
-                  >
-                    <img
-                      src={logoPreview || DEFAULT_COMPANY_LOGO}
-                      alt="UpToSkills Company Logo"
-                      onError={handleLogoError}
-                      className="max-h-full max-w-full cursor-zoom-in object-contain"
-                    />
-                  </button>
+                {/* White background so white / transparent logos are visible in dark mode */}
+                <div className="relative flex h-36 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700">
+                  {showLogoImage ? (
+                    <button
+                      type="button"
+                      onClick={handleOpenLogoViewer}
+                      title="Click to view full logo"
+                      aria-label="View company logo"
+                      disabled={isUploadingLogo}
+                      className="flex h-full w-full items-center justify-center disabled:cursor-not-allowed"
+                    >
+                      <img
+                        key={logoSrc}
+                        src={logoSrc}
+                        alt="Company Logo"
+                        onError={handleLogoError}
+                        className="h-full w-full cursor-zoom-in object-contain"
+                      />
+                    </button>
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
+                      <FaBuilding size={36} />
+                      <span className="text-[11px] font-medium text-slate-400">
+                        No logo
+                      </span>
+                    </div>
+                  )}
 
                   {isUploadingLogo && (
                     <div className="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-slate-900/80">
@@ -764,15 +750,18 @@ const handleRemoveLogo = async () => {
                     hidden
                   />
 
-                  <button
-                    type="button"
-                    disabled={isUploadingLogo}
-                    onClick={() => logoInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <FiUpload />
-                    {isUploadingLogo ? "Uploading..." : "Upload New Logo"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={isUploadingLogo}
+                      onClick={() => logoInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <FiUpload />
+                      {isUploadingLogo ? "Uploading..." : "Upload New Logo"}
+                    </button>
+
+                  </div>
 
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Recommended size: 512 × 512px, PNG or JPG.
@@ -794,7 +783,6 @@ const handleRemoveLogo = async () => {
               />
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                 <FormField label="Company Name" error={errors.companyName}>
                   <div className="relative">
                     <FaBuilding className={iconInputClass} />
@@ -824,10 +812,7 @@ const handleRemoveLogo = async () => {
                       name="industry"
                       control={control}
                       render={({ field }) => (
-                        <select
-                          {...field}
-                          className={`${inputClass} pl-11`}
-                        >
+                        <select {...field} className={`${inputClass} pl-11`}>
                           <option value="">Select Industry</option>
                           <option value="Information Technology">
                             Information Technology
@@ -936,7 +921,6 @@ const handleRemoveLogo = async () => {
               />
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                 <FormField
                   label="Default Work Mode"
                   error={errors.defaultWorkMode}
@@ -1145,7 +1129,6 @@ const handleRemoveLogo = async () => {
 
       {activeTab === "team" && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-
           <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 dark:border-slate-800">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
@@ -1216,11 +1199,9 @@ const handleRemoveLogo = async () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {team.map((member) => {
                     const isActive =
-                      member.is_active === true ||
-                      member.is_active === 1;
+                      member.is_active === true || member.is_active === 1;
 
-                    const memberName =
-                      member.full_name || "Unknown Member";
+                    const memberName = member.full_name || "Unknown Member";
 
                     return (
                       <tr
@@ -1260,9 +1241,7 @@ const handleRemoveLogo = async () => {
                           >
                             <span
                               className={`h-2 w-2 rounded-full ${
-                                isActive
-                                  ? "bg-emerald-500"
-                                  : "bg-slate-400"
+                                isActive ? "bg-emerald-500" : "bg-slate-400"
                               }`}
                             />
                             {isActive ? "Active" : "Inactive"}
@@ -1303,7 +1282,10 @@ const handleRemoveLogo = async () => {
                               className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-40 dark:hover:bg-emerald-950"
                             >
                               {isActive ? (
-                                <ToggleRight size={20} className="text-emerald-600" />
+                                <ToggleRight
+                                  size={20}
+                                  className="text-emerald-600"
+                                />
                               ) : (
                                 <ToggleLeft size={20} />
                               )}
@@ -1377,12 +1359,8 @@ const handleRemoveLogo = async () => {
 
             <form onSubmit={handleTeamFormSubmit}>
               <div className="space-y-5 p-5 sm:p-6">
-
                 <div>
-                  <label
-                    htmlFor="teamMemberName"
-                    className={labelClass}
-                  >
+                  <label htmlFor="teamMemberName" className={labelClass}>
                     Full Name
                   </label>
 
@@ -1404,10 +1382,7 @@ const handleRemoveLogo = async () => {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="teamMemberEmail"
-                    className={labelClass}
-                  >
+                  <label htmlFor="teamMemberEmail" className={labelClass}>
                     Email Address
                   </label>
 
@@ -1429,10 +1404,7 @@ const handleRemoveLogo = async () => {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="teamMemberRole"
-                    className={labelClass}
-                  >
+                  <label htmlFor="teamMemberRole" className={labelClass}>
                     Access Role
                   </label>
 
@@ -1491,6 +1463,7 @@ const handleRemoveLogo = async () => {
       ====================================== */}
 
       {showLogoViewer &&
+        showLogoImage &&
         createPortal(
           <div
             className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
@@ -1504,7 +1477,7 @@ const handleRemoveLogo = async () => {
               role="dialog"
               aria-modal="true"
               aria-label="Company logo preview"
-              className="relative max-h-[90vh] max-w-[90vw] rounded-2xl bg-white p-5 shadow-2xl sm:p-7"
+              className="relative max-h-[90vh] max-w-[90vw] rounded-2xl bg-white p-4 shadow-2xl sm:p-5"
             >
               <button
                 type="button"
@@ -1516,10 +1489,11 @@ const handleRemoveLogo = async () => {
               </button>
 
               <img
-                src={logoPreview || DEFAULT_COMPANY_LOGO}
-                alt="UpToSkills Company Logo Full Size"
+                key={logoSrc}
+                src={logoSrc}
+                alt="Company Logo Full Size"
                 onError={handleLogoError}
-                className="block max-h-[75vh] max-w-[80vw] rounded-lg object-contain"
+                className="block h-56 w-56 max-h-[50vh] max-w-[70vw] rounded-lg object-contain sm:h-64 sm:w-64"
               />
 
               <p className="mt-4 text-center text-xs font-medium text-slate-500">

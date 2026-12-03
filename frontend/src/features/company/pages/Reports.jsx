@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { BarChart3 } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import api from "../../../services/api";
 import { useCompanyReports } from "../hooks/useCompanyReports";
 import { useCandidates } from "../candidates/hooks/useCandidates";
@@ -8,6 +10,10 @@ import { useCandidates } from "../candidates/hooks/useCandidates";
    SAME DATA SOURCE + SAME STAGE LOGIC AS THE DASHBOARD FUNNEL
    (candidates come from useCandidates, stages from candidate.status)
    ===================================================================== */
+
+/* Logo used in the PDF header */
+const LOGO_URL =
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQGmEkG07yI9ll_AfanlIu8bp5uF7mElCQXZsRWrLxBmw&s=10";
 
 /* Candidate pipeline (your real statuses) */
 const STAGES = [
@@ -133,16 +139,247 @@ const periodRange = (period) => {
   }
 };
 
-const downloadCsv = (filename, rows) => {
-  const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = rows.map((r) => r.map(escape).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+/* ---------- PDF EXPORT (used by BOTH export buttons) ---------- */
+
+/* Loads the logo from its URL and returns { data, w, h } (or null if it fails) */
+const loadImage = (url) =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        resolve({
+          data: canvas.toDataURL("image/jpeg", 0.95),
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+        });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+
+/* "3 December 2026 at 05:11 pm" */
+const formatGenerated = (d = new Date()) => {
+  const date = d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const time = d
+    .toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })
+    .toLowerCase();
+  return `${date} at ${time}`;
+};
+
+/* Exact same look as the candidates_list PDF:
+   A4, 30pt margins, logo 150pt wide, title 18pt bold, meta 10pt,
+   table header 7.5pt bold on blue, table body 7pt, zebra rows */
+const BLUE = [37, 99, 235];
+const ZEBRA = [248, 250, 252];
+const ROW_LINE = [226, 232, 240];
+const RULE = [203, 213, 225];
+
+const buildReportPdf = async ({
+  period,
+  totalApplied,
+  totalSelected,
+  selectionRatio,
+  kpiItems,
+  funnelData,
+  collegeRows,
+}) => {
+  const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const marginX = 30;
+
+  /* ---- LOGO (max 150pt wide, top-left) ---- */
+  const logo = await loadImage(LOGO_URL);
+  if (logo) {
+    const maxW = 150;
+    const maxH = 44;
+    const scale = Math.min(maxW / logo.w, maxH / logo.h);
+    doc.addImage(logo.data, "JPEG", marginX, 28, logo.w * scale, logo.h * scale);
+  } else {
+    /* fallback text logo if the image can't be loaded */
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(24);
+    doc.setTextColor(249, 115, 22);
+    doc.text("UPTO", marginX, 52);
+    const w = doc.getTextWidth("UPTO");
+    doc.setTextColor(20, 184, 166);
+    doc.text("SKILLS", marginX + w, 52);
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(7.5);
+    doc.text("Let's Make Freshers Employable!", marginX, 64);
+  }
+
+  /* ---- TITLE (18pt bold, centered) ---- */
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(17, 24, 39);
+  doc.text("Reports & Analytics", pageW / 2, 99.5, { align: "center" });
+
+  /* ---- META (10pt) ---- */
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Generated: ${formatGenerated()}`, marginX, 124.4);
+  doc.text(`Total Records: ${totalApplied}   |   Period: ${period}`, marginX, 138.4);
+
+  /* ---- divider line ---- */
+  doc.setDrawColor(...RULE);
+  doc.setLineWidth(1);
+  doc.line(marginX, 150, pageW - marginX, 150);
+
+  let y = 162;
+
+  /* shared table look (header 7.5pt bold on blue, body 7pt) */
+  const baseTable = {
+    theme: "plain",
+    margin: { left: marginX, right: marginX, bottom: 40 },
+    styles: {
+      font: "helvetica",
+      fontSize: 7,
+      cellPadding: { top: 5, bottom: 5, left: 3, right: 3 },
+      textColor: [31, 41, 55],
+      lineColor: ROW_LINE,
+      lineWidth: { bottom: 0.5 },
+      overflow: "linebreak",
+    },
+    headStyles: {
+      fillColor: BLUE,
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 7.5,
+      cellPadding: { top: 5.5, bottom: 5.5, left: 3, right: 3 },
+    },
+    alternateRowStyles: { fillColor: ZEBRA },
+  };
+
+  const sectionTitle = (text) => {
+    if (y > pageH - 110) {
+      doc.addPage();
+      y = 40;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(17, 24, 39);
+    doc.text(text, marginX, y + 8);
+    y += 16;
+  };
+
+  /* ---- 1. OVERVIEW ---- */
+  sectionTitle("Recruitment Overview");
+  autoTable(doc, {
+    ...baseTable,
+    startY: y,
+    head: [["Metric", "Value", "Description"]],
+    body: [
+      ["Total Applied", fmt(totalApplied), "All candidates in this period"],
+      ["Total Selection", fmt(totalSelected), "Successful drive selections"],
+      ["Selection Ratio", `${selectionRatio}%`, "Application to selection"],
+      ...kpiItems
+        .filter(
+          (k) =>
+            k.label !== "Total Selection" && k.label !== "Selection Ratio"
+        )
+        .map((k) => [k.label, k.value, k.description]),
+    ],
+    columnStyles: { 1: { fontStyle: "bold" } },
+  });
+  y = doc.lastAutoTable.finalY + 22;
+
+  /* ---- 2. FUNNEL ---- */
+  sectionTitle("Candidate Conversion Funnel");
+  autoTable(doc, {
+    ...baseTable,
+    startY: y,
+    head: [["S.No", "Stage", "Candidates", "% of Previous Stage", "Drop %"]],
+    body: funnelData.map((s, i) => [
+      i + 1,
+      s.label,
+      fmt(s.count),
+      `${s.pct ?? 0}%`,
+      s.drop === null || s.drop === undefined ? "-" : `${s.drop}%`,
+    ]),
+    columnStyles: {
+      0: { cellWidth: 40 },
+      2: { halign: "right" },
+      3: { halign: "right" },
+      4: { halign: "right" },
+    },
+    didParseCell: (data) => {
+      if (data.section === "head" && [2, 3, 4].includes(data.column.index)) {
+        data.cell.styles.halign = "right";
+      }
+    },
+  });
+  y = doc.lastAutoTable.finalY + 22;
+
+  /* ---- 3. COLLEGE-WISE ---- */
+  sectionTitle("College-wise Hiring Report");
+  autoTable(doc, {
+    ...baseTable,
+    startY: y,
+    head: [
+      [
+        "S.No",
+        "College",
+        ...TABLE_COLUMNS.map((c) => c.label),
+        "Success Rate",
+      ],
+    ],
+    body:
+      collegeRows.length > 0
+        ? collegeRows.map((r, i) => [
+            i + 1,
+            r.college || "Unknown College",
+            ...TABLE_COLUMNS.map((c) => r[c.key] ?? 0),
+            `${Number(r.rate || 0).toFixed(1)}%`,
+          ])
+        : [["", "No colleges found", "", "", "", "", "", ""]],
+    columnStyles: {
+      0: { cellWidth: 36 },
+      1: { cellWidth: "auto" },
+      2: { halign: "right" },
+      3: { halign: "right" },
+      4: { halign: "right" },
+      5: { halign: "right" },
+      6: { halign: "right", fontStyle: "bold" },
+      7: { halign: "right" },
+    },
+    didParseCell: (data) => {
+      if (data.section === "head" && data.column.index >= 2) {
+        data.cell.styles.halign = "right";
+      }
+    },
+  });
+
+  /* ---- FOOTER (page numbers) ---- */
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(156, 163, 175);
+    doc.text(`Page ${i} of ${pages}`, pageW - marginX, pageH - 20, {
+      align: "right",
+    });
+    doc.text("UptoSkills - Reports & Analytics", marginX, pageH - 20);
+  }
+
+  return doc;
 };
 
 /* Clears a chart's selected item when the user taps / clicks outside it
@@ -931,6 +1168,7 @@ export default function ReportsAnalyticsFull() {
   const [minRateFilter, setMinRateFilter] = useState(0);
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
 
   const filterRef = useRef(null);
 
@@ -1238,22 +1476,27 @@ export default function ReportsAnalyticsFull() {
     },
   ];
 
-  /* ---------- Export ---------- */
-  const exportReport = () => {
-    const rows = [
-      ["Reports & Analytics", period],
-      [],
-      ["Funnel stage", "Candidates", "% of previous stage", "Drop %"],
-      ...funnelData.map((s) => [s.label, s.count, s.pct, s.drop ?? ""]),
-      [],
-      ["College", ...TABLE_COLUMNS.map((c) => c.label), "Success rate %"],
-      ...filtered.map((r) => [
-        r.college,
-        ...TABLE_COLUMNS.map((c) => r[c.key] ?? 0),
-        r.rate,
-      ]),
-    ];
-    downloadCsv("recruitment-report.csv", rows);
+  /* ---------- EXPORT PDF (BOTH buttons call this one function) ---------- */
+  const exportReport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const doc = await buildReportPdf({
+        period,
+        totalApplied,
+        totalSelected,
+        selectionRatio,
+        kpiItems,
+        funnelData,
+        collegeRows: filtered,
+      });
+      doc.save("recruitment-report.pdf");
+    } catch (err) {
+      console.error("Reports: failed to export PDF", err);
+      alert("Failed to export PDF. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const isEmpty = list.length === 0;
@@ -1283,10 +1526,11 @@ export default function ReportsAnalyticsFull() {
           <button
             type="button"
             onClick={exportReport}
-            className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap"
+            disabled={exporting}
+            className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap"
           >
             <DownloadIcon />
-            Export Report
+            {exporting ? "Generating PDF..." : "Export Report"}
           </button>
         </div>
 
@@ -1516,14 +1760,15 @@ export default function ReportsAnalyticsFull() {
                   )}
                 </div>
 
-                {/* EXPORT PDF (browser print -> Save as PDF) */}
+                {/* EXPORT PDF (same PDF as the "Export Report" button) */}
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="w-full xl:w-auto flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors whitespace-nowrap"
+                  onClick={exportReport}
+                  disabled={exporting}
+                  className="w-full xl:w-auto flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
                 >
                   <DownloadIcon />
-                  Export PDF
+                  {exporting ? "Generating PDF..." : "Export PDF"}
                 </button>
               </div>
             </div>
