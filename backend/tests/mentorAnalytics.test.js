@@ -20,8 +20,8 @@ test('Mentor Analytics: dynamic KPIs, velocity, filters, RBAC & tenant isolation
   const tag = `ma_${Date.now()}`;
 
   // Provision isolated mentor, foreign mentor, students in 2 batches, assignments, quiz, activity, project
-  const au1 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`${tag}_m1@pragati.test`])).rows[0].id;
-  const u1 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', $3) RETURNING id`, [au1, `${tag}_m1@pragati.test`, `Mentor One ${tag}`])).rows[0].id;
+  const au1 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id, uuid_id`, [`${tag}_m1@pragati.test`])).rows[0];
+  const u1 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', $3) RETURNING id`, [au1.id, `${tag}_m1@pragati.test`, `Mentor One ${tag}`])).rows[0].id;
   const m1 = (await pool.query(`INSERT INTO mentors (user_id, verified, status) VALUES ($1, true, 'approved') RETURNING id`, [u1])).rows[0].id;
 
   const au2 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`${tag}_m2@pragati.test`])).rows[0].id;
@@ -162,6 +162,13 @@ test('Mentor Analytics: dynamic KPIs, velocity, filters, RBAC & tenant isolation
     const foreignAssessRes = createMockRes();
     await getMentorAnalytics({ user: { id: u1, role: 'mentor' }, query: { contextType: 'assessment', assessmentId: String(foreignQuizId) } }, foreignAssessRes);
     assert.strictEqual(foreignAssessRes.statusCode, 404);
+
+    // 7. Real login JWT shape (userId = auth_users.uuid_id, contextType=global, omitted period -> All Time)
+    const uuidLoginRes = createMockRes();
+    await getMentorAnalytics({ user: { id: u1, uid: u1, userId: au1.uuid_id, authUserId: au1.id, role: 'mentor' }, query: { contextType: 'global' } }, uuidLoginRes);
+    assert.strictEqual(uuidLoginRes.statusCode, 200);
+    assert.strictEqual(uuidLoginRes.body.totalSubmissions, 3);
+    assert.strictEqual(uuidLoginRes.body.kpis.submissionRate, 50);
   } finally {
     if (psId) await pool.query('DELETE FROM project_submissions WHERE id = $1', [psId]);
     if (spId) await pool.query('DELETE FROM student_projects WHERE id = $1', [spId]);
@@ -176,6 +183,6 @@ test('Mentor Analytics: dynamic KPIs, velocity, filters, RBAC & tenant isolation
     await pool.query('DELETE FROM students WHERE id = ANY($1::int[])', [[s1, s2, sForeign]]);
     await pool.query('DELETE FROM mentors WHERE id = ANY($1::int[])', [[m1, m2]]);
     await pool.query('DELETE FROM users WHERE id = ANY($1::int[])', [[u1, u2, uS1, uS2, uForeign]]);
-    await pool.query('DELETE FROM auth_users WHERE id = ANY($1::int[])', [[au1, au2, auS1, auS2, auForeign]]);
+    await pool.query('DELETE FROM auth_users WHERE id = ANY($1::int[])', [[au1.id, au2, auS1, auS2, auForeign]]);
   }
 });

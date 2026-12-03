@@ -56,11 +56,11 @@ const getMenteeRows = async (mentor) => {
 };
 
 const getRequestFilters = (query) => {
-  const period = query.period === "All Time" || query.period === "all"
-    ? "All Time"
+  const period = query.period === "This Week" || query.period === "week"
+    ? "This Week"
     : query.period === "This Month" || query.period === "month"
       ? "This Month"
-      : "This Week";
+      : "All Time";
   const studentValue = query.menteeId || query.studentId;
   const assessmentValue = query.assessmentId || query.activityId;
   const studentId = studentValue && studentValue !== "All Mentees"
