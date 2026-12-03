@@ -117,17 +117,12 @@ const DepartmentsPage = () => {
         </div>
 
         <button
-          type="button"
-          onClick={openDepartmentForm}
-HEAD
-          className="w-full sm:w-auto mt-2 sm:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
-        >
-
-          className="w-full sm:w-auto mt-2 sm:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-semibold transition"
-          
- d0d65e81 (fix issues)
-          {DEPARTMENT_PAGE.ADD_BUTTON}
-        </button>
+  type="button"
+  onClick={openDepartmentForm}
+  className="w-full sm:w-auto mt-2 sm:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
+>
+  {DEPARTMENT_PAGE.ADD_BUTTON}
+</button>
       </div>
 
       {/* Department Overview */}
@@ -453,3 +448,4 @@ HEAD
 };
 
 export default DepartmentsPage;
+
