@@ -59,7 +59,7 @@ export default function AnalyticsDashboardPage() {
     const qProject = searchParams.get("projectId");
     const qMentee = searchParams.get("menteeId") || searchParams.get("studentId");
     const qAssessment = searchParams.get("assessmentId") || searchParams.get("activityId");
-    const qPeriod = searchParams.get("period") || "This Week";
+    const qPeriod = searchParams.get("period") || "All Time";
     const qBatch = searchParams.get("batch") || "All Batches";
     const qContext = searchParams.get("context") || searchParams.get("contextType");
 
@@ -167,7 +167,7 @@ export default function AnalyticsDashboardPage() {
       if (updated.batch && updated.batch !== "All Batches") {
         newParams.set("batch", updated.batch);
       }
-      if (updated.period && updated.period !== "This Week") {
+      if (updated.period && updated.period !== "All Time") {
         newParams.set("period", updated.period);
       }
 
@@ -187,7 +187,7 @@ export default function AnalyticsDashboardPage() {
       assessmentId: null,
       assessmentTitle: null,
       batch: "All Batches",
-      period: "This Week",
+      period: "All Time",
     });
     setSearchParams(new URLSearchParams(), { replace: true });
   }, [setSearchParams]);
@@ -335,13 +335,17 @@ export default function AnalyticsDashboardPage() {
             <div className="xl:col-span-8 min-h-[380px]">
               <SubmissionVelocityChart
                 data={analytics.velocity}
+                labels={analytics.velocityLabels}
                 period={filters.period}
                 onPeriodChange={handleFilterChange}
               />
             </div>
 
             <div className="xl:col-span-4 min-h-[380px]">
-              <AIInsightCards data={analytics.insights} />
+              <AIInsightCards
+                data={analytics.insights}
+                totalSubmissions={analytics.totalSubmissions ?? 0}
+              />
             </div>
           </section>
 

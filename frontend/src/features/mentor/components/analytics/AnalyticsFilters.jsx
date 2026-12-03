@@ -160,10 +160,11 @@ export default function AnalyticsFilters({
             Timeframe
           </label>
           <select
-            value={filters.period || "This Week"}
+            value={filters.period || "All Time"}
             onChange={(e) => onFilterChange("period", e.target.value)}
             className="border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold bg-slate-50 text-slate-700 outline-none focus:border-[#004ac6] focus:ring-1 focus:ring-[#004ac6]"
           >
+            <option value="All Time">All Time</option>
             <option value="This Week">This Week</option>
             <option value="This Month">This Month</option>
           </select>

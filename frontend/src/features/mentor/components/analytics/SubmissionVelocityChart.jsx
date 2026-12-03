@@ -1,15 +1,15 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 
-export default function SubmissionVelocityChart({ data, period, onPeriodChange }) {
-  const [view, setView] = useState(period === "This Month" ? "month" : "week");
+export default function SubmissionVelocityChart({ data, labels: customLabels, period, onPeriodChange }) {
+  const view = period === "All Time" ? "all" : period === "This Month" ? "month" : "week";
 
   const weeklyLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const monthlyLabels = ["Week 1", "Week 2", "Week 3", "Week 4"];
 
   const handleToggle = (newView) => {
-    setView(newView);
     if (onPeriodChange) {
-      onPeriodChange("period", newView === "month" ? "This Month" : "This Week");
+      const nextPeriod = newView === "all" ? "All Time" : newView === "month" ? "This Month" : "This Week";
+      onPeriodChange("period", nextPeriod);
     }
   };
 
@@ -19,9 +19,13 @@ export default function SubmissionVelocityChart({ data, period, onPeriodChange }
       return data;
     }
     return [];
-  }, [data, view]);
+  }, [data]);
 
-  const labels = view === "week" ? weeklyLabels : monthlyLabels;
+  const labels = Array.isArray(customLabels) && customLabels.length > 0
+    ? customLabels
+    : view === "month"
+      ? monthlyLabels
+      : weeklyLabels;
   const maxValue = Math.max(...values, 10);
 
   return (
@@ -34,6 +38,18 @@ export default function SubmissionVelocityChart({ data, period, onPeriodChange }
         </div>
 
         <div className="flex gap-2 bg-slate-100 p-1 rounded-lg">
+          <button
+            type="button"
+            onClick={() => handleToggle("all")}
+            className={`px-3 py-1 rounded text-xs transition cursor-pointer ${
+              view === "all"
+                ? "bg-white font-bold text-slate-900 shadow-xs"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            All Time
+          </button>
+
           <button
             type="button"
             onClick={() => handleToggle("week")}

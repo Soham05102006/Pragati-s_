@@ -1,4 +1,4 @@
-export default function AIInsightCards({ data = [] }) {
+export default function AIInsightCards({ data = [], totalSubmissions = 0 }) {
   const insights = Array.isArray(data) ? data : [];
 
   const borderColors = {
@@ -25,7 +25,9 @@ export default function AIInsightCards({ data = [] }) {
 
         {insights.length === 0 ? (
           <div className="py-8 text-center text-slate-400 text-xs">
-            No specific anomalies or warnings detected for this entity scope.
+            {totalSubmissions === 0
+              ? "Insufficient submission data for this scope and timeframe to generate insights."
+              : "No specific anomalies or warnings detected for this entity scope."}
           </div>
         ) : (
           <div className="space-y-4">

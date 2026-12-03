@@ -43,16 +43,24 @@ const getMenteeRows = async (mentor) => {
        JOIN assessments a ON a.id = sub.assessment_id AND a.created_by = $3
        WHERE sub.student_id = s.id OR sub.student_id = s.user_id
      )
-     ORDER BY name`,
+     OR EXISTS (
+      SELECT 1
+      FROM quiz_attempts qa
+      JOIN assessments a ON a.id = qa.assessment_id AND a.created_by = $3
+      WHERE qa.student_id = s.user_id
+    )
+    ORDER BY name`,
     [mentor.mentorId, mentor.mentorName, mentor.userId],
   );
   return result.rows;
 };
 
 const getRequestFilters = (query) => {
-  const period = query.period === "This Month" || query.period === "month"
-    ? "This Month"
-    : "This Week";
+  const period = query.period === "All Time" || query.period === "all"
+    ? "All Time"
+    : query.period === "This Month" || query.period === "month"
+      ? "This Month"
+      : "This Week";
   const studentValue = query.menteeId || query.studentId;
   const assessmentValue = query.assessmentId || query.activityId;
   const studentId = studentValue && studentValue !== "All Mentees"
@@ -81,8 +89,8 @@ const getRequestFilters = (query) => {
 };
 
 const timeColumnCondition = (column, periodParam) => (
-  `${column} >= CASE WHEN $${periodParam} = 'This Month' `
-  + "THEN date_trunc('month', NOW()) ELSE date_trunc('week', NOW()) END"
+  `($${periodParam} = 'All Time' OR ${column} >= CASE WHEN $${periodParam} = 'This Month' `
+  + "THEN date_trunc('month', NOW()) ELSE date_trunc('week', NOW()) END)"
 );
 
 const getLearningRecords = async (mentor, filters, mentees) => {
@@ -190,7 +198,7 @@ const getLearningRecords = async (mentor, filters, mentees) => {
             a.due_at AS "dueAt", sub.score, sub.total_marks AS "totalMarks",
             sub.status,
             CASE WHEN sub.status = 'graded' THEN sub.updated_at END AS "reviewedAt",
-            NULL::numeric AS "passingPercentage"
+            a.passing_percentage AS "passingPercentage"
      FROM activity_submissions sub
      JOIN assessments a ON a.id = sub.assessment_id
      JOIN LATERAL (
@@ -227,12 +235,12 @@ const getLearningRecords = async (mentor, filters, mentees) => {
     const assessment = await pool.query(
       `SELECT 1 FROM assessments
        WHERE id = $1 AND created_by = $2
-         AND activity_configuration ? 'quiz'
+         AND (activity_configuration ? 'quiz' OR activity_type IS NOT NULL)
        LIMIT 1`,
       [filters.assessmentId, mentor.userId],
     );
     if (assessment.rowCount === 0) return [];
-    return records;
+    return records.filter((record) => Number(record.assessmentId) === filters.assessmentId);
   }
 
   return records;
@@ -266,6 +274,31 @@ const getAssignmentOpportunityCount = async (mentor, filters) => {
 };
 
 const buildVelocity = (records, period) => {
+  if (period === "All Time") {
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+        label: d.toLocaleString("en-US", { month: "short", year: "2-digit" }),
+        count: 0,
+      });
+    }
+    const monthMap = new Map(months.map((m) => [m.key, m]));
+    for (const record of records) {
+      const date = new Date(record.submittedAt);
+      if (Number.isNaN(date.getTime())) continue;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const bucket = monthMap.get(key);
+      if (bucket) bucket.count += 1;
+    }
+    return {
+      velocity: months.map((m) => m.count),
+      velocityLabels: months.map((m) => m.label),
+    };
+  }
+
   const count = period === "This Month" ? 4 : 7;
   const buckets = Array.from({ length: count }, () => 0);
   const now = new Date();
@@ -282,7 +315,12 @@ const buildVelocity = (records, period) => {
       buckets[bucket] += 1;
     }
   }
-  return buckets;
+  return {
+    velocity: buckets,
+    velocityLabels: period === "This Month"
+      ? ["Week 1", "Week 2", "Week 3", "Week 4"]
+      : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  };
 };
 
 const buildAnalytics = (records, filters, context, assignmentOpportunities = 0) => {
@@ -339,11 +377,14 @@ const buildAnalytics = (records, filters, context, assignmentOpportunities = 0) 
       color: "red",
     });
   }
+  const { velocity, velocityLabels } = buildVelocity(scored, filters.period);
   return {
     success: true,
     context,
     kpis,
-    velocity: buildVelocity(scored, filters.period),
+    velocity,
+    velocityLabels,
+    totalSubmissions: scored.length,
     insights,
     teams: scored.map((record) => ({
       team: `${record.studentName || "Student"} — ${record.label}`,
@@ -374,7 +415,7 @@ export const getAnalyticsEntities = async (req, res) => {
         `SELECT id, title, type
          FROM assessments
          WHERE created_by = $1
-           AND activity_configuration ? 'quiz'
+           AND (activity_configuration ? 'quiz' OR activity_type IS NOT NULL)
            AND archived = FALSE
            AND status <> 'archived'
          ORDER BY created_at DESC, id DESC`,
@@ -437,7 +478,9 @@ export const getMentorAnalytics = async (req, res) => {
       if (!project) {
         return res.status(404).json({ success: false, message: "Project not found" });
       }
-      return res.status(200).json(buildAnalytics([], filters, {
+      const projectRecords = (await getLearningRecords(mentor, filters, mentees))
+        .filter((record) => record.source === "project");
+      return res.status(200).json(buildAnalytics(projectRecords, filters, {
         type: "project",
         id: project.id,
         title: project.title,
@@ -458,7 +501,7 @@ export const getMentorAnalytics = async (req, res) => {
         `SELECT id, title, type, difficulty, total_marks, passing_percentage
          FROM assessments
          WHERE id = $1 AND created_by = $2
-           AND activity_configuration ? 'quiz'
+           AND (activity_configuration ? 'quiz' OR activity_type IS NOT NULL)
            AND archived = FALSE AND status <> 'archived'`,
         [filters.assessmentId, mentor.userId],
       );
@@ -468,7 +511,7 @@ export const getMentorAnalytics = async (req, res) => {
       }
       const scopedFilters = { ...filters, assessmentId: assessment.id };
       const records = (await getLearningRecords(mentor, scopedFilters, mentees))
-        .filter((record) => record.source === "quiz" && record.assessmentId === assessment.id);
+        .filter((record) => Number(record.assessmentId) === assessment.id);
       return res.status(200).json(buildAnalytics(records, filters, {
         type: "assessment",
         id: assessment.id,
@@ -476,7 +519,7 @@ export const getMentorAnalytics = async (req, res) => {
         category: assessment.type,
         difficulty: assessment.difficulty,
         totalMarks: assessment.total_marks,
-      }, await getAssignmentOpportunityCount(mentor, filters)));
+      }));
     }
 
     if (contextType === "mentee" && !filters.studentId) {
@@ -486,11 +529,14 @@ export const getMentorAnalytics = async (req, res) => {
       return res.status(404).json({ success: false, message: "Mentee not found" });
     }
 
-    const records = await getLearningRecords(mentor, filters, mentees);
+    const [records, assignmentOpportunities] = await Promise.all([
+      getLearningRecords(mentor, filters, mentees),
+      getAssignmentOpportunityCount(mentor, filters),
+    ]);
     const selectedMentee = mentees.find((mentee) => mentee.id === filters.studentId);
     return res.status(200).json(buildAnalytics(records, filters, selectedMentee
       ? { type: "mentee", id: selectedMentee.id, name: selectedMentee.name }
-      : { type: "global", title: "All Mentees" }));
+      : { type: "global", title: "All Mentees" }, assignmentOpportunities));
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({ success: false, message: error.message });

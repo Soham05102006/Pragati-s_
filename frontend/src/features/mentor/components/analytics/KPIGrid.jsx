@@ -42,7 +42,7 @@ export default function KPIGrid({ data = {} }) {
               {card.value}
             </span>
 
-            {card.suffix && (
+            {card.suffix && card.value !== "--" && card.value !== null && card.value !== undefined && (
               <span className="text-gray-400 font-medium mb-1">
                 {card.suffix}
               </span>
