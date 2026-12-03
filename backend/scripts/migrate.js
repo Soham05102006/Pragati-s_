@@ -2,7 +2,12 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import pg from "pg";
-import { pool } from "../config/db.js";
+import {
+  pool,
+  assertSafeDbTargetForExecution,
+  getPostgresUriMetadata,
+} from "../config/db.js";
+import { verifyLocalPgTarget } from "../utils/localDbGuard.js";
 import { cleanupHistoricalDemoSeeds } from "../services/demoDataCleanup.service.js";
 
 export function shouldStripDemoSeedsAfterMigrate({
@@ -162,8 +167,54 @@ export const migrationFiles = [
   "073_add_placement_drives_college_id.sql",
   "074_reconcile_phase4_runtime_schema.sql",
   "075_reconcile_college_reports_schema.sql",
-  "076_reconcile_department_indexes_and_report_attribution.sql"
+  "076_create_email_and_auth_token_tables.sql",
+  "076_reconcile_department_indexes_and_report_attribution.sql",
+  "077_reconcile_post_075_report_attribution.sql"
 ];
+
+export function assertSafeCliMigrationTarget({
+  connectionString = process.env.POSTGRESQL_URI || "",
+  databaseUrl = process.env.DATABASE_URL || "",
+  cameFromEnvFile = getPostgresUriMetadata().postgresUriCameFromEnvFile,
+  confirmRemote = false,
+  confirmRemoteEnv = process.env.CONFIRM_REMOTE_MIGRATE,
+  env = process.env,
+  argv = process.argv,
+  execArgv = process.execArgv,
+} = {}) {
+  assertSafeDbTargetForExecution({
+    uri: connectionString,
+    databaseUrl,
+    cameFromEnvFile,
+    env,
+    argv,
+    execArgv,
+  });
+
+  if (!connectionString) {
+    throw new Error("POSTGRESQL_URI must be explicitly configured before running migrate.js CLI.");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(connectionString);
+  } catch {
+    throw new Error("Invalid POSTGRESQL_URI provided to migrate.js CLI.");
+  }
+
+  const host = parsed.hostname;
+  const port = parsed.port ? Number(parsed.port) : 5432;
+  const database = parsed.pathname.replace(/^\//, "");
+  const isRemote = REMOTE_CLOUD_HOST_PATTERN.test(connectionString) || !LOOPBACK_HOSTS.has(host);
+
+  if (isRemote && !(confirmRemote === true && confirmRemoteEnv === "true")) {
+    throw new Error(
+      `Refusing CLI migration against non-local PostgreSQL host '${host}'${cameFromEnvFile ? " (loaded from backend/.env)" : ""}. Set POSTGRESQL_URI explicitly for local PostgreSQL (e.g. 127.0.0.1:5001/pragati_test), or pass --confirm-remote with CONFIRM_REMOTE_MIGRATE=true.`
+    );
+  }
+
+  return { expectedHost: host, expectedPort: port, expectedDatabase: database, isRemote };
+}
 
 const DISPOSABLE_FRESH_DB_PATTERN =
   /^pragati_(?:bootstrap|clean|disposable|fresh|ephemeral)(?:_[a-z0-9_]+)?$/i;
@@ -792,6 +843,20 @@ const isMainModule = Boolean(
 if (isMainModule) {
   (async () => {
     try {
+      const cliTarget = assertSafeCliMigrationTarget({
+        confirmRemote: process.argv.includes("--confirm-remote"),
+      });
+      if (!cliTarget.isRemote) {
+        const verified = await verifyLocalPgTarget(pool, {
+          expectedDatabase: cliTarget.expectedDatabase,
+          expectedHost: cliTarget.expectedHost,
+          expectedPort: cliTarget.expectedPort,
+        });
+        console.log(
+          `🔒 Verified local migration target: ${verified.host}:${verified.port}/${verified.database}`
+        );
+      }
+
       const stripDemoSeeds = process.argv.includes("--strip-demo-seeds");
       const targetArg = process.argv.find((arg) => arg.startsWith("--target-db="));
       const stripDemoSeedsTargetDb = targetArg ? targetArg.slice("--target-db=".length).trim() : null;

@@ -62,6 +62,10 @@ const createReport = async (payload = {}) => {
     Number.isInteger(Number(payload.createdBy)) && Number(payload.createdBy) > 0
       ? Number(payload.createdBy)
       : null;
+  const legacyCreatedBy =
+    payload.legacyCreatedBy ??
+    payload.legacy_created_by ??
+    (createdBy !== null ? String(createdBy) : null);
   const collegeId =
     Number.isInteger(Number(payload.collegeId ?? payload.college_id)) &&
     Number(payload.collegeId ?? payload.college_id) > 0
@@ -70,9 +74,11 @@ const createReport = async (payload = {}) => {
 
   const result = await pool.query(
     `INSERT INTO generated_reports
-      (title, type, status, format, content, created_by, college_id, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-     RETURNING id, title, type, status, format, content, college_id AS "collegeId",
+      (title, type, status, format, content, created_by, legacy_created_by, college_id, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+     RETURNING id, title, type, status, format, content,
+       created_by AS "createdBy", legacy_created_by AS "legacyCreatedBy",
+       college_id AS "collegeId",
        created_at AS "createdAt", updated_at AS "updatedAt"`,
     [
       payload.title || "Generated Report",
@@ -81,6 +87,7 @@ const createReport = async (payload = {}) => {
       payload.format || "json",
       payload.content ? JSON.stringify(payload.content) : "{}",
       createdBy,
+      legacyCreatedBy,
       collegeId,
     ]
   );

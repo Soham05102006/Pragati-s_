@@ -11,18 +11,82 @@ const __dirname = path.dirname(__filename);
 
 dns.setDefaultResultOrder("ipv4first");
 
+// Track whether POSTGRESQL_URI was explicitly provided in shell before .env fallback loads
+const preDotenvPostgresqlUri = process.env.POSTGRESQL_URI;
+const preDotenvDatabaseUrl = process.env.DATABASE_URL;
+
 // Load .env using an absolute path without overwriting pre-set shell environment variables
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
+dotenv.config({ path: path.resolve(__dirname, "../.env"), quiet: true });
 
 const { Pool } = pg;
 
 const connectionString = process.env.POSTGRESQL_URI;
+const postgresUriCameFromEnvFile =
+  !preDotenvPostgresqlUri && Boolean(connectionString);
 
 if (!connectionString) {
   throw new Error("❌ POSTGRESQL_URI is missing in .env file");
 }
 
+const REMOTE_CLOUD_HOST_PATTERN =
+  /(supabase\.(?:co|com)|neon\.tech|rds\.amazonaws\.com|database\.azure\.com|cloudsql|render\.com|railway\.app|herokuapp\.com)/i;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+export function isTestExecutionContext(
+  env = process.env,
+  argv = process.argv,
+  execArgv = process.execArgv
+) {
+  return Boolean(
+    env.NODE_TEST_CONTEXT ||
+      env.NODE_ENV === "test" ||
+      execArgv.some((arg) => arg === "--test" || arg.startsWith("--test=")) ||
+      argv.some((arg) => arg === "--test")
+  );
+}
+
+export function assertSafeDbTargetForExecution({
+  uri = process.env.POSTGRESQL_URI || connectionString || "",
+  databaseUrl = process.env.DATABASE_URL ?? preDotenvDatabaseUrl ?? "",
+  cameFromEnvFile = postgresUriCameFromEnvFile && uri === connectionString,
+  env = process.env,
+  argv = process.argv,
+  execArgv = process.execArgv,
+} = {}) {
+  let host = "";
+  try {
+    host = new URL(uri).hostname;
+  } catch {
+    host = "";
+  }
+
+  if (databaseUrl && uri && databaseUrl.trim() !== uri.trim()) {
+    throw new Error(
+      `Refusing database access: DATABASE_URL differs from POSTGRESQL_URI${cameFromEnvFile ? " (backend/.env fallback)" : ""}. Set POSTGRESQL_URI explicitly instead of DATABASE_URL.`
+    );
+  }
+
+  const isRemote =
+    REMOTE_CLOUD_HOST_PATTERN.test(uri) ||
+    (host !== "" && !LOOPBACK_HOSTS.has(host));
+
+  if (
+    isTestExecutionContext(env, argv, execArgv) &&
+    isRemote &&
+    env.ALLOW_REMOTE_TEST_DB !== "true"
+  ) {
+    throw new Error(
+      `Refusing to execute tests against non-local PostgreSQL host '${host || "remote"}'${cameFromEnvFile ? " loaded from backend/.env" : ""}. Set POSTGRESQL_URI to your local test PostgreSQL instance (e.g. postgresql://postgres:...@127.0.0.1:5001/pragati_test).`
+    );
+  }
+}
+
+export function getPostgresUriMetadata() {
+  return {
+    postgresUriCameFromEnvFile,
+    hasPreDotenvDatabaseUrl: Boolean(preDotenvDatabaseUrl),
+  };
+}
 
 export function resolveDbSslConfig(uri, env = process.env) {
   let hostname = "";
@@ -96,6 +160,19 @@ export const pool = new Pool({
   ),
   ssl: resolveDbSslConfig(connectionString, process.env),
 });
+
+const rawPoolQuery = pool.query.bind(pool);
+const rawPoolConnect = pool.connect.bind(pool);
+
+pool.query = (...args) => {
+  assertSafeDbTargetForExecution();
+  return rawPoolQuery(...args);
+};
+
+pool.connect = (...args) => {
+  assertSafeDbTargetForExecution();
+  return rawPoolConnect(...args);
+};
 
 pool.on("error", (err) => {
   console.error("Unexpected error on idle PostgreSQL client:", err.message);
