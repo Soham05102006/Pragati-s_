@@ -169,7 +169,8 @@ export const migrationFiles = [
   "075_reconcile_college_reports_schema.sql",
   "076_create_email_and_auth_token_tables.sql",
   "076_reconcile_department_indexes_and_report_attribution.sql",
-  "077_reconcile_post_075_report_attribution.sql"
+  "077_reconcile_post_075_report_attribution.sql",
+  "078_harden_access_control_and_rls.sql"
 ];
 
 export function assertSafeCliMigrationTarget({

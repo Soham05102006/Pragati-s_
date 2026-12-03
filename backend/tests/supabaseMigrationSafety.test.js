@@ -227,6 +227,7 @@ test('Shared Upgrade Simulation: reproduces index drift, cross-college student l
             '076_create_email_and_auth_token_tables.sql',
             '076_reconcile_department_indexes_and_report_attribution.sql',
             '077_reconcile_post_075_report_attribution.sql',
+            '078_harden_access_control_and_rls.sql',
           ].includes(f)
       );
 
@@ -285,9 +286,9 @@ test('Shared Upgrade Simulation: reproduces index drift, cross-college student l
       `INSERT INTO generated_reports (title, type, format, created_by) VALUES ('Overflow Numeric Report', 'placement', 'json', '999999999999') RETURNING id`
     )).rows[0].id;
 
-    // 7. Execute pending migrations 062, 071..077 + verify replay safety
+    // 7. Execute pending migrations 062, 071..078 + verify replay safety
     const upgradeRun = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
-    assert.strictEqual(upgradeRun.completed, 9);
+    assert.strictEqual(upgradeRun.completed, 10);
     const replayRun = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
     assert.strictEqual(replayRun.completed, 0);
     assert.strictEqual(replayRun.skipped, migrationFiles.length);
@@ -438,9 +439,9 @@ test('Post-075 Legacy Path Simulation: older 075 recorded -> 076 & 077 -> explic
     assert.strictEqual(postOld075[0].created_by, null, 'Older 075 wiped id=1 created_by');
     assert.strictEqual(postOld075[0].college_id, null, 'Older 075 left id=1 college_id NULL');
 
-    // 3. Apply pending migrations 076 (email/token + index reconcile) + 077 and verify replay safety
+    // 3. Apply pending migrations 076 (email/token + index reconcile) + 077 + 078 and verify replay safety
     const patchRun = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
-    assert.strictEqual(patchRun.completed, 3, 'Only 076_create_email_and_auth_token_tables, 076_reconcile, and 077 should execute after older 075');
+    assert.strictEqual(patchRun.completed, 4, 'Only 076_create_email_and_auth_token_tables, 076_reconcile, 077, and 078 should execute after older 075');
     const replayRun = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
     assert.strictEqual(replayRun.completed, 0);
     assert.strictEqual(replayRun.skipped, migrationFiles.length);
