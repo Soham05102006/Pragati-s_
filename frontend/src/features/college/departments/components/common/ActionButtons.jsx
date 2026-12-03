@@ -14,7 +14,7 @@ const ActionButtons = ({
   const widthClass = fullWidth ? "flex-1 min-w-0" : "";
 
   const disabledClass = darkMode
-    ? "bg-[#3D3D3D] border-[#4A4A4A] text-gray-500 cursor-not-allowed"
+    ? "bg-[#1E3A5F] border-[#4A4A4A] text-gray-500 cursor-not-allowed"
     : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed";
 
   const viewClass = disabled

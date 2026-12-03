@@ -58,7 +58,7 @@ const DepartmentOverview = ({
           key={card.title}
           className={`rounded-xl border p-4 sm:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 ${
             darkMode
-              ? "bg-[#242424] border-[#3D3D3D]"
+              ? "bg-[#242424] border-[#1E3A5F]"
               : "bg-white border-gray-200"
           }`}
         >

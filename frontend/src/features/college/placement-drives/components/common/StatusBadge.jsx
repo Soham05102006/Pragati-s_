@@ -8,7 +8,7 @@ const StatusBadge = ({ status, darkMode }) => {
         .replace('text-blue-700', 'text-blue-400')
         .replace('bg-green-100', 'bg-green-500/20')
         .replace('text-green-700', 'text-green-400')
-        .replace('bg-gray-100', 'bg-[#3D3D3D]')
+        .replace('bg-gray-100', 'bg-[#1E3A5F]')
         .replace('text-gray-700', 'text-gray-400')
         .replace('text-gray-600', 'text-gray-400')
         .replace('bg-red-100', 'bg-red-500/20')

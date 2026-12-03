@@ -5,11 +5,11 @@ import { formatDate } from "../../utils/placementDriveHelpers";
 
 const DriveRow = ({ drive, onView, onEdit, onDelete, darkMode }) => {
   return (
-    <tr className={`transition-colors border-b last:border-0 ${darkMode ? 'hover:bg-[#1A1A1A] border-[#3D3D3D]' : 'hover:bg-gray-50/50 border-gray-100'}`}>
+    <tr className={`transition-colors border-b last:border-0 ${darkMode ? 'hover:bg-[#080B12] border-[#1E3A5F]' : 'hover:bg-gray-50/50 border-gray-100'}`}>
       {/* Company & Role */}
       <td className="px-6 py-4.5 whitespace-nowrap">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center border shrink-0 ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34] border-[#ff6d34]/30' : 'bg-orange-50 text-[#ff7a00] border-orange-100'}`}>
+          <div className={`w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center border shrink-0 ${darkMode ? 'bg-[#005BFF]/20 text-[#005BFF] border-[#005BFF]/30' : 'bg-blue-50 text-[#005BFF] border-blue-100'}`}>
             {drive.company?.charAt(0)}
           </div>
           <div>
@@ -55,7 +55,7 @@ const DriveRow = ({ drive, onView, onEdit, onDelete, darkMode }) => {
         <div className="flex items-center justify-end gap-1.5">
           <button
             onClick={() => onView(drive)}
-            className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-[#ff6d34] hover:bg-[#ff6d34]/10' : 'text-gray-400 hover:text-[#ff7a00] hover:bg-[#fff4ec]'}`}
+            className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-[#005BFF] hover:bg-[#005BFF]/10' : 'text-gray-400 hover:text-[#005BFF] hover:bg-[#fff4ec]'}`}
             title="View Details"
           >
             <Eye size={16} />

@@ -8,19 +8,19 @@
 //   darkMode,
 // }) => {
 //   return (
-//     <div className={`rounded-xl shadow-sm p-5 hover:shadow-md transition ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-gray-100'}`}>
+//     <div className={`rounded-xl shadow-sm p-5 hover:shadow-md transition ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-gray-100'}`}>
 //       <div className="flex justify-between items-start">
 //         <div>
 //           <h3 className={`font-bold text-lg ${darkMode ? 'text-white' : 'text-gray-800'}`}>
 //             {department.name}
 //           </h3>
 
-//           <span className={`inline-block mt-2 px-3 py-1 rounded-full text-sm ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34]' : 'bg-orange-100 text-orange-600'}`}>
+//           <span className={`inline-block mt-2 px-3 py-1 rounded-full text-sm ${darkMode ? 'bg-[#005BFF]/20 text-[#005BFF]' : 'bg-blue-100 text-[#005BFF]'}`}>
 //             {department.code}
 //           </span>
 //         </div>
 
-//         <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34]' : 'bg-orange-100 text-orange-600'}`}>
+//         <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${darkMode ? 'bg-[#005BFF]/20 text-[#005BFF]' : 'bg-blue-100 text-[#005BFF]'}`}>
 //           {department.code}
 //         </div>
 //       </div>
@@ -62,7 +62,7 @@
 
 //         <button
 //           onClick={() => onEdit?.(department)}
-//           className={`flex-1 py-2 rounded-lg ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34] hover:bg-[#ff6d34]/30' : 'bg-green-100 text-green-700 hover:bg-green-200'}`}
+//           className={`flex-1 py-2 rounded-lg ${darkMode ? 'bg-[#005BFF]/20 text-[#005BFF] hover:bg-[#005BFF]/30' : 'bg-green-100 text-green-700 hover:bg-green-200'}`}
 //         >
 //           Edit
 //         </button>
@@ -102,7 +102,7 @@ const DepartmentCard = ({
   return (
     <div className={`rounded-xl shadow-sm p-5 hover:shadow-md transition ${
       darkMode
-        ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+        ? "bg-[#111827] border border-[#1E3A5F]"
         : "bg-white border border-gray-100"
     }`}>
       <div className="flex justify-between items-start gap-3">

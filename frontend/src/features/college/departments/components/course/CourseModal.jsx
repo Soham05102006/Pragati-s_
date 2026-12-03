@@ -35,14 +35,14 @@ const CourseModal = ({
       <div
         className={`w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] flex flex-col rounded-xl shadow-xl overflow-hidden ${
           darkMode
-            ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+            ? "bg-[#111827] border border-[#1E3A5F]"
             : "bg-white"
         }`}
       >
         <div
           className={`shrink-0 flex items-center justify-between px-5 sm:px-6 py-4 border-b ${
             darkMode
-              ? "bg-[#2D2D2D] border-[#3D3D3D]"
+              ? "bg-[#111827] border-[#1E3A5F]"
               : "bg-white border-gray-200"
           }`}
         >

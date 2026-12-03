@@ -11,10 +11,10 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
       <div className="flex-grow" onClick={onClose}></div>
       
       {/* Details Panel */}
-      <div className={`w-full max-w-md h-full shadow-2xl flex flex-col animate-slide-in ${darkMode ? 'bg-[#2D2D2D] border-l border-[#3D3D3D]' : 'bg-white border-l border-slate-100'}`}>
+      <div className={`w-full max-w-md h-full shadow-2xl flex flex-col animate-slide-in ${darkMode ? 'bg-[#111827] border-l border-[#1E3A5F]' : 'bg-white border-l border-slate-100'}`}>
         
         {/* Header */}
-        <div className={`flex items-center justify-between p-5 ${darkMode ? 'border-b border-[#3D3D3D] bg-[#1A1A1A]' : 'border-b border-slate-100 bg-slate-50/50'}`}>
+        <div className={`flex items-center justify-between p-5 ${darkMode ? 'border-b border-[#1E3A5F] bg-[#080B12]' : 'border-b border-slate-100 bg-slate-50/50'}`}>
           <div>
             <span className="text-[10px] font-bold tracking-wider uppercase bg-primary-light text-primary px-2 py-0.5 rounded">
               Report Details
@@ -23,7 +23,7 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
           </div>
           <button 
             onClick={onClose}
-            className={`p-1.5 rounded-lg transition cursor-pointer ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A] hover:text-white' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
+            className={`p-1.5 rounded-lg transition cursor-pointer ${darkMode ? 'text-gray-400 hover:bg-[#080B12] hover:text-white' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -42,22 +42,22 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
             </p>
           </div>
 
-          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-100'}`}>
+          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-100'}`}>
             <h5 className={`text-xs font-bold uppercase tracking-widest ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>General Spec</h5>
             
             <div className="grid grid-cols-2 gap-4">
-              <div className={`p-3 rounded-xl border ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'}`}>
+              <div className={`p-3 rounded-xl border ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'}`}>
                 <div className={`text-[10px] font-bold uppercase ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Type</div>
                 <div className={`text-sm font-semibold mt-0.5 ${darkMode ? 'text-gray-300' : 'text-slate-700'}`}>{report.type}</div>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'}`}>
+              <div className={`p-3 rounded-xl border ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'}`}>
                 <div className={`text-[10px] font-bold uppercase ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Status</div>
                 <div className="mt-1"><StatusBadge status={report.status} /></div>
               </div>
             </div>
           </div>
 
-          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-100'}`}>
+          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-100'}`}>
             <h5 className={`text-xs font-bold uppercase tracking-widest ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Metadata Values</h5>
             
             <div className="space-y-3">
@@ -88,10 +88,10 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
           </div>
 
           {/* Applied Scope Filters */}
-          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-100'}`}>
+          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-100'}`}>
             <h5 className={`text-xs font-bold uppercase tracking-widest ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Applied Parameters</h5>
             
-            <div className={`rounded-xl p-4 space-y-2.5 ${darkMode ? 'bg-[#1A1A1A] border border-[#3D3D3D]' : 'bg-slate-50 border border-slate-100'}`}>
+            <div className={`rounded-xl p-4 space-y-2.5 ${darkMode ? 'bg-[#080B12] border border-[#1E3A5F]' : 'bg-slate-50 border border-slate-100'}`}>
               <div className="flex justify-between text-xs font-medium">
                 <span className={`${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Department Scope:</span>
                 <span className={`font-semibold ${darkMode ? 'text-gray-300' : 'text-slate-700'}`}>{report.department || "All Departments"}</span>
@@ -108,19 +108,19 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
           </div>
 
           {/* Audit History Log */}
-          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-100'}`}>
+          <div className={`pt-5 space-y-4 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-100'}`}>
             <h5 className={`text-xs font-bold uppercase tracking-widest ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>Operator Audit Log</h5>
             
-            <div className={`relative pl-6 space-y-4 ml-2 ${darkMode ? 'border-l border-[#3D3D3D]' : 'border-l border-slate-150'}`}>
+            <div className={`relative pl-6 space-y-4 ml-2 ${darkMode ? 'border-l border-[#1E3A5F]' : 'border-l border-slate-150'}`}>
               <div className="relative">
-                <div className={`absolute -left-[30px] top-0.5 rounded-full p-0.5 ${darkMode ? 'bg-emerald-900/30 text-emerald-400 border-[#2D2D2D]' : 'bg-emerald-50 text-emerald-500 border-white'}`}>
+                <div className={`absolute -left-[30px] top-0.5 rounded-full p-0.5 ${darkMode ? 'bg-emerald-900/30 text-emerald-400 border-[#111827]' : 'bg-emerald-50 text-emerald-500 border-white'}`}>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                 </div>
                 <div className={`text-xs font-bold ${darkMode ? 'text-gray-300' : 'text-slate-700'}`}>Report Compiled & Locked</div>
                 <div className={`text-[10px] font-semibold mt-0.5 ${darkMode ? 'text-gray-500' : 'text-slate-400'}`}>{formatDate(report.generatedOn)}</div>
               </div>
               <div className="relative">
-                <div className={`absolute -left-[30px] top-0.5 rounded-full p-0.5 ${darkMode ? 'bg-blue-900/30 text-blue-400 border-[#2D2D2D]' : 'bg-blue-50 text-blue-500 border-white'}`}>
+                <div className={`absolute -left-[30px] top-0.5 rounded-full p-0.5 ${darkMode ? 'bg-blue-900/30 text-blue-400 border-[#111827]' : 'bg-blue-50 text-blue-500 border-white'}`}>
                   <FileText className="w-3.5 h-3.5" />
                 </div>
                 <div className={`text-xs font-bold ${darkMode ? 'text-gray-300' : 'text-slate-700'}`}>Metadata schema validated</div>
@@ -132,10 +132,10 @@ export const ReportDetails = ({ report, isOpen, onClose, onDownload, darkMode })
         </div>
 
         {/* Footer Actions */}
-        <div className={`p-5 flex space-x-3 ${darkMode ? 'border-t border-[#3D3D3D] bg-[#1A1A1A]' : 'border-t border-slate-100 bg-slate-50/50'}`}>
+        <div className={`p-5 flex space-x-3 ${darkMode ? 'border-t border-[#1E3A5F] bg-[#080B12]' : 'border-t border-slate-100 bg-slate-50/50'}`}>
           <button
             onClick={() => onDownload(report)}
-            className={`flex-1 flex items-center justify-center space-x-2 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-xl transition duration-150 shadow-md active:scale-97 cursor-pointer ${darkMode ? 'shadow-[#ff6d34]/20' : 'shadow-orange-500/10'}`}
+            className={`flex-1 flex items-center justify-center space-x-2 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-xl transition duration-150 shadow-md active:scale-97 cursor-pointer ${darkMode ? 'shadow-[#005BFF]/20' : 'shadow-blue-500/10'}`}
           >
             <Download className="w-4 h-4" />
             <span>Download CSV Document</span>

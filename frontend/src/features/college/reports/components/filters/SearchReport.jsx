@@ -11,7 +11,7 @@ export const SearchReport = ({ value, onChange, darkMode }) => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search reports by title..."
-        className={`w-full pl-10 pr-10 py-2.5 text-sm font-medium rounded-xl border outline-none transition-all duration-200 focus:ring-4 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D] text-gray-300 placeholder-gray-500 focus:border-[#ff6d34] focus:ring-[#ff6d34]/10' : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 focus:border-primary focus:ring-orange-500/10'}`}
+        className={`w-full pl-10 pr-10 py-2.5 text-sm font-medium rounded-xl border outline-none transition-all duration-200 focus:ring-4 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F] text-gray-300 placeholder-gray-500 focus:border-[#005BFF] focus:ring-[#005BFF]/10' : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 focus:border-primary focus:ring-[#005BFF]/10'}`}
       />
       {value && (
         <button

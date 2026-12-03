@@ -43,8 +43,8 @@ const RoundStatus = ({ status, onChange, isEditable = true, darkMode }) => {
       onChange={(e) => onChange(e.target.value)}
       className={`text-xs border rounded-lg px-2.5 py-1.5 outline-none font-medium cursor-pointer ${
         darkMode
-          ? 'bg-[#1A1A1A] border-[#3D3D3D] text-gray-200 focus:border-[#ff6d34] focus:ring-1 focus:ring-[#ff6d34]/30'
-          : 'bg-white border-gray-300 text-gray-700 focus:border-[#ff7a00] focus:ring-1 focus:ring-[#ff7a00]/30'
+          ? 'bg-[#080B12] border-[#1E3A5F] text-gray-200 focus:border-[#005BFF] focus:ring-1 focus:ring-[#005BFF]/30'
+          : 'bg-white border-gray-300 text-gray-700 focus:border-[#005BFF] focus:ring-1 focus:ring-[#005BFF]/30'
       }`}
     >
       {ROUND_STATUS.map((s) => (

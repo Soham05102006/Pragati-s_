@@ -35,13 +35,13 @@ const DriveTimeline = ({ deadline, driveDate, rounds = [], darkMode }) => {
   ];
 
   return (
-    <div className={`relative border-l pl-6 ml-4 space-y-8 py-2 shrink-0 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
+    <div className={`relative border-l pl-6 ml-4 space-y-8 py-2 shrink-0 ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-200'}`}>
       {steps.map((step, idx) => {
         const Icon = step.icon;
         return (
           <div key={idx} className="relative">
             {/* Dot Indicator */}
-            <span className={`absolute -left-[38px] top-0.5 flex items-center justify-center w-8 h-8 rounded-full border-2 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'} ${step.color} shadow-sm shrink-0`}>
+            <span className={`absolute -left-[38px] top-0.5 flex items-center justify-center w-8 h-8 rounded-full border-2 ${darkMode ? 'bg-[#111827]' : 'bg-white'} ${step.color} shadow-sm shrink-0`}>
               <Icon size={14} />
             </span>
             {/* Step info */}
@@ -53,7 +53,7 @@ const DriveTimeline = ({ deadline, driveDate, rounds = [], darkMode }) => {
                 {step.description}
               </p>
               {step.date && (
-                <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full mt-2 ${darkMode ? 'text-gray-400 bg-[#3D3D3D]' : 'text-gray-600 bg-gray-100'}`}>
+                <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full mt-2 ${darkMode ? 'text-gray-400 bg-[#1E3A5F]' : 'text-gray-600 bg-gray-100'}`}>
                   {formatDate(step.date)}
                 </span>
               )}

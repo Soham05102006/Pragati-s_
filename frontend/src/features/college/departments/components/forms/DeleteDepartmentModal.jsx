@@ -9,7 +9,7 @@ const DeleteDepartmentModal = ({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-3 sm:p-4 overflow-y-auto">
-      <div className={`rounded-xl border p-5 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
+      <div className={`rounded-xl border p-5 sm:p-6 w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-200'}`}>
         <h2 className={`text-xl font-semibold mb-3 ${darkMode ? 'text-white' : ''}`}>
           Delete Department
         </h2>
@@ -23,7 +23,7 @@ const DeleteDepartmentModal = ({
           <button
             type="button"
             onClick={onCancel}
-            className={`w-full sm:w-auto border px-4 py-2 rounded-lg ${darkMode ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#3D3D3D]' : ''}`}
+            className={`w-full sm:w-auto border px-4 py-2 rounded-lg ${darkMode ? 'border-[#1E3A5F] text-gray-300 hover:bg-[#1E3A5F]' : ''}`}
           >
             Cancel
           </button>

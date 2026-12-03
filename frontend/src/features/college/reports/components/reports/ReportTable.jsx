@@ -69,15 +69,15 @@ export const ReportTable = ({
   };
 
   return (
-    <div className={`rounded-2xl border overflow-hidden flex flex-col h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-slate-100 shadow-sm'}`}>
+    <div className={`rounded-2xl border overflow-hidden flex flex-col h-full ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-slate-100 shadow-sm'}`}>
       {/* Table Area */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
-            <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-200'}`}>
+            <tr className={`border-b ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-200'}`}>
               <th 
                 onClick={() => handleSort("reportName")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#080B12]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Report Name</span>
@@ -86,7 +86,7 @@ export const ReportTable = ({
               </th>
               <th 
                 onClick={() => handleSort("type")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#080B12]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Type</span>
@@ -95,7 +95,7 @@ export const ReportTable = ({
               </th>
               <th 
                 onClick={() => handleSort("generatedOn")}
-                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A]' : 'text-slate-500 hover:bg-slate-100'}`}
+                className={`p-4 text-xs font-semibold uppercase tracking-wider cursor-pointer select-none group whitespace-nowrap ${darkMode ? 'text-gray-400 hover:bg-[#080B12]' : 'text-slate-500 hover:bg-slate-100'}`}
               >
                 <div className="flex items-center space-x-1">
                   <span>Generated On</span>
@@ -116,9 +116,9 @@ export const ReportTable = ({
               </th>
             </tr>
           </thead>
-          <tbody className={`divide-y ${darkMode ? 'divide-[#3D3D3D]' : 'divide-slate-100'}`}>
+          <tbody className={`divide-y ${darkMode ? 'divide-[#1E3A5F]' : 'divide-slate-100'}`}>
             {paginatedReports.map((report) => (
-              <tr key={report.id} className={`transition duration-150 ${darkMode ? 'border-b border-[#3D3D3D] hover:bg-[#1A1A1A]/50' : 'border-b border-slate-50 hover:bg-slate-50/50'}`}>
+              <tr key={report.id} className={`transition duration-150 ${darkMode ? 'border-b border-[#1E3A5F] hover:bg-[#080B12]/50' : 'border-b border-slate-50 hover:bg-slate-50/50'}`}>
                 <td className="p-4">
                   <div className={`font-semibold text-sm ${darkMode ? 'text-white' : 'text-slate-800'}`}>{report.reportName}</div>
                   <div className={`text-xs font-medium truncate max-w-xs ${darkMode ? 'text-gray-400' : 'text-slate-400'}`}>{report.description}</div>
@@ -135,7 +135,7 @@ export const ReportTable = ({
                       </span>
                     )}
                     {report.company && report.company !== "All Companies" && (
-                      <span className="px-1.5 py-0.5 bg-orange-50 text-[10px] font-bold text-primary rounded">
+                      <span className="px-1.5 py-0.5 bg-blue-50 text-[10px] font-bold text-primary rounded">
                         {report.company}
                       </span>
                     )}
@@ -154,7 +154,7 @@ export const ReportTable = ({
                   <div className="flex items-center justify-end space-x-1.5">
                     <button
                       onClick={() => onPreview(report)}
-                      className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${darkMode ? 'text-gray-400 hover:text-white hover:bg-[#1A1A1A]' : 'bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800'}`}
+                      className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${darkMode ? 'text-gray-400 hover:text-white hover:bg-[#080B12]' : 'bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800'}`}
                       title="Preview Report Details"
                     >
                       <Eye className="w-4 h-4" />
@@ -167,7 +167,7 @@ export const ReportTable = ({
                     />
                     <button
                       onClick={() => onDelete(report.id)}
-                      className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${darkMode ? 'text-gray-400 hover:text-red-400 hover:bg-[#1A1A1A]' : 'bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600'}`}
+                      className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${darkMode ? 'text-gray-400 hover:text-red-400 hover:bg-[#080B12]' : 'bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600'}`}
                       title="Delete Report"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -182,7 +182,7 @@ export const ReportTable = ({
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 p-4 mt-auto ${darkMode ? 'bg-[#1A1A1A]/50 border-t border-[#3D3D3D]' : 'bg-slate-50/50 border-t border-slate-100'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 p-4 mt-auto ${darkMode ? 'bg-[#080B12]/50 border-t border-[#1E3A5F]' : 'bg-slate-50/50 border-t border-slate-100'}`}>
           <span className={`text-xs font-semibold ${darkMode ? 'text-gray-400' : 'text-slate-500'}`}>
             Showing {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, sortedReports.length)} of {sortedReports.length} reports
           </span>
@@ -190,7 +190,7 @@ export const ReportTable = ({
             <button
               onClick={handlePrevPage}
               disabled={currentPage === 1}
-              className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-400' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'}`}
+              className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 ${darkMode ? 'border-[#1E3A5F] bg-[#111827] hover:bg-[#080B12] text-gray-400' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'}`}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -200,7 +200,7 @@ export const ReportTable = ({
             <button
               onClick={handleNextPage}
               disabled={currentPage === totalPages}
-              className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-400' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'}`}
+              className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-40 ${darkMode ? 'border-[#1E3A5F] bg-[#111827] hover:bg-[#080B12] text-gray-400' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-500'}`}
             >
               <ChevronRight className="w-4 h-4" />
             </button>

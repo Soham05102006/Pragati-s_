@@ -11,7 +11,7 @@ export const RecentReports = ({ reports, onPreview, onDownload, downloadingId, o
   }, [reports]);
 
   return (
-    <div className={`rounded-2xl p-6 flex flex-col h-full ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-slate-100 shadow-sm'}`}>
+    <div className={`rounded-2xl p-6 flex flex-col h-full ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-slate-100 shadow-sm'}`}>
       <div className="flex items-center justify-between mb-1">
         <h4 className={`font-bold text-base ${darkMode ? 'text-white' : 'text-slate-800'}`}>Recent Reports</h4>
         {onViewAll && (
@@ -33,7 +33,7 @@ export const RecentReports = ({ reports, onPreview, onDownload, downloadingId, o
           latestReports.map((report) => (
             <div 
               key={report.id} 
-              className={`flex items-center justify-between p-3.5 rounded-xl transition border ${darkMode ? 'bg-[#1A1A1A] hover:bg-[#3D3D3D] border-[#3D3D3D]/30' : 'bg-slate-50 hover:bg-slate-100/50 border-slate-100/30'}`}
+              className={`flex items-center justify-between p-3.5 rounded-xl transition border ${darkMode ? 'bg-[#080B12] hover:bg-[#1E3A5F] border-[#1E3A5F]/30' : 'bg-slate-50 hover:bg-slate-100/50 border-slate-100/30'}`}
             >
               <div className="min-w-0 pr-3">
                 <h5 className={`text-xs font-bold truncate ${darkMode ? 'text-gray-300' : 'text-slate-700'}`}>{report.reportName}</h5>
@@ -48,7 +48,7 @@ export const RecentReports = ({ reports, onPreview, onDownload, downloadingId, o
                 <StatusBadge status={report.status} />
                 <button
                   onClick={() => onPreview(report)}
-                  className={`p-1 rounded-lg transition border cursor-pointer ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-400 hover:text-white border-[#3D3D3D]/50' : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border-slate-200/50'}`}
+                  className={`p-1 rounded-lg transition border cursor-pointer ${darkMode ? 'bg-[#111827] hover:bg-[#080B12] text-gray-400 hover:text-white border-[#1E3A5F]/50' : 'bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border-slate-200/50'}`}
                   title="Preview"
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -56,7 +56,7 @@ export const RecentReports = ({ reports, onPreview, onDownload, downloadingId, o
                 <button
                   onClick={() => onDownload(report)}
                   disabled={downloadingId === report.id}
-                  className={`p-1 rounded-lg transition border cursor-pointer disabled:opacity-55 ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#ff6d34]/10 text-gray-400 hover:text-[#ff6d34] border-[#3D3D3D]/50' : 'bg-white hover:bg-orange-50 text-slate-500 hover:text-primary border-slate-200/50'}`}
+                  className={`p-1 rounded-lg transition border cursor-pointer disabled:opacity-55 ${darkMode ? 'bg-[#111827] hover:bg-[#005BFF]/10 text-gray-400 hover:text-[#005BFF] border-[#1E3A5F]/50' : 'bg-white hover:bg-blue-50 text-slate-500 hover:text-primary border-slate-200/50'}`}
                   title="Download CSV"
                 >
                   <DownloadCloud className="w-3.5 h-3.5" />

@@ -18,7 +18,7 @@ const ErrorState = ({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="mt-5 rounded-lg bg-[#ff7a00] px-5 py-2 text-white transition hover:bg-[#e06b00]"
+            className="mt-5 rounded-lg bg-[#005BFF] px-5 py-2 text-white transition hover:bg-[#0047CC]"
           >
             Retry
           </button>

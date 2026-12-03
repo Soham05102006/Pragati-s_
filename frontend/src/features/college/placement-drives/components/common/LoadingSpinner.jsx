@@ -16,7 +16,7 @@ const LoadingSpinner = ({
             animate-spin
             rounded-full
             border-4
-            ${darkMode ? 'border-[#3D3D3D] border-t-[#ff6d34]' : 'border-[#ff7a00] border-t-transparent'}
+            ${darkMode ? 'border-[#1E3A5F] border-t-[#005BFF]' : 'border-[#005BFF] border-t-transparent'}
             ${spinnerSize[size]}
           `}
         />

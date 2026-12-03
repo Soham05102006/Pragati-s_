@@ -14,7 +14,7 @@ const DepartmentFilter = ({
       onChange={(e) => onChange(e.target.value)}
       className={`w-full min-w-0 rounded-lg px-4 py-3 outline-none transition-all duration-200 focus:ring-2 ${
         darkMode
-          ? 'border border-[#3D3D3D] bg-[#1A1A1A] text-white focus:ring-[#0047FF] focus:border-[#0047FF]'
+          ? 'border border-[#1E3A5F] bg-[#080B12] text-white focus:ring-[#0047FF] focus:border-[#0047FF]'
           : 'border border-gray-300 focus:ring-[#0047FF]/30 focus:border-[#0047FF]'
       }`}
     >

@@ -15,8 +15,8 @@ export const ReportTypeFilter = ({ activeType, onChange, darkMode }) => {
               onClick={() => onChange(type)}
               className={`px-4 py-2 text-xs font-semibold rounded-xl border transition-all duration-150 active:scale-97 cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? "bg-primary border-2px text-black shadow-md shadow-orange-500"
-                  : `${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D] text-gray-400 hover:bg-[#1A1A1A] hover:text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'}`
+                  ? "bg-primary border-2px text-white shadow-md shadow-blue-500/20"
+                  : `${darkMode ? 'bg-[#111827] border-[#1E3A5F] text-gray-400 hover:bg-[#080B12] hover:text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'}`
               }`}
             >
               {type}

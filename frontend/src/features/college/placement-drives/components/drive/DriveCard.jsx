@@ -7,7 +7,7 @@ const DriveCard = ({ drive, onView, onEdit, onDelete, darkMode }) => {
   return (
     <div className={`rounded-2xl p-5 shadow-sm border transition-all flex flex-col justify-between gap-5 h-full ${
       darkMode
-        ? 'bg-[#2D2D2D] border-[#3D3D3D] hover:shadow-md hover:border-[#4D4D4D]'
+        ? 'bg-[#111827] border-[#1E3A5F] hover:shadow-md hover:border-[#26364D]'
         : 'bg-white border-gray-200 hover:shadow-md hover:border-gray-300'
     }`}>
       {/* Upper section */}
@@ -17,8 +17,8 @@ const DriveCard = ({ drive, onView, onEdit, onDelete, darkMode }) => {
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-2xl font-extrabold text-lg flex items-center justify-center border shrink-0 ${
               darkMode
-                ? 'bg-[#ff6d34]/20 text-[#ff6d34] border-[#ff6d34]/30'
-                : 'bg-orange-50 text-[#ff7a00] border-orange-100'
+                ? 'bg-[#005BFF]/20 text-[#005BFF] border-[#005BFF]/30'
+                : 'bg-blue-50 text-[#005BFF] border-blue-100'
             }`}>
               {drive.company?.charAt(0)}
             </div>
@@ -82,10 +82,10 @@ const DriveCard = ({ drive, onView, onEdit, onDelete, darkMode }) => {
       </div>
 
       {/* Action Footer */}
-      <div className={`flex items-center justify-between pt-4 border-t shrink-0 mt-auto ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
+      <div className={`flex items-center justify-between pt-4 border-t shrink-0 mt-auto ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-100'}`}>
         <button
           onClick={() => onView(drive)}
-          className={`flex items-center justify-center gap-1 text-xs font-bold ${darkMode ? 'text-[#ff6d34] hover:text-[#ff8a5c]' : 'text-[#ff7a00] hover:text-[#e06b00]'}`}
+          className={`flex items-center justify-center gap-1 text-xs font-bold ${darkMode ? 'text-[#005BFF] hover:text-[#ff8a5c]' : 'text-[#005BFF] hover:text-[#0047CC]'}`}
         >
           <Eye size={14} />
           <span>View Details</span>

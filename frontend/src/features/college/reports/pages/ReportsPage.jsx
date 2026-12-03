@@ -161,12 +161,12 @@ export const ReportsPage = () => {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-50'}`}>
+    <div className={`min-h-screen flex flex-col font-sans ${darkMode ? 'bg-[#080B12]' : 'bg-slate-50'}`}>
       <style>{`
         :root {
-          --color-primary: #ff6d34;
-          --color-primary-light: #fff0ea;
-          --color-primary-hover: #e0531b;
+          --color-primary: #005BFF;
+          --color-primary-light: #eff6ff;
+          --color-primary-hover: #0047CC;
         }
 
         /* Utility classes to mirror tailwind utilities of custom colors */
@@ -249,7 +249,7 @@ export const ReportsPage = () => {
       `}</style>
 
       {/* New Header */}
-      <div className={`px-4 sm:px-6 lg:px-8 py-4 ${darkMode ? 'bg-[#2D2D2D] border-b border-[#3D3D3D]' : 'bg-white border-b border-slate-200'}`}>
+      <div className={`px-4 sm:px-6 lg:px-8 py-4 ${darkMode ? 'bg-[#111827] border-b border-[#1E3A5F]' : 'bg-white border-b border-slate-200'}`}>
         <div className="max-w-7xl mx-auto">
           <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-slate-800'}`}>Reports</h1>
         </div>
@@ -271,7 +271,7 @@ export const ReportsPage = () => {
       )}
 
       {/* 3. Navigation Bar (No-Print) */}
-      <nav className={`no-print ${darkMode ? 'bg-[#2D2D2D] border-b border-[#3D3D3D]' : 'bg-white border-b border-slate-200/80'}`}>
+      <nav className={`no-print ${darkMode ? 'bg-[#111827] border-b border-[#1E3A5F]' : 'bg-white border-b border-slate-200/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-14">
           <div className="flex space-x-6 h-full">
             <button
@@ -299,7 +299,7 @@ export const ReportsPage = () => {
               fetchReports();
               triggerToast("Synchronized with reports database.");
             }}
-            className={`p-2 rounded-xl border transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-white hover:bg-[#1A1A1A] border-[#3D3D3D]' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50 border-slate-100'}`}
+            className={`p-2 rounded-xl border transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-white hover:bg-[#080B12] border-[#1E3A5F]' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50 border-slate-100'}`}
             title="Refresh database cache"
           >
             <RefreshCw className="w-4 h-4" />
@@ -334,15 +334,15 @@ export const ReportsPage = () => {
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
 
                 {/* A. Left Sidebar Filter Panel (Desktop View) (No-Print) */}
-                <aside className={`hidden lg:flex flex-col space-y-5 p-5 rounded-2xl shadow-sm no-print ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-slate-100'}`}>
-                  <div className={`flex items-center justify-between pb-3 ${darkMode ? 'border-b border-[#3D3D3D]' : 'border-b border-slate-100'}`}>
+                <aside className={`hidden lg:flex flex-col space-y-5 p-5 rounded-2xl shadow-sm no-print ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-slate-100'}`}>
+                  <div className={`flex items-center justify-between pb-3 ${darkMode ? 'border-b border-[#1E3A5F]' : 'border-b border-slate-100'}`}>
                     <h4 className={`font-extrabold text-sm flex items-center space-x-1.5 ${darkMode ? 'text-white' : 'text-slate-800'}`}>
                       <SlidersHorizontal className="w-4 h-4 text-primary" />
                       <span>Search & Filters</span>
                     </h4>
                     <button
                       onClick={resetFilters}
-                      className={`text-[11px] font-bold transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-[#ff6d34]' : 'text-slate-400 hover:text-[#ff7a00]'}`}
+                      className={`text-[11px] font-bold transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-[#005BFF]' : 'text-slate-400 hover:text-[#005BFF]'}`}
                     >
                       Clear All
                     </button>
@@ -379,17 +379,17 @@ export const ReportsPage = () => {
                 </aside>
 
                 {/* B. Mobile filters slide toggler */}
-                <div className={`lg:hidden flex items-center justify-between p-3 rounded-xl shadow-sm no-print ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-slate-150'}`}>
+                <div className={`lg:hidden flex items-center justify-between p-3 rounded-xl shadow-sm no-print ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-slate-150'}`}>
                   <button
                     onClick={() => setShowMobileFilters(!showMobileFilters)}
-                    className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${darkMode ? 'bg-[#1A1A1A] hover:bg-[#3D3D3D] text-gray-300 border-[#3D3D3D]' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}`}
+                    className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${darkMode ? 'bg-[#080B12] hover:bg-[#1E3A5F] text-gray-300 border-[#1E3A5F]' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'}`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
                     <span>{showMobileFilters ? "Hide Filters" : "Show Filters"}</span>
                   </button>
                   <button
                     onClick={resetFilters}
-                    className={`text-xs font-bold transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-[#ff6d34]' : 'text-slate-400 hover:text-[#ff7a00]'}`}
+                    className={`text-xs font-bold transition cursor-pointer ${darkMode ? 'text-gray-400 hover:text-[#005BFF]' : 'text-slate-400 hover:text-[#005BFF]'}`}
                   >
                     Clear All
                   </button>
@@ -397,7 +397,7 @@ export const ReportsPage = () => {
 
                 {/* Mobile filters expansion panel */}
                 {showMobileFilters && (
-                  <div className={`lg:hidden flex flex-col space-y-4 p-4 rounded-xl shadow-sm no-print ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-slate-200'}`}>
+                  <div className={`lg:hidden flex flex-col space-y-4 p-4 rounded-xl shadow-sm no-print ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-slate-200'}`}>
                     <SearchReport value={filters.search} onChange={(val) => setFilter("search", val)} darkMode={darkMode} />
                     <DepartmentFilter value={filters.department} onChange={(val) => setFilter("department", val)} darkMode={darkMode} />
                     <CompanyFilter value={filters.company} onChange={(val) => setFilter("company", val)} darkMode={darkMode} />
@@ -416,7 +416,7 @@ export const ReportsPage = () => {
                 {/* C. Right Main list Area */}
                 <div className="lg:col-span-3 space-y-4">
                   {/* List Header control bar */}
-                  <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-2xl shadow-sm no-print gap-4 ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-slate-100/80'}`}>
+                  <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-2xl shadow-sm no-print gap-4 ${darkMode ? 'bg-[#111827] border border-[#1E3A5F]' : 'bg-white border border-slate-100/80'}`}>
                     <ReportTypeFilter
                       activeType={filters.type}
                       onChange={(val) => setFilter("type", val)}
@@ -424,10 +424,10 @@ export const ReportsPage = () => {
                     />
 
                     {/* Layout Toggler buttons */}
-                    <div className={`flex items-center space-x-2 p-1.5 rounded-xl self-end sm:self-auto ${darkMode ? 'bg-[#1A1A1A] border border-[#3D3D3D]' : 'bg-slate-50 border border-slate-200/50'}`}>
+                    <div className={`flex items-center space-x-2 p-1.5 rounded-xl self-end sm:self-auto ${darkMode ? 'bg-[#080B12] border border-[#1E3A5F]' : 'bg-slate-50 border border-slate-200/50'}`}>
                       <button
                         onClick={() => setLayoutMode("table")}
-                        className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${layoutMode === "table" ? (darkMode ? "bg-[#2D2D2D] text-[#ff6d34]" : "bg-white text-[#ff7a00] shadow-sm") : (darkMode ? "text-gray-400 hover:text-white" : "text-slate-400 hover:text-slate-600")
+                        className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${layoutMode === "table" ? (darkMode ? "bg-[#111827] text-[#005BFF]" : "bg-white text-[#005BFF] shadow-sm") : (darkMode ? "text-gray-400 hover:text-white" : "text-slate-400 hover:text-slate-600")
                           }`}
                         title="Tabular List"
                       >
@@ -435,7 +435,7 @@ export const ReportsPage = () => {
                       </button>
                       <button
                         onClick={() => setLayoutMode("grid")}
-                        className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${layoutMode === "grid" ? (darkMode ? "bg-[#2D2D2D] text-[#ff6d34]" : "bg-white text-[#ff7a00] shadow-sm") : (darkMode ? "text-gray-400 hover:text-white" : "text-slate-400 hover:text-slate-600")
+                        className={`p-1.5 rounded-lg transition duration-150 cursor-pointer ${layoutMode === "grid" ? (darkMode ? "bg-[#111827] text-[#005BFF]" : "bg-white text-[#005BFF] shadow-sm") : (darkMode ? "text-gray-400 hover:text-white" : "text-slate-400 hover:text-slate-600")
                           }`}
                         title="Grid Layout"
                       >
@@ -484,12 +484,12 @@ export const ReportsPage = () => {
       {/* modal A: Generate Report Form Modal */}
       {isGenModalOpen && (
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto no-print ${darkMode ? 'bg-black/70' : 'bg-slate-900/60 backdrop-blur-sm'}`}>
-          <div className={`rounded-2xl shadow-xl w-full max-w-lg border overflow-hidden animate-scale-up ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-slate-100'}`}>
+          <div className={`rounded-2xl shadow-xl w-full max-w-lg border overflow-hidden animate-scale-up ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-slate-100'}`}>
 
             {/* Header */}
-            <div className={`flex items-center justify-between p-5 ${darkMode ? 'border-b border-[#3D3D3D] bg-[#1A1A1A]' : 'border-b border-slate-100 bg-slate-50/50'}`}>
+            <div className={`flex items-center justify-between p-5 ${darkMode ? 'border-b border-[#1E3A5F] bg-[#080B12]' : 'border-b border-slate-100 bg-slate-50/50'}`}>
               <div className="flex items-center space-x-2">
-                <div className={`p-2 rounded-xl ${darkMode ? 'bg-[#ff6d34]/10 text-[#ff6d34]' : 'bg-orange-50 text-[#ff7a00]'}`}>
+                <div className={`p-2 rounded-xl ${darkMode ? 'bg-[#005BFF]/10 text-[#005BFF]' : 'bg-blue-50 text-[#005BFF]'}`}>
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
@@ -499,7 +499,7 @@ export const ReportsPage = () => {
               </div>
               <button
                 onClick={() => setIsGenModalOpen(false)}
-                className={`p-1 rounded-lg transition cursor-pointer ${darkMode ? 'text-gray-400 hover:bg-[#1A1A1A] hover:text-white' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
+                className={`p-1 rounded-lg transition cursor-pointer ${darkMode ? 'text-gray-400 hover:bg-[#080B12] hover:text-white' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -516,7 +516,7 @@ export const ReportsPage = () => {
                   value={formData.reportName}
                   onChange={(e) => handleInputChange("reportName", e.target.value)}
                   placeholder="e.g. Placement Report 2026 Batch CSE"
-                  className={`w-full px-3 py-2.5 text-sm font-medium rounded-xl border focus:ring-4 transition outline-none ${formErrors.reportName ? "border-red-300 focus:border-red-500 focus:ring-red-500/10" : (darkMode ? "border-[#3D3D3D] bg-[#1A1A1A] text-gray-300 focus:border-[#ff6d34] focus:ring-[#ff6d34]/10" : "border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:border-primary focus:ring-orange-500/10")}`}
+                  className={`w-full px-3 py-2.5 text-sm font-medium rounded-xl border focus:ring-4 transition outline-none ${formErrors.reportName ? "border-red-300 focus:border-red-500 focus:ring-red-500/10" : (darkMode ? "border-[#1E3A5F] bg-[#080B12] text-gray-300 focus:border-[#005BFF] focus:ring-[#005BFF]/10" : "border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:border-primary focus:ring-[#005BFF]/10")}`}
                 />
                 {formErrors.reportName && (
                   <span className="text-[10px] font-semibold text-red-500">{formErrors.reportName}</span>
@@ -531,7 +531,7 @@ export const ReportsPage = () => {
                   <select
                     value={formData.type}
                     onChange={(e) => handleInputChange("type", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#080B12] text-gray-300 border-[#1E3A5F]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
                   >
                     {REPORT_TYPES.map((t) => (
                       <option key={t} value={t}>{t} Report</option>
@@ -545,7 +545,7 @@ export const ReportsPage = () => {
                   <select
                     value={formData.batch}
                     onChange={(e) => handleInputChange("batch", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#080B12] text-gray-300 border-[#1E3A5F]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
                   >
                     {BATCHES.map((b) => (
                       <option key={b} value={b}>Batch of {b}</option>
@@ -561,7 +561,7 @@ export const ReportsPage = () => {
                   <select
                     value={formData.department}
                     onChange={(e) => handleInputChange("department", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#080B12] text-gray-300 border-[#1E3A5F]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
                   >
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
@@ -575,7 +575,7 @@ export const ReportsPage = () => {
                   <select
                     value={formData.company}
                     onChange={(e) => handleInputChange("company", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none cursor-pointer ${darkMode ? 'bg-[#080B12] text-gray-300 border-[#1E3A5F]' : 'bg-slate-50 text-slate-800 border-slate-200'}`}
                   >
                     {COMPANIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -592,7 +592,7 @@ export const ReportsPage = () => {
                     type="date"
                     value={formData.startDate}
                     onChange={(e) => handleInputChange("startDate", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none ${darkMode ? 'bg-[#1A1A1A] text-gray-300' : 'bg-slate-50 focus:bg-white text-slate-800'} ${formErrors.startDate ? "border-red-300" : (darkMode ? "border-[#3D3D3D]" : "border-slate-200")}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none ${darkMode ? 'bg-[#080B12] text-gray-300' : 'bg-slate-50 focus:bg-white text-slate-800'} ${formErrors.startDate ? "border-red-300" : (darkMode ? "border-[#1E3A5F]" : "border-slate-200")}`}
                   />
                   {formErrors.startDate && (
                     <span className="text-[10px] font-semibold text-red-500">{formErrors.startDate}</span>
@@ -605,7 +605,7 @@ export const ReportsPage = () => {
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => handleInputChange("endDate", e.target.value)}
-                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none ${darkMode ? 'bg-[#1A1A1A] text-gray-300' : 'bg-slate-50 focus:bg-white text-slate-800'} ${formErrors.endDate ? "border-red-300" : (darkMode ? "border-[#3D3D3D]" : "border-slate-200")}`}
+                    className={`w-full px-3 py-2 text-sm font-semibold rounded-xl border outline-none ${darkMode ? 'bg-[#080B12] text-gray-300' : 'bg-slate-50 focus:bg-white text-slate-800'} ${formErrors.endDate ? "border-red-300" : (darkMode ? "border-[#1E3A5F]" : "border-slate-200")}`}
                   />
                   {formErrors.endDate && (
                     <span className="text-[10px] font-semibold text-red-500">{formErrors.endDate}</span>
@@ -621,23 +621,23 @@ export const ReportsPage = () => {
                   value={formData.description}
                   onChange={(e) => handleInputChange("description", e.target.value)}
                   placeholder="Summarize context or purpose of report generation..."
-                  className={`w-full px-3 py-2 text-sm font-medium rounded-xl border transition outline-none resize-none ${darkMode ? 'bg-[#1A1A1A] text-gray-300 border-[#3D3D3D] focus:border-[#ff6d34] focus:ring-4 focus:ring-[#ff6d34]/10' : 'bg-slate-50 focus:bg-white text-slate-800 border-slate-200 focus:border-primary focus:ring-4 focus:ring-orange-500/10'}`}
+                  className={`w-full px-3 py-2 text-sm font-medium rounded-xl border transition outline-none resize-none ${darkMode ? 'bg-[#080B12] text-gray-300 border-[#1E3A5F] focus:border-[#005BFF] focus:ring-4 focus:ring-[#005BFF]/10' : 'bg-slate-50 focus:bg-white text-slate-800 border-slate-200 focus:border-primary focus:ring-4 focus:ring-[#005BFF]/10'}`}
                 />
               </div>
 
               {/* Submit Buttons */}
-              <div className={`flex items-center justify-end space-x-3 pt-3 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-100'}`}>
+              <div className={`flex items-center justify-end space-x-3 pt-3 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-100'}`}>
                 <button
                   type="button"
                   onClick={() => setIsGenModalOpen(false)}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'}`}
+                  className={`px-4 py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${darkMode ? 'bg-[#111827] hover:bg-[#080B12] text-gray-300 border-[#1E3A5F]' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isGenerating}
-                  className={`px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition shadow-md active:scale-97 cursor-pointer flex items-center space-x-1.5 ${darkMode ? 'shadow-[#ff6d34]/20' : 'shadow-orange-500/10'}`}
+                  className={`px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition shadow-md active:scale-97 cursor-pointer flex items-center space-x-1.5 ${darkMode ? 'shadow-[#005BFF]/20' : 'shadow-blue-500/10'}`}
                 >
                   {isGenerating ? (
                     <span className="flex items-center space-x-1">

@@ -14,7 +14,7 @@ const CourseCard = ({
     <div
       className={`rounded-xl shadow-sm p-4 sm:p-5 hover:shadow-md transition ${
         darkMode
-          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          ? "bg-[#111827] border border-[#1E3A5F]"
           : "bg-white border border-gray-100"
       }`}
     >

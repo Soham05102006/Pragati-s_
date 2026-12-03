@@ -78,12 +78,12 @@ const EligibilityCriteria = ({
               placeholder="e.g. React, Node.js, DSA"
               className={`w-full rounded-lg border px-4 py-2.5 text-sm outline-none transition focus:ring-2 ${
                 darkMode
-                  ? 'border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-[#ff6d34]/20'
-                  : 'border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20'
+                  ? 'border-[#1E3A5F] bg-[#080B12] text-white placeholder-gray-500 focus:border-[#005BFF] focus:ring-[#005BFF]/20'
+                  : 'border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20'
               }`}
             />
           ) : (
-            <div className={`text-sm font-medium p-2.5 rounded-lg border min-h-[42px] ${darkMode ? 'text-gray-300 bg-[#1A1A1A] border-[#3D3D3D]' : 'text-gray-800 bg-gray-50 border-gray-100'}`}>
+            <div className={`text-sm font-medium p-2.5 rounded-lg border min-h-[42px] ${darkMode ? 'text-gray-300 bg-[#080B12] border-[#1E3A5F]' : 'text-gray-800 bg-gray-50 border-gray-100'}`}>
               {eligibility.skills || "No specific skill set required"}
             </div>
           )}

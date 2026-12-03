@@ -153,7 +153,7 @@ const CourseForm = ({
 
   const inputClass = `w-full min-w-0 rounded-lg border px-4 py-3 outline-none transition focus:ring-2 focus:ring-[#0047FF] focus:border-[#0047FF] ${
     darkMode
-      ? "bg-[#1A1A1A] border-[#444] text-white"
+      ? "bg-[#080B12] border-[#444] text-white"
       : "bg-white border-gray-300 text-gray-900"
   }`;
 
@@ -280,7 +280,7 @@ const CourseForm = ({
           disabled={submitting}
           className={`w-full sm:w-auto px-5 py-3 rounded-lg border font-medium transition disabled:opacity-50 ${
             darkMode
-              ? "border-[#555] text-gray-300 hover:bg-[#3D3D3D]"
+              ? "border-[#555] text-gray-300 hover:bg-[#1E3A5F]"
               : "border-gray-300 text-gray-700 hover:bg-gray-100"
           }`}
         >

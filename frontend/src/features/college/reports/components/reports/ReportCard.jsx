@@ -12,7 +12,7 @@ export const ReportCard = ({
   darkMode 
 }) => {
   return (
-    <div className={`rounded-2xl p-5 transition-all duration-200 flex flex-col justify-between ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D] hover:border-[#4D4D4D] shadow-sm' : 'bg-white border border-slate-100 shadow-sm hover:shadow-md'}`}>
+    <div className={`rounded-2xl p-5 transition-all duration-200 flex flex-col justify-between ${darkMode ? 'bg-[#111827] border border-[#1E3A5F] hover:border-[#26364D] shadow-sm' : 'bg-white border border-slate-100 shadow-sm hover:shadow-md'}`}>
       <div>
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
@@ -31,14 +31,14 @@ export const ReportCard = ({
         </p>
 
         {/* Scope Filters Metadata */}
-        <div className={`flex flex-wrap gap-1.5 mb-4 pt-3 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-50'}`}>
+        <div className={`flex flex-wrap gap-1.5 mb-4 pt-3 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-50'}`}>
           {report.department && report.department !== "All Departments" && (
             <span className="px-2 py-0.5 bg-slate-100 text-[10px] font-bold text-slate-500 rounded">
               Dept: {report.department}
             </span>
           )}
           {report.company && report.company !== "All Companies" && (
-            <span className="px-2 py-0.5 bg-orange-50 text-[10px] font-bold text-primary rounded">
+            <span className="px-2 py-0.5 bg-blue-50 text-[10px] font-bold text-primary rounded">
               {report.company}
             </span>
           )}
@@ -52,7 +52,7 @@ export const ReportCard = ({
 
       <div>
         {/* Statistics Row */}
-        <div className={`flex items-center text-[11px] font-semibold mb-4 rounded-xl px-3 py-2 gap-3 ${darkMode ? 'text-gray-500 bg-[#1A1A1A]' : 'text-slate-400 bg-slate-50'}`}>
+        <div className={`flex items-center text-[11px] font-semibold mb-4 rounded-xl px-3 py-2 gap-3 ${darkMode ? 'text-gray-500 bg-[#080B12]' : 'text-slate-400 bg-slate-50'}`}>
           <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
             <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="truncate">{formatDate(report.generatedOn)}</span>
@@ -68,10 +68,10 @@ export const ReportCard = ({
         </div>
 
         {/* Actions Footer */}
-        <div className={`flex items-center justify-between gap-2 pt-3 ${darkMode ? 'border-t border-[#3D3D3D]' : 'border-t border-slate-50'}`}>
+        <div className={`flex items-center justify-between gap-2 pt-3 ${darkMode ? 'border-t border-[#1E3A5F]' : 'border-t border-slate-50'}`}>
           <button
             onClick={() => onPreview(report)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition duration-150 cursor-pointer min-w-0 ${darkMode ? 'bg-[#1A1A1A] hover:bg-[#3D3D3D] text-gray-300 hover:text-white' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-800'}`}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition duration-150 cursor-pointer min-w-0 ${darkMode ? 'bg-[#080B12] hover:bg-[#1E3A5F] text-gray-300 hover:text-white' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-800'}`}
           >
             <Eye className="w-3.5 h-3.5 shrink-0" />
             <span>Preview</span>
@@ -88,7 +88,7 @@ export const ReportCard = ({
 
           <button
             onClick={() => onDelete(report.id)}
-            className={`shrink-0 p-2 rounded-xl transition duration-150 cursor-pointer ${darkMode ? 'bg-[#1A1A1A] hover:bg-red-900/30 text-gray-400 hover:text-red-400' : 'bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600'}`}
+            className={`shrink-0 p-2 rounded-xl transition duration-150 cursor-pointer ${darkMode ? 'bg-[#080B12] hover:bg-red-900/30 text-gray-400 hover:text-red-400' : 'bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600'}`}
             title="Delete Report"
           >
             <Trash2 className="w-4 h-4" />

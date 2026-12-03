@@ -191,9 +191,9 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className={`rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
+      <div className={`rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200 ${darkMode ? 'bg-[#111827]' : 'bg-white'}`}>
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
+        <div className={`flex items-center justify-between px-6 py-4 border-b ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-200'}`}>
           <h2 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
             {initialData ? "Edit Placement Drive" : "Create Placement Drive"}
           </h2>
@@ -201,20 +201,20 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className={`p-1.5 rounded-lg transition-colors ${darkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-[#1A1A1A]' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
+            className={`p-1.5 rounded-lg transition-colors ${darkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-[#080B12]' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Tabs navigation */}
-        <div className={`flex border-b px-6 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
+        <div className={`flex border-b px-6 shrink-0 ${darkMode ? 'border-[#1E3A5F] bg-[#080B12]' : 'border-gray-200 bg-gray-50/50'}`}>
           <button
             type="button"
             onClick={() => handleTabNavigation("details")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "details"
-                ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
+                ? darkMode ? "border-[#005BFF] text-[#005BFF]" : "border-[#005BFF] text-[#005BFF]"
                 : darkMode ? "border-transparent text-gray-400 hover:text-gray-300" : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
           >
@@ -225,7 +225,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
             onClick={() => handleTabNavigation("eligibility")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "eligibility"
-                ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
+                ? darkMode ? "border-[#005BFF] text-[#005BFF]" : "border-[#005BFF] text-[#005BFF]"
                 : darkMode ? "border-transparent text-gray-400 hover:text-gray-300" : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
           >
@@ -236,7 +236,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
             onClick={() => handleTabNavigation("rounds")}
             className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all ${
               activeTab === "rounds"
-                ? darkMode ? "border-[#ff6d34] text-[#ff6d34]" : "border-[#ff7a00] text-[#ff7a00]"
+                ? darkMode ? "border-[#005BFF] text-[#005BFF]" : "border-[#005BFF] text-[#005BFF]"
                 : darkMode ? "border-transparent text-gray-400 hover:text-gray-300" : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
           >
@@ -261,8 +261,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                       errors.company
                         ? "border-red-300 focus:border-red-500 focus:ring-red-200"
                         : darkMode
-                          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                          : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                          ? "border-[#1E3A5F] bg-[#080B12] text-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                          : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   >
                     <option value="">-- Select Company --</option>
@@ -291,8 +291,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                       errors.role
                         ? "border-red-300 focus:border-red-500 focus:ring-red-200"
                         : darkMode
-                          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                          : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                          ? "border-[#1E3A5F] bg-[#080B12] text-white placeholder-gray-500 focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                          : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   />
                   {errors.role && (
@@ -316,8 +316,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                       errors.package
                         ? "border-red-300 focus:border-red-500 focus:ring-red-200"
                         : darkMode
-                          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                          : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                          ? "border-[#1E3A5F] bg-[#080B12] text-white placeholder-gray-500 focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                          : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   />
                   {errors.package && (
@@ -335,8 +335,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                     onChange={(e) => handleChange("location", e.target.value)}
                     className={`w-full rounded-lg border px-4 py-2.5 text-sm outline-none transition focus:ring-2 ${
                       darkMode
-                        ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                        : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                        ? "border-[#1E3A5F] bg-[#080B12] text-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                        : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   >
                     <option value="">-- Select Location --</option>
@@ -363,8 +363,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                       errors.driveDate
                         ? "border-red-300 focus:border-red-500 focus:ring-red-200"
                         : darkMode
-                          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                          : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                          ? "border-[#1E3A5F] bg-[#080B12] text-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                          : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   />
                   {errors.driveDate && (
@@ -385,8 +385,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                       errors.deadline
                         ? "border-red-300 focus:border-red-500 focus:ring-red-200"
                         : darkMode
-                          ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                          : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                          ? "border-[#1E3A5F] bg-[#080B12] text-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                          : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   />
                   {errors.deadline && (
@@ -404,8 +404,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                     onChange={(e) => handleChange("status", e.target.value)}
                     className={`w-full rounded-lg border px-4 py-2.5 text-sm outline-none transition focus:ring-2 ${
                       darkMode
-                        ? "border-[#3D3D3D] bg-[#1A1A1A] text-white focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                        : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                        ? "border-[#1E3A5F] bg-[#080B12] text-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                        : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                     }`}
                   >
                     {DRIVE_STATUS.map((s) => (
@@ -429,8 +429,8 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                   placeholder="e.g. 1. Online Aptitude Test, 2. Technical Interview, 3. HR Round"
                   className={`w-full rounded-lg border px-4 py-2.5 text-sm outline-none transition focus:ring-2 resize-none ${
                     darkMode
-                      ? "border-[#3D3D3D] bg-[#1A1A1A] text-white placeholder-gray-500 focus:border-[#ff6d34] focus:ring-[#ff6d34]/20"
-                      : "border-gray-300 bg-white focus:border-[#ff7a00] focus:ring-[#ff7a00]/20"
+                      ? "border-[#1E3A5F] bg-[#080B12] text-white placeholder-gray-500 focus:border-[#005BFF] focus:ring-[#005BFF]/20"
+                      : "border-gray-300 bg-white focus:border-[#005BFF] focus:ring-[#005BFF]/20"
                   }`}
                 />
               </div>
@@ -458,14 +458,14 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
         </div>
 
         {/* Footer */}
-        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
+        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#1E3A5F] bg-[#080B12]' : 'border-gray-200 bg-gray-50/50'}`}>
           <div className="flex items-center gap-2">
             {activeTab !== "details" && (
               <button
                 type="button"
                 onClick={handlePrevious}
                 disabled={isSubmitting}
-                className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors disabled:opacity-60 ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#2D2D2D]' : 'text-gray-600 border-gray-200 hover:bg-white'}`}
+                className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors disabled:opacity-60 ${darkMode ? 'text-gray-300 border-[#1E3A5F] hover:bg-[#111827]' : 'text-gray-600 border-gray-200 hover:bg-white'}`}
               >
                 Previous
               </button>
@@ -476,7 +476,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 border-[#3D3D3D] hover:bg-[#1A1A1A]' : 'text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+              className={`px-4 py-2 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 border-[#1E3A5F] hover:bg-[#080B12]' : 'text-gray-600 border-gray-200 hover:bg-gray-50'}`}
             >
               Cancel
             </button>
@@ -485,7 +485,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                 type="button"
                 onClick={handleNext}
                 disabled={isSubmitting}
-                className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                className="px-5 py-2 text-sm font-semibold text-white bg-[#005BFF] rounded-lg hover:bg-[#0047CC] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 Next
               </button>
@@ -494,7 +494,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="px-5 py-2 text-sm font-semibold text-white bg-[#ff7a00] rounded-lg hover:bg-[#e06b00] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                className="px-5 py-2 text-sm font-semibold text-white bg-[#005BFF] rounded-lg hover:bg-[#0047CC] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSubmitting
                   ? initialData

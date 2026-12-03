@@ -119,7 +119,7 @@ const DepartmentsPage = () => {
         <button
           type="button"
           onClick={openDepartmentForm}
-          className="w-full sm:w-auto mt-2 sm:mt-0 bg-[#ff6d34] hover:bg-[#e85d2b] text-white px-5 py-3 rounded-lg font-semibold transition"
+          className="w-full sm:w-auto mt-2 sm:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
         >
           {DEPARTMENT_PAGE.ADD_BUTTON}
         </button>
@@ -205,7 +205,7 @@ const DepartmentsPage = () => {
           <button
             type="button"
             onClick={() => openCourseForm()}
-            className="w-full md:w-auto mt-4 md:mt-0 bg-[#ff6d34] hover:bg-[#e85d2b] text-white px-5 py-3 rounded-lg font-semibold transition"
+            className="w-full md:w-auto mt-4 md:mt-0 bg-[#005BFF] hover:bg-[#0047CC] text-white px-5 py-3 rounded-lg font-semibold transition"
           >
             {COURSE_SECTION.ADD_BUTTON}
           </button>
@@ -327,7 +327,7 @@ const DepartmentsPage = () => {
               <button
                 type="button"
                 onClick={closeCourseView}
-                className="px-6 py-2 bg-[#ff6d34] hover:bg-[#e85d2b] text-white rounded-lg"
+                className="px-6 py-2 bg-[#005BFF] hover:bg-[#0047CC] text-white rounded-lg"
               >
                 {BUTTON_LABELS.CLOSE}
               </button>
@@ -406,7 +406,7 @@ const DepartmentsPage = () => {
           <div
             className={`rounded-xl p-6 w-[90%] max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto ${
               darkMode
-                ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+                ? "bg-[#111827] border border-[#1E3A5F]"
                 : "bg-white"
             }`}
           >

@@ -5,7 +5,7 @@ export const PrintReport = ({ onClick, label = "Print", isIcon = false, darkMode
     return (
       <button
         onClick={onClick}
-        className={`p-1.5 rounded-lg transition duration-150 active:scale-95 cursor-pointer ${darkMode ? 'bg-[#1A1A1A] hover:bg-[#3D3D3D] text-gray-400 hover:text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700'}`}
+        className={`p-1.5 rounded-lg transition duration-150 active:scale-95 cursor-pointer ${darkMode ? 'bg-[#080B12] hover:bg-[#1E3A5F] text-gray-400 hover:text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700'}`}
         title="Print Report"
       >
         <Printer className="w-4 h-4" />
@@ -16,7 +16,7 @@ export const PrintReport = ({ onClick, label = "Print", isIcon = false, darkMode
   return (
     <button
       onClick={onClick}
-      className={`flex items-center space-x-2 px-3.5 py-2 text-xs font-semibold rounded-xl transition duration-150 active:scale-97 cursor-pointer ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#1A1A1A] border border-[#3D3D3D] text-gray-300' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700'}`}
+      className={`flex items-center space-x-2 px-3.5 py-2 text-xs font-semibold rounded-xl transition duration-150 active:scale-97 cursor-pointer ${darkMode ? 'bg-[#111827] hover:bg-[#080B12] border border-[#1E3A5F] text-gray-300' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700'}`}
     >
       <Printer className="w-3.5 h-3.5" />
       <span>{label}</span>

@@ -12,7 +12,7 @@ const CourseTable = ({
       <div
         className={`hidden lg:block rounded-xl border p-8 text-center ${
           darkMode
-            ? "bg-[#2D2D2D] border-[#3D3D3D] text-gray-400"
+            ? "bg-[#111827] border-[#1E3A5F] text-gray-400"
             : "bg-white border-gray-200 text-gray-500"
         }`}
       >
@@ -25,14 +25,14 @@ const CourseTable = ({
     <div
       className={`hidden lg:block rounded-xl shadow-sm overflow-x-auto ${
         darkMode
-          ? "bg-[#2D2D2D] border border-[#3D3D3D]"
+          ? "bg-[#111827] border border-[#1E3A5F]"
           : "bg-white border border-gray-100"
       }`}
     >
       <table className="w-full min-w-[640px]">
         <thead
           className={`border-b ${
-            darkMode ? "bg-[#1A1A1A] border-[#3D3D3D]" : "bg-gray-50"
+            darkMode ? "bg-[#080B12] border-[#1E3A5F]" : "bg-gray-50"
           }`}
         >
           <tr
@@ -54,7 +54,7 @@ const CourseTable = ({
               key={course.id ?? course.courseCode ?? course.courseName}
               className={`border-b transition ${
                 darkMode
-                  ? "border-[#3D3D3D] hover:bg-[#1A1A1A]"
+                  ? "border-[#1E3A5F] hover:bg-[#080B12]"
                   : "hover:bg-blue-50/70"
               }`}
             >

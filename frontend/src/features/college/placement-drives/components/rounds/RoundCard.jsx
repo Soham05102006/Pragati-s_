@@ -13,14 +13,14 @@ const RoundCard = ({
   return (
     <div className={`flex items-center justify-between p-3.5 border rounded-xl shadow-sm transition-all gap-4 ${
       darkMode
-        ? 'bg-[#2D2D2D] border-[#3D3D3D] hover:shadow-md hover:border-[#4D4D4D]'
+        ? 'bg-[#111827] border-[#1E3A5F] hover:shadow-md hover:border-[#26364D]'
         : 'bg-white border-gray-100 hover:shadow-md hover:border-gray-200'
     }`}>
       <div className="flex items-center gap-3">
         {isEditable && (
           <GripVertical className={`shrink-0 ${darkMode ? 'text-gray-500' : 'text-gray-400'} cursor-grab active:cursor-grabbing`} size={18} />
         )}
-        <div className={`flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs shrink-0 ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34]' : 'bg-orange-50 text-[#ff7a00]'}`}>
+        <div className={`flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs shrink-0 ${darkMode ? 'bg-[#005BFF]/20 text-[#005BFF]' : 'bg-blue-50 text-[#005BFF]'}`}>
           {index + 1}
         </div>
         <div>

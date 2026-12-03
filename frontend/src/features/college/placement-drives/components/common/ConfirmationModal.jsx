@@ -17,7 +17,7 @@ const ConfirmationModal = ({
     >
       <div
         className={`w-full max-w-md rounded-xl border p-6 shadow-2xl ${
-          darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D]' : 'border-gray-200 bg-white'
+          darkMode ? 'border-[#1E3A5F] bg-[#111827]' : 'border-gray-200 bg-white'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -35,7 +35,7 @@ const ConfirmationModal = ({
             onClick={onCancel}
             className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
               darkMode
-                ? 'border-[#3D3D3D] text-gray-300 hover:bg-[#1A1A1A]'
+                ? 'border-[#1E3A5F] text-gray-300 hover:bg-[#080B12]'
                 : 'border-gray-300 text-gray-700 hover:bg-gray-100'
             }`}
           >

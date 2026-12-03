@@ -3,10 +3,10 @@ import DriveRow from "./DriveRow";
 
 const DriveTable = ({ drives = [], onView, onEdit, onDelete, darkMode }) => {
   return (
-    <div className={`w-full overflow-x-auto rounded-2xl shadow-sm border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
+    <div className={`w-full overflow-x-auto rounded-2xl shadow-sm border ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-200'}`}>
       <table className="w-full min-w-[700px] border-collapse text-left">
         <thead>
-          <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-gray-50/75 border-gray-200'}`}>
+          <tr className={`border-b ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-gray-50/75 border-gray-200'}`}>
             <th className={`px-6 py-4 text-xs font-bold uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
               Company & Role
             </th>
@@ -27,7 +27,7 @@ const DriveTable = ({ drives = [], onView, onEdit, onDelete, darkMode }) => {
             </th>
           </tr>
         </thead>
-        <tbody className={`divide-y ${darkMode ? 'divide-[#3D3D3D] bg-[#2D2D2D]' : 'divide-gray-100 bg-white'}`}>
+        <tbody className={`divide-y ${darkMode ? 'divide-[#1E3A5F] bg-[#111827]' : 'divide-gray-100 bg-white'}`}>
           {drives.map((drive) => (
             <DriveRow
               key={drive.id}
