@@ -4,6 +4,7 @@ import { getCompanies } from "../services/companyService";
 export default function useCompanyManagement() {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [industry, setIndustry] = useState("");
   const [location, setLocation] = useState("");
@@ -64,8 +65,9 @@ export default function useCompanyManagement() {
   const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
 
-      const data = await getCompanies();
+      const data = await getCompanies({ limit: 1000 });
       const list = Array.isArray(data) ? data : data?.companies || [];
 
       setCompanies(
@@ -74,8 +76,9 @@ export default function useCompanyManagement() {
           status: (c.status || "pending").toLowerCase(),
         }))
       );
-    } catch (error) {
-      console.error("Error fetching companies:", error);
+    } catch (err) {
+      console.error("Error fetching companies:", err);
+      setError(err?.message || "Failed to fetch companies");
     } finally {
       setLoading(false);
     }
@@ -86,7 +89,8 @@ export default function useCompanyManagement() {
     const loadInitialCompanies = async () => {
       try {
         setLoading(true);
-        const data = await getCompanies();
+        setError(null);
+        const data = await getCompanies({ limit: 1000 });
         if (!active) return;
         const list = Array.isArray(data) ? data : data?.companies || [];
         setCompanies(
@@ -95,9 +99,10 @@ export default function useCompanyManagement() {
             status: (c.status || "pending").toLowerCase(),
           }))
         );
-      } catch (error) {
+      } catch (err) {
         if (active) {
-          console.error("Error fetching companies:", error);
+          console.error("Error fetching companies:", err);
+          setError(err?.message || "Failed to fetch companies");
         }
       } finally {
         if (active) setLoading(false);
@@ -116,6 +121,7 @@ export default function useCompanyManagement() {
     currentCompanies,
 
     loading,
+    error,
     fetchCompanies,
 
     currentPage,

@@ -18,13 +18,22 @@ const getDashboard = async (user) => {
   }
 
   const [profileResult, driveResult, statsResult, progressResult, sessionsResult, tasksResult, leaderboardResult, notificationsResult] = await Promise.all([
-    pool.query(
-      `SELECT s.id, s.name, s.email
-       FROM students s
-       WHERE s.id = $1
-       LIMIT 1`,
-      [studentId],
-    ),
+    studentId
+      ? pool.query(
+          `SELECT s.id, COALESCE(s.full_name, s.name, u.full_name) AS name, COALESCE(s.email, u.email) AS email
+           FROM students s
+           LEFT JOIN users u ON u.id = s.user_id
+           WHERE s.id = $1
+           LIMIT 1`,
+          [studentId],
+        )
+      : pool.query(
+          `SELECT u.id, u.full_name AS name, u.email
+           FROM users u
+           WHERE u.id = $1
+           LIMIT 1`,
+          [userId],
+        ),
     pool.query(
       `SELECT
          dp.drive_id AS id,

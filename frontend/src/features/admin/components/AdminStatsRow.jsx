@@ -7,7 +7,7 @@ const AdminStatsRow = ({ stats, darkMode = false }) => {
     {
       id: 1,
       title: "Active Drives",
-      value: stats?.totalDrives || 0,
+      value: stats?.activeDrives ?? stats?.totalDrives ?? 0,
       icon: Rocket,
       badgeText: "Campus Recruitment",
       subtitle: "Enterprise hiring campaigns",

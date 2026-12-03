@@ -15,7 +15,7 @@ const useTrainingPrograms = () => {
       if (!silent) setLoading(true);
       setError(null);
 
-      const response = await adminService.getTrainingPrograms();
+      const response = await adminService.getTrainingPrograms({ limit: 500 });
 
       setPrograms(response.courses || []);
     } catch (err) {

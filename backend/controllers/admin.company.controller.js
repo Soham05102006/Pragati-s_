@@ -12,11 +12,11 @@ const getActorId = (req) => req.user?.id ?? req.admin?.id ?? null;
 const getAllCompanies = async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
-        const data = await service.getAllCompanies(req.query);
+        const { companies, total } = await service.getAllCompanies(req.query);
 
         res.status(200).json({
-        companies: data,
-        total: data.length,
+        companies,
+        total,
         page: parseInt(req.query.page) || 1,
         limit: parseInt(req.query.limit) || 20,
         });

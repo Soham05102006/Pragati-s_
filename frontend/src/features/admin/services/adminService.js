@@ -296,77 +296,47 @@ export const suspendCollege = async (id, reason) => {
 };
 export const fetchDashboardStats = async () => {
   return coalesceDashboardGet("dashboard:stats", async () => {
-    try {
-      const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
-      return response.data;
-    } catch (error) {
-      console.warn("fetchDashboardStats error:", error?.message || error);
-      return null;
-    }
+    const response = await API.get("/api/v1/admin/dashboard/stats", getConfig());
+    return response.data;
   });
 };
 
 export const fetchDashboardFunnel = async () => {
   return coalesceDashboardGet("dashboard:funnel", async () => {
-    try {
-      const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
-      return response.data;
-    } catch (error) {
-      console.warn("fetchDashboardFunnel error:", error?.message || error);
-      return { funnel: [] };
-    }
+    const response = await API.get("/api/v1/admin/dashboard/funnel", getConfig());
+    return response.data;
   });
 };
 
 export const fetchCompanyStats = async () => {
   return coalesceDashboardGet("dashboard:company-stats", async () => {
-    try {
-      const response = await API.get(
-        "/api/v1/admin/dashboard/company-stats",
-        getConfig(),
-      );
-      return response.data;
-    } catch (error) {
-      console.warn("fetchCompanyStats error:", error?.message || error);
-      return { companies: [] };
-    }
+    const response = await API.get(
+      "/api/v1/admin/dashboard/company-stats",
+      getConfig(),
+    );
+    return response.data;
   });
 };
 
 export const fetchCollegePerformance = async () => {
-  try {
-    const response = await API.get(
-      "/api/v1/admin/dashboard/college-performance",
-      getConfig(),
-    );
-    return response.data;
-  } catch (error) {
-    console.warn("fetchCollegePerformance error:", error?.message || error);
-    return { colleges: [] };
-  }
+  const response = await API.get(
+    "/api/v1/admin/dashboard/college-performance",
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const fetchExtendedAnalytics = async (range = 'all') => {
-  try {
-    const response = await API.get(`/api/v1/admin/dashboard/analytics?range=${range}`, getConfig());
-    return response.data;
-  } catch (error) {
-    console.warn('fetchExtendedAnalytics error:', error?.message || error);
-    return null;
-  }
+  const response = await API.get(`/api/v1/admin/dashboard/analytics?range=${range}`, getConfig());
+  return response.data;
 };
 
 export const fetchActivityFeed = async () => {
-  try {
-    const response = await API.get(
-      "/api/v1/admin/dashboard/activity-feed",
-      getConfig(),
-    );
-    return response.data;
-  } catch (error) {
-    console.warn("fetchActivityFeed error:", error?.message || error);
-    return { activities: [] };
-  }
+  const response = await API.get(
+    "/api/v1/admin/dashboard/activity-feed",
+    getConfig(),
+  );
+  return response.data;
 };
 
 export const PIPELINE_STAGES = [

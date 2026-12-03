@@ -476,13 +476,8 @@ export const scheduleNotification = async ({ to, channel, subject, message, sche
   const group = to?.group || 'all';
   const specificUserId = to?.specificUserId || null;
 
-  let recipientCount = 0;
-  try {
-    const { users } = await resolveScheduledTargetUsers(group, specificUserId);
-    recipientCount = users.length;
-  } catch (err) {
-    console.warn('[admin.notification] Could not resolve scheduled recipient count:', err.message);
-  }
+  const { users } = await resolveScheduledTargetUsers(group, specificUserId);
+  const recipientCount = users.length;
 
   const res = await pool.query(
     `INSERT INTO admin_notifications (recipient_group, specific_user_id, channels, subject, message, status, scheduled_at, recipient_count)
@@ -563,25 +558,33 @@ export const searchNotificationUsers = async ({ q = '', role = 'all' }) => {
 
   const normalizedRole = normalizeRecipientGroup(role);
   const pattern = `%${queryText}%`;
+  const displayNameExpr = `COALESCE(NULLIF(TRIM(u.full_name), ''), NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), NULLIF(TRIM(m.name), ''), NULLIF(TRIM(col.name), ''), NULLIF(TRIM(comp.name), ''), u.email)`;
+  const baseFrom = `
+    FROM users u
+    LEFT JOIN students s ON s.user_id = u.id
+    LEFT JOIN mentors m ON m.user_id = u.id
+    LEFT JOIN colleges col ON col.user_id = u.id
+    LEFT JOIN companies comp ON comp.user_id = u.id
+  `;
 
   if (normalizedRole && normalizedRole !== 'all') {
     const res = await pool.query(
-      `SELECT id, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name, email, role
-       FROM users
-       WHERE role = $1 AND (full_name ILIKE $2 OR email ILIKE $2)
-       ORDER BY full_name ASC NULLS LAST, id ASC
-       LIMIT 15`,
+      `SELECT u.id, ${displayNameExpr} AS name, u.email, u.role
+       ${baseFrom}
+       WHERE u.role = $1 AND (${displayNameExpr} ILIKE $2 OR u.email ILIKE $2)
+       ORDER BY u.id DESC
+       LIMIT 50`,
       [normalizedRole, pattern]
     );
     return res.rows;
   }
 
   const res = await pool.query(
-    `SELECT id, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name, email, role
-     FROM users
-     WHERE full_name ILIKE $1 OR email ILIKE $1
-     ORDER BY full_name ASC NULLS LAST, id ASC
-     LIMIT 15`,
+    `SELECT u.id, ${displayNameExpr} AS name, u.email, u.role
+     ${baseFrom}
+     WHERE ${displayNameExpr} ILIKE $1 OR u.email ILIKE $1
+     ORDER BY u.id DESC
+     LIMIT 50`,
     [pattern]
   );
   return res.rows;

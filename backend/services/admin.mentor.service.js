@@ -40,7 +40,7 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
       m.created_at,
       COALESCE(COUNT(mba.id) FILTER (WHERE mba.status = 'active'), 0)::INTEGER AS "activeBatches"
     FROM mentors m
-    JOIN users u ON m.user_id = u.id
+    LEFT JOIN users u ON m.user_id = u.id
     LEFT JOIN mentor_batch_assignments mba ON m.id = mba.mentor_id
     WHERE 1=1
   `;
@@ -72,7 +72,7 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
   let countQuery = `
     SELECT COUNT(DISTINCT m.id)::INTEGER 
     FROM mentors m 
-    JOIN users u ON m.user_id = u.id 
+    LEFT JOIN users u ON m.user_id = u.id 
     WHERE 1=1
   `;
   const countValues = [];
@@ -130,7 +130,7 @@ export const getMentorById = async (id) => {
       m.is_active,
       m.created_at
     FROM mentors m
-    JOIN users u ON m.user_id = u.id
+    LEFT JOIN users u ON m.user_id = u.id
     WHERE m.id = $1
   `, [mentorIdNum]);
 
@@ -163,7 +163,7 @@ export const getMentorPerf = async (id) => {
        m.completion_rate,
        m.avg_assignment_score
      FROM mentors m
-     JOIN users u ON m.user_id = u.id
+     LEFT JOIN users u ON m.user_id = u.id
      WHERE m.id = $1`,
     [mentorIdNum]
   );

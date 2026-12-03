@@ -17,7 +17,7 @@ function useCollegeManagement() {
         try {
             setLoading(true);
             setError(null);
-            const data = await getColleges();
+            const data = await getColleges({ limit: 1000 });
             const list = data?.colleges || (Array.isArray(data) ? data : []);
             const normalized = list.map((c) => ({
                 ...c,
@@ -65,6 +65,7 @@ function useCollegeManagement() {
                 }
             } catch (err) {
                 console.warn("Failed to fetch needs recruitment:", err?.message || err);
+                setError(err?.message || "Failed to fetch needs recruitment");
             }
         };
         fetchNeeds();
@@ -79,6 +80,7 @@ function useCollegeManagement() {
                 }
             } catch (err) {
                 console.warn("Failed to fetch rankings:", err?.message || err);
+                setError(err?.message || "Failed to fetch rankings");
             }
         };
         fetchRank();

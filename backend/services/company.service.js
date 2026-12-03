@@ -36,6 +36,10 @@ const getAllCompanies = async ({name,industry,size,location,status,page = 1,limi
         values.push(status);
         query += ` AND status = $${values.length}`;
     }
+    const countQuery = `SELECT COUNT(*)::int AS total FROM companies WHERE 1=1${query.slice('SELECT * FROM companies WHERE 1=1'.length)}`;
+    const countResult = await pool.query(countQuery, values);
+    const total = countResult.rows[0]?.total || 0;
+
     values.push(limit);
     values.push(offset);
 
@@ -43,7 +47,7 @@ const getAllCompanies = async ({name,industry,size,location,status,page = 1,limi
 
     const result = await pool.query(query,values);
 
-    return result.rows;
+    return { companies: result.rows, total };
 };
 
 const getCompanyById = async (id) => {
@@ -469,25 +473,25 @@ const getCompanyRankings = async (limit = 20) => {
         `
         SELECT
             ROW_NUMBER() OVER (
-                ORDER BY s.engagement_score DESC
-            ) AS rank,
+                ORDER BY COALESCE(s.engagement_score, 0) DESC
+            )::int AS rank,
 
             c.id AS "companyId",
             c.name,
 
-            s.engagement_score AS "engagementScore",
-            s.total_jobs_posted AS "totalJobsPosted",
-            s.total_hires AS "totalHires",
-            s.offer_acceptance_rate AS "offerAcceptanceRate"
+            COALESCE(s.engagement_score, 0)::float AS "engagementScore",
+            COALESCE(s.total_jobs_posted, 0)::int AS "totalJobsPosted",
+            COALESCE(s.total_hires, 0)::int AS "totalHires",
+            COALESCE(s.offer_acceptance_rate, 0)::float AS "offerAcceptanceRate"
 
         FROM companies c
 
-        JOIN company_stats s
+        LEFT JOIN company_stats s
         ON c.id = s.company_id
 
         WHERE c.status = 'approved'
 
-        ORDER BY s.engagement_score DESC
+        ORDER BY COALESCE(s.engagement_score, 0) DESC
 
         LIMIT $1
         `,

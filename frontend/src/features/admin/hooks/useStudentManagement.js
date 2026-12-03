@@ -17,11 +17,13 @@ const useStudentManagement = () => {
         const fetchStudents = async () => {
             try {
                 setLoading(true);
-                const data = await getStudents({ limit: 100 });
+                const data = await getStudents({ limit: 1000 });
                 const list = data?.students || (Array.isArray(data) ? data : []);
-                if (isMounted && Array.isArray(list) && list.length > 0) {
+                if (isMounted && Array.isArray(list)) {
                     const formatted = list.map((s) => ({
-                        id: s.id,
+                        id: s.user_id || s.id,
+                        user_id: s.user_id || s.id,
+                        student_id: s.student_id || null,
                         name: s.name || s.full_name || "Student",
                         email: s.email || "-",
                         college: s.college?.name ? s.college : { name: s.college || s.college_name || "-" },
@@ -69,7 +71,9 @@ const useStudentManagement = () => {
             .includes(debouncedSearch.toLowerCase());
 
         const matchesStatus =
-        !statusFilter || (student.status || "").toLowerCase() === statusFilter.toLowerCase();
+        !statusFilter ||
+        statusFilter.toLowerCase() === "all" ||
+        (student.status || "").toLowerCase() === statusFilter.toLowerCase();
 
         return matchesSearch && matchesStatus;
     });

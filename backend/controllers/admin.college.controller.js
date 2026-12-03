@@ -7,10 +7,10 @@ import { sendSuspensionEmail } from '../services/college.email.service.js';
 
 const listColleges = async (req, res) => {
     try {
-        const data= await service.listColleges(req.query);
+        const { colleges, total } = await service.listColleges(req.query);
         res.status(200).json({
-            colleges: data,
-            total:data.length,
+            colleges,
+            total,
             page:  parseInt(req.query.page)  || 1,
             limit: parseInt(req.query.limit) || 20,
         });

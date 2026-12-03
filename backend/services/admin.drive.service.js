@@ -59,18 +59,18 @@ export const listDrives = async ({ search, company, status, stage, page = 1, lim
 
   const countResult = await pool.query(
     `SELECT COUNT(*) FROM recruitment_drives d
-     JOIN companies c ON c.id = d.company_id
+     LEFT JOIN companies c ON c.id = d.company_id
      ${whereClause}`,
     values
   );
 
   const dataResult = await pool.query(
     `SELECT
-        d.id, d.title, d.status, d.frozen, d.current_stage, d.created_at,
-        c.id AS company_id, c.name AS company_name,
+        d.id, d.title, d.status, d.frozen, d.current_stage, d.created_at, d.max_openings,
+        c.id AS company_id, COALESCE(c.name, 'Unassigned') AS company_name,
         (SELECT COUNT(*) FROM student_drive_progress sdp WHERE sdp.drive_id = d.id) AS candidate_count
      FROM recruitment_drives d
-     JOIN companies c ON c.id = d.company_id
+     LEFT JOIN companies c ON c.id = d.company_id
      ${whereClause}
      ORDER BY d.created_at DESC
      LIMIT $${i++} OFFSET $${i++}`,
@@ -81,10 +81,11 @@ export const listDrives = async ({ search, company, status, stage, page = 1, lim
     drives: dataResult.rows.map((row) => ({
       id: `drive_${row.id}`,
       title: row.title,
-      company: { id: `comp_${row.company_id}`, name: row.company_name },
+      company: { id: row.company_id ? `comp_${row.company_id}` : null, name: row.company_name || 'Unassigned' },
       status: row.frozen ? 'frozen' : row.status,
       frozen: Boolean(row.frozen),
       currentStage: row.current_stage,
+      maxOpenings: row.max_openings ?? 0,
       candidates: parseInt(row.candidate_count, 10),
       createdAt: row.created_at,
     })),
@@ -134,11 +135,11 @@ export const createDrive = async ({ title, companyId, criteria, applicationDeadl
 // ----------------------------------------------------
 export const getDriveById = async (id) => {
   const driveResult = await pool.query(
-    `SELECT d.*, c.name AS company_name,
+    `SELECT d.*, COALESCE(c.name, 'Unassigned') AS company_name,
             a.id AS test_id, a.title AS test_title,
             co.id AS course_id, co.title AS course_title
      FROM recruitment_drives d
-     JOIN companies c ON c.id = d.company_id
+     LEFT JOIN companies c ON c.id = d.company_id
      LEFT JOIN assessments a ON a.id = d.assigned_test_id
      LEFT JOIN courses co ON co.id = d.assigned_course_id
      WHERE d.id = $1`,

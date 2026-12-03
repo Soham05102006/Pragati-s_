@@ -64,9 +64,10 @@ export default function NotificationCenter() {
   }, [hookCurrentPage]);
 
   const notificationList = Array.isArray(notifications) ? notifications : [];
+  const activeTabKey = activeTab ? activeTab.toLowerCase() : "";
   const activeTabCount =
-    counts && typeof counts === "object" && activeTab && typeof counts[activeTab] === "number"
-      ? counts[activeTab]
+    counts && typeof counts === "object" && activeTabKey && typeof counts[activeTabKey] === "number"
+      ? counts[activeTabKey]
       : null;
 
   const totalItems =

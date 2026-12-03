@@ -28,6 +28,10 @@ const listColleges = async ({ search, status, department, page=1, limit=20 }) =>
         query += ` AND $${values.length} = ANY(departments)`;
     }
 
+    const countQuery = `SELECT COUNT(*)::int AS total FROM colleges WHERE 1=1${query.slice('SELECT * FROM colleges WHERE 1=1'.length)}`;
+    const countResult = await pool.query(countQuery, values);
+    const total = countResult.rows[0]?.total || 0;
+
     // pagination
     values.push(limit);
     values.push(offset);
@@ -36,7 +40,7 @@ const listColleges = async ({ search, status, department, page=1, limit=20 }) =>
 
     const result = await pool.query(query, values);
 
-    return result.rows;
+    return { colleges: result.rows, total };
 };
 const getCollegeById  = async (id) => { 
     const result = await pool.query(
@@ -260,7 +264,7 @@ const getCollegeRankings = async () => {
     const result = await pool.query(
         `
         SELECT
-            ROW_NUMBER() OVER (ORDER BY s.selection_rate DESC)::int AS rank,
+            ROW_NUMBER() OVER (ORDER BY COALESCE(s.selection_rate, 0) DESC)::int AS rank,
             c.id AS "collegeId",
             c.name,
             COALESCE(s.selection_rate, 0)::float AS "selectionRate",
@@ -269,12 +273,12 @@ const getCollegeRankings = async () => {
 
         FROM colleges c
 
-        JOIN college_stats s
+        LEFT JOIN college_stats s
         ON c.id = s.college_id
 
         WHERE c.status = 'approved'
 
-        ORDER BY s.selection_rate DESC
+        ORDER BY COALESCE(s.selection_rate, 0) DESC
         `
     );
 

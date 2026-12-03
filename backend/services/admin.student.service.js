@@ -1,4 +1,4 @@
-﻿// admin.student.service.js
+// admin.student.service.js
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool } from '../config/db.js';
@@ -6,21 +6,21 @@ import { pool } from '../config/db.js';
 
 const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, page = 1, limit = 100 }) => {
     const values = [];
-    const conditions = [];
+    const conditions = [`u.role = 'student'`];
 
     if (search) {
         values.push(`%${search}%`);
-        conditions.push(`(s.full_name ILIKE $${values.length} OR s.name ILIKE $${values.length} OR s.email ILIKE $${values.length})`);
+        conditions.push(`(COALESCE(s.full_name, s.name, u.full_name) ILIKE $${values.length} OR u.email ILIKE $${values.length} OR s.email ILIKE $${values.length})`);
     }
 
     if (college) {
         values.push(college);
-        conditions.push(`s.college = $${values.length}`);
+        conditions.push(`COALESCE(c.name, s.college) = $${values.length}`);
     }
 
     if (status) {
         values.push(status);
-        conditions.push(`s.status = $${values.length}`);
+        conditions.push(`COALESCE(s.status, 'pending') = $${values.length}`);
     }
 
     if (gpaMin) {
@@ -38,15 +38,14 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
         conditions.push(`$${values.length} = ANY(s.skills)`);
     }
 
-    const whereClause =
-        conditions.length > 0
-            ? `WHERE ${conditions.join(' AND ')}`
-            : '';
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     // Calculate total matching records
     const countQuery = `
         SELECT COUNT(*)::int AS total
-        FROM students s
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.id
+        LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
     `;
     const countRes = await pool.query(countQuery, values);
@@ -62,10 +61,20 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
     const query = `
         SELECT
             s.*,
-            s.college AS college_name
-        FROM students s
+            u.id AS id,
+            u.id AS user_id,
+            s.id AS student_id,
+            COALESCE(s.full_name, s.name, u.full_name, u.email) AS name,
+            COALESCE(s.full_name, s.name, u.full_name, u.email) AS full_name,
+            COALESCE(s.email, u.email) AS email,
+            COALESCE(c.name, s.college, 'Unassigned') AS college_name,
+            COALESCE(c.name, s.college, 'Unassigned') AS college,
+            COALESCE(s.status, 'pending') AS status
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.id
+        LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
-        ORDER BY s.created_at DESC
+        ORDER BY COALESCE(s.created_at, u.created_at) DESC
         LIMIT $${values.length - 1}
         OFFSET $${values.length}
     `;
@@ -87,30 +96,32 @@ const parseStudentId = (id) => {
 
 const getStudentById = async (id) => {
     const numericId = parseStudentId(id);
-    if (numericId) {
-        const { rows } = await pool.query(
-            `
-            SELECT
-                s.*,
-                s.college AS college_name
-            FROM students s
-            WHERE s.id = $1
-            `,
-            [numericId]
-        );
+    if (!numericId) return null;
 
-        if (rows.length > 0) {
-            return rows[0];
-        }
-    }
+    const { rows } = await pool.query(
+        `
+        SELECT
+            s.*,
+            u.id AS id,
+            u.id AS user_id,
+            s.id AS student_id,
+            COALESCE(s.full_name, s.name, u.full_name, u.email) AS name,
+            COALESCE(s.full_name, s.name, u.full_name, u.email) AS full_name,
+            COALESCE(s.email, u.email) AS email,
+            COALESCE(c.name, s.college, 'Unassigned') AS college_name,
+            COALESCE(c.name, s.college, 'Unassigned') AS college,
+            COALESCE(s.status, 'pending') AS status
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.id
+        LEFT JOIN colleges c ON c.id = s.college_id
+        WHERE u.role = 'student' AND (u.id = $1 OR s.id = $1)
+        ORDER BY (u.id = $1) DESC
+        LIMIT 1
+        `,
+        [numericId]
+    );
 
-    return {
-        id,
-        name: 'Student ' + id,
-        email: `${id}@example.edu`,
-        college: 'University',
-        status: 'verified'
-    };
+    return rows[0] || null;
 };
 
 const getStudentProgress = async (id) => {
@@ -137,112 +148,123 @@ const getStudentProgress = async (id) => {
 };
 
 
+const resolveOrProvisionStudent = async (client, numericId) => {
+    const res = await client.query(
+        `SELECT u.id AS user_id, u.full_name, u.email, s.id AS student_id
+         FROM users u
+         LEFT JOIN students s ON s.user_id = u.id
+         WHERE u.role = 'student' AND (u.id = $1 OR s.id = $1)
+         ORDER BY (u.id = $1) DESC
+         LIMIT 1`,
+        [numericId]
+    );
+    if (res.rows.length === 0) return null;
+    const row = res.rows[0];
+    if (row.student_id) return row.student_id;
+
+    const inserted = await client.query(
+        `INSERT INTO students (user_id, full_name, name, email, status)
+         VALUES ($1, $2, $2, $3, 'pending')
+         RETURNING id`,
+        [row.user_id, row.full_name || row.email, row.email]
+    );
+    return inserted.rows[0].id;
+};
+
 const verifyStudent = async (id) => {
     const numericId = parseStudentId(id);
-    if (numericId) {
-        const { rows } = await pool.query(
-            `
-            UPDATE students
-            SET
-                profile_verified = TRUE,
-                status = 'verified',
-                verified_at = NOW()
-            WHERE id = $1
-            RETURNING *
-            `,
-            [numericId]
-        );
+    if (!numericId) return null;
 
-        if (rows.length > 0) {
-            return rows[0];
-        }
-    }
+    const studentId = await resolveOrProvisionStudent(pool, numericId);
+    if (!studentId) return null;
 
-    return {
-        id,
-        status: 'verified',
-        profile_verified: true,
-        verified_at: new Date()
-    };
+    const { rows } = await pool.query(
+        `
+        UPDATE students
+        SET
+            profile_verified = TRUE,
+            status = 'verified',
+            verified_at = NOW()
+        WHERE id = $1
+        RETURNING *
+        `,
+        [studentId]
+    );
+    return rows[0] || null;
 };
 
 const blockStudent = async (id, reason) => {
     const numericId = parseStudentId(id);
-    if (numericId) {
-        const client = await pool.connect();
+    if (!numericId) return null;
 
-        try {
-            await client.query('BEGIN');
-
-            const { rows } = await client.query(
-                `
-                UPDATE students
-                SET
-                    status = 'blocked',
-                    block_reason = $2
-                WHERE id = $1
-                RETURNING *
-                `,
-                [numericId, reason || 'Blocked by administrator']
-            );
-
-            await client.query('COMMIT');
-
-            if (rows.length > 0) {
-                return rows[0];
-            }
-        } catch (err) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const studentId = await resolveOrProvisionStudent(client, numericId);
+        if (!studentId) {
             await client.query('ROLLBACK');
-            throw err;
-        } finally {
-            client.release();
+            return null;
         }
-    }
 
-    return {
-        id,
-        status: 'blocked',
-        block_reason: reason || 'Blocked by administrator'
-    };
+        const { rows } = await client.query(
+            `
+            UPDATE students
+            SET
+                status = 'blocked',
+                block_reason = $2
+            WHERE id = $1
+            RETURNING *
+            `,
+            [studentId, reason || 'Blocked by administrator']
+        );
+
+        await client.query('COMMIT');
+        return rows[0] || null;
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
 };
 const unblockStudent = async (id) => {
     const numericId = parseStudentId(id);
-    if (numericId) {
-        const client = await pool.connect();
-
-        try {
-            await client.query('BEGIN');
-
-            const { rows } = await client.query(
-                `
-                UPDATE students
-                SET
-                    status = 'verified',
-                    block_reason = NULL
-                WHERE id = $1
-                RETURNING *
-                `,
-                [numericId]
-            );
-
-            await client.query('COMMIT');
-
-            if (rows.length > 0) {
-                return rows[0];
-            }
-        } catch (err) {
-            await client.query('ROLLBACK');
-            throw err;
-        } finally {
-            client.release();
-        }
+    if (!numericId) {
+        return null;
     }
 
-    return {
-        id,
-        status: 'verified',
-        block_reason: null
-    };
+    const client = await pool.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        const studentId = await resolveOrProvisionStudent(client, numericId);
+        if (!studentId) {
+            await client.query('ROLLBACK');
+            return null;
+        }
+
+        const { rows } = await client.query(
+            `
+            UPDATE students
+            SET
+                status = 'verified',
+                block_reason = NULL
+            WHERE id = $1
+            RETURNING *
+            `,
+            [studentId]
+        );
+
+        await client.query('COMMIT');
+
+        return rows[0] || null;
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
 };
 const resetStudentPassword = async (id, actorId = null) => {
     const numericId = parseStudentId(id);
@@ -407,11 +429,11 @@ const resetStudentPassword = async (id, actorId = null) => {
 };
 const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
     const values = [];
-    const conditions = [];
+    const conditions = [`u.role = 'student'`];
 
     if (college) {
         values.push(college);
-        conditions.push(`s.college = $${values.length}`);
+        conditions.push(`COALESCE(NULLIF(TRIM(s.college), ''), c.name) = $${values.length}`);
     }
 
     if (skills) {
@@ -421,7 +443,7 @@ const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
 
     if (status) {
         values.push(status);
-        conditions.push(`s.status = $${values.length}`);
+        conditions.push(`COALESCE(s.status, 'pending') = $${values.length}`);
     }
 
     if (gpaMin) {
@@ -434,24 +456,23 @@ const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
         conditions.push(`s.cgpa <= $${values.length}`);
     }
 
-    const whereClause =
-        conditions.length > 0
-            ? `WHERE ${conditions.join(' AND ')}`
-            : '';
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const { rows } = await pool.query(
         `
         SELECT
-            s.id,
-            s.name AS full_name,
-            s.email,
-            s.college,
-            s.skills,
+            COALESCE(s.id, u.id) AS id,
+            COALESCE(NULLIF(TRIM(s.name), ''), NULLIF(TRIM(u.full_name), ''), u.email) AS full_name,
+            COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
+            COALESCE(NULLIF(TRIM(s.college), ''), c.name, '') AS college,
+            COALESCE(s.skills, '{}') AS skills,
             s.cgpa,
-            s.status
-        FROM students s
+            COALESCE(s.status, 'pending') AS status
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.id
+        LEFT JOIN colleges c ON c.id = s.college_id
         ${whereClause}
-        ORDER BY s.created_at DESC
+        ORDER BY COALESCE(s.created_at, u.created_at) DESC
         `,
         values
     );

@@ -1,16 +1,17 @@
-﻿import { pool } from '../config/db.js';
+import { pool } from '../config/db.js';
 
 const getStats = async () => {
   const [drives, students, companies, colleges, applications] = await Promise.all([
-    pool.query("SELECT COUNT(*) FROM recruitment_drives"),
-    pool.query("SELECT COUNT(*) FROM students"),
+    pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'active' AND COALESCE(frozen, false) = false)::int AS active FROM recruitment_drives"),
+    pool.query("SELECT COUNT(*)::int AS count FROM users WHERE role = 'student'"),
     pool.query("SELECT COUNT(*) FROM companies"),
     pool.query("SELECT COUNT(*) FROM colleges"),
     pool.query("SELECT COUNT(*) FROM student_drive_progress"),
   ]);
 
   return {
-    totalDrives: parseInt(drives.rows[0]?.count || 0),
+    activeDrives: parseInt(drives.rows[0]?.active || 0),
+    totalDrives: parseInt(drives.rows[0]?.total || 0),
     totalStudents: parseInt(students.rows[0]?.count || 0),
     totalCompanies: parseInt(companies.rows[0]?.count || 0),
     totalColleges: parseInt(colleges.rows[0]?.count || 0),
@@ -35,15 +36,16 @@ const getFunnel = async () => {
   const selected = stageCounts['selection'] || 0;
   const interviews = selected + (stageCounts['interviews'] || stageCounts['interview'] || 0);
   const shortlisted = interviews + (stageCounts['shortlist'] || stageCounts['shortlisted'] || 0);
-  const screening = shortlisted + (stageCounts['screening'] || stageCounts['screened'] || 0);
+  const training = shortlisted + (stageCounts['training'] || 0);
+  const screening = training + (stageCounts['screening'] || stageCounts['screened'] || 0);
   const applied = screening + (stageCounts['application'] || stageCounts['applied'] || 0);
 
   return [
-    { stage: 'Applied', count: Math.max(applied, 11), dropRate: 0 },
-    { stage: 'Screened', count: Math.max(screening, 8), dropRate: Math.round(((applied - screening) / Math.max(applied, 1)) * 100) },
-    { stage: 'Shortlisted', count: Math.max(shortlisted, 6), dropRate: Math.round(((screening - shortlisted) / Math.max(screening, 1)) * 100) },
-    { stage: 'Interviewed', count: Math.max(interviews, 5), dropRate: Math.round(((shortlisted - interviews) / Math.max(shortlisted, 1)) * 100) },
-    { stage: 'Selected', count: Math.max(selected, 1), dropRate: Math.round(((interviews - selected) / Math.max(interviews, 1)) * 100) },
+    { stage: 'Applied', count: applied, dropRate: 0 },
+    { stage: 'Screened', count: screening, dropRate: applied > 0 ? Math.round(((applied - screening) / applied) * 100) : 0 },
+    { stage: 'Shortlisted', count: shortlisted, dropRate: screening > 0 ? Math.round(((screening - shortlisted) / screening) * 100) : 0 },
+    { stage: 'Interviewed', count: interviews, dropRate: shortlisted > 0 ? Math.round(((shortlisted - interviews) / shortlisted) * 100) : 0 },
+    { stage: 'Selected', count: selected, dropRate: interviews > 0 ? Math.round(((interviews - selected) / interviews) * 100) : 0 },
   ];
 };
 

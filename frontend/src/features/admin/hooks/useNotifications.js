@@ -54,7 +54,7 @@ export default function useNotifications() {
       const response = await getNotifications({
         tab: activeTab.toLowerCase(),
         search: search.trim() || undefined,
-        limit: 50,
+        limit: 1000,
       });
       const list = response?.notifications || (Array.isArray(response) ? response : []);
       if (response?.counts) {
