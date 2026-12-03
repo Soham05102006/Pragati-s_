@@ -1,5 +1,5 @@
 const AcademicDetails = ({ student, darkMode }) => (
-  <div className={`rounded-2xl border p-5 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+  <div className={`rounded-2xl border p-5 ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
     <h3 className={`text-sm font-semibold mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Academic Details</h3>
     <div className="grid grid-cols-2 gap-3">
       {[

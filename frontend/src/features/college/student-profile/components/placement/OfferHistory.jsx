@@ -35,7 +35,7 @@ export const OfferHistory = ({
   };
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Job Offers Secured</h3>
         <p className="text-xs text-gray-400">Offer designations, compensation packages, and action statuses</p>
@@ -54,13 +54,13 @@ export const OfferHistory = ({
               <div
                 key={offer.id || `${offer.company}-${index}`}
                 className={`p-4 sm:p-5 rounded-xl border flex flex-col justify-between gap-4 overflow-hidden ${darkMode
-                  ? 'bg-gradient-to-br from-[#1A1A1A] to-[#2D2D2D] border-[#3D3D3D]'
+                  ? 'bg-gradient-to-br from-[#080B12] to-[#111827] border-[#1E3A5F]'
                   : 'bg-gradient-to-br from-indigo-50/20 to-white border-indigo-100/60'
                   }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
                   <div className="space-y-1 min-w-0 flex-1">
-                    <span className={`text-[10px] font-bold uppercase tracking-wider block ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-500'}`}>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider block ${darkMode ? 'text-[#005BFF]' : 'text-indigo-500'}`}>
                       Offer Letter Issued
                     </span>
                     <h4 className={`text-base sm:text-lg font-bold break-words leading-tight ${darkMode ? 'text-white' : 'text-gray-800'}`}>
@@ -75,7 +75,7 @@ export const OfferHistory = ({
                   </div>
                 </div>
 
-                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-3 border-t border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100/60'}`}>
+                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-3 border-t border-b ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-100/60'}`}>
                   <div className="min-w-0">
                     <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
                       Compensation
@@ -88,7 +88,7 @@ export const OfferHistory = ({
                     type="button"
                     onClick={() => handleDownloadPDF(offer)}
                     disabled={isDownloading}
-                    className="inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl shrink-0 cursor-pointer shadow-sm transition-all active:scale-[0.98] w-full sm:w-auto bg-[#ff6d34] hover:bg-[#ff7d47] text-white disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl shrink-0 cursor-pointer shadow-sm transition-all active:scale-[0.98] w-full sm:w-auto bg-[#005BFF] hover:bg-[#ff7d47] text-white disabled:opacity-60"
                   >
                     {isDownloading ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />

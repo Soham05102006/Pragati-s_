@@ -288,7 +288,7 @@ export default function ProfileDetails({ profile }) {
 
             <div
               className={`w-full h-px mb-5 ${
-                darkMode ? "bg-[#3D3D3D]" : "bg-gray-100"
+                darkMode ? "bg-[#1E3A5F]" : "bg-gray-100"
               }`}
             />
 

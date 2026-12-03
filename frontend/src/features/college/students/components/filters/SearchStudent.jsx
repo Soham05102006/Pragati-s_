@@ -12,7 +12,7 @@ const SearchStudent = ({ value, onChange, darkMode }) => (
       onChange={(e) => onChange(e.target.value)}
       className={`pl-9 pr-4 h-10 w-full md:w-72 rounded-xl text-sm outline-none ${
         darkMode
-          ? 'bg-[#1A1A1A] border border-[#3D3D3D] text-gray-300 placeholder-gray-500 focus:border-[#ff6d34]'
+          ? 'bg-[#080B12] border border-[#1E3A5F] text-gray-300 placeholder-gray-500 focus:border-[#005BFF]'
           : 'bg-white border border-gray-200 text-gray-600 placeholder:text-gray-400 focus:border-blue-400'
       }`}
     />

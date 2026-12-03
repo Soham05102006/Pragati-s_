@@ -10,7 +10,7 @@ const CollegeFooter = ({ darkMode }) => {
         transition-all duration-300
         ${
           darkMode
-            ? "bg-[#1A1A1A] border-[#2D2D2D] text-gray-400"
+            ? "bg-[#080B12] border-[#111827] text-gray-400"
             : "bg-white border-gray-200 text-gray-500"
         }
       `}
@@ -22,15 +22,15 @@ const CollegeFooter = ({ darkMode }) => {
         </p>
 
         <div className="flex items-center gap-5">
-          <button className="hover:text-[#ff6d34] transition-colors">
+          <button className="hover:text-[#005BFF] transition-colors">
             Privacy Policy
           </button>
 
-          <button className="hover:text-[#ff6d34] transition-colors">
+          <button className="hover:text-[#005BFF] transition-colors">
             Terms & Conditions
           </button>
 
-          <button className="hover:text-[#ff6d34] transition-colors">
+          <button className="hover:text-[#005BFF] transition-colors">
             Help
           </button>
         </div>

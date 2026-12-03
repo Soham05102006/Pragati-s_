@@ -39,8 +39,8 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
   }, [safeStudent.placementStatus, safeStudent.placedAt, safeStudent.package, placements]);
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
-      <h3 className={`text-sm font-bold mb-4 pb-2 border-b ${darkMode ? 'text-white border-[#3D3D3D]' : 'text-gray-800 border-gray-50'}`}>Profile Summary</h3>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
+      <h3 className={`text-sm font-bold mb-4 pb-2 border-b ${darkMode ? 'text-white border-[#1E3A5F]' : 'text-gray-800 border-gray-50'}`}>Profile Summary</h3>
       <div className="space-y-4">
         <p className={`text-sm leading-relaxed ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
           {safeStudent.name || "This student"} is a dedicated {safeStudent.course || "N/A"} student specializing in {safeStudent.department || "N/A"}. 
@@ -50,8 +50,8 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           {/* Skill highlights */}
-          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100/60'}`}>
-            <div className="p-2 rounded-lg bg-[#ff6d34]/10 text-[#ff6d34] mt-0.5 shrink-0">
+          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100/60'}`}>
+            <div className="p-2 rounded-lg bg-[#005BFF]/10 text-[#005BFF] mt-0.5 shrink-0">
               <Code className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -61,7 +61,7 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
           </div>
 
           {/* Placement Status */}
-          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100/60'}`}>
+          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100/60'}`}>
             <div className="p-2 rounded-lg bg-[#00bea3]/10 text-[#00bea3] mt-0.5 shrink-0">
               <Briefcase className="w-4 h-4" />
             </div>
@@ -72,8 +72,8 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
           </div>
 
           {/* Project Highlights */}
-          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100/60'}`}>
-            <div className="p-2 rounded-lg bg-[#ff6d34]/10 text-[#ff6d34] mt-0.5 shrink-0">
+          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100/60'}`}>
+            <div className="p-2 rounded-lg bg-[#005BFF]/10 text-[#005BFF] mt-0.5 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -83,7 +83,7 @@ export const StudentOverview = ({ student, academics = [], placements = [], dark
           </div>
 
           {/* Internship Highlights */}
-          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100/60'}`}>
+          <div className={`flex items-start gap-3 p-3 rounded-xl border min-w-0 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100/60'}`}>
             <div className="p-2 rounded-lg bg-[#00bea3]/10 text-[#00bea3] mt-0.5 shrink-0">
               <Award className="w-4 h-4" />
             </div>

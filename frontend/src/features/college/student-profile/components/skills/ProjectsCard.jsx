@@ -3,7 +3,7 @@ import { ExternalLink, Code } from "lucide-react";
 
 export const ProjectsCard = ({ projects = [], darkMode }) => {
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Academic & Personal Projects</h3>
         <p className="text-xs text-gray-400">Applications built, tech stack utilized, and code bases</p>
@@ -18,7 +18,7 @@ export const ProjectsCard = ({ projects = [], darkMode }) => {
               key={proj.id}
               className={`p-5 rounded-xl border flex flex-col justify-between gap-4 transition-all duration-200 ${
                 darkMode
-                  ? 'border-[#3D3D3D] bg-[#1A1A1A] hover:bg-[#2D2D2D]'
+                  ? 'border-[#1E3A5F] bg-[#080B12] hover:bg-[#111827]'
                   : 'border-gray-100 bg-slate-50/10 hover:bg-slate-50/30'
               }`}
             >
@@ -32,7 +32,7 @@ export const ProjectsCard = ({ projects = [], darkMode }) => {
                       rel="noopener noreferrer"
                       className={`p-1.5 rounded-lg border transition-colors flex-shrink-0 cursor-pointer ${
                         darkMode
-                          ? 'border-[#3D3D3D] bg-[#2D2D2D] text-gray-400 hover:text-[#ff6d34] hover:bg-[#3D3D3D]'
+                          ? 'border-[#1E3A5F] bg-[#111827] text-gray-400 hover:text-[#005BFF] hover:bg-[#1E3A5F]'
                           : 'border-gray-100 bg-white text-gray-400 hover:text-indigo-600 hover:bg-slate-50'
                       }`}
                     >
@@ -46,14 +46,14 @@ export const ProjectsCard = ({ projects = [], darkMode }) => {
               </div>
 
               {/* Tech Stack tags */}
-              <div className={`flex flex-wrap gap-1.5 pt-3 border-t ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-50'}`}>
+              <div className={`flex flex-wrap gap-1.5 pt-3 border-t ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-50'}`}>
                 {proj.techStack &&
                   proj.techStack.map((tech, idx) => (
                     <span
                       key={idx}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold ${
                         darkMode
-                          ? 'bg-[#ff6d34]/10 border border-[#ff6d34]/20 text-[#ff6d34]'
+                          ? 'bg-[#005BFF]/10 border border-[#005BFF]/20 text-[#005BFF]'
                           : 'bg-indigo-50/50 border border-indigo-100/30 text-indigo-600'
                       }`}
                     >

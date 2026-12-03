@@ -20,7 +20,7 @@ export const InterviewHistory = ({ placements = [], darkMode }) => {
   }, [placements]);
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Interview Log</h3>
         <p className="text-xs text-gray-400">Detailed records of interview rounds and feedback</p>
@@ -34,7 +34,7 @@ export const InterviewHistory = ({ placements = [], darkMode }) => {
             <div
               key={idx}
               className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${darkMode
-                ? 'border-[#3D3D3D] bg-[#1A1A1A] hover:bg-[#2D2D2D]'
+                ? 'border-[#1E3A5F] bg-[#080B12] hover:bg-[#111827]'
                 : 'border-gray-100/60 bg-slate-50/20 hover:bg-slate-50/50'
                 }`}
             >
@@ -44,8 +44,8 @@ export const InterviewHistory = ({ placements = [], darkMode }) => {
                   <span className="text-[10px] text-gray-400 font-semibold">• {round.jobRole}</span>
                 </div>
 
-                <div className={`text-xs font-bold flex items-center gap-1.5 ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-600'}`}>
-                  <HelpCircle className={`w-3.5 h-3.5 ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-500'}`} />
+                <div className={`text-xs font-bold flex items-center gap-1.5 ${darkMode ? 'text-[#005BFF]' : 'text-indigo-600'}`}>
+                  <HelpCircle className={`w-3.5 h-3.5 ${darkMode ? 'text-[#005BFF]' : 'text-indigo-500'}`} />
                   {round.roundName}
                 </div>
 

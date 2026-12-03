@@ -6,13 +6,13 @@ export default function ProfileCard({ title, children }) {
   return (
     <div className={`rounded-xl border overflow-hidden ${
       darkMode
-        ? "bg-[#2D2D2D] border-[#3D3D3D]"
+        ? "bg-[#111827] border-[#1E3A5F]"
         : "bg-white border-gray-100 shadow-sm"
     }`}>
       {title && (
         <div className={`border-b px-6 py-4 ${
           darkMode
-            ? "border-[#3D3D3D] bg-[#333333]"
+            ? "border-[#1E3A5F] bg-[#162238]"
             : "border-gray-100 bg-gray-50/50"
         }`}>
           <h3 className={`text-sm font-bold ${

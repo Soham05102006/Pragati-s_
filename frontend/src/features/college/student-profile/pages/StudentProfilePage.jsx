@@ -115,7 +115,7 @@ export const StudentProfilePage = () => {
 
   if (isLoading) {
     return (
-      <div className={`p-6 min-h-screen flex items-center justify-center ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
+      <div className={`p-6 min-h-screen flex items-center justify-center ${darkMode ? 'bg-[#080B12]' : 'bg-gray-50'}`}>
         <LoadingSpinner darkMode={darkMode} />
       </div>
     );
@@ -123,7 +123,7 @@ export const StudentProfilePage = () => {
 
   if (isError) {
     return (
-      <div className={`p-6 min-h-screen flex flex-col items-center justify-center gap-4 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
+      <div className={`p-6 min-h-screen flex flex-col items-center justify-center gap-4 ${darkMode ? 'bg-[#080B12]' : 'bg-gray-50'}`}>
         <ErrorState
           darkMode={darkMode}
           message={profileError}
@@ -131,7 +131,7 @@ export const StudentProfilePage = () => {
         />
         <button
           onClick={() => navigate("/college/student-performance")}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border border-gray-300 dark:border-[#3D3D3D] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2D2D2D] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border border-gray-300 dark:border-[#1E3A5F] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#111827] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Students List
@@ -141,7 +141,7 @@ export const StudentProfilePage = () => {
   }
 
   return (
-    <div className={`p-6 min-h-screen flex flex-col gap-4 sm:gap-6 w-full max-w-full min-w-0 transition-colors duration-300 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
+    <div className={`p-6 min-h-screen flex flex-col gap-4 sm:gap-6 w-full max-w-full min-w-0 transition-colors duration-300 ${darkMode ? 'bg-[#080B12]' : 'bg-gray-50'}`}>
       {/* Back Button & Header */}
       <div className="flex items-center gap-3">
         <button
@@ -150,7 +150,7 @@ export const StudentProfilePage = () => {
           aria-label="Back"
           className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border shrink-0 flex items-center justify-center shadow-xs cursor-pointer transition-colors ${
             darkMode
-              ? 'bg-[#2D2D2D] border-[#3D3D3D] text-gray-400 hover:text-white hover:bg-[#3D3D3D]'
+              ? 'bg-[#111827] border-[#1E3A5F] text-gray-400 hover:text-white hover:bg-[#1E3A5F]'
               : 'bg-white border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-slate-50'
           }`}
         >
@@ -164,7 +164,7 @@ export const StudentProfilePage = () => {
 
       {/* Tab pill-capsule switcher (horizontally scrollable on mobile) */}
       <div className="w-full max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className={`flex rounded-xl p-1 gap-1 w-max border min-w-full sm:min-w-0 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-gray-100 border-gray-200/40'}`}>
+        <div className={`flex rounded-xl p-1 gap-1 w-max border min-w-full sm:min-w-0 ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-gray-100 border-gray-200/40'}`}>
           {PROFILE_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -172,8 +172,8 @@ export const StudentProfilePage = () => {
               className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-all ${
                 activeTab === tab.id
                   ? darkMode
-                    ? "bg-[#3D3D3D] text-[#ff6d34] shadow-sm font-bold"
-                    : "bg-white text-[#ff6d34] shadow-sm font-bold"
+                    ? "bg-[#1E3A5F] text-[#005BFF] shadow-sm font-bold"
+                    : "bg-white text-[#005BFF] shadow-sm font-bold"
                   : darkMode
                     ? "text-gray-400 hover:text-white"
                     : "text-gray-500 hover:text-gray-900"

@@ -10,10 +10,10 @@ export const AttendanceCard = ({ attendancePercent = 0, darkMode }) => {
 
   const isNotRecorded = !attendancePercent || attendancePercent === "Not recorded" || attendancePercent === 0 || attendancePercent === "0%";
 
-  let trackColor = darkMode ? "bg-[#ff6d34]" : "bg-indigo-600";
+  let trackColor = darkMode ? "bg-[#005BFF]" : "bg-indigo-600";
   let statusText = "Excellent";
   let statusDesc = "Maintained excellent class presence.";
-  let statusBadge = darkMode ? "bg-[#ff6d34]/10 text-[#ff6d34] border-[#ff6d34]/30" : "bg-indigo-50 text-indigo-700 border-indigo-100/80";
+  let statusBadge = darkMode ? "bg-[#005BFF]/10 text-[#005BFF] border-[#005BFF]/30" : "bg-indigo-50 text-indigo-700 border-indigo-100/80";
 
   if (isNotRecorded) {
     trackColor = darkMode ? "bg-gray-600" : "bg-gray-300";
@@ -38,11 +38,11 @@ export const AttendanceCard = ({ attendancePercent = 0, darkMode }) => {
   }
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="flex justify-between items-start gap-4">
         <div className="space-y-1">
-          <div className={`flex items-center gap-2 ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-600'}`}>
-            <Users className={`w-5 h-5 ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-500'}`} />
+          <div className={`flex items-center gap-2 ${darkMode ? 'text-[#005BFF]' : 'text-indigo-600'}`}>
+            <Users className={`w-5 h-5 ${darkMode ? 'text-[#005BFF]' : 'text-indigo-500'}`} />
             <span className="text-xs font-bold uppercase tracking-wider">Class Presence</span>
           </div>
           <h3 className={`text-2xl font-black ${darkMode ? 'text-white' : 'text-gray-900'}`}>Attendance</h3>
@@ -61,7 +61,7 @@ export const AttendanceCard = ({ attendancePercent = 0, darkMode }) => {
 
       {/* Progress Bar */}
       <div className="mt-5">
-        <div className={`w-full h-2.5 rounded-full overflow-hidden ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-100'}`}>
+        <div className={`w-full h-2.5 rounded-full overflow-hidden ${darkMode ? 'bg-[#080B12]' : 'bg-gray-100'}`}>
           <div
             style={{ width: `${clampedPercent}%` }}
             className={`h-full rounded-full transition-all duration-1000 shadow-sm ${trackColor}`}

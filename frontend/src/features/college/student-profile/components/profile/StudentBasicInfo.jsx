@@ -21,14 +21,14 @@ export const StudentBasicInfo = ({ student, darkMode }) => {
   ];
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
-      <h3 className={`text-sm font-bold mb-4 pb-2 border-b ${darkMode ? 'text-white border-[#3D3D3D]' : 'text-gray-800 border-gray-50'}`}>Personal Details</h3>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
+      <h3 className={`text-sm font-bold mb-4 pb-2 border-b ${darkMode ? 'text-white border-[#1E3A5F]' : 'text-gray-800 border-gray-50'}`}>Personal Details</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {fields.map((field, idx) => {
           const Icon = field.icon;
           return (
             <div key={idx} className="flex items-center gap-3 min-w-0">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D] text-gray-400' : 'bg-slate-50 border-slate-100 text-slate-500'}`}>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F] text-gray-400' : 'bg-slate-50 border-slate-100 text-slate-500'}`}>
                 <Icon className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0 flex-1">

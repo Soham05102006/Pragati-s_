@@ -14,10 +14,10 @@ import useChartContainer from "./useChartContainer";
 const CustomTooltip = ({ active, payload, label, darkMode }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className={`rounded-lg border p-2.5 shadow-lg ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D]' : 'border-gray-200 bg-white'}`}>
+    <div className={`rounded-lg border p-2.5 shadow-lg ${darkMode ? 'border-[#1E3A5F] bg-[#111827]' : 'border-gray-200 bg-white'}`}>
       <p className={`text-xs font-semibold ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Semester {label}</p>
       <div className="space-y-1 mt-1 text-xs">
-        <p className={`font-medium ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-600'}`}>
+        <p className={`font-medium ${darkMode ? 'text-[#005BFF]' : 'text-indigo-600'}`}>
           SGPA: <span className={`font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{payload[0].value.toFixed(2)}</span>
         </p>
         <p className={`font-medium ${darkMode ? 'text-[#00bea3]' : 'text-emerald-600'}`}>
@@ -35,7 +35,7 @@ export const CGPATrendChart = ({ data = [], darkMode }) => {
   const chartData = calculateCumulativeCGPATrend(data);
 
   return (
-    <div className={`rounded-2xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Academic Progression</h3>
         <p className="text-xs text-gray-400">Comparing semester performance vs cumulative grade average</p>
@@ -54,15 +54,15 @@ export const CGPATrendChart = ({ data = [], darkMode }) => {
           >
             <defs>
               <linearGradient id="sgpaColor" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ff6d34" stopOpacity={0.15} />
-                <stop offset="95%" stopColor="#ff6d34" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="#005BFF" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#005BFF" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="cgpaColor" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#00bea3" stopOpacity={0.15} />
                 <stop offset="95%" stopColor="#00bea3" stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#3D3D3D" : "#F3F4F6"} vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={darkMode ? "#1E3A5F" : "#F3F4F6"} vertical={false} />
             <XAxis
               dataKey="semester"
               tick={{ fill: "#9CA3AF", fontSize: 11 }}
@@ -88,7 +88,7 @@ export const CGPATrendChart = ({ data = [], darkMode }) => {
             <Area
               type="monotone"
               dataKey="SGPA"
-              stroke="#ff6d34"
+              stroke="#005BFF"
               strokeWidth={2.5}
               fillOpacity={1}
               fill="url(#sgpaColor)"

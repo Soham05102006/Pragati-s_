@@ -4,7 +4,7 @@ import { formatDate } from "../../utils/studentProfileHelpers";
 
 export const Certifications = ({ certifications = [], darkMode }) => {
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Certifications</h3>
@@ -21,14 +21,14 @@ export const Certifications = ({ certifications = [], darkMode }) => {
               key={cert.id}
               className={`p-4 rounded-xl border transition-colors flex items-start justify-between gap-4 ${
                 darkMode
-                  ? 'border-[#3D3D3D]/60 bg-[#1A1A1A] hover:bg-[#2D2D2D]'
+                  ? 'border-[#1E3A5F]/60 bg-[#080B12] hover:bg-[#111827]'
                   : 'border-gray-100/60 bg-slate-50/20 hover:bg-slate-50/50'
               }`}
             >
               <div className="flex gap-3">
                 <div className={`w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0 ${
                   darkMode
-                    ? 'bg-[#1A1A1A] border-[#3D3D3D] text-[#00bea3]'
+                    ? 'bg-[#080B12] border-[#1E3A5F] text-[#00bea3]'
                     : 'bg-violet-50 border-violet-100 text-violet-600'
                 }`}>
                   <ShieldCheck className="w-5.5 h-5.5" />
@@ -55,7 +55,7 @@ export const Certifications = ({ certifications = [], darkMode }) => {
                   rel="noopener noreferrer"
                   className={`p-2 rounded-xl border transition-all cursor-pointer flex-shrink-0 ${
                     darkMode
-                      ? 'bg-[#2D2D2D] border-[#3D3D3D] text-gray-400 hover:bg-[#3D3D3D] hover:text-[#ff6d34]'
+                      ? 'bg-[#111827] border-[#1E3A5F] text-gray-400 hover:bg-[#1E3A5F] hover:text-[#005BFF]'
                       : 'bg-white border-gray-100 hover:bg-slate-100 hover:text-indigo-600 text-gray-400'
                   }`}
                 >

@@ -34,7 +34,7 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
   const totalApplications = placements.length;
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div>
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Application Funnel</h3>
         <p className="text-xs text-gray-400">Status breakdown of applied companies</p>
@@ -68,9 +68,9 @@ export const PlacementChart = ({ placements = [], darkMode }) => {
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   return (
-                    <div className={`rounded-lg p-2 border shadow-md text-xs ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+                    <div className={`rounded-lg p-2 border shadow-md text-xs ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
                       <span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{payload[0].name}:</span>{" "}
-                      <span className="font-bold text-[#ff6d34]">{payload[0].value}</span>
+                      <span className="font-bold text-[#005BFF]">{payload[0].value}</span>
                     </div>
                   );
                 }}

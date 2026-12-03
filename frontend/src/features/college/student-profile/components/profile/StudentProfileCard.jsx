@@ -13,10 +13,10 @@ export const StudentProfileCard = ({ student, darkMode }) => {
     : "S";
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col md:flex-row gap-5 sm:gap-6 items-center md:items-start justify-between ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col md:flex-row gap-5 sm:gap-6 items-center md:items-start justify-between ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
         {/* Avatar */}
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#ff6d34] to-[#00bea3] flex items-center justify-center text-white text-2xl font-black shadow-md">
+        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#005BFF] to-[#00bea3] flex items-center justify-center text-white text-2xl font-black shadow-md">
           {initials}
         </div>
 
@@ -41,11 +41,11 @@ export const StudentProfileCard = ({ student, darkMode }) => {
 
       {/* Metrics summary */}
       <div className="flex flex-wrap gap-4 mt-2 md:mt-0 shrink-0">
-        <div className={`text-center rounded-xl p-3 border min-w-24 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-orange-50/40 border-orange-100/60'}`}>
-          <span className="block text-2xl font-extrabold text-[#ff6d34]">{Number(safeStudent.cgpa || 0).toFixed(2)}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#ff6d34]">Overall CGPA</span>
+        <div className={`text-center rounded-xl p-3 border min-w-24 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-blue-50/40 border-blue-100/60'}`}>
+          <span className="block text-2xl font-extrabold text-[#005BFF]">{Number(safeStudent.cgpa || 0).toFixed(2)}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#005BFF]">Overall CGPA</span>
         </div>
-        <div className={`text-center rounded-xl p-3 border min-w-24 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-teal-50/40 border-teal-100/60'}`}>
+        <div className={`text-center rounded-xl p-3 border min-w-24 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-teal-50/40 border-teal-100/60'}`}>
           <span className={`block ${safeStudent.attendance === "Not recorded" ? "text-xs mt-2" : "text-2xl"} font-extrabold text-[#00bea3]`}>
             {safeStudent.attendance || "Not recorded"}
           </span>

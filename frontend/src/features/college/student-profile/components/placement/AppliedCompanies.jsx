@@ -4,7 +4,7 @@ import { formatDate } from "../../utils/studentProfileHelpers";
 
 export const AppliedCompanies = ({ placements = [], darkMode }) => {
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Job Applications</h3>
         <p className="text-xs text-gray-400">Companies applied to and active status updates</p>
@@ -21,7 +21,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
                 key={item.id || `${item.company}-${index}`}
                 className={`p-3.5 rounded-xl border flex flex-col gap-2.5 w-full min-w-0 ${
                   darkMode
-                    ? 'bg-[#1A1A1A] border-[#3D3D3D]'
+                    ? 'bg-[#080B12] border-[#1E3A5F]'
                     : 'bg-slate-50/50 border-slate-100'
                 }`}
               >
@@ -29,7 +29,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
                       darkMode
-                        ? 'bg-[#2D2D2D] border border-[#3D3D3D] text-[#ff6d34]'
+                        ? 'bg-[#111827] border border-[#1E3A5F] text-[#005BFF]'
                         : 'bg-indigo-50 border border-indigo-100 text-indigo-600'
                     }`}>
                       {item.company ? item.company[0] : "C"}
@@ -52,7 +52,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
                     <span>Package</span>
                     <span className={`font-bold ${darkMode ? 'text-[#00bea3]' : 'text-emerald-600'}`}>{item.ctc}</span>
                   </div>
-                  <div className="flex justify-between items-center text-gray-400 pt-1 border-t border-gray-100 dark:border-[#2D2D2D]">
+                  <div className="flex justify-between items-center text-gray-400 pt-1 border-t border-gray-100 dark:border-[#111827]">
                     <span>Applied Date</span>
                     <span className="font-medium text-gray-400">{formatDate(item.appliedDate)}</span>
                   </div>
@@ -65,7 +65,7 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
           <div className="hidden sm:block w-full max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[500px]">
               <thead>
-                <tr className={`border-b text-[10px] font-bold text-gray-400 uppercase tracking-wider ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-100'}`}>
+                <tr className={`border-b text-[10px] font-bold text-gray-400 uppercase tracking-wider ${darkMode ? 'border-[#1E3A5F]' : 'border-gray-100'}`}>
                   <th className="pb-3">Company</th>
                   <th className="pb-3">Role</th>
                   <th className="pb-3">CTC Package</th>
@@ -73,11 +73,11 @@ export const AppliedCompanies = ({ placements = [], darkMode }) => {
                   <th className="pb-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y text-xs ${darkMode ? 'divide-[#3D3D3D] text-gray-400' : 'divide-gray-50/50 text-gray-600'}`}>
+              <tbody className={`divide-y text-xs ${darkMode ? 'divide-[#1E3A5F] text-gray-400' : 'divide-gray-50/50 text-gray-600'}`}>
                 {placements.map((item, index) => (
-                  <tr key={item.id || `${item.company}-${index}`} className={`transition-colors ${darkMode ? 'hover:bg-[#1A1A1A]' : 'hover:bg-slate-50/20'}`}>
+                  <tr key={item.id || `${item.company}-${index}`} className={`transition-colors ${darkMode ? 'hover:bg-[#080B12]' : 'hover:bg-slate-50/20'}`}>
                     <td className={`py-3 font-semibold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${darkMode ? 'bg-[#1A1A1A] border border-[#3D3D3D] text-[#ff6d34]' : 'bg-indigo-50 border border-indigo-100/50 text-indigo-600'}`}>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${darkMode ? 'bg-[#080B12] border border-[#1E3A5F] text-[#005BFF]' : 'bg-indigo-50 border border-indigo-100/50 text-indigo-600'}`}>
                         {item.company ? item.company[0] : "C"}
                       </div>
                       <span className="truncate max-w-[140px]">{item.company}</span>

@@ -37,7 +37,7 @@ const ShortlistCard = ({ student, variant = "dashboard" }) => {
       <div
         className={`relative group cursor-pointer rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg h-full flex flex-col justify-between ${
           darkMode
-            ? "border-[#1F2A3D] bg-[#0D1119] hover:border-[#4D4D4D]"
+            ? "border-[#1F2A3D] bg-[#0D1119] hover:border-[#26364D]"
             : "border-slate-200 bg-white hover:border-[#1558C9]/30"
         }`}
       >
@@ -89,7 +89,7 @@ const ShortlistCard = ({ student, variant = "dashboard" }) => {
     <div
       className={`group flex h-full cursor-pointer flex-col rounded-2xl border px-5 py-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
         darkMode
-          ? "border-[#1F2A3D] bg-[#0D1119] hover:border-[#4D4D4D] hover:shadow-black/25"
+          ? "border-[#1F2A3D] bg-[#0D1119] hover:border-[#26364D] hover:shadow-black/25"
           : "border-slate-200 bg-white hover:border-[#1558C9]/30"
       }`}
     >

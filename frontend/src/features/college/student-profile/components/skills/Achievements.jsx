@@ -4,7 +4,7 @@ import { formatDate } from "../../utils/studentProfileHelpers";
 
 export const Achievements = ({ achievements = [], darkMode }) => {
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Achievements</h3>
         <p className="text-xs text-gray-400">Prizes won, merit awards, and accolades</p>
@@ -19,13 +19,13 @@ export const Achievements = ({ achievements = [], darkMode }) => {
               key={item.id}
               className={`p-4 rounded-xl border flex items-start gap-4 transition-all duration-200 ${
                 darkMode
-                  ? 'border-[#ff6d34]/30 bg-[#ff6d34]/5 hover:bg-[#ff6d34]/10'
+                  ? 'border-[#005BFF]/30 bg-[#005BFF]/5 hover:bg-[#005BFF]/10'
                   : 'border-amber-100 bg-amber-50/5 hover:bg-amber-50/15'
               }`}
             >
               <div className={`w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0 ${
                 darkMode
-                  ? 'bg-[#1A1A1A] border-[#ff6d34]/30 text-[#ff6d34]'
+                  ? 'bg-[#080B12] border-[#005BFF]/30 text-[#005BFF]'
                   : 'bg-amber-50 border-amber-200 text-amber-500 shadow-sm shadow-amber-50'
               }`}>
                 <Trophy className="w-5.5 h-5.5" />

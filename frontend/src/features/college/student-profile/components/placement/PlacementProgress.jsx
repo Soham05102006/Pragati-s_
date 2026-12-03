@@ -25,7 +25,7 @@ export const PlacementProgress = ({ studentStatus = "Eligible", darkMode }) => {
   }
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] w-full min-w-0 overflow-hidden ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4 sm:mb-6">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Placement Pipeline</h3>
         <p className="text-xs text-gray-400">Chronological stages of your placement lifecycle</p>
@@ -38,21 +38,21 @@ export const PlacementProgress = ({ studentStatus = "Eligible", darkMode }) => {
       ) : (
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           {/* Connector Line (Desktop) */}
-          <div className={`absolute top-[17px] left-8 right-8 h-0.5 hidden md:block z-0 ${darkMode ? 'bg-[#3D3D3D]' : 'bg-gray-100'}`} />
+          <div className={`absolute top-[17px] left-8 right-8 h-0.5 hidden md:block z-0 ${darkMode ? 'bg-[#1E3A5F]' : 'bg-gray-100'}`} />
 
           {steps.map((step, idx) => {
             const StepIcon = step.icon;
             const isCompleted = idx < activeIndex;
             const isActive = idx === activeIndex;
 
-            let circleClass = darkMode ? "border-[#3D3D3D] bg-[#2D2D2D] text-gray-500" : "border-gray-200 bg-white text-gray-400";
+            let circleClass = darkMode ? "border-[#1E3A5F] bg-[#111827] text-gray-500" : "border-gray-200 bg-white text-gray-400";
             let labelClass = "text-gray-400";
 
             if (isCompleted) {
-              circleClass = darkMode ? "border-[#ff6d34] bg-[#ff6d34] text-white" : "border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-100";
-              labelClass = darkMode ? "text-[#ff6d34] font-bold" : "text-indigo-600 font-bold";
+              circleClass = darkMode ? "border-[#005BFF] bg-[#005BFF] text-white" : "border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-100";
+              labelClass = darkMode ? "text-[#005BFF] font-bold" : "text-indigo-600 font-bold";
             } else if (isActive) {
-              circleClass = darkMode ? "border-[#00bea3] bg-[#2D2D2D] text-[#00bea3] animate-pulse border-2" : "border-indigo-600 bg-white text-indigo-600 animate-pulse border-2 shadow-sm shadow-indigo-50";
+              circleClass = darkMode ? "border-[#00bea3] bg-[#111827] text-[#00bea3] animate-pulse border-2" : "border-indigo-600 bg-white text-indigo-600 animate-pulse border-2 shadow-sm shadow-indigo-50";
               labelClass = darkMode ? "text-white font-bold" : "text-gray-800 font-bold";
             }
 

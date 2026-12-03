@@ -441,7 +441,7 @@ const CompanyJobPostingsPage = () => {
               title="Close"
               className={`absolute right-4 top-4 z-10 rounded-lg p-2 ${
                 darkMode
-                  ? "text-gray-300 hover:bg-[#3D3D3D]"
+                  ? "text-gray-300 hover:bg-[#1E3A5F]"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -481,7 +481,7 @@ const CompanyJobPostingsPage = () => {
               aria-label="Close company details"
               title="Close"
               className={`absolute right-4 top-4 z-10 rounded-lg p-2 ${
-                darkMode ? "text-gray-300 hover:bg-[#3D3D3D]" : "text-slate-600 hover:bg-slate-100"
+                darkMode ? "text-gray-300 hover:bg-[#1E3A5F]" : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               <X size={22} />
@@ -544,7 +544,7 @@ const CompanyJobPostingsPage = () => {
               title="Close"
               className={`absolute right-4 top-4 z-10 rounded-lg p-2 ${
                 darkMode
-                  ? "text-gray-300 hover:bg-[#3D3D3D]"
+                  ? "text-gray-300 hover:bg-[#1E3A5F]"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >

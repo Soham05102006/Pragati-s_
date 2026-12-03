@@ -8,20 +8,20 @@ export const AcademicTimeline = ({ academics = [], darkMode }) => {
   }, [academics]);
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] h-full ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-6">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Academic History</h3>
         <p className="text-xs text-gray-400">Timeline of term milestones and awards</p>
       </div>
 
-      <div className={`relative pl-6 border-l-2 space-y-6 ml-3.5 ${darkMode ? 'border-[#3D3D3D]' : 'border-slate-100'}`}>
+      <div className={`relative pl-6 border-l-2 space-y-6 ml-3.5 ${darkMode ? 'border-[#1E3A5F]' : 'border-slate-100'}`}>
         {sortedTerms.length === 0 ? (
           <div className="text-xs text-gray-400 pl-2">No historical terms logged.</div>
         ) : (
           sortedTerms.map((sem, index) => {
             const sgpa = parseFloat(sem.sgpa);
             let Icon = CheckCircle;
-            let iconColor = darkMode ? "bg-[#ff6d34]/10 border-[#ff6d34]/30 text-[#ff6d34]" : "bg-indigo-50 border-indigo-100 text-indigo-500";
+            let iconColor = darkMode ? "bg-[#005BFF]/10 border-[#005BFF]/30 text-[#005BFF]" : "bg-indigo-50 border-indigo-100 text-indigo-500";
             let milestone = "Completed successfully";
 
             if (sgpa >= 9.0) {
@@ -30,7 +30,7 @@ export const AcademicTimeline = ({ academics = [], darkMode }) => {
               milestone = "Dean's List Award";
             } else if (sgpa >= 8.5) {
               Icon = Award;
-              iconColor = darkMode ? "bg-[#ff6d34]/10 border-[#ff6d34]/30 text-[#ff6d34]" : "bg-emerald-50 border-emerald-200 text-emerald-500 shadow-sm shadow-emerald-50";
+              iconColor = darkMode ? "bg-[#005BFF]/10 border-[#005BFF]/30 text-[#005BFF]" : "bg-emerald-50 border-emerald-200 text-emerald-500 shadow-sm shadow-emerald-50";
               milestone = "Academic Distinction Honors";
             }
 

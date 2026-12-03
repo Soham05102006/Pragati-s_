@@ -41,8 +41,8 @@ export const AcademicPerformance = ({ academics = [], student = {}, darkMode }) 
       </div>
 
       {/* Board Examination & Prior Academic Credentials */}
-      <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b dark:border-[#3D3D3D] border-gray-100">
+      <div className={`rounded-2xl border p-4 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b dark:border-[#1E3A5F] border-gray-100">
           <div>
             <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Academic Qualifications & Backlogs Record</h3>
             <p className="text-xs text-gray-400">Secondary, senior secondary examination scores, and academic standing</p>
@@ -59,17 +59,17 @@ export const AcademicPerformance = ({ academics = [], student = {}, darkMode }) 
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {/* Class 10th */}
-          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'}`}>
+          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'}`}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Class 10th (Secondary)</span>
-              <Award className="w-4 h-4 text-[#ff6d34]" />
+              <Award className="w-4 h-4 text-[#005BFF]" />
             </div>
             <span className={`text-xl font-extrabold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{tenthScore}</span>
             <span className="text-[10px] text-gray-400 font-medium">Board Examination</span>
           </div>
 
           {/* Class 12th */}
-          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'}`}>
+          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'}`}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Class 12th (Higher Sec)</span>
               <GraduationCap className="w-4 h-4 text-[#00bea3]" />
@@ -79,7 +79,7 @@ export const AcademicPerformance = ({ academics = [], student = {}, darkMode }) 
           </div>
 
           {/* Total Backlogs */}
-          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'}`}>
+          <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'}`}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Backlogs</span>
               <Layers className="w-4 h-4 text-gray-400" />
@@ -92,7 +92,7 @@ export const AcademicPerformance = ({ academics = [], student = {}, darkMode }) 
           <div className={`p-4 rounded-xl border flex flex-col justify-between gap-2 ${
             activeBacklogs > 0
               ? darkMode ? 'bg-rose-500/10 border-rose-500/30' : 'bg-rose-50 border-rose-100'
-              : darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-slate-50 border-slate-100'
+              : darkMode ? 'bg-[#080B12] border-[#1E3A5F]' : 'bg-slate-50 border-slate-100'
           }`}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Active Backlogs</span>

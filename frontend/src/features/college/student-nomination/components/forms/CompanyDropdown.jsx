@@ -171,7 +171,7 @@ const CompanyDropdown = ({ value, onChange, error, disabled = false }) => {
     rounded-2xl border shadow-2xl overflow-hidden
     ${
       darkMode
-        ? "bg-[#1E1E1E] border-[#1F2A3D] shadow-black/50"
+        ? "bg-[#080B12] border-[#1F2A3D] shadow-black/50"
         : "bg-white border-slate-200 shadow-slate-200/80"
     }
   `;

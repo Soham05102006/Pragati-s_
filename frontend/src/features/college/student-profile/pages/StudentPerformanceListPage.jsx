@@ -348,7 +348,7 @@ export const StudentPerformanceListPage = () => {
           </p>
           <button
             onClick={handleResetFilters}
-            className="mt-4 px-4 py-2 bg-[#00A3FF] text-white text-xs font-semibold rounded-xl hover:bg-[#e85d2b] transition-colors cursor-pointer"
+            className="mt-4 px-4 py-2 bg-[#00A3FF] text-white text-xs font-semibold rounded-xl hover:bg-[#0047CC] transition-colors cursor-pointer"
           >
             Clear Filters
           </button>

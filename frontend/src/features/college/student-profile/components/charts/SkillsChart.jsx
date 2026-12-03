@@ -25,7 +25,7 @@ const CustomTooltip = ({ active, payload, darkMode }) => {
   if (!active || !payload?.length) return null;
   const data = payload[0].payload;
   return (
-    <div className={`rounded-lg border p-2 shadow-lg ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D]' : 'border-gray-200 bg-white'}`}>
+    <div className={`rounded-lg border p-2 shadow-lg ${darkMode ? 'border-[#1E3A5F] bg-[#111827]' : 'border-gray-200 bg-white'}`}>
       <p className={`text-xs font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{data.name}</p>
       <p className={`text-xs font-medium ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
         Proficiency: <span className="font-bold" style={{ color: data.color }}>{data.level}</span>
@@ -50,7 +50,7 @@ export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
   }).filter((s) => s.name);
 
   return (
-    <div className={`rounded-2xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.015)] ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="mb-4">
         <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Skill Proficiency</h3>
         <p className="text-xs text-gray-400">Technical skills rating comparison</p>
@@ -80,7 +80,7 @@ export const SkillsChart = ({ technicalSkills = [], darkMode }) => {
               tickLine={false}
               width={20}
             />
-            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "#3D3D3D" : "#F3F4F6", opacity: 0.4 }} />
+            <Tooltip content={<CustomTooltip darkMode={darkMode} />} cursor={{ fill: darkMode ? "#1E3A5F" : "#F3F4F6", opacity: 0.4 }} />
             <Bar dataKey="score" radius={[4, 4, 0, 0]} barSize={24}>
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.color} />

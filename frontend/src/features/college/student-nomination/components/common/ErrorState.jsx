@@ -59,7 +59,7 @@ const ErrorState = ({
             onClick={() => window.history.back()}
             className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
               darkMode
-                ? "border-[#1F2A3D] bg-[#222] text-gray-300 hover:text-white hover:bg-[#333]"
+                ? "border-[#1F2A3D] bg-[#111827] text-gray-300 hover:text-white hover:bg-[#1E3A5F]"
                 : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100 shadow-xs"
             }`}
           >

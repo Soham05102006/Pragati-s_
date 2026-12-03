@@ -12,9 +12,9 @@ export const CGPACard = ({ cgpa = 0.0, semestersCompleted = 0, darkMode }) => {
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   return (
-    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4 ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-100'}`}>
+    <div className={`rounded-2xl border p-6 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex items-center justify-between gap-4 ${darkMode ? 'bg-[#111827] border-[#1E3A5F]' : 'bg-white border-gray-100'}`}>
       <div className="space-y-2">
-        <div className={`flex items-center gap-2 ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-600'}`}>
+        <div className={`flex items-center gap-2 ${darkMode ? 'text-[#005BFF]' : 'text-indigo-600'}`}>
           <Award className="w-5 h-5" />
           <span className="text-xs font-bold uppercase tracking-wider">Overall Standing</span>
         </div>
@@ -32,7 +32,7 @@ export const CGPACard = ({ cgpa = 0.0, semestersCompleted = 0, darkMode }) => {
             cx="48"
             cy="48"
             r={radius}
-            stroke={darkMode ? "#3D3D3D" : "#F3F4F6"}
+            stroke={darkMode ? "#1E3A5F" : "#F3F4F6"}
             strokeWidth={strokeWidth}
             fill="transparent"
           />
@@ -51,7 +51,7 @@ export const CGPACard = ({ cgpa = 0.0, semestersCompleted = 0, darkMode }) => {
           />
           <defs>
             <linearGradient id="cgpaGradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ff6d34" />
+              <stop offset="0%" stopColor="#005BFF" />
               <stop offset="100%" stopColor="#00bea3" />
             </linearGradient>
           </defs>
@@ -59,7 +59,7 @@ export const CGPACard = ({ cgpa = 0.0, semestersCompleted = 0, darkMode }) => {
 
         {/* Floating text */}
         <div className="absolute text-center">
-          <span className={`block text-xl font-black leading-tight ${darkMode ? 'text-[#ff6d34]' : 'text-indigo-600'}`}>
+          <span className={`block text-xl font-black leading-tight ${darkMode ? 'text-[#005BFF]' : 'text-indigo-600'}`}>
             {normalizedCGPA.toFixed(2)}
           </span>
           <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">out of 10</span>

@@ -60,7 +60,7 @@ const CompanyFilter = ({
         className={`flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer transition-all duration-200 ease-out select-none
           ${
             darkMode
-              ? `border-[#1F2A3D] hover:border-[#4D4D4D] bg-[#0D1119] ${
+              ? `border-[#1F2A3D] hover:border-[#26364D] bg-[#0D1119] ${
                   isOpen ? "border-[#8FB4F5]/70 ring-4 ring-[#8FB4F5]/10" : ""
                 }`
               : `border-slate-300 hover:border-slate-400 bg-white ${
@@ -134,7 +134,7 @@ const CompanyFilter = ({
               [&::-webkit-scrollbar]:w-1.5
               ${
                 darkMode
-                  ? "[&::-webkit-scrollbar-track]:bg-[#0D1119] [&::-webkit-scrollbar-thumb]:bg-[#1F2A3D] hover:[&::-webkit-scrollbar-thumb]:bg-[#4D4D4D] [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#1F2A3D_#0D1119]"
+                  ? "[&::-webkit-scrollbar-track]:bg-[#0D1119] [&::-webkit-scrollbar-thumb]:bg-[#1F2A3D] hover:[&::-webkit-scrollbar-thumb]:bg-[#26364D] [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#1F2A3D_#0D1119]"
                   : "[&::-webkit-scrollbar-track]:bg-white [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [scrollbar-thin] [scrollbar-color:#e2e8f0_#ffffff]"
               }`}
           >
