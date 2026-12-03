@@ -10,7 +10,7 @@
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
 
-      <div className={`rounded-xl p-8 w-[400px] ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
+      <div className={`rounded-xl border p-8 w-[400px] ${darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-slate-200'}`}>
 
         <h2 className={`text-2xl font-bold mb-4 ${darkMode ? 'text-white' : ''}`}>
           Delete Job Posting

@@ -193,7 +193,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className={`rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-150'}`}>
+        <div className={`flex items-center justify-between px-6 py-4 border-b ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
           <h2 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
             {initialData ? "Edit Placement Drive" : "Create Placement Drive"}
           </h2>
@@ -208,7 +208,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
         </div>
 
         {/* Tabs navigation */}
-        <div className={`flex border-b px-6 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
+        <div className={`flex border-b px-6 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
           <button
             type="button"
             onClick={() => handleTabNavigation("details")}
@@ -458,7 +458,7 @@ const PlacementDriveForm = ({ isOpen, onClose, onSubmit, initialData, darkMode }
         </div>
 
         {/* Footer */}
-        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
+        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
           <div className="flex items-center gap-2">
             {activeTab !== "details" && (
               <button

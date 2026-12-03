@@ -30,7 +30,7 @@ const DriveDetails = ({ isOpen, onClose, drive, darkMode }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className={`rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200 ${darkMode ? 'bg-[#2D2D2D]' : 'bg-white'}`}>
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b shrink-0 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-150'}`}>
+        <div className={`flex items-center justify-between px-6 py-4 border-b shrink-0 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl font-extrabold text-lg flex items-center justify-center border shrink-0 ${darkMode ? 'bg-[#ff6d34]/20 text-[#ff6d34] border-[#ff6d34]/30' : 'bg-orange-50 text-[#ff7a00] border-orange-100'}`}>
               {enrichedDrive.company?.charAt(0)}
@@ -112,7 +112,7 @@ const DriveDetails = ({ isOpen, onClose, drive, darkMode }) => {
                   <Layers size={16} className={darkMode ? 'text-[#ff6d34]' : 'text-[#ff7a00]'} />
                   <span>Hiring & Selection Process</span>
                 </h3>
-                <p className={`text-sm leading-relaxed p-4 rounded-xl border whitespace-pre-line ${darkMode ? 'text-gray-300 bg-[#1A1A1A] border-[#3D3D3D]' : 'text-gray-650 bg-gray-50 border-gray-100'}`}>
+                <p className={`text-sm leading-relaxed p-4 rounded-xl border whitespace-pre-line ${darkMode ? 'text-gray-300 bg-[#1A1A1A] border-[#3D3D3D]' : 'text-gray-600 bg-gray-50 border-gray-200'}`}>
                   {enrichedDrive.hiringProcess || "No specific details provided."}
                 </p>
               </div>
@@ -123,7 +123,7 @@ const DriveDetails = ({ isOpen, onClose, drive, darkMode }) => {
                   <Award size={16} className={darkMode ? 'text-[#ff6d34]' : 'text-[#ff7a00]'} />
                   <span>Academic Eligibility & Skills</span>
                 </h3>
-                <div className={`p-5 border rounded-xl space-y-4 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-white'}`}>
+                <div className={`p-5 border rounded-xl space-y-4 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-white'}`}>
                   <EligibilityCriteria
                     eligibility={enrichedDrive.eligibility}
                     isEditable={false}
@@ -134,7 +134,7 @@ const DriveDetails = ({ isOpen, onClose, drive, darkMode }) => {
             </div>
 
             {/* Right Col (1/3 width): Timeline & Rounds */}
-            <div className={`space-y-6 border-t lg:border-t-0 lg:border-l pt-6 lg:pt-0 lg:pl-6 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-150'}`}>
+            <div className={`space-y-6 border-t lg:border-t-0 lg:border-l pt-6 lg:pt-0 lg:pl-6 ${darkMode ? 'border-[#3D3D3D]' : 'border-gray-200'}`}>
               {/* Interview Rounds status */}
               <div className="space-y-3">
                 <InterviewRounds
@@ -161,7 +161,7 @@ const DriveDetails = ({ isOpen, onClose, drive, darkMode }) => {
         </div>
 
         {/* Footer */}
-        <div className={`flex items-center justify-end px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
+        <div className={`flex items-center justify-end px-6 py-4 border-t shrink-0 rounded-b-2xl ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
           <button
             onClick={onClose}
             className={`px-5 py-2.5 text-sm font-semibold border rounded-lg transition-colors ${darkMode ? 'text-gray-300 bg-[#2D2D2D] border-[#3D3D3D] hover:bg-[#1A1A1A]' : 'text-gray-700 bg-white border-gray-200 hover:bg-gray-50'}`}

@@ -349,7 +349,7 @@ const CompanyJobPostingsPage = () => {
 
       {/* Filters */}
 
-      <div className={`rounded-2xl shadow-sm p-4 sm:p-6 mb-8 ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
+      <div className={`rounded-2xl border shadow-sm p-4 sm:p-6 mb-8 ${darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-slate-200'}`}>
 
         <h2 className={`text-xl font-semibold mb-5 ${darkMode ? 'text-white' : ''}`}>
           Search & Filters
@@ -470,8 +470,8 @@ const CompanyJobPostingsPage = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Company details"
-            className={`relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl ${
-              darkMode ? "bg-[#151d30] border border-slate-800" : "bg-white"
+            className={`relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border shadow-2xl ${
+              darkMode ? "bg-[#151d30] border-slate-800" : "bg-white border-slate-200"
             }`}
             onClick={(event) => event.stopPropagation()}
           >

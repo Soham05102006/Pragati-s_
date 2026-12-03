@@ -630,7 +630,7 @@ export const ReportsPage = () => {
                 <button
                   type="button"
                   onClick={() => setIsGenModalOpen(false)}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-300 border border-[#3D3D3D]' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
+                  className={`px-4 py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${darkMode ? 'bg-[#2D2D2D] hover:bg-[#1A1A1A] text-gray-300 border-[#3D3D3D]' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'}`}
                 >
                   Cancel
                 </button>

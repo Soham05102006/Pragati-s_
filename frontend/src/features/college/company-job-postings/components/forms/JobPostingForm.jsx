@@ -251,7 +251,7 @@ const handleDepartmentChange = (departmentId) => {
   };
 
   return (
-    <div className={`rounded-xl shadow-md p-6 ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
+    <div className={`rounded-xl border shadow-md p-6 ${darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-slate-200'}`}>
       <h2 className={`text-xl font-bold mb-6 ${darkMode ? 'text-white' : ''}`}>
         {editingJob ? "Edit Job Posting" : "Create Job Posting"}
       </h2>
@@ -265,11 +265,11 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="Job Role"
             value={formData.role}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-                : 'border'
-            } ${errors.role ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.role ? "border-red-500" : ""}`}
           />
 
           {errors.role && (
@@ -285,10 +285,10 @@ const handleDepartmentChange = (departmentId) => {
   name="company"
   value={formData.company_id}
   onChange={handleCompanyChange}
-  className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+  className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
     darkMode
       ? 'bg-[#0b1220] border-slate-800 text-white'
-      : 'bg-white border'
+      : 'bg-white border-slate-300'
   }`}
 >
 
@@ -371,11 +371,11 @@ const handleDepartmentChange = (departmentId) => {
     placeholder="Location"
     value={formData.location}
     onChange={handleChange}
-    className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+    className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
       darkMode
         ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-        : 'border'
-    } ${errors.location ? "border-red-500" : darkMode ? '' : "border"}`}
+        : 'bg-white border-slate-300'
+    } ${errors.location ? "border-red-500" : ""}`}
   />
 
   {errors.location && (
@@ -392,11 +392,11 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="Package (e.g., 12 LPA)"
             value={formData.package}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-                : 'border'
-            } ${errors.package ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.package ? "border-red-500" : ""}`}
           />
 
           {errors.package && (
@@ -415,11 +415,11 @@ const handleDepartmentChange = (departmentId) => {
             placeholder="CGPA Limit (0-10)"
             value={formData.cgpa}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-                : 'border'
-            } ${errors.cgpa ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.cgpa ? "border-red-500" : ""}`}
           />
 
           {errors.cgpa && (
@@ -435,11 +435,11 @@ const handleDepartmentChange = (departmentId) => {
             name="batch"
             value={formData.batch}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white'
-                : 'bg-white border'
-            } ${errors.batch ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.batch ? "border-red-500" : ""}`}
           >
             <option value="">Select Batch</option>
             {BATCHES.map((b) => (
@@ -466,11 +466,11 @@ const handleDepartmentChange = (departmentId) => {
             name="deadline"
             value={formData.deadline}
             onChange={handleChange}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white'
-                : 'border'
-            } ${errors.deadline ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.deadline ? "border-red-500" : ""}`}
           />
 
           {errors.deadline && (
@@ -488,11 +488,11 @@ const handleDepartmentChange = (departmentId) => {
             value={formData.jobDescription}
             onChange={handleChange}
             rows={3}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-                : 'border'
-            } ${errors.jobDescription ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.jobDescription ? "border-red-500" : ""}`}
           />
 
           {errors.jobDescription && (
@@ -510,11 +510,11 @@ const handleDepartmentChange = (departmentId) => {
             value={formData.hiringProcess}
             onChange={handleChange}
             rows={3}
-            className={`w-full rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-blue-500 ${
               darkMode
                 ? 'bg-[#0b1220] border-slate-800 text-white placeholder-gray-500'
-                : 'border'
-            } ${errors.hiringProcess ? "border-red-500" : darkMode ? '' : "border"}`}
+                : 'bg-white border-slate-300'
+            } ${errors.hiringProcess ? "border-red-500" : ""}`}
           />
 
           {errors.hiringProcess && (

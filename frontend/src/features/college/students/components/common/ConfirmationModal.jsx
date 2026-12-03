@@ -1,6 +1,6 @@
 const ConfirmationModal = ({ title, message, onConfirm, onCancel, confirmLabel = "Confirm", danger = false, darkMode }) => (
   <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
-    <div className={`rounded-2xl p-6 w-full max-w-md shadow-xl ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+    <div className={`rounded-2xl border p-6 w-full max-w-md shadow-xl ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
       <h3 className={`text-lg font-bold mb-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>{title}</h3>
       <p className={`text-sm mb-6 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{message}</p>
       <div className="flex gap-3 justify-end">

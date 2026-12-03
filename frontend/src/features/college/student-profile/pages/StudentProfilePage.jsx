@@ -141,7 +141,7 @@ export const StudentProfilePage = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-full min-w-0">
+    <div className={`p-6 min-h-screen flex flex-col gap-4 sm:gap-6 w-full max-w-full min-w-0 transition-colors duration-300 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50'}`}>
       {/* Back Button & Header */}
       <div className="flex items-center gap-3">
         <button

@@ -279,10 +279,10 @@ const StudentDatabasePage = () => {
                 view === "table"
                   ? darkMode
                     ? "bg-[#1E293B] text-[#00A3FF] shadow-sm border border-[#1E3A5F]"
-                    : "bg-white text-blue-600 shadow-sm"
+                    : "bg-white text-blue-600 shadow-sm border border-gray-200"
                   : darkMode
-                    ? "text-gray-400 hover:text-[#00A3FF]"
-                    : "text-gray-500 hover:text-blue-600"
+                    ? "text-gray-400 hover:text-[#00A3FF] border border-transparent"
+                    : "text-gray-500 hover:text-blue-600 border border-transparent"
               }`}
             >
               Table
@@ -295,10 +295,10 @@ const StudentDatabasePage = () => {
                 view === "card"
                   ? darkMode
                     ? "bg-[#1E293B] text-[#00A3FF] shadow-sm border border-[#1E3A5F]"
-                    : "bg-white text-blue-600 shadow-sm"
+                    : "bg-white text-blue-600 shadow-sm border border-gray-200"
                   : darkMode
-                    ? "text-gray-400 hover:text-[#00A3FF]"
-                    : "text-gray-500 hover:text-blue-600"
+                    ? "text-gray-400 hover:text-[#00A3FF] border border-transparent"
+                    : "text-gray-500 hover:text-blue-600 border border-transparent"
               }`}
             >
               Cards

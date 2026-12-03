@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useOutletContext } from 'react-router-dom';
 import {
   Users, Briefcase, Building2, GraduationCap, BarChart2,
   FileText, User, Building, HelpCircle, Settings, Construction
@@ -20,24 +20,30 @@ const PAGE_META = {
 
 export default function PlaceholderPage() {
   const { pathname } = useLocation();
+  const outletContext = useOutletContext();
+  const darkMode = outletContext?.darkMode ?? false;
   const meta = PAGE_META[pathname] ?? { label: 'Coming Soon', icon: Construction, color: 'bg-gray-50 text-gray-400' };
   const Icon = meta.icon;
 
   return (
-    <div>
+    <div className="p-6 min-h-screen">
       {/* Breadcrumb */}
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">{meta.label}</h1>
-        <p className="text-xs text-gray-500 mt-0.5">Dashboard &rsaquo; {meta.label}</p>
+        <h1 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{meta.label}</h1>
+        <p className={`text-xs mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Dashboard &rsaquo; {meta.label}</p>
       </div>
 
       {/* Coming soon card */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm flex flex-col items-center justify-center py-24 px-6 text-center">
-        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-5 ${meta.color}`}>
+      <div className={`rounded-xl border shadow-sm flex flex-col items-center justify-center py-24 px-6 text-center ${
+        darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-gray-200'
+      }`}>
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-5 ${
+          darkMode ? 'bg-slate-800 text-blue-400' : meta.color
+        }`}>
           <Icon size={32} />
         </div>
-        <h2 className="text-xl font-bold text-gray-800 mb-2">{meta.label}</h2>
-        <p className="text-sm text-gray-500 max-w-sm">
+        <h2 className={`text-xl font-bold mb-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>{meta.label}</h2>
+        <p className={`text-sm max-w-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
           This section is under development. It will be available soon.
         </p>
       </div>

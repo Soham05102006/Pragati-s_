@@ -8,9 +8,9 @@ const JobPostingTable = ({
   darkMode,
 }) => {
   return (
-    <div className={`rounded-2xl shadow-sm overflow-hidden ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
+    <div className={`rounded-2xl border shadow-sm overflow-hidden ${darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-slate-200'}`}>
 
-      <div className={`border-b px-4 sm:px-6 py-4 ${darkMode ? 'border-slate-800' : ''}`}>
+      <div className={`border-b px-4 sm:px-6 py-4 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
 
         <h2 className={`text-xl font-semibold ${darkMode ? 'text-white' : 'text-slate-700'}`}>
           Job Postings

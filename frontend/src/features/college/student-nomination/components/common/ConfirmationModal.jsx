@@ -101,8 +101,8 @@ const ConfirmationModal = ({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className={`rounded-xl px-5 py-2.5 font-medium transition cursor-pointer ${
-              darkMode ? "bg-[#030407] text-gray-300 hover:bg-[#1F2A3D] border border-[#1F2A3D]" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            className={`rounded-xl border px-5 py-2.5 font-medium transition cursor-pointer ${
+              darkMode ? "bg-[#030407] text-gray-300 hover:bg-[#1F2A3D] border-[#1F2A3D]" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
             }`}
           >
             {cancelText}

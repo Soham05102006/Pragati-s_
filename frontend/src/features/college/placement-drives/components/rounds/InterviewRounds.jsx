@@ -73,7 +73,7 @@ const InterviewRounds = ({
 
       {/* Add round form */}
       {isEditable && (
-        <div className={`p-4 border rounded-xl space-y-3 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-150 bg-gray-50/50'}`}>
+        <div className={`p-4 border rounded-xl space-y-3 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50/50'}`}>
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
               Add New Round

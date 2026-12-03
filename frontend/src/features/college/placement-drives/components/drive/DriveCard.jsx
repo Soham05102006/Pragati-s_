@@ -5,10 +5,10 @@ import { formatDate } from "../../utils/placementDriveHelpers";
 
 const DriveCard = ({ drive, onView, onEdit, onDelete, darkMode }) => {
   return (
-    <div className={`rounded-2xl p-5 shadow-sm transition-all flex flex-col justify-between gap-5 h-full ${
+    <div className={`rounded-2xl p-5 shadow-sm border transition-all flex flex-col justify-between gap-5 h-full ${
       darkMode
-        ? 'bg-[#2D2D2D] border border-[#3D3D3D] hover:shadow-md hover:border-[#4D4D4D]'
-        : 'bg-white border border-gray-150 hover:shadow-md hover:border-gray-200'
+        ? 'bg-[#2D2D2D] border-[#3D3D3D] hover:shadow-md hover:border-[#4D4D4D]'
+        : 'bg-white border-gray-200 hover:shadow-md hover:border-gray-300'
     }`}>
       {/* Upper section */}
       <div className="space-y-4">

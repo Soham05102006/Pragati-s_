@@ -3,10 +3,10 @@ import DriveRow from "./DriveRow";
 
 const DriveTable = ({ drives = [], onView, onEdit, onDelete, darkMode }) => {
   return (
-    <div className={`w-full overflow-x-auto rounded-2xl shadow-sm ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-gray-150'}`}>
+    <div className={`w-full overflow-x-auto rounded-2xl shadow-sm border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
       <table className="w-full min-w-[700px] border-collapse text-left">
         <thead>
-          <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-gray-50/75 border-gray-150'}`}>
+          <tr className={`border-b ${darkMode ? 'bg-[#1A1A1A] border-[#3D3D3D]' : 'bg-gray-50/75 border-gray-200'}`}>
             <th className={`px-6 py-4 text-xs font-bold uppercase tracking-wider ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
               Company & Role
             </th>

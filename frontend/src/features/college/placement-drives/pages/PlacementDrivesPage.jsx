@@ -68,7 +68,7 @@ const PlacementDrivesPage = () => {
   // Loading / Error Handlers
   if (loading) {
     return (
-      <div className={`flex items-center justify-center min-h-1 ${darkMode ? 'bg-[#1A1A1A]' : ''}`}>
+      <div className={`flex items-center justify-center min-h-screen p-6 transition-colors duration-300 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
         <LoadingSpinner message="Loading placement drives data..." darkMode={darkMode} />
       </div>
     );
@@ -76,14 +76,16 @@ const PlacementDrivesPage = () => {
 
   if (error) {
     return (
-      <div className={`p-8 max-w-2xl mx-auto mt-10 ${darkMode ? 'bg-[#1A1A1A]' : ''}`}>
-        <ErrorState message={error} darkMode={darkMode} />
+      <div className={`min-h-screen p-6 transition-colors duration-300 ${darkMode ? 'bg-[#1A1A1A]' : 'bg-slate-100'}`}>
+        <div className={`p-8 max-w-2xl mx-auto mt-10 rounded-2xl border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
+          <ErrorState message={error} darkMode={darkMode} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`space-y-6 ${darkMode ? 'bg-[#1A1A1A] min-h-screen p-6' : ''}`}>
+    <div className={`min-h-screen p-6 space-y-6 transition-colors duration-300 ${darkMode ? 'bg-[#1A1A1A] text-white' : 'bg-slate-100 text-gray-900'}`}>
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -107,38 +109,38 @@ const PlacementDrivesPage = () => {
           title="Total Drives"
           value={statistics.totalDrives}
           icon={Building2}
-          colorClass="bg-orange-50 text-[#ff7a00]"
-          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-150"}
+          colorClass={darkMode ? "bg-[#ff6d34]/15 text-[#ff6d34]" : "bg-orange-50 text-[#ff7a00]"}
+          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-200"}
           darkMode={darkMode}
         />
         <DriveStatisticsCard
           title="Open Drives"
           value={statistics.openDrives}
           icon={CheckCircle2}
-          colorClass="bg-green-50 text-green-600"
-          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-150"}
+          colorClass={darkMode ? "bg-green-500/15 text-green-400" : "bg-green-50 text-green-600"}
+          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-200"}
           darkMode={darkMode}
         />
         <DriveStatisticsCard
           title="Upcoming Drives"
           value={statistics.upcomingDrives}
           icon={Calendar}
-          colorClass="bg-blue-50 text-blue-600"
-          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-150"}
+          colorClass={darkMode ? "bg-blue-500/15 text-blue-400" : "bg-blue-50 text-blue-600"}
+          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-200"}
           darkMode={darkMode}
         />
         <DriveStatisticsCard
           title="Completed Drives"
           value={statistics.completedDrives}
           icon={Award}
-          colorClass="bg-gray-50 text-gray-600"
-          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-150"}
+          colorClass={darkMode ? "bg-gray-700/40 text-gray-300" : "bg-gray-100 text-gray-600"}
+          borderClass={darkMode ? "border-[#3D3D3D]" : "border-gray-200"}
           darkMode={darkMode}
         />
       </div>
 
       {/* Search, Filter, and View Toggles Bar */}
-      <div className={`flex flex-col gap-4 p-5 rounded-2xl shadow-sm ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-gray-150'}`}>
+      <div className={`flex flex-col gap-4 p-5 rounded-2xl shadow-sm border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <SearchDrive searchTerm={searchTerm} setSearchTerm={setSearchTerm} darkMode={darkMode} />
 
@@ -161,7 +163,7 @@ const PlacementDrivesPage = () => {
             />
 
             {/* View Mode Switcher */}
-            <div className={`flex items-center border rounded-lg p-0.5 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-250 bg-gray-50'}`}>
+            <div className={`flex items-center border rounded-lg p-0.5 shrink-0 ${darkMode ? 'border-[#3D3D3D] bg-[#1A1A1A]' : 'border-gray-200 bg-gray-50'}`}>
               <button
                 onClick={() => setViewMode("table")}
                 className={`p-1.5 rounded-md transition-all ${viewMode === "table"
@@ -189,7 +191,7 @@ const PlacementDrivesPage = () => {
 
       {/* Main Content Area */}
       {filteredDrives.length === 0 ? (
-        <div className={`rounded-2xl py-12 px-4 shadow-sm ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white border border-gray-150'}`}>
+        <div className={`rounded-2xl py-12 px-4 shadow-sm border ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
           <EmptyState
             title="No Drives Found"
             message="We couldn't find any placement drives matching your search parameters. Try relaxing your filters."

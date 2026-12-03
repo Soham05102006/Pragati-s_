@@ -11,7 +11,7 @@
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
 
-      <div className={`rounded-xl shadow-lg w-full max-w-md p-6 ${darkMode ? 'bg-[#151d30] border border-slate-800' : 'bg-white'}`}>
+      <div className={`rounded-xl border shadow-lg w-full max-w-md p-6 ${darkMode ? 'bg-[#151d30] border-slate-800' : 'bg-white border-slate-200'}`}>
 
         <h2 className={`text-xl font-bold mb-3 ${darkMode ? 'text-white' : ''}`}>
           {title}

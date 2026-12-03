@@ -81,7 +81,7 @@ const CollegeLayout = () => {
         />
 
         {/* Main Section */}
-        <div className="flex min-w-0 flex-1 flex-col min-h-screen md:ml-64 md:h-screen md:overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col min-h-screen md:ml-67.5 md:h-screen md:overflow-hidden">
           {/* Page Content */}
           <main className="min-w-0 flex-1 pt-16 sm:pt-20 px-0 pb-0 overflow-y-auto overflow-x-hidden">
             <Outlet

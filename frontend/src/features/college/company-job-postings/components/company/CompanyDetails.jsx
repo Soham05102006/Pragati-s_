@@ -52,7 +52,7 @@ const CompanyDetails = ({ company, darkMode }) => {
   ];
 
   return (
-    <div className={`rounded-xl shadow-md p-6 sm:p-8 ${darkMode ? "bg-[#151d30] border border-slate-800" : "bg-white"}`}>
+    <div className={`rounded-xl border shadow-md p-6 sm:p-8 ${darkMode ? "bg-[#151d30] border-slate-800" : "bg-white border-slate-200"}`}>
       <div className="flex items-center gap-3 mb-7">
         <Building2 className={darkMode ? "text-blue-500" : "text-blue-600"} size={32} />
         <h1 className={`text-2xl sm:text-3xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>

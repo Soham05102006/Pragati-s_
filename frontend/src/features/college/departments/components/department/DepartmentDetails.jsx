@@ -9,10 +9,10 @@ const DepartmentDetails = ({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-start sm:items-center justify-center z-50 overflow-y-auto p-3 sm:p-4">
-      <div className={`rounded-xl shadow-lg w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D]' : 'bg-white'}`}>
+      <div className={`rounded-xl border shadow-lg w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D]' : 'bg-white border-gray-200'}`}>
 
         {/* Header */}
-        <div className={`flex justify-between items-center gap-3 border-b px-4 sm:px-6 py-4 sticky top-0 z-10 ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D]' : 'bg-white'}`}>
+        <div className={`flex justify-between items-center gap-3 border-b px-4 sm:px-6 py-4 sticky top-0 z-10 ${darkMode ? 'border-[#3D3D3D] bg-[#2D2D2D]' : 'border-gray-200 bg-white'}`}>
           <div className="min-w-0">
             <h2 className={`text-xl sm:text-2xl font-bold break-words ${darkMode ? 'text-white' : 'text-gray-900'}`}>
               Department Details

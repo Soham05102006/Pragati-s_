@@ -42,7 +42,7 @@ export const ConfirmationModal = ({
           <div className="flex items-center justify-end space-x-3">
             <button
               onClick={onCancel}
-              className={`px-4 py-2 text-sm font-semibold rounded-xl transition cursor-pointer ${darkMode ? 'bg-[#2D2D2D] border border-[#3D3D3D] text-gray-300 hover:bg-[#1A1A1A]' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
+              className={`px-4 py-2 text-sm font-semibold rounded-xl border transition cursor-pointer ${darkMode ? 'bg-[#2D2D2D] border-[#3D3D3D] text-gray-300 hover:bg-[#1A1A1A]' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'}`}
             >
               {cancelLabel}
             </button>
