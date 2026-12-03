@@ -446,15 +446,27 @@ export async function discoverHistoricalDemoData(client = pool) {
     : { rows: [] };
   const demoCourseIds = coursesRes.rows.map((c) => c.id);
 
+  const hasLegacyCreatedBy = await columnExists(client, "generated_reports", "legacy_created_by");
   const reportsRes = (await tableExists(client, "generated_reports"))
     ? await client.query(
-        `SELECT id, title, created_by
-         FROM generated_reports
-         WHERE title = 'Placement Summary 2025-26'
-           AND type = 'placement'
-           AND format = 'json'
-           AND created_by = $1
-         ORDER BY id`,
+        hasLegacyCreatedBy
+          ? `SELECT id, title, created_by, legacy_created_by
+             FROM generated_reports
+             WHERE title = 'Placement Summary 2025-26'
+               AND type = 'placement'
+               AND format = 'json'
+               AND (
+                 LOWER(COALESCE(legacy_created_by, '')) = LOWER($1)
+                 OR created_by::text = $1
+               )
+             ORDER BY id`
+          : `SELECT id, title, created_by
+             FROM generated_reports
+             WHERE title = 'Placement Summary 2025-26'
+               AND type = 'placement'
+               AND format = 'json'
+               AND created_by::text = $1
+             ORDER BY id`,
         [DEMO_COLLEGE_EMAIL]
       )
     : { rows: [] };
@@ -826,6 +838,361 @@ export async function cleanupHistoricalDemoSeeds(
       skippedDueToDependencies,
       protectedReferenceCounts: discovery.protectedReferenceCounts,
     };
+  } catch (error) {
+    if (manageTransaction) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        /* ignore rollback failure */
+      }
+    }
+    throw error;
+  }
+}
+
+/**
+ * Discovers confirmed automated-test leaked fixtures (e.g. Dyn College *, Consistency College *,
+ * College 1/2 Semantics *, Security Test College *, @pragati.test accounts, @acmesting.com test company)
+ * with zero deletion side effects. Never touches genuine users or Category B shared portal colleges.
+ */
+export async function discoverConfirmedTestFixtures(client = pool) {
+  const collegesRes = await client.query(
+    `SELECT id, name, user_id, status
+     FROM colleges
+     WHERE name ~* '^(Dyn College (Alpha|Beta)|Consistency College (Alpha|Beta)|College [12] Semantics|Security Test College)'
+     ORDER BY id`
+  );
+  const testCollegeIds = collegesRes.rows.map((c) => c.id);
+
+  const studentsRes = await client.query(
+    `SELECT id, user_id, college_id, status
+     FROM students
+     WHERE college_id = ANY($1::int[])
+        OR LOWER(email) LIKE '%@pragati.test'
+     ORDER BY id`,
+    [testCollegeIds]
+  );
+  const testStudentIds = studentsRes.rows.map((s) => s.id);
+
+  const companiesRes = await client.query(
+    `SELECT id, name, user_id
+     FROM companies
+     WHERE LOWER(email) LIKE '%@acmesting.com'
+     ORDER BY id`
+  );
+  const testCompanyIds = companiesRes.rows.map((c) => c.id);
+
+  const collegeOwnerAuthIds = collegesRes.rows.map((c) => c.user_id).filter(Boolean);
+  const authUsersRes = await client.query(
+    `SELECT au.id, au.role, u.id AS user_id
+     FROM auth_users au
+     LEFT JOIN users u ON u.auth_user_id = au.id
+     WHERE (
+       LOWER(au.email) LIKE '%@pragati.test'
+       OR au.email ~* '^(p4_|ttc|college_a_|college_b_|college1_|college2_|dyn_|consistency_)|_[0-9]{10,}'
+       OR au.id = ANY($1::int[])
+     )
+     AND au.id NOT IN (SELECT user_id FROM colleges WHERE id IN (1, 2, 3) AND user_id IS NOT NULL)
+     ORDER BY au.id`,
+    [collegeOwnerAuthIds]
+  );
+  const testAuthUserIds = authUsersRes.rows.map((a) => a.id);
+  const testUserIds = authUsersRes.rows.map((a) => a.user_id).filter(Boolean);
+
+  const mentorsRes = testUserIds.length
+    ? await client.query(
+        `SELECT id, user_id FROM mentors WHERE user_id = ANY($1::int[]) ORDER BY id`,
+        [testUserIds]
+      )
+    : { rows: [] };
+  const testMentorIds = mentorsRes.rows.map((m) => m.id);
+
+  const deptsRes = testCollegeIds.length
+    ? await client.query(
+        `SELECT id, college_id, name, code FROM departments WHERE college_id = ANY($1::int[]) ORDER BY id`,
+        [testCollegeIds]
+      )
+    : { rows: [] };
+  const testDeptIds = deptsRes.rows.map((d) => d.id);
+
+  const nomsRes = (testStudentIds.length || testCollegeIds.length || testCompanyIds.length)
+    ? await client.query(
+        `SELECT id FROM student_nominations
+         WHERE student_id = ANY($1::int[]) OR college_id = ANY($2::int[]) OR company_id = ANY($3::int[])
+         ORDER BY id`,
+        [testStudentIds, testCollegeIds, testCompanyIds]
+      )
+    : { rows: [] };
+
+  const shortlistsRes = (testStudentIds.length || testCollegeIds.length || testCompanyIds.length)
+    ? await client.query(
+        `SELECT id FROM shortlisted_students
+         WHERE student_id = ANY($1::int[]) OR college_id = ANY($2::int[]) OR company_id = ANY($3::int[])
+         ORDER BY id`,
+        [testStudentIds, testCollegeIds, testCompanyIds]
+      )
+    : { rows: [] };
+
+  const allowlists = {
+    demoStudentIds: testStudentIds,
+    demoCollegeIds: testCollegeIds,
+    demoCompanyIds: testCompanyIds,
+    demoUserIds: testUserIds,
+    demoUserAuthIds: testAuthUserIds,
+    demoAuthUserIds: testAuthUserIds,
+    demoDeptIds: testDeptIds,
+  };
+
+  // Blockers check: ensure ZERO non-test offers, generated_reports, or genuine colleges/students reference targets
+  const crossRefBlockers = [];
+  if (testCollegeIds.length) {
+    const r = await client.query(
+      `SELECT COUNT(*)::int AS cnt FROM generated_reports WHERE college_id = ANY($1::int[])`,
+      [testCollegeIds]
+    );
+    if (r.rows[0].cnt > 0) crossRefBlockers.push({ table: "generated_reports", count: r.rows[0].cnt });
+  }
+  if (testStudentIds.length || testCompanyIds.length) {
+    const r = await client.query(
+      `SELECT COUNT(*)::int AS cnt FROM offers WHERE student_id = ANY($1::int[]) OR company_id = ANY($2::int[])`,
+      [testStudentIds, testCompanyIds]
+    );
+    if (r.rows[0].cnt > 0) crossRefBlockers.push({ table: "offers", count: r.rows[0].cnt });
+  }
+  if (testUserIds.length) {
+    const r = await client.query(
+      `SELECT COUNT(*)::int AS cnt FROM students WHERE user_id = ANY($1::int[]) AND id <> ALL($2::int[])`,
+      [testUserIds, testStudentIds]
+    );
+    if (r.rows[0].cnt > 0) crossRefBlockers.push({ table: "non_test_students", count: r.rows[0].cnt });
+  }
+
+  return {
+    colleges: collegesRes.rows,
+    students: studentsRes.rows,
+    companies: companiesRes.rows,
+    mentors: mentorsRes.rows,
+    departments: deptsRes.rows,
+    nominations: nomsRes.rows,
+    shortlists: shortlistsRes.rows,
+    users: authUsersRes.rows.filter((a) => a.user_id != null).map((a) => ({ id: a.user_id, auth_user_id: a.id, role: a.role })),
+    authUsers: authUsersRes.rows.map((a) => ({ id: a.id, role: a.role })),
+    allowlists,
+    crossRefBlockers,
+    expectedCounts: {
+      colleges: collegesRes.rows.length,
+      students: studentsRes.rows.length,
+      companies: companiesRes.rows.length,
+      mentors: mentorsRes.rows.length,
+      departments: deptsRes.rows.length,
+      nominations: nomsRes.rows.length,
+      shortlists: shortlistsRes.rows.length,
+      users: testUserIds.length,
+      authUsers: testAuthUserIds.length,
+    },
+  };
+}
+
+/**
+ * Transactionally and idempotently deletes confirmed leaked automated-test fixtures
+ * in strict topological order, aborting on unexpected dependencies or count mismatches.
+ */
+export async function cleanupConfirmedTestFixtures(
+  client = pool,
+  { manageTransaction = true, expectedCounts = null } = {}
+) {
+  const discovery = await discoverConfirmedTestFixtures(client);
+
+  if (discovery.crossRefBlockers.length > 0) {
+    throw new Error(
+      `Cleanup aborted: unexpected non-test references found: ${JSON.stringify(discovery.crossRefBlockers)}`
+    );
+  }
+
+  if (expectedCounts) {
+    for (const [key, expectedVal] of Object.entries(expectedCounts)) {
+      if (discovery.expectedCounts[key] !== expectedVal) {
+        throw new Error(
+          `Cleanup aborted due to concurrent data drift on '${key}': expected ${expectedVal}, found ${discovery.expectedCounts[key]}`
+        );
+      }
+    }
+  }
+
+  const deletedCounts = {
+    shortlists: 0,
+    nominations: 0,
+    studentChildren: 0,
+    students: 0,
+    collegeChildren: 0,
+    departments: 0,
+    colleges: 0,
+    companies: 0,
+    mentorChildren: 0,
+    mentors: 0,
+    notifications: 0,
+    users: 0,
+    authUsers: 0,
+  };
+
+  if (manageTransaction) {
+    await client.query("BEGIN");
+  }
+
+  try {
+    const {
+      demoStudentIds: stuIds,
+      demoCollegeIds: colIds,
+      demoCompanyIds: compIds,
+      demoUserIds: usrIds,
+      demoAuthUserIds: authIds,
+      demoDeptIds: deptIds,
+    } = discovery.allowlists;
+    const mentorIds = discovery.mentors.map((m) => m.id);
+
+    if (stuIds.length || colIds.length || compIds.length) {
+      if (await tableExists(client, "shortlisted_students")) {
+        const r = await client.query(
+          `DELETE FROM shortlisted_students WHERE student_id = ANY($1::int[]) OR college_id = ANY($2::int[]) OR company_id = ANY($3::int[])`,
+          [stuIds, colIds, compIds]
+        );
+        deletedCounts.shortlists += r.rowCount || 0;
+      }
+      if (await tableExists(client, "student_nominations")) {
+        const r = await client.query(
+          `DELETE FROM student_nominations WHERE student_id = ANY($1::int[]) OR college_id = ANY($2::int[]) OR company_id = ANY($3::int[])`,
+          [stuIds, colIds, compIds]
+        );
+        deletedCounts.nominations += r.rowCount || 0;
+      }
+    }
+
+    if (stuIds.length) {
+      for (const tbl of [
+        "student_drive_progress",
+        "student_skills",
+        "student_academic_details",
+        "student_documents",
+        "student_profiles",
+        "student_projects",
+        "student_resumes",
+        "student_sessions",
+        "student_course_progress",
+        "student_course_enrollments",
+        "student_assessment_attempts",
+        "placement_interviews",
+        "interviews",
+        "job_applications",
+        "certificates",
+        "student_certifications",
+      ]) {
+        if (await tableExists(client, tbl)) {
+          const r = await client.query(`DELETE FROM ${tbl} WHERE student_id = ANY($1::int[])`, [stuIds]);
+          deletedCounts.studentChildren += r.rowCount || 0;
+        }
+      }
+      const delStu = await client.query(`DELETE FROM students WHERE id = ANY($1::int[])`, [stuIds]);
+      deletedCounts.students += delStu.rowCount || 0;
+    }
+
+    if (deptIds.length) {
+      for (const tbl of ["department_statistics", "department_courses", "college_courses"]) {
+        if (await tableExists(client, tbl)) {
+          const r = await client.query(`DELETE FROM ${tbl} WHERE department_id = ANY($1::int[])`, [deptIds]);
+          deletedCounts.collegeChildren += r.rowCount || 0;
+        }
+      }
+      const delDep = await client.query(`DELETE FROM departments WHERE id = ANY($1::int[])`, [deptIds]);
+      deletedCounts.departments += delDep.rowCount || 0;
+    }
+
+    if (colIds.length) {
+      for (const tbl of [
+        "analytics_dashboard",
+        "company_statistics",
+        "monthly_reports",
+        "placement_statistics",
+        "yearly_reports",
+        "college_stats",
+        "support_tickets",
+      ]) {
+        if (await tableExists(client, tbl)) {
+          const r = await client.query(`DELETE FROM ${tbl} WHERE college_id = ANY($1::int[])`, [colIds]);
+          deletedCounts.collegeChildren += r.rowCount || 0;
+        }
+      }
+      const delCol = await client.query(`DELETE FROM colleges WHERE id = ANY($1::int[])`, [colIds]);
+      deletedCounts.colleges += delCol.rowCount || 0;
+    }
+
+    if (compIds.length) {
+      const delComp = await client.query(`DELETE FROM companies WHERE id = ANY($1::int[])`, [compIds]);
+      deletedCounts.companies += delComp.rowCount || 0;
+    }
+
+    if (mentorIds.length) {
+      if (await tableExists(client, "mentor_admin_audit_logs")) {
+        const r = await client.query(`DELETE FROM mentor_admin_audit_logs WHERE mentor_id = ANY($1::int[])`, [mentorIds]);
+        deletedCounts.mentorChildren += r.rowCount || 0;
+      }
+      const delM = await client.query(`DELETE FROM mentors WHERE id = ANY($1::int[])`, [mentorIds]);
+      deletedCounts.mentors += delM.rowCount || 0;
+    }
+
+    if (usrIds.length || authIds.length) {
+      if (await tableExists(client, "notification_deliveries")) {
+        if (await tableExists(client, "admin_notifications")) {
+        await client.query(
+          `DELETE FROM admin_notifications WHERE specific_user_id = ANY($1::int[]) OR created_by = ANY($1::int[])`,
+          [usrIds]
+        );
+      }
+      if (await tableExists(client, "notifications")) {
+          await client.query(
+            `DELETE FROM notification_deliveries WHERE notification_id IN (
+               SELECT id FROM notifications WHERE user_id = ANY($1::int[]) OR sender_id = ANY($1::int[]) OR student_auth_user_id = ANY($2::int[])
+             )`,
+            [usrIds, authIds]
+          );
+        }
+        if (await columnExists(client, "notification_deliveries", "user_id")) {
+          await client.query(`DELETE FROM notification_deliveries WHERE user_id = ANY($1::int[])`, [usrIds]);
+        }
+      }
+      if (await tableExists(client, "admin_notifications")) {
+        await client.query(
+          `DELETE FROM admin_notifications WHERE specific_user_id = ANY($1::int[]) OR created_by = ANY($1::int[])`,
+          [usrIds]
+        );
+      }
+      if (await tableExists(client, "notifications")) {
+        const r = await client.query(
+          `DELETE FROM notifications WHERE user_id = ANY($1::int[]) OR sender_id = ANY($1::int[]) OR student_auth_user_id = ANY($2::int[])`,
+          [usrIds, authIds]
+        );
+        deletedCounts.notifications += r.rowCount || 0;
+      }
+      if ((await tableExists(client, "notification_preferences")) && (await columnExists(client, "notification_preferences", "user_id"))) {
+        await client.query(`DELETE FROM notification_preferences WHERE user_id = ANY($1::int[])`, [usrIds]);
+      }
+      if ((await tableExists(client, "college_profiles")) && (await columnExists(client, "college_profiles", "user_id"))) {
+        await client.query(`DELETE FROM college_profiles WHERE user_id = ANY($1::int[])`, [usrIds]);
+      }
+      if (usrIds.length) {
+        const delU = await client.query(`DELETE FROM users WHERE id = ANY($1::int[])`, [usrIds]);
+        deletedCounts.users += delU.rowCount || 0;
+      }
+      if (authIds.length) {
+        const delAu = await client.query(`DELETE FROM auth_users WHERE id = ANY($1::int[])`, [authIds]);
+        deletedCounts.authUsers += delAu.rowCount || 0;
+      }
+    }
+
+    if (manageTransaction) {
+      await client.query("COMMIT");
+    }
+
+    return { executed: true, deletedCounts, expectedBefore: discovery.expectedCounts };
   } catch (error) {
     if (manageTransaction) {
       try {

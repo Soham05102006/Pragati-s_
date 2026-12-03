@@ -35,14 +35,26 @@ test('DBI-002: courses vs training_courses synchronization', async () => {
     `All courses must have a training_courses projection (unbridged: ${JSON.stringify(missingCourses.rows)})`
   );
 
-  // 2. Verify course 29 specifically has source_mentor_course_id = 29
-  const c29tc = await pool.query(`
-    SELECT id, title, source_mentor_course_id, status
-    FROM training_courses
-    WHERE source_mentor_course_id = 29
-  `);
-  assert.strictEqual(c29tc.rows.length, 1, 'Course 29 must be present in training_courses');
-  assert.strictEqual(c29tc.rows[0].source_mentor_course_id, 29);
+  // 2. Verify an inserted course automatically bridges into training_courses via DB trigger
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`dbi002_${suffix}@pragati.test`])).rows[0].id;
+  const u = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'Bridge Mentor') RETURNING id`, [au, `dbi002_${suffix}@pragati.test`])).rows[0].id;
+  const m = (await pool.query(`INSERT INTO mentors (user_id, verified, status) VALUES ($1, true, 'approved') RETURNING id`, [u])).rows[0].id;
+  const c = (await pool.query(`INSERT INTO courses (title, description, mentor_id, status) VALUES ($1, 'desc', $2, 'published') RETURNING id`, [`Bridge Course ${suffix}`, m])).rows[0].id;
+  try {
+    const cTc = await pool.query(
+      `SELECT id, title, source_mentor_course_id, status FROM training_courses WHERE source_mentor_course_id = $1`,
+      [c]
+    );
+    assert.strictEqual(cTc.rows.length, 1, 'Inserted course must be bridged to training_courses');
+    assert.strictEqual(cTc.rows[0].source_mentor_course_id, c);
+  } finally {
+    await pool.query(`DELETE FROM training_courses WHERE source_mentor_course_id = $1`, [c]);
+    await pool.query(`DELETE FROM courses WHERE id = $1`, [c]);
+    await pool.query(`DELETE FROM mentors WHERE id = $1`, [m]);
+    await pool.query(`DELETE FROM users WHERE id = $1`, [u]);
+    await pool.query(`DELETE FROM auth_users WHERE id = $1`, [au]);
+  }
 
   // 3. Verify that original unlinked seed courses (1, 2, 3) preserve source_mentor_course_id IS NULL
   const seedCourses = await pool.query(`
@@ -171,20 +183,47 @@ test('DBI-012: mentor_projects relational linkage and ownership', async () => {
   assert.strictEqual(fkCheck.rows[0].foreign_table, 'users');
   assert.strictEqual(fkCheck.rows[0].foreign_column, 'id');
 
-  // 2. Verify listMentorProjectsFromDb works for numeric user ID (mentor user 11)
-  const projectsFor11 = await listMentorProjectsFromDb({ userId: 11 });
-  assert.ok(Array.isArray(projectsFor11));
-  assert.ok(projectsFor11.length >= 4, 'Must return projects for user 11');
-  for (const p of projectsFor11) {
-    assert.ok(
-      p.createdBy === '11' || p.mentorUserId === 11,
-      'Projects must match user 11 via createdBy or mentorUserId'
-    );
+  // 2. Verify listMentorProjectsFromDb works for isolated mentor user fixture
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`dbi012_${suffix}@pragati.test`])).rows[0].id;
+  const u = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'Proj Mentor') RETURNING id`, [au, `dbi012_${suffix}@pragati.test`])).rows[0].id;
+  const insertedProj = await insertMentorProjectToDb({
+    id: `dbi012_proj_${suffix}`,
+    title: `DBI-012 Project ${suffix}`,
+    status: 'Active',
+    description: 'Verification project',
+    createdBy: String(u),
+    mentorUserId: u,
+  });
+  try {
+    const projectsForUser = await listMentorProjectsFromDb({ userId: u });
+    assert.ok(Array.isArray(projectsForUser));
+    assert.ok(projectsForUser.length >= 1, 'Must return projects for created mentor user');
+    for (const p of projectsForUser) {
+      assert.ok(
+        p.createdBy === String(u) || p.mentorUserId === u,
+        'Projects must match created mentor user via createdBy or mentorUserId'
+      );
+    }
+  } finally {
+    await pool.query(`DELETE FROM mentor_projects WHERE id = $1`, [insertedProj.id]);
+    await pool.query(`DELETE FROM users WHERE id = $1`, [u]);
+    await pool.query(`DELETE FROM auth_users WHERE id = $1`, [au]);
   }
 
   // 3. Verify legacy string template projects (e.g. created_by = 'system') are preserved
-  const allProjects = await listMentorProjectsFromDb({ isAdmin: true });
-  assert.ok(allProjects.some(p => p.createdBy === 'system'), 'System projects must be preserved');
+  const sysProjId = `dbi012_sys_${suffix}`;
+  await pool.query(
+    `INSERT INTO mentor_projects (id, title, status, description, created_by, mentor_user_id)
+     VALUES ($1, $2, 'Active', 'System template project', 'system', NULL)`,
+    [sysProjId, `DBI-012 System Project ${suffix}`]
+  );
+  try {
+    const allProjects = await listMentorProjectsFromDb({ isAdmin: true });
+    assert.ok(allProjects.some(p => p.id === sysProjId && p.createdBy === 'system'), 'System projects must be preserved');
+  } finally {
+    await pool.query(`DELETE FROM mentor_projects WHERE id = $1`, [sysProjId]);
+  }
 });
 
 test('DBI-014: Notification recipient identity unification', async () => {
@@ -215,12 +254,22 @@ test('DBI-014: Notification recipient identity unification', async () => {
   `);
   assert.strictEqual(idxCheck.rows.length, 1, 'idx_notifications_user_id must exist');
 
-  // 3. Verify dashboardModel getNotifications returns results for user with notifications
-  const notifsForUser8 = await getDashboardNotifications(8);
-  assert.ok(Array.isArray(notifsForUser8));
-  assert.ok(notifsForUser8.length > 0, 'User 8 has notifications and must retrieve them');
-  for (const n of notifsForUser8) {
-    assert.ok(n.notificationId, 'Must have notificationId');
-    assert.ok(n.title, 'Must have title');
+  // 3. Verify dashboardModel getNotifications returns results for an isolated user with notification
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'student') RETURNING id`, [`dbi014_${suffix}@pragati.test`])).rows[0].id;
+  const u = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'student', 'Notif User') RETURNING id`, [au, `dbi014_${suffix}@pragati.test`])).rows[0].id;
+  await pool.query(`INSERT INTO notifications (user_id, title, message, type) VALUES ($1, $2, 'Body', 'announcement')`, [u, `DBI-014 Notice ${suffix}`]);
+  try {
+    const notifsForUser = await getDashboardNotifications(u);
+    assert.ok(Array.isArray(notifsForUser));
+    assert.ok(notifsForUser.length > 0, 'User with notifications must retrieve them');
+    for (const n of notifsForUser) {
+      assert.ok(n.notificationId, 'Must have notificationId');
+      assert.ok(n.title, 'Must have title');
+    }
+  } finally {
+    await pool.query(`DELETE FROM notifications WHERE user_id = $1`, [u]);
+    await pool.query(`DELETE FROM users WHERE id = $1`, [u]);
+    await pool.query(`DELETE FROM auth_users WHERE id = $1`, [au]);
   }
 });

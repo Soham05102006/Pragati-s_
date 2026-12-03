@@ -13,6 +13,8 @@ import {
   inspectCleanupTarget,
   discoverHistoricalDemoData,
   cleanupHistoricalDemoSeeds,
+  discoverConfirmedTestFixtures,
+  cleanupConfirmedTestFixtures,
 } from "../services/demoDataCleanup.service.js";
 
 function parseArgValue(prefix) {
@@ -25,6 +27,7 @@ async function main() {
   try {
     const target = await inspectCleanupTarget(client);
     const discovery = await discoverHistoricalDemoData(client);
+    const testFixtures = await discoverConfirmedTestFixtures(client);
 
     const summary = {
       target: {
@@ -45,6 +48,8 @@ async function main() {
         demoTrainingCourses: discovery.trainingCourses.length,
         demoGeneratedReports: discovery.generatedReports.length,
       },
+      confirmedTestFixturesCounts: testFixtures.expectedCounts,
+      confirmedTestFixturesBlockers: testFixtures.crossRefBlockers,
       protectedReferenceCounts: discovery.protectedReferenceCounts,
       fkDependenciesByParent: discovery.fkDependenciesByParent,
       cascadeRisks: discovery.cascadeRisks,
@@ -90,10 +95,17 @@ async function main() {
     }
 
     const result = await cleanupHistoricalDemoSeeds(client, { manageTransaction: true });
+    const fixtureResult = process.argv.includes("--include-test-fixtures")
+      ? await cleanupConfirmedTestFixtures(client, {
+          manageTransaction: true,
+          expectedCounts: testFixtures.expectedCounts,
+        })
+      : { executed: false, reason: "Pass --include-test-fixtures to also remove confirmed leaked test fixtures." };
     const postCheck = await discoverHistoricalDemoData(client);
+    const postFixtures = await discoverConfirmedTestFixtures(client);
 
     console.log("=== DEMO CLEANUP COMPLETED (TRANSACTIONAL) ===");
-    console.log(JSON.stringify({ target: summary.target, result, postCheckCounts: {
+    console.log(JSON.stringify({ target: summary.target, result, fixtureResult, postCheckCounts: {
       demoStudents: postCheck.students.length,
       demoColleges: postCheck.colleges.length,
       demoCompanies: postCheck.companies.length,
@@ -102,6 +114,7 @@ async function main() {
       demoAssessments: postCheck.assessments.length,
       demoTrainingCourses: postCheck.trainingCourses.length,
       protectedNotificationTemplates: postCheck.protectedReferenceCounts.notificationTemplates,
+      remainingTestFixtures: postFixtures.expectedCounts,
     } }, null, 2));
   } finally {
     client.release();

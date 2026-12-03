@@ -165,9 +165,9 @@ test('Access Control Hardening Simulation: revokes anon/authenticated/PUBLIC, en
       preClient.release();
     }
 
-    // Apply migration 078 and verify idempotent replay
+    // Apply migration 078+ and verify idempotent replay
     const run78 = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
-    assert.strictEqual(run78.completed, 1);
+    assert.strictEqual(run78.completed, migrationFiles.length - idx078);
     const replay = await runMigrations({ pool: simPool, files: migrationFiles, verify: true });
     assert.strictEqual(replay.completed, 0);
     assert.strictEqual(replay.skipped, migrationFiles.length);

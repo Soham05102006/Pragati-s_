@@ -1224,7 +1224,7 @@ test("Forum: POST /threads/:threadId/reply rejects empty content with 400", asyn
 
 test("Forum: POST /threads/:threadId/reply derives author and isMentor from server-verified identity", async () => {
   const baseUrl = await getStage2ServerUrl();
-  const studentToken = createTestJwt({ id: "u-student-4", name: "Real Student Name", role: "student" });
+  const studentToken = createTestJwt({ id: "u-student-mock", name: "Real Student Name", role: "student" });
   const res = await fetch(`${baseUrl}/api/v1/forum/threads/thread-1/reply`, {
     method: "POST",
     headers: {

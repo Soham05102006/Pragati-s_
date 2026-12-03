@@ -221,46 +221,57 @@ test('DBI-004: training.controller.js real PostgreSQL operations (create, list, 
   assert.strictEqual(resCreateVal.statusCode, 400);
 
   // 3. createCourse persists course in PostgreSQL and bridges to training_courses
-  const uniqueTitle = `Test DBI-004 Automated Course ${Date.now()}`;
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`dbi004_${suffix}@pragati.test`])).rows[0].id;
+  const mentorUid = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'Lead Mentor') RETURNING id`, [au, `dbi004_${suffix}@pragati.test`])).rows[0].id;
+  const mentorId = (await pool.query(`INSERT INTO mentors (user_id, verified, status) VALUES ($1, true, 'approved') RETURNING id`, [mentorUid])).rows[0].id;
+  const uniqueTitle = `Test DBI-004 Automated Course ${suffix}`;
   const resCreate = createMockRes();
-  await createCourse({
-    user: { id: 1, name: 'Lead Mentor', role: 'mentor' },
-    body: {
-      title: uniqueTitle,
-      description: 'Automated test verification course',
-      modules: [{ title: 'Module 1', content: 'Introduction' }],
-      assignments: [{ title: 'Assignment 1', problemStatement: 'Solve this' }]
+  let createdCourseId;
+  try {
+    await createCourse({
+      user: { id: mentorId, userId: mentorUid, name: 'Lead Mentor', role: 'mentor' },
+      body: {
+        title: uniqueTitle,
+        description: 'Automated test verification course',
+        modules: [{ title: 'Module 1', content: 'Introduction' }],
+        assignments: [{ title: 'Assignment 1', problemStatement: 'Solve this' }]
+      }
+    }, resCreate);
+
+    assert.strictEqual(resCreate.statusCode, 201);
+    assert.strictEqual(resCreate.body.success, true);
+    assert.strictEqual(resCreate.body.course.title, uniqueTitle);
+    createdCourseId = resCreate.body.course.id;
+    assert.ok(createdCourseId, 'New course should receive a database ID');
+
+    // Verify presence in PostgreSQL courses table
+    const checkCourse = await pool.query('SELECT id, title, mentor_id FROM courses WHERE id = $1', [createdCourseId]);
+    assert.strictEqual(checkCourse.rows.length, 1);
+    assert.strictEqual(checkCourse.rows[0].title, uniqueTitle);
+
+    // Verify bridge in training_courses table
+    const checkTc = await pool.query('SELECT id, title, source_mentor_course_id FROM training_courses WHERE source_mentor_course_id = $1', [createdCourseId]);
+    assert.strictEqual(checkTc.rows.length, 1);
+    assert.strictEqual(checkTc.rows[0].source_mentor_course_id, createdCourseId);
+
+    // 4. submitAssignment validation (404 for non-existent course)
+    const resSubmit404 = createMockRes();
+    await submitAssignment({
+      user: { id: mentorUid, role: 'student' },
+      body: { courseId: 999999999, assignmentId: 'assignment-1', submissionContent: 'My solution' }
+    }, resSubmit404);
+    assert.strictEqual(resSubmit404.statusCode, 404);
+    assert.strictEqual(resSubmit404.body.error, 'Course not found');
+  } finally {
+    if (createdCourseId) {
+      await pool.query('DELETE FROM training_courses WHERE source_mentor_course_id = $1', [createdCourseId]);
+      await pool.query('DELETE FROM courses WHERE id = $1', [createdCourseId]);
     }
-  }, resCreate);
-
-  assert.strictEqual(resCreate.statusCode, 201);
-  assert.strictEqual(resCreate.body.success, true);
-  assert.strictEqual(resCreate.body.course.title, uniqueTitle);
-  const createdCourseId = resCreate.body.course.id;
-  assert.ok(createdCourseId, 'New course should receive a database ID');
-
-  // Verify presence in PostgreSQL courses table
-  const checkCourse = await pool.query('SELECT id, title, mentor_id FROM courses WHERE id = $1', [createdCourseId]);
-  assert.strictEqual(checkCourse.rows.length, 1);
-  assert.strictEqual(checkCourse.rows[0].title, uniqueTitle);
-
-  // Verify bridge in training_courses table
-  const checkTc = await pool.query('SELECT id, title, source_mentor_course_id FROM training_courses WHERE source_mentor_course_id = $1', [createdCourseId]);
-  assert.strictEqual(checkTc.rows.length, 1);
-  assert.strictEqual(checkTc.rows[0].source_mentor_course_id, createdCourseId);
-
-  // 4. submitAssignment validation (404 for non-existent course)
-  const resSubmit404 = createMockRes();
-  await submitAssignment({
-    user: { id: 1, role: 'student' },
-    body: { courseId: 999999999, assignmentId: 'assignment-1', submissionContent: 'My solution' }
-  }, resSubmit404);
-  assert.strictEqual(resSubmit404.statusCode, 404);
-  assert.strictEqual(resSubmit404.body.error, 'Course not found');
-
-  // Clean up test course
-  await pool.query('DELETE FROM training_courses WHERE source_mentor_course_id = $1', [createdCourseId]);
-  await pool.query('DELETE FROM courses WHERE id = $1', [createdCourseId]);
+    await pool.query('DELETE FROM mentors WHERE id = $1', [mentorId]);
+    await pool.query('DELETE FROM users WHERE id = $1', [mentorUid]);
+    await pool.query('DELETE FROM auth_users WHERE id = $1', [au]);
+  }
 });
 
 test('DBI-016: V2 tables audit, row count, and foreign key dependency integrity', async () => {

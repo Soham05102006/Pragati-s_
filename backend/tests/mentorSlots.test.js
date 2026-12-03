@@ -5,10 +5,14 @@ import jwt from "jsonwebtoken";
 import { pool } from "../config/db.js";
 import mentorSlotsRoutes from "../routes/mentor.slots.routes.js";
 
-const TEST_SECRET = process.env.JWT_SECRET;
+const TEST_SECRET = process.env.JWT_SECRET || "mentor_slots_integration_test_secret";
+process.env.JWT_SECRET = TEST_SECRET;
 let server;
 let baseUrl;
 let mentorAccounts = [];
+const createdAuthIds = [];
+const createdUserIds = [];
+const createdMentorIds = [];
 
 const makeToken = (account) => jwt.sign(
   {
@@ -22,18 +26,23 @@ const makeToken = (account) => jwt.sign(
 );
 
 before(async () => {
-  assert.ok(TEST_SECRET, "JWT_SECRET must be configured for the integration test");
-  const result = await pool.query(
-    `SELECT m.id AS mentor_id, u.id AS user_id, au.uuid_id
-     FROM mentors m
-     JOIN users u ON u.id = m.user_id
-     JOIN auth_users au ON au.id = u.auth_user_id
-     WHERE au.uuid_id IS NOT NULL
-     ORDER BY m.id
-     LIMIT 2`,
-  );
-  mentorAccounts = result.rows;
-  assert.ok(mentorAccounts.length >= 2, "Two mentor accounts are required to test ownership scoping");
+  const tag = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  for (const idx of [1, 2]) {
+    const email = `slot_mentor_${idx}_${tag}@pragati.test`;
+    const au = await pool.query(
+      `INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id, uuid_id`,
+      [email]
+    );
+    createdAuthIds.push(au.rows[0].id);
+    const u = await pool.query(
+      `INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', $3) RETURNING id`,
+      [au.rows[0].id, email, `Slot Mentor ${idx}`]
+    );
+    createdUserIds.push(u.rows[0].id);
+    const m = await pool.query(`INSERT INTO mentors (user_id) VALUES ($1) RETURNING id`, [u.rows[0].id]);
+    createdMentorIds.push(m.rows[0].id);
+    mentorAccounts.push({ mentor_id: m.rows[0].id, user_id: u.rows[0].id, uuid_id: au.rows[0].uuid_id });
+  }
 
   const app = express();
   app.use(express.json());
@@ -45,6 +54,12 @@ before(async () => {
 
 after(async () => {
   if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  if (createdUserIds.length) {
+    await pool.query("DELETE FROM mentor_session_slots WHERE mentor_id = ANY($1::int[])", [createdUserIds]).catch(() => {});
+  }
+  if (createdMentorIds.length) await pool.query("DELETE FROM mentors WHERE id = ANY($1::int[])", [createdMentorIds]);
+  if (createdUserIds.length) await pool.query("DELETE FROM users WHERE id = ANY($1::int[])", [createdUserIds]);
+  if (createdAuthIds.length) await pool.query("DELETE FROM auth_users WHERE id = ANY($1::int[])", [createdAuthIds]);
   await pool.end();
 });
 

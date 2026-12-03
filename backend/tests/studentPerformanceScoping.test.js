@@ -130,14 +130,14 @@ describe('Student Performance - Multi-Tenant Security & Dynamic Scoping', () => 
     );
     studentB1Id = sB1Res.rows[0].id;
 
-    // 3. Issue signed JWT tokens
+    // 3. Issue signed JWT tokens (id/userId must be internal users.id; authUserId carries auth_users.id)
     collegeAToken = jwt.sign(
-      { id: authUserAId, userId: authUserAId, role: 'college', email: emailA },
+      { id: userAId, userId: userAId, authUserId: authUserAId, role: 'college', email: emailA },
       secret,
       { expiresIn: '1h' }
     );
     collegeBToken = jwt.sign(
-      { id: authUserBId, userId: authUserBId, role: 'college', email: emailB },
+      { id: userBId, userId: userBId, authUserId: authUserBId, role: 'college', email: emailB },
       secret,
       { expiresIn: '1h' }
     );

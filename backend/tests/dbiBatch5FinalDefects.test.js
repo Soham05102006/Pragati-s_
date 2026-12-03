@@ -29,23 +29,30 @@ test('DBI-006: Normal college account resolution succeeds for legitimate college
     return;
   }
 
-  // 1. College 1 (Pragati Institute of Technology) linked to User 1 (role: college)
-  const college1 = await getCollegeByUser(1);
-  assert.ok(college1, 'College 1 must resolve for User 1');
-  assert.strictEqual(college1.id, 1, 'User 1 must map to College 1');
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au1 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'college') RETURNING id`, [`dbi5_c1_${suffix}@pragati.test`])).rows[0].id;
+  const au2 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'college') RETURNING id`, [`dbi5_c2_${suffix}@pragati.test`])).rows[0].id;
+  const u1 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'college', 'Col1') RETURNING id`, [au1, `dbi5_c1_${suffix}@pragati.test`])).rows[0].id;
+  const u2 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'college', 'Col2') RETURNING id`, [au2, `dbi5_c2_${suffix}@pragati.test`])).rows[0].id;
+  const c1 = (await pool.query(`INSERT INTO colleges (name, user_id, email, status) VALUES ($1, $2, $3, 'approved') RETURNING id`, [`DBI5 Col1 ${suffix}`, au1, `dbi5_c1_${suffix}@pragati.test`])).rows[0].id;
+  const c2 = (await pool.query(`INSERT INTO colleges (name, user_id, email, status) VALUES ($1, $2, $3, 'approved') RETURNING id`, [`DBI5 Col2 ${suffix}`, au2, `dbi5_c2_${suffix}@pragati.test`])).rows[0].id;
 
-  // 2. Asymmetric account: User 229 (auth_user_id: 231) maps to College 113 (user_id: 231)
-  const college113 = await getCollegeByUser(229);
-  assert.ok(college113, 'User 229 must resolve to College 113');
-  assert.strictEqual(college113.id, 113, 'User 229 must map to College 113');
+  try {
+    const resolved1 = await getCollegeByUser(u1);
+    assert.ok(resolved1, 'User 1 must resolve to its college');
+    assert.strictEqual(resolved1.id, c1);
 
-  // 3. resolveCollegeId support helper resolution
-  const resolvedId = await resolveCollegeId({ id: 1, role: 'college' });
-  assert.strictEqual(resolvedId, 1, 'resolveCollegeId must return 1 for User 1');
+    const resolved2 = await getCollegeByUser(u2);
+    assert.ok(resolved2, 'User 2 must resolve to its college');
+    assert.strictEqual(resolved2.id, c2);
 
-  // 4. findCollegeIdByUserId model resolution
-  const contextId = await findCollegeIdByUserId(1);
-  assert.strictEqual(contextId, 1, 'findCollegeIdByUserId must return 1 for User 1');
+    assert.strictEqual(await resolveCollegeId({ id: u1, role: 'college' }), c1);
+    assert.strictEqual(await findCollegeIdByUserId(u1), c1);
+  } finally {
+    await pool.query(`DELETE FROM colleges WHERE id = ANY($1::int[])`, [[c1, c2]]);
+    await pool.query(`DELETE FROM users WHERE id = ANY($1::int[])`, [[u1, u2]]);
+    await pool.query(`DELETE FROM auth_users WHERE id = ANY($1::int[])`, [[au1, au2]]);
+  }
 });
 
 test('DBI-006: Integer ID collisions and non-college accounts are rejected (no cross-role resolution)', async () => {
@@ -61,23 +68,27 @@ test('DBI-006: Integer ID collisions and non-college accounts are rejected (no c
     return;
   }
 
-  // User 227 is a MENTOR (email: mentor@pragati.com, role: mentor)
-  // College 113 has user_id = 227 (auth_users.id = 227, which belongs to User 229)
-  // Under the old unsafe fallback, getCollegeByUser(227) would erroneously return College 113!
-  const mentorResolution = await getCollegeByUser(227);
-  assert.strictEqual(
-    mentorResolution,
-    null,
-    'Mentor account (User 227) MUST NOT resolve to College 113 despite matching user_id integer'
-  );
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const auM = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`, [`dbi5_m_${suffix}@pragati.test`])).rows[0].id;
+  const uM = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'Mentor') RETURNING id`, [auM, `dbi5_m_${suffix}@pragati.test`])).rows[0].id;
+  try {
+    const mentorResolution = await getCollegeByUser(uM);
+    assert.strictEqual(
+      mentorResolution,
+      null,
+      'Mentor account MUST NOT resolve to a college'
+    );
 
-  // resolveCollegeId must also reject non-college roles
-  const mentorSupportId = await resolveCollegeId({ id: 227, role: 'mentor' });
-  assert.strictEqual(
-    mentorSupportId,
-    null,
-    'resolveCollegeId MUST return null when caller has role mentor'
-  );
+    const mentorSupportId = await resolveCollegeId({ id: uM, role: 'mentor' });
+    assert.strictEqual(
+      mentorSupportId,
+      null,
+      'resolveCollegeId MUST return null when caller has role mentor'
+    );
+  } finally {
+    await pool.query(`DELETE FROM users WHERE id = $1`, [uM]);
+    await pool.query(`DELETE FROM auth_users WHERE id = $1`, [auM]);
+  }
 
   const mentorContextId = await findCollegeIdByUserId(227);
   assert.strictEqual(

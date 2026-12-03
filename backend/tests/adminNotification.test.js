@@ -11,18 +11,24 @@ describe('Admin Notification Broadcast -> Role Inboxes', () => {
   const createdTemplateIds = [];
   const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
+  const createdAuthIds = [];
+
   before(async () => {
     const roles = ['student', 'mentor', 'college', 'company'];
     for (const role of roles) {
-      const res = await pool.query(
-        `SELECT id, role FROM users WHERE role = $1 LIMIT 1`,
-        [role]
+      const email = `notif_${role}_${suffix}@pragati.test`;
+      const au = await pool.query(
+        `INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', $2) RETURNING id`,
+        [email, role]
       );
-      if (res.rows[0]) {
-        createdUserIds.push(res.rows[0]);
-      }
+      createdAuthIds.push(au.rows[0].id);
+      const u = await pool.query(
+        `INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, $3, $4) RETURNING id, role`,
+        [au.rows[0].id, email, role, `Notif ${role} ${suffix}`]
+      );
+      createdUserIds.push(u.rows[0]);
     }
-    assert.ok(createdUserIds.length >= 2, 'Expected at least 2 role users in database');
+    assert.strictEqual(createdUserIds.length, 4, 'Expected isolated test users for all 4 roles');
   });
 
   after(async () => {
@@ -33,6 +39,14 @@ describe('Admin Notification Broadcast -> Role Inboxes', () => {
     await pool.query(`DELETE FROM notifications WHERE title LIKE $1`, [`%${suffix}%`]);
     if (createdTemplateIds.length > 0) {
       await pool.query(`DELETE FROM notification_templates WHERE id = ANY($1::int[])`, [createdTemplateIds]);
+    }
+    if (createdUserIds.length > 0) {
+      const uids = createdUserIds.map((u) => u.id);
+      await pool.query(`DELETE FROM notification_deliveries WHERE user_id = ANY($1::int[])`, [uids]);
+      await pool.query(`DELETE FROM users WHERE id = ANY($1::int[])`, [uids]);
+    }
+    if (createdAuthIds.length > 0) {
+      await pool.query(`DELETE FROM auth_users WHERE id = ANY($1::int[])`, [createdAuthIds]);
     }
   });
 

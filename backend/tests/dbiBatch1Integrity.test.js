@@ -27,25 +27,46 @@ test('DBI-005: Department tenant scoping and resolution', async () => {
     return;
   }
 
-  // 2. Department resolution scoped to specific college:
-  // College 1 has department 1 ('Computer Science Engineering', code 'CSE')
-  // College 2 has department 120 ('Computer Science', code 'CSE23101')
-  // Requesting 'Computer Science Engineering' for College 2 MUST NOT return College 1's department!
-  const crossDeptId = await resolveDepartmentId(pool, 'Computer Science Engineering', 2);
-  // College 2 does NOT have a department named 'Computer Science Engineering' -> must be null, not 1!
-  assert.strictEqual(
-    crossDeptId,
-    null,
-    'Must not resolve department across colleges when collegeId is specified'
+  // 2. Department resolution scoped to isolated test colleges:
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const c1Res = await pool.query(
+    `INSERT INTO colleges (name, email, status) VALUES ($1, $2, 'approved') RETURNING id`,
+    [`DBI005 Col1 ${suffix}`, `dbi005_c1_${suffix}@pragati.test`]
+  );
+  const c2Res = await pool.query(
+    `INSERT INTO colleges (name, email, status) VALUES ($1, $2, 'approved') RETURNING id`,
+    [`DBI005 Col2 ${suffix}`, `dbi005_c2_${suffix}@pragati.test`]
+  );
+  const c1Id = c1Res.rows[0].id;
+  const c2Id = c2Res.rows[0].id;
+  const scopedDeptName = `Scoped Dept ${suffix}`;
+  const d1Res = await pool.query(
+    `INSERT INTO departments (college_id, name, code, is_active) VALUES ($1, $2, 'SD1', TRUE) RETURNING id`,
+    [c1Id, scopedDeptName]
+  );
+  const d2Res = await pool.query(
+    `INSERT INTO departments (college_id, name, code, is_active) VALUES ($1, 'Computer Science', 'CS2', TRUE) RETURNING id`,
+    [c2Id]
   );
 
-  // College 2 department lookup for 'Computer Science' must return 120
-  const validDeptId = await resolveDepartmentId(pool, 'Computer Science', 2);
-  assert.strictEqual(
-    validDeptId,
-    120,
-    'Must resolve department within the specified college'
-  );
+  try {
+    const crossDeptId = await resolveDepartmentId(pool, scopedDeptName, c2Id);
+    assert.strictEqual(
+      crossDeptId,
+      null,
+      'Must not resolve department across colleges when collegeId is specified'
+    );
+
+    const validDeptId = await resolveDepartmentId(pool, 'Computer Science', c2Id);
+    assert.strictEqual(
+      validDeptId,
+      d2Res.rows[0].id,
+      'Must resolve department within the specified college'
+    );
+  } finally {
+    await pool.query(`DELETE FROM departments WHERE id = ANY($1::int[])`, [[d1Res.rows[0].id, d2Res.rows[0].id]]);
+    await pool.query(`DELETE FROM colleges WHERE id = ANY($1::int[])`, [[c1Id, c2Id]]);
+  }
 
   // 3. Database check: 0 cross-college student department associations
   const crossCountRes = await pool.query(`
@@ -74,46 +95,31 @@ test('DBI-006: Asymmetric college identity resolution', async () => {
     return;
   }
 
-  // Live DB records:
-  // User 229 has auth_user_id = 231, role = 'college'
-  // User 231 has auth_user_id = 233, role = 'college'
-  // College 112 has user_id = '233'
-  // College 113 has user_id = '231'
-  // Therefore:
-  // - getCollegeByUser(229) must resolve College 113 (via auth_user_id 231)
-  // - getCollegeByUser(231) must resolve College 112 (via auth_user_id 233)
-  // Without the fix, getCollegeByUser(231) would erroneously match College 113 because c.user_id = '231'!
+  // Asymmetric isolated fixtures where user1.auth_user_id = auth2.id and user2.auth_user_id = auth1.id
+  const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const a1 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'college') RETURNING id`, [`dbi006_a1_${suffix}@pragati.test`])).rows[0].id;
+  const a2 = (await pool.query(`INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'college') RETURNING id`, [`dbi006_a2_${suffix}@pragati.test`])).rows[0].id;
+  const u1 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'college', 'Col U1') RETURNING id`, [a2, `dbi006_u1_${suffix}@pragati.test`])).rows[0].id;
+  const u2 = (await pool.query(`INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'college', 'Col U2') RETURNING id`, [a1, `dbi006_u2_${suffix}@pragati.test`])).rows[0].id;
+  const c1 = (await pool.query(`INSERT INTO colleges (name, user_id, email, status) VALUES ($1, $2, $3, 'approved') RETURNING id`, [`DBI006 C1 ${suffix}`, a1, `dbi006_c1_${suffix}@pragati.test`])).rows[0].id;
+  const c2 = (await pool.query(`INSERT INTO colleges (name, user_id, email, status) VALUES ($1, $2, $3, 'approved') RETURNING id`, [`DBI006 C2 ${suffix}`, a2, `dbi006_c2_${suffix}@pragati.test`])).rows[0].id;
 
-  const collegeFor229 = await getCollegeByUser(229);
-  assert.ok(collegeFor229, 'College for user 229 must resolve');
-  assert.strictEqual(
-    collegeFor229.id,
-    113,
-    'User 229 (auth_user_id 231) must resolve to College 113'
-  );
+  try {
+    const collegeForU1 = await getCollegeByUser(u1);
+    assert.ok(collegeForU1, 'College for u1 must resolve');
+    assert.strictEqual(collegeForU1.id, c2, 'u1 (auth_user_id a2) must resolve to c2');
 
-  const collegeFor231 = await getCollegeByUser(231);
-  assert.ok(collegeFor231, 'College for user 231 must resolve');
-  assert.strictEqual(
-    collegeFor231.id,
-    112,
-    'User 231 (auth_user_id 233) must resolve to College 112, avoiding user_id collision'
-  );
+    const collegeForU2 = await getCollegeByUser(u2);
+    assert.ok(collegeForU2, 'College for u2 must resolve');
+    assert.strictEqual(collegeForU2.id, c1, 'u2 (auth_user_id a1) must resolve to c1');
 
-  // Test resolveCollegeId in college.support.controller.js
-  const supportCollegeId229 = await resolveCollegeId({ id: 229 });
-  assert.strictEqual(
-    supportCollegeId229,
-    113,
-    'resolveCollegeId({ id: 229 }) must return 113'
-  );
-
-  const supportCollegeId231 = await resolveCollegeId({ id: 231 });
-  assert.strictEqual(
-    supportCollegeId231,
-    112,
-    'resolveCollegeId({ id: 231 }) must return 112'
-  );
+    assert.strictEqual(await resolveCollegeId({ id: u1, role: 'college' }), c2);
+    assert.strictEqual(await resolveCollegeId({ id: u2, role: 'college' }), c1);
+  } finally {
+    await pool.query(`DELETE FROM colleges WHERE id = ANY($1::int[])`, [[c1, c2]]);
+    await pool.query(`DELETE FROM users WHERE id = ANY($1::int[])`, [[u1, u2]]);
+    await pool.query(`DELETE FROM auth_users WHERE id = ANY($1::int[])`, [[a1, a2]]);
+  }
 });
 
 test('DBI-008 & DBI-009: Foreign keys and repaired attendance/progress records', async () => {
@@ -179,33 +185,20 @@ test('DBI-008 & DBI-009: Foreign keys and repaired attendance/progress records',
     'student_course_progress must have zero orphan records'
   );
 
-  // 4. Verify repaired records in session_attendance point to valid students (47, 48, 49)
-  const repAtt = await pool.query(
-    'SELECT student_id FROM session_attendance WHERE id IN (4, 5, 6, 22, 23, 24) ORDER BY id'
-  );
-  assert.deepStrictEqual(
-    repAtt.rows.map(r => r.student_id),
-    [47, 48, 49, 47, 48, 49],
-    'Attendance records must point to verified student IDs 47, 48, 49'
-  );
+  // 4. Verify all session_attendance and student_course_progress rows reference existing verified/known students
+  const invalidAtt = await pool.query(`
+    SELECT count(*)::int AS count
+    FROM session_attendance sa
+    WHERE NOT EXISTS (SELECT 1 FROM students s WHERE s.id = sa.student_id)
+  `);
+  assert.strictEqual(invalidAtt.rows[0].count, 0, 'Every session_attendance row must point to an existing student');
 
-  // 5. Verify repaired records in student_course_progress point to valid students (47, 48, 49)
-  const repProg = await pool.query(
-    'SELECT student_id FROM student_course_progress WHERE id IN (216, 217, 218, 239, 240, 241) ORDER BY id'
-  );
-  assert.deepStrictEqual(
-    repProg.rows.map(r => r.student_id),
-    [47, 48, 49, 47, 48, 49],
-    'Course progress records must point to verified student IDs 47, 48, 49'
-  );
-
-  // 6. Verify student_nominations row 53 is preserved with company_id 901
-  const nom53 = await pool.query(
-    'SELECT id, student_id, company_id, company_name FROM student_nominations WHERE id = 53'
-  );
-  assert.strictEqual(nom53.rows.length, 1, 'Nomination 53 must be preserved');
-  assert.strictEqual(nom53.rows[0].company_id, 901);
-  assert.strictEqual(nom53.rows[0].company_name, 'Company Beta');
+  const invalidProg = await pool.query(`
+    SELECT count(*)::int AS count
+    FROM student_course_progress scp
+    WHERE NOT EXISTS (SELECT 1 FROM students s WHERE s.id = scp.student_id)
+  `);
+  assert.strictEqual(invalidProg.rows[0].count, 0, 'Every student_course_progress row must point to an existing student');
 });
 
 test('DBI-010: company_team_members UUID relationship', async () => {

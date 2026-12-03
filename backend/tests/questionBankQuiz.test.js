@@ -32,19 +32,24 @@ const request = (path, token, options = {}) => fetch(`${baseUrl}${path}`, {
   },
 });
 
+let mentorAuthId;
+
 const startServer = async () => {
-  const mentorResult = await pool.query(
-    `SELECT m.id AS mentor_id, u.id AS user_id, au.uuid_id
-     FROM mentors m
-     JOIN users u ON u.id = m.user_id
-     JOIN auth_users au ON au.id = u.auth_user_id
-     WHERE LOWER(au.email) = 'mentor@demo.edu'
-     LIMIT 1`,
+  const tag = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const email = `qb_mentor_${tag}@pragati.test`;
+  const au = await pool.query(
+    `INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id, uuid_id`,
+    [email]
   );
-  assert.ok(mentorResult.rows[0], "Demo mentor database user is required for this integration test");
-  mentorId = mentorResult.rows[0].mentor_id;
-  mentorUserId = mentorResult.rows[0].user_id;
-  mentorUuid = mentorResult.rows[0].uuid_id;
+  mentorAuthId = au.rows[0].id;
+  mentorUuid = au.rows[0].uuid_id;
+  const u = await pool.query(
+    `INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'QB Mentor') RETURNING id`,
+    [mentorAuthId, email]
+  );
+  mentorUserId = u.rows[0].id;
+  const m = await pool.query(`INSERT INTO mentors (user_id) VALUES ($1) RETURNING id`, [mentorUserId]);
+  mentorId = m.rows[0].id;
 
   const app = express();
   app.use(express.json());
@@ -70,6 +75,9 @@ after(async () => {
   if (questionId) {
     await pool.query("DELETE FROM question_bank WHERE id = $1 AND mentor_id = $2", [questionId, mentorId]);
   }
+  if (mentorId) await pool.query("DELETE FROM mentors WHERE id = $1", [mentorId]);
+  if (mentorUserId) await pool.query("DELETE FROM users WHERE id = $1", [mentorUserId]);
+  if (mentorAuthId) await pool.query("DELETE FROM auth_users WHERE id = $1", [mentorAuthId]);
   await pool.end();
 });
 

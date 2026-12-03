@@ -11,21 +11,27 @@ process.env.JWT_SECRET = TEST_SECRET;
 
 let server;
 let baseUrl;
+let mentorAuthId;
 let mentorUserId;
+let mentorId;
 let challengeId;
 
 const makeToken = (id) => jwt.sign({ id, uid: id, role: "mentor" }, TEST_SECRET, { expiresIn: "1h" });
 
 const startServer = async () => {
-  const mentorResult = await pool.query(
-    `SELECT u.id
-     FROM users u
-     JOIN auth_users au ON au.id = u.auth_user_id
-     WHERE LOWER(au.email) = 'mentor@demo.edu'
-     LIMIT 1`,
+  const tag = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const au = await pool.query(
+    `INSERT INTO auth_users (email, password_hash, role) VALUES ($1, 'x', 'mentor') RETURNING id`,
+    [`cc_mentor_${tag}@pragati.test`]
   );
-  assert.ok(mentorResult.rows[0], "Demo mentor database user is required for this integration test");
-  mentorUserId = mentorResult.rows[0].id;
+  mentorAuthId = au.rows[0].id;
+  const u = await pool.query(
+    `INSERT INTO users (auth_user_id, email, role, full_name) VALUES ($1, $2, 'mentor', 'Challenge Mentor') RETURNING id`,
+    [mentorAuthId, `cc_mentor_${tag}@pragati.test`]
+  );
+  mentorUserId = u.rows[0].id;
+  const m = await pool.query(`INSERT INTO mentors (user_id) VALUES ($1) RETURNING id`, [mentorUserId]);
+  mentorId = m.rows[0].id;
 
   const app = express();
   app.use(express.json());
@@ -60,6 +66,9 @@ after(async () => {
       [challengeId, mentorUserId],
     );
   }
+  if (mentorId) await pool.query("DELETE FROM mentors WHERE id = $1", [mentorId]);
+  if (mentorUserId) await pool.query("DELETE FROM users WHERE id = $1", [mentorUserId]);
+  if (mentorAuthId) await pool.query("DELETE FROM auth_users WHERE id = $1", [mentorAuthId]);
   await pool.end();
 });
 
