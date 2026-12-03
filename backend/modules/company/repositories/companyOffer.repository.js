@@ -509,45 +509,55 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
     data.joining || data.joining_date
   );
 
-  const query = `
-    UPDATE offers
-    SET
-      status = $2,
-      offer_status = $3,
-      package = COALESCE($4, package),
-      salary = COALESCE($4, salary),
-      job_title = COALESCE($5, job_title),
-      joining_date = COALESCE($6, joining_date),
-      updated_at = NOW()
-
-    WHERE id = $1
-      AND (
-        company_id = $7
-        OR drive_id IN (
-          SELECT id
-          FROM recruitment_drives
-          WHERE company_id = $7
-        )
-      )
-
-    RETURNING *
-  `;
-
-  const { rows } = await pool.query(query, [
-    id,
-    statusLower,
-    offerStatus,
-    packageValue,
-    roleValue,
-    joiningDate,
-    companyId,
-  ]);
-
-  const updatedOffer = rows[0] || null;
-  if (!updatedOffer) return null;
+  const client = await pool.connect();
+  let updatedOffer = null;
+  let studentUserId = null;
+  let companyName = null;
 
   try {
-    const metaRes = await pool.query(
+    await client.query('BEGIN');
+
+    const query = `
+      UPDATE offers
+      SET
+        status = $2,
+        offer_status = $3,
+        package = COALESCE($4, package),
+        salary = COALESCE($4, salary),
+        job_title = COALESCE($5, job_title),
+        joining_date = COALESCE($6, joining_date),
+        updated_at = NOW()
+
+      WHERE id = $1
+        AND (
+          company_id = $7
+          OR drive_id IN (
+            SELECT id
+            FROM recruitment_drives
+            WHERE company_id = $7
+          )
+        )
+
+      RETURNING *
+    `;
+
+    const { rows } = await client.query(query, [
+      id,
+      statusLower,
+      offerStatus,
+      packageValue,
+      roleValue,
+      joiningDate,
+      companyId,
+    ]);
+
+    updatedOffer = rows[0] || null;
+    if (!updatedOffer) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const metaRes = await client.query(
       `SELECT s.user_id, c.name AS company_name
        FROM students s
        LEFT JOIN companies c ON c.id = $2
@@ -555,11 +565,11 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
        LIMIT 1`,
       [updatedOffer.student_id, companyId]
     );
-    const studentUserId = metaRes.rows[0]?.user_id || null;
-    const companyName = metaRes.rows[0]?.company_name || null;
+    studentUserId = metaRes.rows[0]?.user_id || null;
+    companyName = metaRes.rows[0]?.company_name || null;
 
     if (offerStatus === 'ACCEPTED') {
-      await pool.query(
+      await client.query(
         `UPDATE students
          SET placement_status = 'Placed',
              placed_at = COALESCE($2, placed_at),
@@ -568,15 +578,21 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
         [updatedOffer.student_id, companyName, updatedOffer.package || updatedOffer.salary || null]
       );
       if (updatedOffer.drive_id) {
-        await pool.query(
+        await client.query(
           `UPDATE student_drive_progress
            SET stage = 'selected', current_stage = 'selection', updated_at = NOW()
            WHERE student_id = $1 AND drive_id = $2`,
           [updatedOffer.student_id, updatedOffer.drive_id]
         );
       }
+      await client.query(
+        `UPDATE student_nominations
+         SET status = 'Selected'
+         WHERE student_id = $1 AND company_id = $2`,
+        [updatedOffer.student_id, companyId]
+      );
     } else if (['DECLINED', 'REVOKED', 'EXPIRED'].includes(offerStatus) && updatedOffer.drive_id) {
-      await pool.query(
+      await client.query(
         `UPDATE student_drive_progress
          SET stage = $3, updated_at = NOW()
          WHERE student_id = $1 AND drive_id = $2`,
@@ -584,6 +600,15 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
       );
     }
 
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  try {
     if (studentUserId) {
       await pool.query(
         `INSERT INTO notifications (user_id, title, message, type, link_url, created_at)
@@ -596,7 +621,7 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
       );
     }
   } catch (syncError) {
-    console.warn('Offer status updated, but placement/notification sync failed:', syncError.message);
+    console.warn('Offer status updated, but notification failed:', syncError.message);
   }
 
   return updatedOffer;

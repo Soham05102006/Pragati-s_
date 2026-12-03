@@ -1,6 +1,27 @@
 // admin.company.service.js
 
 import { pool } from '../config/db.js';
+import { sendNotification } from './notification.service.js';
+
+const notifyEntityUser = async (table, id, title, message, linkUrl) => {
+    try {
+        const res = await pool.query(`SELECT user_id FROM ${table} WHERE id = $1 AND user_id IS NOT NULL LIMIT 1`, [id]);
+        const userId = res.rows[0]?.user_id ? Number(res.rows[0].user_id) : null;
+        if (userId) {
+            await sendNotification({
+                userIds: [userId],
+                title,
+                message,
+                type: 'platform_announcement',
+                linkUrl,
+                sendEmail: false,
+                sendPush: false,
+            });
+        }
+    } catch (err) {
+        console.warn(`[company.service] Notification failed for ${table} ${id}:`, err.message);
+    }
+};
 
 const getAllCompanies = async ({name,industry,size,location,status,page = 1,limit = 20,}) => {
   // Existing implementation unchanged
@@ -231,6 +252,13 @@ const approveCompany = async (id, adminId = null) => {
         );
 
         await client.query('COMMIT');
+        await notifyEntityUser(
+            'companies',
+            id,
+            'Company Account Approved',
+            `Your company profile (${result.rows[0].name}) has been approved by Admin.`,
+            '/company/dashboard'
+        );
         return result.rows[0];
 
     }
@@ -392,6 +420,13 @@ const suspendCompany = async (id, reason, adminId = null) => {
         );
 
         await client.query('COMMIT');
+        await notifyEntityUser(
+            'companies',
+            id,
+            'Company Account Suspended',
+            `Your company profile (${result.rows[0].name}) has been suspended.${reason ? ` Reason: ${reason}` : ''}`,
+            '/company/dashboard'
+        );
         return result.rows[0];
 
     } catch (err) {

@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { resolveStudentId } from '../utils/studentProfileIdentity.js';
+import { sendNotification } from './notification.service.js';
 
 const APPLICATION_STATUSES = new Set([
   'APPLIED',
@@ -349,6 +350,337 @@ export async function getStudentPlacementDashboard(user) {
   return getPlacementDashboard(user);
 }
 
+export async function getAvailableDrives(studentId) {
+  const result = await pool.query(
+    `SELECT
+       rd.id AS "driveId",
+       rd.company_id AS "companyId",
+       c.name AS "companyName",
+       c.industry AS "industry",
+       COALESCE(rd.job_title, rd.title) AS "jobTitle",
+       rd.department AS "department",
+       COALESCE(rd.required_skills, ARRAY[]::text[]) AS "requiredSkills",
+       rd.salary_package AS "salaryPackage",
+       COALESCE(rd.work_mode, 'Onsite') AS "workMode",
+       rd.location AS "location",
+       COALESCE(rd.deadline, rd.application_deadline) AS "deadline",
+       UPPER(rd.status) AS "status",
+       sdp.id AS "applicationId",
+       sdp.stage AS "applicationStage",
+       (sdp.id IS NOT NULL) AS "hasApplied"
+     FROM recruitment_drives rd
+     JOIN companies c ON c.id = rd.company_id
+     LEFT JOIN student_drive_progress sdp
+       ON sdp.drive_id = rd.id AND sdp.student_id = $1
+     WHERE LOWER(COALESCE(rd.status, '')) = 'active'
+       AND COALESCE(rd.frozen, false) = false
+     ORDER BY rd.created_at DESC, rd.id DESC`,
+    [Number(studentId)],
+  );
+
+  return result.rows.map((row) => ({
+    ...row,
+    driveId: Number(row.driveId),
+    companyId: Number(row.companyId),
+    applicationId: row.applicationId ? Number(row.applicationId) : null,
+    hasApplied: Boolean(row.hasApplied),
+  }));
+}
+
+export async function applyToRecruitmentDrive(studentId, driveId) {
+  const parsedDriveId = Number(driveId);
+  if (!Number.isInteger(parsedDriveId) || parsedDriveId <= 0) {
+    const error = new Error('A valid driveId is required');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const client = await pool.connect();
+  let inserted = null;
+  let companyUserId = null;
+  let companyName = null;
+  let jobTitle = null;
+  let studentName = null;
+
+  try {
+    await client.query('BEGIN');
+
+    const driveRes = await client.query(
+      `SELECT rd.id, rd.company_id, COALESCE(rd.job_title, rd.title, 'Software Engineer') AS job_title,
+              rd.status, COALESCE(rd.frozen, false) AS frozen,
+              c.name AS company_name, c.user_id AS company_user_id
+       FROM recruitment_drives rd
+       JOIN companies c ON c.id = rd.company_id
+       WHERE rd.id = $1
+       FOR UPDATE OF rd`,
+      [parsedDriveId],
+    );
+
+    if (!driveRes.rows[0]) {
+      const error = new Error('Recruitment drive not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const drive = driveRes.rows[0];
+    if (String(drive.status || '').toLowerCase() !== 'active' || drive.frozen) {
+      const error = new Error('This recruitment drive is not accepting applications');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const studentRes = await client.query(
+      `SELECT id, college_id, COALESCE(NULLIF(full_name, ''), name, email) AS student_name
+       FROM students
+       WHERE id = $1
+       LIMIT 1`,
+      [Number(studentId)],
+    );
+    if (!studentRes.rows[0]) {
+      const error = new Error('Student profile not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const student = studentRes.rows[0];
+    studentName = student.student_name;
+    companyUserId = drive.company_user_id ? Number(drive.company_user_id) : null;
+    companyName = drive.company_name;
+    jobTitle = drive.job_title;
+
+    const existing = await client.query(
+      `SELECT id FROM student_drive_progress
+       WHERE student_id = $1 AND drive_id = $2
+       LIMIT 1`,
+      [Number(studentId), parsedDriveId],
+    );
+    if (existing.rows[0]) {
+      const error = new Error('You have already applied to this recruitment drive');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const progressRes = await client.query(
+      `INSERT INTO student_drive_progress (
+         student_id, drive_id, company_id, college_id,
+         stage, current_stage, created_at, updated_at
+       )
+       VALUES ($1, $2, $3, $4, 'applied', 'application', NOW(), NOW())
+       RETURNING id, student_id AS "studentId", drive_id AS "driveId",
+                 company_id AS "companyId", college_id AS "collegeId",
+                 stage, current_stage AS "currentStage", created_at AS "createdAt"`,
+      [Number(studentId), parsedDriveId, drive.company_id, student.college_id],
+    );
+    inserted = progressRes.rows[0];
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  if (companyUserId) {
+    try {
+      await sendNotification({
+        userIds: [companyUserId],
+        title: `New Drive Application: ${jobTitle}`,
+        message: `${studentName || 'A student'} applied to ${jobTitle} (${companyName}).`,
+        type: 'platform_announcement',
+        linkUrl: '/company/candidates',
+        sendEmail: false,
+        sendPush: false,
+      });
+    } catch (notifyErr) {
+      console.warn('Drive application notification failed:', notifyErr.message);
+    }
+  }
+
+  return inserted;
+}
+
+export async function getStudentOffers(studentId) {
+  const result = await pool.query(
+    `SELECT
+       o.id AS "offerId",
+       o.drive_id AS "driveId",
+       COALESCE(o.company_id, rd.company_id) AS "companyId",
+       COALESCE(c.name, 'Company') AS "companyName",
+       COALESCE(o.job_title, rd.job_title, rd.title, 'Software Engineer') AS "jobTitle",
+       COALESCE(o.package, o.salary) AS "package",
+       COALESCE(o.offer_status, UPPER(o.status), 'PENDING') AS "status",
+       o.offer_letter_number AS "offerLetterNumber",
+       o.offer_letter_url AS "offerLetterUrl",
+       TO_CHAR(o.joining_date, 'YYYY-MM-DD') AS "joiningDate",
+       o.created_at AS "createdAt",
+       o.updated_at AS "updatedAt"
+     FROM offers o
+     LEFT JOIN recruitment_drives rd ON rd.id = o.drive_id
+     LEFT JOIN companies c ON c.id = COALESCE(o.company_id, rd.company_id)
+     WHERE o.student_id = $1
+     ORDER BY o.created_at DESC, o.id DESC`,
+    [Number(studentId)],
+  );
+
+  return result.rows.map((row) => ({
+    ...row,
+    offerId: Number(row.offerId),
+    driveId: row.driveId ? Number(row.driveId) : null,
+    companyId: row.companyId ? Number(row.companyId) : null,
+  }));
+}
+
+export async function respondToOffer(studentId, offerId, decision) {
+  const parsedOfferId = Number(offerId);
+  if (!Number.isInteger(parsedOfferId) || parsedOfferId <= 0) {
+    const error = new Error('A valid offerId is required');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const normalizedDecision = String(decision || '').trim().toUpperCase();
+  if (!['ACCEPTED', 'DECLINED'].includes(normalizedDecision)) {
+    const error = new Error('Offer decision must be ACCEPTED or DECLINED');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const client = await pool.connect();
+  let updatedOffer = null;
+  let companyUserId = null;
+  let collegeUserId = null;
+  let companyName = null;
+  let studentName = null;
+
+  try {
+    await client.query('BEGIN');
+
+    const offerRes = await client.query(
+      `SELECT o.*,
+              COALESCE(o.company_id, rd.company_id) AS resolved_company_id,
+              c.name AS company_name,
+              c.user_id AS company_user_id,
+              s.college_id AS student_college_id,
+              COALESCE(NULLIF(s.full_name, ''), s.name, s.email) AS student_name,
+              col_u.id AS college_user_id
+       FROM offers o
+       LEFT JOIN recruitment_drives rd ON rd.id = o.drive_id
+       LEFT JOIN companies c ON c.id = COALESCE(o.company_id, rd.company_id)
+       LEFT JOIN students s ON s.id = o.student_id
+       LEFT JOIN colleges col ON col.id = s.college_id
+       LEFT JOIN users col_u ON col_u.auth_user_id = col.user_id
+       WHERE o.id = $1 AND o.student_id = $2
+       FOR UPDATE OF o`,
+      [parsedOfferId, Number(studentId)],
+    );
+
+    if (!offerRes.rows[0]) {
+      const error = new Error('Offer not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const offer = offerRes.rows[0];
+    const currentStatus = String(offer.offer_status || offer.status || 'PENDING').toUpperCase();
+    if (['ACCEPTED', 'DECLINED', 'REVOKED', 'EXPIRED'].includes(currentStatus)) {
+      const error = new Error(`Offer has already been ${currentStatus.toLowerCase()} and cannot be changed`);
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const statusLower = normalizedDecision.toLowerCase();
+    const updateRes = await client.query(
+      `UPDATE offers
+       SET status = $2,
+           offer_status = $3,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [parsedOfferId, statusLower, normalizedDecision],
+    );
+    updatedOffer = updateRes.rows[0];
+
+    companyName = offer.company_name || null;
+    companyUserId = offer.company_user_id ? Number(offer.company_user_id) : null;
+    collegeUserId = offer.college_user_id ? Number(offer.college_user_id) : null;
+    studentName = offer.student_name || 'Student';
+
+    if (normalizedDecision === 'ACCEPTED') {
+      await client.query(
+        `UPDATE students
+         SET placement_status = 'Placed',
+             placed_at = COALESCE($2, placed_at),
+             package = COALESCE($3, package),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [Number(studentId), companyName, offer.package || offer.salary || null],
+      );
+
+      if (offer.drive_id) {
+        await client.query(
+          `UPDATE student_drive_progress
+           SET stage = 'selected', current_stage = 'selection', updated_at = NOW()
+           WHERE student_id = $1 AND drive_id = $2`,
+          [Number(studentId), offer.drive_id],
+        );
+      }
+
+      if (offer.resolved_company_id) {
+        await client.query(
+          `UPDATE student_nominations
+           SET status = 'Selected'
+           WHERE student_id = $1 AND company_id = $2`,
+          [Number(studentId), offer.resolved_company_id],
+        );
+      }
+    } else {
+      if (offer.drive_id) {
+        await client.query(
+          `UPDATE student_drive_progress
+           SET stage = 'declined', updated_at = NOW()
+           WHERE student_id = $1 AND drive_id = $2`,
+          [Number(studentId), offer.drive_id],
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const notifyTargets = [companyUserId, collegeUserId].filter((id) => Number.isInteger(id) && id > 0);
+  if (notifyTargets.length > 0) {
+    try {
+      await sendNotification({
+        userIds: notifyTargets,
+        title: `Offer ${normalizedDecision}: ${updatedOffer.job_title || 'Placement Offer'}`,
+        message: `${studentName} has ${normalizedDecision.toLowerCase()} the offer${companyName ? ` from ${companyName}` : ''}.`,
+        type: 'platform_announcement',
+        linkUrl: '/company/offers',
+        sendEmail: false,
+        sendPush: false,
+      });
+    } catch (notifyErr) {
+      console.warn('Offer response notification failed:', notifyErr.message);
+    }
+  }
+
+  return {
+    offerId: Number(updatedOffer.id),
+    driveId: updatedOffer.drive_id ? Number(updatedOffer.drive_id) : null,
+    companyId: updatedOffer.company_id ? Number(updatedOffer.company_id) : null,
+    status: updatedOffer.offer_status || normalizedDecision,
+    jobTitle: updatedOffer.job_title,
+    package: updatedOffer.package || updatedOffer.salary,
+    updatedAt: updatedOffer.updated_at,
+  };
+}
+
 export default {
   getPlacementDashboard,
   getApplications,
@@ -362,4 +694,8 @@ export default {
   getCareerRecommendations,
   getPlacementAnalytics,
   getStudentPlacementDashboard,
+  getAvailableDrives,
+  applyToRecruitmentDrive,
+  getStudentOffers,
+  respondToOffer,
 };

@@ -18,5 +18,9 @@ router.get('/skills', controller.getSkills);
 router.get('/skills/gaps', controller.getSkillGaps);
 router.get('/analytics', controller.getAnalytics);
 router.get('/recommendations', controller.getRecommendations);
+router.get('/drives', controller.getDrives);
+router.post('/drives/:driveId/apply', controller.applyToDrive);
+router.get('/offers', controller.getOffers);
+router.patch('/offers/:offerId/respond', controller.respondToOffer);
 
 export default router;

@@ -218,6 +218,8 @@ const updateCandidateProfile = async (candidateId, companyId, fields) => {
       [collegeId, fields.score ?? null, candidateId, companyId]
     );
 
+    await syncNominationStage(client, [candidate.student_id], companyId, newStage);
+
     await client.query('COMMIT');
 
     return { id: candidateId, name: fields.name, college: fields.college, score: fields.score };
@@ -229,6 +231,26 @@ const updateCandidateProfile = async (candidateId, companyId, fields) => {
   }
 };
 
+const mapStageToNominationStatus = (stage) => {
+  const s = String(stage || '').trim().toLowerCase();
+  if (s === 'shortlisted') return 'Shortlisted';
+  if (s === 'rejected') return 'Rejected';
+  if (s === 'selected' || s === 'hired') return 'Selected';
+  if (s === 'offered') return 'Offered';
+  return null;
+};
+
+const syncNominationStage = async (db, studentIds, companyId, stage) => {
+  const nominationStatus = mapStageToNominationStatus(stage);
+  if (!nominationStatus || !Array.isArray(studentIds) || studentIds.length === 0) return;
+  await db.query(
+    `UPDATE student_nominations
+     SET status = $1
+     WHERE student_id = ANY($2::int[]) AND company_id = $3`,
+    [nominationStatus, studentIds.map(Number), Number(companyId)]
+  );
+};
+
 const shortlistCandidate = async (candidateId, companyId) => {
   const query = `
     UPDATE student_drive_progress
@@ -237,6 +259,9 @@ const shortlistCandidate = async (candidateId, companyId) => {
     RETURNING *
   `;
   const result = await pool.query(query, [candidateId, companyId]);
+  if (result.rows[0]) {
+    await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Shortlisted');
+  }
   return result.rows[0] || null;
 };
 
@@ -248,6 +273,9 @@ const rejectCandidate = async (candidateId, companyId) => {
     RETURNING *
   `;
   const result = await pool.query(query, [candidateId, companyId]);
+  if (result.rows[0]) {
+    await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Rejected');
+  }
   return result.rows[0] || null;
 };
 
@@ -347,6 +375,8 @@ const moveCandidateStage = async (
         ]
       );
     }
+
+    await syncNominationStage(client, [candidate.student_id], companyId, newStage);
 
     await client.query('COMMIT');
 

@@ -1,6 +1,34 @@
 // admin.college.service.js
  
 import { pool } from '../config/db.js';
+import { sendNotification } from './notification.service.js';
+
+const notifyCollegeUser = async (collegeId, title, message) => {
+    try {
+        const res = await pool.query(
+            `SELECT u.id AS user_id
+             FROM colleges c
+             JOIN users u ON u.auth_user_id = c.user_id
+             WHERE c.id = $1
+             LIMIT 1`,
+            [collegeId]
+        );
+        const userId = res.rows[0]?.user_id ? Number(res.rows[0].user_id) : null;
+        if (userId) {
+            await sendNotification({
+                userIds: [userId],
+                title,
+                message,
+                type: 'platform_announcement',
+                linkUrl: '/college/dashboard',
+                sendEmail: false,
+                sendPush: false,
+            });
+        }
+    } catch (err) {
+        console.warn(`[admin.college.service] Notification failed for college ${collegeId}:`, err.message);
+    }
+};
  
 const listColleges = async ({ search, status, department, page=1, limit=20 }) => {
     page = parseInt(page) || 1;
@@ -142,6 +170,7 @@ const approveCollege = async (id) => {
         );
 
         await client.query('COMMIT');
+        await notifyCollegeUser(id, 'College Account Approved', `Your college profile (${result.rows[0].name}) has been approved by Admin.`);
 
         return result.rows[0];
 
@@ -192,6 +221,7 @@ const rejectCollege = async (id, reason) => {
             [id, reason]
         );
         await client.query('COMMIT');
+        await notifyCollegeUser(id, 'College Account Rejected', `Your college profile (${result.rows[0].name}) was rejected.${reason ? ` Reason: ${reason}` : ''}`);
         return result.rows[0];
     } catch (err) {
 
@@ -246,6 +276,7 @@ const suspendCollege = async (id, reason) => {
         );
 
         await client.query('COMMIT');
+        await notifyCollegeUser(id, 'College Account Suspended', `Your college profile (${result.rows[0].name}) has been suspended.${reason ? ` Reason: ${reason}` : ''}`);
 
         return result.rows[0];
 

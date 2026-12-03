@@ -13,6 +13,114 @@ import { checkEligibility } from '../models/collegeEligibilities.model.js'
 import { pool } from '../config/db.js'
 import { getPagination, getPaginationMeta } from '../utils/pagination.js'
 import { normalizeAndValidateIds } from '../utils/idValidator.js'
+import { sendNotification } from './notification.service.js'
+
+const runInTransactionIfPool = async (executor, fn) => {
+  if (executor && typeof executor.totalCount === 'number') {
+    const client = await executor.connect();
+    try {
+      await client.query('BEGIN');
+      const res = await fn(client);
+      await client.query('COMMIT');
+      return res;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+  return fn(executor);
+};
+
+const syncNominationToDriveProgress = async (db, { studentIds, companyId, collegeId, driveId, role }) => {
+  if (!companyId || !Array.isArray(studentIds) || studentIds.length === 0) return null;
+
+  let resolvedDriveId = null;
+  if (driveId) {
+    const directRes = await db.query(
+      `SELECT id FROM recruitment_drives WHERE id = $1 AND company_id = $2 LIMIT 1`,
+      [Number(driveId), Number(companyId)],
+    );
+    resolvedDriveId = directRes.rows[0]?.id ?? null;
+  }
+
+  if (!resolvedDriveId) {
+    const activeDriveRes = await db.query(
+      `SELECT id
+       FROM recruitment_drives
+       WHERE company_id = $1
+         AND LOWER(COALESCE(status, 'active')) = 'active'
+         AND COALESCE(frozen, false) = false
+       ORDER BY
+         CASE WHEN $2::text IS NOT NULL AND (LOWER(COALESCE(job_title, '')) = LOWER($2) OR LOWER(COALESCE(title, '')) = LOWER($2)) THEN 0 ELSE 1 END,
+         created_at DESC, id DESC
+       LIMIT 1`,
+      [Number(companyId), role ? String(role).trim() : null],
+    );
+    resolvedDriveId = activeDriveRes.rows[0]?.id ?? null;
+  }
+
+  if (!resolvedDriveId) return null;
+
+  await db.query(
+    `INSERT INTO student_drive_progress (
+       student_id, drive_id, company_id, college_id, stage, current_stage, created_at, updated_at
+     )
+     SELECT sid, $2, $3, $4, 'nominated', 'application', NOW(), NOW()
+     FROM unnest($1::int[]) AS sid
+     WHERE NOT EXISTS (
+       SELECT 1 FROM student_drive_progress sdp
+       WHERE sdp.student_id = sid AND sdp.drive_id = $2
+     )`,
+    [studentIds.map(Number), Number(resolvedDriveId), Number(companyId), Number(collegeId)],
+  );
+
+  return Number(resolvedDriveId);
+};
+
+const notifyNominationParticipants = async ({ studentIds, companyId, companyName, role }) => {
+  try {
+    const [studentUsersRes, companyUserRes] = await Promise.all([
+      pool.query(
+        `SELECT user_id FROM students WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
+        [studentIds.map(Number)],
+      ),
+      pool.query(
+        `SELECT user_id FROM companies WHERE id = $1 AND user_id IS NOT NULL LIMIT 1`,
+        [Number(companyId)],
+      ),
+    ]);
+
+    const studentUserIds = studentUsersRes.rows.map((r) => Number(r.user_id)).filter((id) => Number.isInteger(id) && id > 0);
+    if (studentUserIds.length > 0) {
+      await sendNotification({
+        userIds: studentUserIds,
+        title: `Campus Nomination: ${companyName}`,
+        message: `Your college nominated you for ${role || 'a placement role'} at ${companyName}.`,
+        type: 'platform_announcement',
+        linkUrl: '/student/placement',
+        sendEmail: false,
+        sendPush: false,
+      });
+    }
+
+    const companyUserId = companyUserRes.rows[0]?.user_id ? Number(companyUserRes.rows[0].user_id) : null;
+    if (companyUserId) {
+      await sendNotification({
+        userIds: [companyUserId],
+        title: `New College Nomination (${studentIds.length})`,
+        message: `${studentIds.length} student(s) were nominated for ${role || 'your placement drive'}.`,
+        type: 'platform_announcement',
+        linkUrl: '/company/candidates',
+        sendEmail: false,
+        sendPush: false,
+      });
+    }
+  } catch (err) {
+    console.warn('Nomination notification failed:', err.message);
+  }
+};
 
 export const getStudentsService = async (query, collegeId, executor = pool) => {
   if (!collegeId) {
@@ -136,26 +244,51 @@ export const nominateStudentService = async (data, executor = pool) => {
     }
   }
 
-  if (targetDriveId) {
-    await executor.query(
-      `INSERT INTO drive_nominations (drive_id, student_id, nominated_by, status, remarks)
-       VALUES ($1, $2, $3, 'Nominated', $4)
-       ON CONFLICT (drive_id, student_id) DO NOTHING`,
-      [targetDriveId, student_id, nominated_by, remarks || null]
-    );
-  }
+  const nomination = await runInTransactionIfPool(executor, async (db) => {
+    let placementDriveId = null;
+    if (targetDriveId) {
+      const pdCheck = await db.query('SELECT id FROM placement_drives WHERE id = $1 LIMIT 1', [targetDriveId]);
+      if (pdCheck.rows.length > 0) {
+        placementDriveId = Number(pdCheck.rows[0].id);
+        await db.query(
+          `INSERT INTO drive_nominations (drive_id, student_id, nominated_by, status, remarks)
+           VALUES ($1, $2, $3, 'Nominated', $4)
+           ON CONFLICT (drive_id, student_id) DO NOTHING`,
+          [placementDriveId, student_id, nominated_by, remarks || null]
+        );
+      }
+    }
 
-  const nomination = await createNomination({
-    student_id,
-    company_id: Number(targetCompanyId),
-    company_name: targetCompanyName,
+    const created = await createNomination({
+      student_id,
+      company_id: Number(targetCompanyId),
+      company_name: targetCompanyName,
+      role: targetRole,
+      package: numericPackage,
+      nominated_by,
+      remarks,
+      college_id: targetCollegeId,
+      drive_id: placementDriveId,
+    }, db);
+
+    await syncNominationToDriveProgress(db, {
+      studentIds: [Number(student_id)],
+      companyId: Number(targetCompanyId),
+      collegeId: Number(targetCollegeId),
+      driveId: targetDriveId ? Number(targetDriveId) : null,
+      role: targetRole,
+    });
+
+    return created;
+  });
+
+  await notifyNominationParticipants({
+    studentIds: [Number(student_id)],
+    companyId: Number(targetCompanyId),
+    companyName: targetCompanyName,
     role: targetRole,
-    package: numericPackage,
-    nominated_by,
-    remarks,
-    college_id: targetCollegeId,
-    drive_id: targetDriveId ? Number(targetDriveId) : null,
-  }, executor);
+  });
+
   return nomination;
 };
 
@@ -337,27 +470,51 @@ export const bulkNominateStudentsService = async (data, executor = pool) => {
     }
   }
 
-  // If drive is specified, also populate drive_nominations so drive-scoped queries reflect nominations
-  if (targetDriveId) {
-    await executor.query(
-      `INSERT INTO drive_nominations (drive_id, student_id, nominated_by, status, remarks)
-       SELECT $1, unnest($2::int[]), $3, 'Nominated', $4
-       ON CONFLICT (drive_id, student_id) DO NOTHING`,
-      [targetDriveId, student_ids, nominated_by, remarks || null]
-    );
-  }
+  const results = await runInTransactionIfPool(executor, async (db) => {
+    // If drive is specified and exists in placement_drives, also populate drive_nominations
+    let placementDriveId = null;
+    if (targetDriveId) {
+      const pdCheck = await db.query('SELECT id FROM placement_drives WHERE id = $1 LIMIT 1', [targetDriveId]);
+      if (pdCheck.rows.length > 0) {
+        placementDriveId = Number(pdCheck.rows[0].id);
+        await db.query(
+          `INSERT INTO drive_nominations (drive_id, student_id, nominated_by, status, remarks)
+           SELECT $1, unnest($2::int[]), $3, 'Nominated', $4
+           ON CONFLICT (drive_id, student_id) DO NOTHING`,
+          [placementDriveId, student_ids, nominated_by, remarks || null]
+        );
+      }
+    }
 
-  const results = await bulkCreateNominations({
-    student_ids,
-    company_id: Number(company_id),
-    company_name,
+    const createdRows = await bulkCreateNominations({
+      student_ids,
+      company_id: Number(company_id),
+      company_name,
+      role,
+      package: numericPackage,
+      nominated_by,
+      remarks,
+      college_id: targetCollegeId,
+      drive_id: placementDriveId,
+    }, db);
+
+    await syncNominationToDriveProgress(db, {
+      studentIds: student_ids,
+      companyId: Number(company_id),
+      collegeId: Number(targetCollegeId),
+      driveId: targetDriveId ? Number(targetDriveId) : null,
+      role,
+    });
+
+    return createdRows;
+  });
+
+  await notifyNominationParticipants({
+    studentIds: student_ids,
+    companyId: Number(company_id),
+    companyName: company_name,
     role,
-    package: numericPackage,
-    nominated_by,
-    remarks,
-    college_id: targetCollegeId,
-    drive_id: targetDriveId ? Number(targetDriveId) : null,
-  }, executor);
+  });
 
   return {
     totalNominated: results.length,

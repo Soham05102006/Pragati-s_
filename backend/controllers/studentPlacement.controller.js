@@ -115,6 +115,50 @@ export const getAnalytics = async (req, res, next) => {
   }
 };
 
+export const getDrives = async (req, res, next) => {
+  try {
+    const studentId = await resolveStudentId(req.user);
+    const drives = await studentPlacementService.getAvailableDrives(studentId);
+    return res.status(200).json({ success: true, drives });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const applyToDrive = async (req, res, next) => {
+  try {
+    const studentId = await resolveStudentId(req.user);
+    const application = await studentPlacementService.applyToRecruitmentDrive(studentId, req.params.driveId);
+    return res.status(201).json({ success: true, application });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getOffers = async (req, res, next) => {
+  try {
+    const studentId = await resolveStudentId(req.user);
+    const offers = await studentPlacementService.getStudentOffers(studentId);
+    return res.status(200).json({ success: true, offers });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const respondToOffer = async (req, res, next) => {
+  try {
+    const studentId = await resolveStudentId(req.user);
+    const offer = await studentPlacementService.respondToOffer(
+      studentId,
+      req.params.offerId,
+      req.body?.decision ?? req.body?.status,
+    );
+    return res.status(200).json({ success: true, offer });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export default {
   getDashboard,
   getApplications,
@@ -127,4 +171,8 @@ export default {
   getSkillGaps,
   getRecommendations,
   getAnalytics,
+  getDrives,
+  applyToDrive,
+  getOffers,
+  respondToOffer,
 };
