@@ -57,10 +57,10 @@ const CourseOverview = ({
       {cards.map((card) => (
         <div
           key={card.title}
-          className={`rounded-xl border p-4 sm:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 ${
+          className={`rounded-2xl border p-4 sm:p-6 transition-all duration-300 hover:-translate-y-1 ${
             darkMode
-              ? "bg-[#242424] border-[#1E3A5F]"
-              : "bg-white border-gray-200"
+              ? "bg-[#111827]/85 border-[#1E3A5F] shadow-[0_8px_28px_rgba(0,0,0,0.22)] backdrop-blur-xl hover:border-blue-400/35 hover:bg-[#111827]"
+              : "bg-white border-blue-100 shadow-[0_8px_24px_rgba(37,99,235,0.06)] hover:border-blue-200 hover:shadow-blue-200/40"
           }`}
         >
           <p
