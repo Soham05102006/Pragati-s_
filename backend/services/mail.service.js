@@ -121,6 +121,10 @@ export const sendTwoFactorCodeEmail = async ({ toEmail, code }) => {
       return result;
     }
 
+    if (process.env.NODE_ENV === "production" && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
+      throw new Error("Email delivery service (SMTP or Resend) is not configured for 2FA OTP delivery.");
+    }
+
     const transporter = getTransporter();
     const mailOptions = {
       from:

@@ -1,4 +1,9 @@
 import { pool } from '../config/db.js';
+import { verifyPassword } from '../utils/authPassword.js';
+import { generateLoginOtp, verifyLoginOtp } from '../services/twoFactor.service.js';
+import { sendTwoFactorCodeEmail } from '../services/mail.service.js';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Normalizes user ID from request JWT auth token
@@ -127,8 +132,58 @@ export const updateAdminProfile = async (req, res) => {
     const newDept = body.department !== undefined ? body.department : existing.department;
     const newDesig = body.designation !== undefined ? body.designation : existing.designation;
     const newEmail = body.email !== undefined && body.email !== null && String(body.email).trim() !== ''
-      ? String(body.email).trim()
+      ? String(body.email).trim().toLowerCase()
       : existing.email;
+
+    const isEmailChanging = Boolean(
+      newEmail &&
+      existing.email &&
+      newEmail.toLowerCase() !== String(existing.email).toLowerCase()
+    );
+
+    if (isEmailChanging) {
+      if (!EMAIL_REGEX.test(newEmail)) {
+        return res.status(400).json({ success: false, error: 'Please provide a valid email address' });
+      }
+      const currentPassword = body.currentPassword;
+      const emailChangeOtp = body.emailChangeOtp;
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          error: 'Current password is required to change your login email',
+        });
+      }
+      if (!existing.auth_user_id) {
+        return res.status(400).json({
+          success: false,
+          error: 'Admin account does not have an associated authentication record',
+        });
+      }
+      const authRes = await pool.query(
+        `SELECT password_hash FROM auth_users WHERE id = $1 LIMIT 1`,
+        [existing.auth_user_id]
+      );
+      const passwordHash = authRes.rows[0]?.password_hash;
+      if (!passwordHash || !(await verifyPassword(currentPassword, passwordHash))) {
+        return res.status(401).json({
+          success: false,
+          error: 'Current password is incorrect',
+        });
+      }
+      if (!emailChangeOtp) {
+        return res.status(400).json({
+          success: false,
+          error: 'Verification code sent to the new email address is required',
+        });
+      }
+      const otpCheck = await verifyLoginOtp(newEmail, emailChangeOtp);
+      if (!otpCheck.ok) {
+        return res.status(400).json({
+          success: false,
+          error: otpCheck.message || 'Invalid or expired verification code for the new email',
+        });
+      }
+    }
 
     // Merge settings and preferences
     const existingSettings = existing.settings && typeof existing.settings === 'object' ? existing.settings : {};
@@ -219,6 +274,73 @@ export const updateAdminProfile = async (req, res) => {
       return res.status(409).json({ success: false, error: 'Email is already in use by another account' });
     }
     res.status(500).json({ success: false, error: 'Failed to update admin profile' });
+  }
+};
+
+/**
+ * POST /api/v1/admin/profile/email-otp
+ * Re-authenticates admin and sends a verification OTP to the proposed new email address
+ */
+export const requestAdminEmailChangeOtp = async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: missing user identity' });
+    }
+
+    const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+    const currentPassword = req.body?.currentPassword;
+
+    if (!EMAIL_REGEX.test(newEmail)) {
+      return res.status(400).json({ success: false, error: 'Valid newEmail is required' });
+    }
+    if (!currentPassword) {
+      return res.status(400).json({ success: false, error: 'currentPassword is required' });
+    }
+
+    const userRes = await pool.query(
+      `SELECT u.id, u.email, u.auth_user_id, a.password_hash
+       FROM users u
+       JOIN auth_users a ON a.id = u.auth_user_id
+       WHERE u.id = $1 AND u.role = 'admin'
+       LIMIT 1`,
+      [userId]
+    );
+    const adminRow = userRes.rows[0];
+    if (!adminRow) {
+      return res.status(404).json({ success: false, error: 'Admin user not found' });
+    }
+
+    if (newEmail === String(adminRow.email || '').toLowerCase()) {
+      return res.status(400).json({ success: false, error: 'New email must differ from current email' });
+    }
+
+    const validPassword = await verifyPassword(currentPassword, adminRow.password_hash);
+    if (!validPassword) {
+      return res.status(401).json({ success: false, error: 'Current password is incorrect' });
+    }
+
+    const conflict = await pool.query(
+      `SELECT 1 FROM auth_users WHERE LOWER(email) = LOWER($1)
+       UNION ALL
+       SELECT 1 FROM users WHERE LOWER(email) = LOWER($1)
+       LIMIT 1`,
+      [newEmail]
+    );
+    if (conflict.rows.length > 0) {
+      return res.status(409).json({ success: false, error: 'Email is already in use by another account' });
+    }
+
+    const code = await generateLoginOtp(newEmail);
+    await sendTwoFactorCodeEmail({ toEmail: newEmail, code });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Verification code sent to the new email address',
+    });
+  } catch (err) {
+    console.error('[requestAdminEmailChangeOtp] Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to send verification code' });
   }
 };
 
