@@ -1,7 +1,7 @@
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getNotifications } from "../../communication/services/communicationService";
+import api from "../../../../services/api";
 
 import {
   Menu,
@@ -258,46 +258,57 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
     };
   }, []);
 
-  // Fetch notifications
-  useEffect(() => {
-    if (!openNotif) return;
-
-    let active = true;
-
-    setNotifLoading(true);
+  const fetchPlatformNotifications = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setNotifLoading(true);
     setNotifError("");
+    try {
+      const { data } = await api.get("/api/v1/notifications");
+      const list = Array.isArray(data?.data?.notifications)
+        ? data.data.notifications
+        : Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.notifications)
+            ? data.notifications
+            : Array.isArray(data)
+              ? data
+              : [];
+      setNotifItems(list);
+    } catch (err) {
+      if (showSpinner) {
+        setNotifError(
+          err.response?.data?.message ||
+            err.message ||
+            "Failed to load notifications."
+        );
+      }
+    } finally {
+      if (showSpinner) setNotifLoading(false);
+    }
+  }, []);
 
-    getNotifications()
-      .then((body) => {
-        const list = Array.isArray(body?.data)
-          ? body.data
-          : Array.isArray(body)
-          ? body
-          : [];
+  useEffect(() => {
+    fetchPlatformNotifications(false);
+    const timer = setInterval(() => fetchPlatformNotifications(false), 30000);
+    return () => clearInterval(timer);
+  }, [fetchPlatformNotifications]);
 
-        if (active) {
-          setNotifItems(list);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setNotifError(
-            err.response?.data?.message ||
-              err.message ||
-              "Failed to load notifications."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setNotifLoading(false);
-        }
-      });
+  // Fetch notifications when dropdown opens
+  useEffect(() => {
+    if (openNotif) fetchPlatformNotifications(true);
+  }, [openNotif, fetchPlatformNotifications]);
 
-    return () => {
-      active = false;
-    };
-  }, [openNotif]);
+  const unreadNotifCount = notifItems.filter((n) => !(n.is_read ?? n.isRead)).length;
+
+  const handleMarkCollegeNotifRead = async (id) => {
+    setNotifItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, is_read: true, isRead: true } : item))
+    );
+    try {
+      await api.put("/api/v1/notifications/read", { notificationIds: [id] });
+    } catch (err) {
+      console.warn("Failed to mark college notification read:", err?.message || err);
+    }
+  };
 
   // Reset selected search result
   useEffect(() => {
@@ -662,14 +673,17 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
             >
               <Bell size={21} />
 
-              {notifItems.length > 0 && (
+              {unreadNotifCount > 0 && (
                 <span
                   className="
-                    absolute top-2 right-2
-                    h-2 w-2 rounded-full bg-blue-500
+                    absolute -top-0.5 -right-0.5
+                    min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600
+                    text-[10px] font-bold text-white flex items-center justify-center
                     ring-2 ring-white dark:ring-[#080D18]
                   "
-                />
+                >
+                  {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+                </span>
               )}
             </button>
 
@@ -751,12 +765,14 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                     notifItems.map((n, index) => (
                       <div
                         key={n.id || index}
-                        className="
-                          flex gap-3 px-5 py-4
+                        onClick={() => n.id && !(n.is_read ?? n.isRead) && handleMarkCollegeNotifRead(n.id)}
+                        className={`
+                          flex gap-3 px-5 py-4 cursor-pointer
                           border-b border-slate-100 dark:border-white/5
                           hover:bg-blue-50/60 dark:hover:bg-blue-500/6
                           transition
-                        "
+                          ${!(n.is_read ?? n.isRead) ? "bg-blue-50/30 dark:bg-blue-500/10" : ""}
+                        `}
                       >
                         <div
                           className="

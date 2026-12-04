@@ -346,6 +346,13 @@ const rejectCompany = async (id, reason, adminId = null) => {
         );
 
         await client.query('COMMIT');
+        await notifyEntityUser(
+            'companies',
+            id,
+            'Company Registration Rejected',
+            `Your company profile (${result.rows[0].name}) was rejected.${reason ? ` Reason: ${reason}` : ''}`,
+            '/company/dashboard'
+        );
 
         return result.rows[0];
 
@@ -491,6 +498,13 @@ const reinstateCompany = async (id, adminId = null) => {
         );
 
         await client.query('COMMIT');
+        await notifyEntityUser(
+            'companies',
+            id,
+            'Company Account Reinstated',
+            `Your company profile (${result.rows[0].name}) has been reinstated by Admin.`,
+            '/company/dashboard'
+        );
         return result.rows[0];
     } catch (err) {
         await client.query('ROLLBACK');

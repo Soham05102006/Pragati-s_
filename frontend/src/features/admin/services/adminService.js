@@ -35,6 +35,15 @@ export const updateAdminProfile = async (profileData) => {
   return response.data?.profile || response.data;
 };
 
+export const requestAdminEmailChangeOtp = async ({ newEmail, currentPassword }) => {
+  const response = await API.post(
+    "/api/v1/admin/profile/email-otp",
+    { newEmail, currentPassword },
+    getConfig()
+  );
+  return response.data;
+};
+
 export const getStudentById = async (id) => {
   try {
     const response = await API.get(`/api/v1/admin/students/${id}`);

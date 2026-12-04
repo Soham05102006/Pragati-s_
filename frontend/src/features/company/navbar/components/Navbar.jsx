@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../../../context/AuthContext";
+import api from "../../../../services/api";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 
 import { FiBell, FiSettings, FiSearch, FiMenu } from "react-icons/fi";
@@ -25,36 +26,21 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-// ==========================================
-// INITIAL DATA
-// ==========================================
+const formatNotifTime = (iso) => {
+  if (!iso) return "Just now";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Just now";
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+};
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 1,
-    title: "Rahul Patil completed interview round",
-    timestamp: "2 min ago",
-    read: false,
-  },
-  {
-    id: 2,
-    title: "Sneha Reddy accepted offer",
-    timestamp: "15 min ago",
-    read: false,
-  },
-  {
-    id: 3,
-    title: "New drive created for Software Engineer",
-    timestamp: "1 hr ago",
-    read: false,
-  },
-  {
-    id: 4,
-    title: "Assessment results published",
-    timestamp: "3 hrs ago",
-    read: false,
-  },
-];
+const mapCompanyNotif = (n) => ({
+  id: n.notificationId ?? n.id,
+  title: n.title || n.message || "Notification",
+  message: n.message || "",
+  timestamp: formatNotifTime(n.createdAt ?? n.created_at),
+  read: Boolean(n.isRead ?? n.is_read),
+  link: n.link || n.link_url || "",
+});
 
 const INITIAL_PROFILE = {
   name: "Admin User",
@@ -862,12 +848,36 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   // STATES
   // ----------------------------------------
 
-  const [notifications, setNotifications] = useState(
-    loadNotifications
-  );
+  const [notifications, setNotifications] = useState([]);
+
+  const fetchCompanyNotifications = useCallback(async () => {
+    try {
+      const { data } = await api.get("/api/v1/company/notifications");
+      const list = Array.isArray(data?.notifications)
+        ? data.notifications
+        : Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data)
+            ? data
+            : [];
+      setNotifications(list.map(mapCompanyNotif));
+    } catch (err) {
+      console.warn("Failed to load company notifications:", err?.message || err);
+    }
+  }, []);
 
   const [bellOpen, setBellOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    fetchCompanyNotifications();
+    const timer = setInterval(fetchCompanyNotifications, 30000);
+    return () => clearInterval(timer);
+  }, [fetchCompanyNotifications]);
+
+  useEffect(() => {
+    if (bellOpen) fetchCompanyNotifications();
+  }, [bellOpen, fetchCompanyNotifications]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] =
@@ -970,7 +980,7 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
     } catch {}
   }, [notifications]);
 
-  const handleMarkRead = (id) => {
+  const handleMarkRead = async (id) => {
     setNotifications((previous) =>
       previous.map((notification) =>
         notification.id === id
@@ -978,15 +988,25 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
           : notification
       )
     );
+    try {
+      await api.patch(`/api/v1/company/notifications/${id}/read`);
+    } catch (err) {
+      console.warn("Failed to mark notification read:", err?.message || err);
+    }
   };
 
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
     setNotifications((previous) =>
       previous.map((notification) => ({
         ...notification,
         read: true,
       }))
     );
+    try {
+      await api.patch("/api/v1/company/notifications/read-all");
+    } catch (err) {
+      console.warn("Failed to mark all notifications read:", err?.message || err);
+    }
   };
 
   // ----------------------------------------

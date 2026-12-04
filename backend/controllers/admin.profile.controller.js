@@ -1,6 +1,6 @@
 import { pool } from '../config/db.js';
 import { verifyPassword } from '../utils/authPassword.js';
-import { generateLoginOtp, verifyLoginOtp } from '../services/twoFactor.service.js';
+import { generateEmailChangeOtp, verifyEmailChangeOtp } from '../services/twoFactor.service.js';
 import { sendTwoFactorCodeEmail } from '../services/mail.service.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -176,7 +176,7 @@ export const updateAdminProfile = async (req, res) => {
           error: 'Verification code sent to the new email address is required',
         });
       }
-      const otpCheck = await verifyLoginOtp(newEmail, emailChangeOtp);
+      const otpCheck = await verifyEmailChangeOtp(userId, newEmail, emailChangeOtp);
       if (!otpCheck.ok) {
         return res.status(400).json({
           success: false,
@@ -331,7 +331,7 @@ export const requestAdminEmailChangeOtp = async (req, res) => {
       return res.status(409).json({ success: false, error: 'Email is already in use by another account' });
     }
 
-    const code = await generateLoginOtp(newEmail);
+    const code = await generateEmailChangeOtp(userId, newEmail);
     await sendTwoFactorCodeEmail({ toEmail: newEmail, code });
 
     return res.status(200).json({
@@ -339,6 +339,9 @@ export const requestAdminEmailChangeOtp = async (req, res) => {
       message: 'Verification code sent to the new email address',
     });
   } catch (err) {
+    if (err.statusCode === 429) {
+      return res.status(429).json({ success: false, error: err.message });
+    }
     console.error('[requestAdminEmailChangeOtp] Error:', err);
     return res.status(500).json({ success: false, error: 'Failed to send verification code' });
   }

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useOutletContext, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { useAdminProfile } from "../hooks/useAdminProfile";
+import { requestAdminEmailChangeOtp } from "../services/adminService";
+import toast from "react-hot-toast";
 import {
   Shield,
   Mail,
@@ -50,6 +52,16 @@ export default function AdminProfile() {
 
   const [saving, setSaving] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [emailChangeOtp, setEmailChangeOtp] = useState("");
+  const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+
+  const isEmailChanging = Boolean(
+    profile?.email &&
+      formData.email &&
+      formData.email.trim().toLowerCase() !== profile.email.trim().toLowerCase()
+  );
 
   // Sync hash changes (e.g. from sidebar navigation #settings)
   useEffect(() => {
@@ -97,13 +109,34 @@ export default function AdminProfile() {
     window.location.hash = tab === "settings" ? "#settings" : "#profile";
   };
 
+  const handleSendEmailChangeOtp = async () => {
+    if (!currentPassword) {
+      toast.error("Please enter your current password first");
+      return;
+    }
+    try {
+      setSendingEmailOtp(true);
+      await requestAdminEmailChangeOtp({
+        newEmail: formData.email.trim().toLowerCase(),
+        currentPassword,
+      });
+      setEmailOtpSent(true);
+      toast.success("Verification code sent to your new email");
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Failed to send verification code");
+    } finally {
+      setSendingEmailOtp(false);
+    }
+  };
+
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    await saveProfile({
+    const saved = await saveProfile({
       ...profile,
       fullName: formData.fullName,
       email: formData.email,
+      ...(isEmailChanging ? { currentPassword, emailChangeOtp } : {}),
       phone: formData.phone,
       bio: formData.bio,
       department: formData.department,
@@ -121,6 +154,11 @@ export default function AdminProfile() {
         timezone: formData.timezone,
       },
     });
+    if (saved && isEmailChanging) {
+      setCurrentPassword("");
+      setEmailChangeOtp("");
+      setEmailOtpSent(false);
+    }
     setSaving(false);
   };
 
@@ -285,7 +323,11 @@ export default function AdminProfile() {
                       type="email"
                       value={formData.email}
                       placeholder="Email not configured"
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, email: e.target.value });
+                        setEmailOtpSent(false);
+                        setEmailChangeOtp("");
+                      }}
                       className={`w-full text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
                         darkMode
                           ? "bg-[#1E1E1E] border-[#383838] text-white focus:border-orange-500"
@@ -294,6 +336,57 @@ export default function AdminProfile() {
                       required
                     />
                   </div>
+
+                  {isEmailChanging && (
+                    <div className="sm:col-span-2 p-4 rounded-xl border border-orange-500/30 bg-orange-500/5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-xs font-bold ${darkMode ? "text-orange-300" : "text-orange-700"}`}>
+                          Email Change Verification Required
+                        </p>
+                        <span className="text-[11px] text-gray-400">
+                          Re-authenticate & verify new email ownership
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Current Password"
+                          required
+                          className={`w-full text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
+                            darkMode
+                              ? "bg-[#1E1E1E] border-[#383838] text-white focus:border-orange-500"
+                              : "bg-white border-gray-200 text-gray-900 focus:border-orange-500"
+                          }`}
+                        />
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={emailChangeOtp}
+                            onChange={(e) => setEmailChangeOtp(e.target.value.replace(/\D/g, ""))}
+                            placeholder="6-digit OTP"
+                            required
+                            className={`flex-1 text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
+                              darkMode
+                                ? "bg-[#1E1E1E] border-[#383838] text-white focus:border-orange-500"
+                                : "bg-white border-gray-200 text-gray-900 focus:border-orange-500"
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSendEmailChangeOtp}
+                            disabled={sendingEmailOtp}
+                            className="px-3 py-2 rounded-xl text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50 shrink-0"
+                          >
+                            {sendingEmailOtp ? "Sending..." : emailOtpSent ? "Resend OTP" : "Send OTP"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
