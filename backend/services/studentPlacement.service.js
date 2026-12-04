@@ -16,6 +16,50 @@ const APPLICATION_STATUSES = new Set([
 
 const normalizeUserStudent = async (user) => Number(await resolveStudentId(user));
 
+const getStudentEligibilityProfile = async (studentId) => {
+  const result = await pool.query(
+    `SELECT cgpa, gpa, department, COALESCE(skills, ARRAY[]::text[]) AS skills
+     FROM students WHERE id = $1 LIMIT 1`,
+    [Number(studentId)],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  const numeric = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  return {
+    score: numeric(row.cgpa) ?? numeric(row.gpa),
+    department: row.department ? String(row.department).trim().toLowerCase() : null,
+    skills: Array.isArray(row.skills) ? row.skills.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : [],
+  };
+};
+
+const departmentMatches = (studentDept, driveDept) => {
+  if (!driveDept) return true;
+  if (!studentDept) return false;
+  const d = String(driveDept).trim().toLowerCase();
+  return studentDept === d || studentDept.includes(d) || d.includes(studentDept);
+};
+
+const evaluateDriveEligibility = (drive, profile) => {
+  const reasons = [];
+  const minGpa = Number(drive.minGpa);
+  if (Number.isFinite(minGpa) && minGpa > 0) {
+    if (profile.score === null || profile.score < minGpa) {
+      reasons.push(`Minimum GPA ${minGpa} required`);
+    }
+  }
+  if (!departmentMatches(profile.department, drive.department)) {
+    reasons.push(`Department ${drive.department} required`);
+  }
+  const requiredSkills = Array.isArray(drive.requiredSkills) ? drive.requiredSkills : [];
+  const missingSkills = requiredSkills.filter(
+    (skill) => !profile.skills.includes(String(skill).trim().toLowerCase()),
+  );
+  return { eligible: reasons.length === 0, reasons, missingSkills };
+};
+
 const applicationDto = (row) => ({
   applicationId: Number(row.id),
   companyName: row.company_name,
@@ -449,6 +493,7 @@ export async function getAvailableDrives(studentId) {
        c.industry AS "industry",
        COALESCE(rd.job_title, rd.title) AS "jobTitle",
        rd.department AS "department",
+       rd.min_gpa AS "minGpa",
        COALESCE(rd.required_skills, ARRAY[]::text[]) AS "requiredSkills",
        rd.salary_package AS "salaryPackage",
        COALESCE(rd.work_mode, 'Onsite') AS "workMode",
@@ -464,17 +509,28 @@ export async function getAvailableDrives(studentId) {
        ON sdp.drive_id = rd.id AND sdp.student_id = $1
      WHERE LOWER(COALESCE(rd.status, '')) = 'active'
        AND COALESCE(rd.frozen, false) = false
+       AND LOWER(COALESCE(c.status, '')) = 'approved'
      ORDER BY rd.created_at DESC, rd.id DESC`,
     [Number(studentId)],
   );
 
-  return result.rows.map((row) => ({
-    ...row,
-    driveId: Number(row.driveId),
-    companyId: Number(row.companyId),
-    applicationId: row.applicationId ? Number(row.applicationId) : null,
-    hasApplied: Boolean(row.hasApplied),
-  }));
+  const profile = await getStudentEligibilityProfile(studentId);
+
+  return result.rows
+    .map((row) => {
+      const eligibility = evaluateDriveEligibility(row, profile || { score: null, department: null, skills: [] });
+      return {
+        ...row,
+        driveId: Number(row.driveId),
+        companyId: Number(row.companyId),
+        applicationId: row.applicationId ? Number(row.applicationId) : null,
+        hasApplied: Boolean(row.hasApplied),
+        eligible: eligibility.eligible,
+        ineligibilityReasons: eligibility.reasons,
+        missingSkills: eligibility.missingSkills,
+      };
+    })
+    .filter((drive) => drive.eligible || drive.hasApplied);
 }
 
 export async function applyToRecruitmentDrive(studentId, driveId) {
@@ -498,6 +554,8 @@ export async function applyToRecruitmentDrive(studentId, driveId) {
     const driveRes = await client.query(
       `SELECT rd.id, rd.company_id, COALESCE(rd.job_title, rd.title, 'Software Engineer') AS job_title,
               rd.status, COALESCE(rd.frozen, false) AS frozen,
+              rd.min_gpa, rd.department, COALESCE(rd.required_skills, ARRAY[]::text[]) AS required_skills,
+              LOWER(COALESCE(c.status, '')) AS company_status,
               c.name AS company_name, c.user_id AS company_user_id
        FROM recruitment_drives rd
        JOIN companies c ON c.id = rd.company_id
@@ -516,6 +574,27 @@ export async function applyToRecruitmentDrive(studentId, driveId) {
     if (String(drive.status || '').toLowerCase() !== 'active' || drive.frozen) {
       const error = new Error('This recruitment drive is not accepting applications');
       error.statusCode = 409;
+      throw error;
+    }
+
+    if (String(drive.company_status || '') !== 'approved') {
+      const error = new Error('This company is not currently accepting applications');
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const profile = await getStudentEligibilityProfile(studentId);
+    const eligibility = evaluateDriveEligibility(
+      {
+        minGpa: drive.min_gpa,
+        department: drive.department,
+        requiredSkills: drive.required_skills,
+      },
+      profile || { score: null, department: null, skills: [] },
+    );
+    if (!eligibility.eligible) {
+      const error = new Error(`You are not eligible for this drive: ${eligibility.reasons.join('; ')}`);
+      error.statusCode = 403;
       throw error;
     }
 

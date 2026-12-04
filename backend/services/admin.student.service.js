@@ -311,18 +311,43 @@ const resetStudentPassword = async (id, actorId = null) => {
         throw error;
     }
 
-    const { rows: studentRows } = await pool.query(
-        `SELECT id, user_id, full_name, name, email FROM students WHERE id = $1`,
-        [numericId]
-    );
+    let student = null;
+    if (numericId < 0) {
+        const { rows } = await pool.query(
+            `SELECT id, user_id, full_name, name, email FROM students WHERE id = ABS($1) LIMIT 1`,
+            [numericId]
+        );
+        student = rows[0] || null;
+    } else {
+        const { rows } = await pool.query(
+            `
+            SELECT
+                s.id,
+                s.user_id,
+                s.full_name,
+                s.name,
+                COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
+                u.id AS resolved_user_id
+            FROM users u
+            FULL OUTER JOIN students s ON s.user_id = u.id
+            WHERE (u.role = 'student' AND (u.id = $1 OR s.id = $1))
+               OR (u.id IS NULL AND s.id = $1)
+            ORDER BY (u.id = $1) DESC NULLS LAST
+            LIMIT 1
+            `,
+            [numericId]
+        );
+        student = rows[0] || null;
+        if (student && !student.user_id && student.resolved_user_id) {
+            student.user_id = student.resolved_user_id;
+        }
+    }
 
-    if (studentRows.length === 0) {
+    if (!student) {
         const error = new Error('Student not found');
         error.statusCode = 404;
         throw error;
     }
-
-    const student = studentRows[0];
     const studentName = student.name || student.full_name || 'Student';
     const normalizedEmail = (student.email || '').trim().toLowerCase();
 

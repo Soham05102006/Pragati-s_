@@ -1,5 +1,41 @@
 import { pool } from '../../../config/db.js';
 import { syncRecruitmentProgressToCollege } from '../../../services/recruitmentStatusSync.service.js';
+import { sendNotification } from '../../../services/notification.service.js';
+
+const notifyStudentStageChange = async (studentId, stage, jobTitle = null) => {
+  try {
+    const userRes = await pool.query(
+      `SELECT user_id FROM students WHERE id = $1 LIMIT 1`,
+      [studentId]
+    );
+    const userId = userRes.rows[0]?.user_id;
+    if (!userId) return;
+
+    const stageLabel = String(stage || 'Updated').trim() || 'Updated';
+    const lower = stageLabel.toLowerCase();
+    const roleText = jobTitle ? ` for ${jobTitle}` : '';
+    const title = lower.includes('shortlist')
+      ? 'Application Shortlisted'
+      : lower.includes('reject')
+        ? 'Application Update'
+        : 'Application Status Updated';
+    const message = lower.includes('shortlist')
+      ? `Good news! Your application${roleText} has been shortlisted.`
+      : `Update on your application${roleText}: status is now ${stageLabel}.`;
+
+    await sendNotification({
+      userIds: [Number(userId)],
+      title,
+      message,
+      type: 'platform_announcement',
+      linkUrl: '/student/placement',
+      sendEmail: false,
+      sendPush: false,
+    });
+  } catch (err) {
+    console.warn('[companyCandidate] Student stage notification failed:', err.message);
+  }
+};
 
 const listCandidates = async (companyId, filters = {}, pagination = {}) => {
   let query = `
@@ -249,6 +285,7 @@ const shortlistCandidate = async (candidateId, companyId) => {
   const result = await pool.query(query, [candidateId, companyId]);
   if (result.rows[0]) {
     await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Shortlisted', 'Initial');
+    await notifyStudentStageChange(result.rows[0].student_id, 'Shortlisted');
   }
   return result.rows[0] || null;
 };
@@ -263,6 +300,7 @@ const rejectCandidate = async (candidateId, companyId) => {
   const result = await pool.query(query, [candidateId, companyId]);
   if (result.rows[0]) {
     await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Rejected');
+    await notifyStudentStageChange(result.rows[0].student_id, 'Rejected');
   }
   return result.rows[0] || null;
 };
@@ -365,6 +403,7 @@ const moveCandidateStage = async (
     }
 
     await syncNominationStage(client, [candidate.student_id], companyId, newStage, newStage);
+    await notifyStudentStageChange(candidate.student_id, newStage, candidate.job_title);
 
     await client.query('COMMIT');
 
@@ -395,6 +434,9 @@ const bulkShortlistCandidates = async (ids, companyId) => {
       'Shortlisted',
       'Initial'
     );
+    for (const row of result.rows) {
+      await notifyStudentStageChange(row.student_id, 'Shortlisted');
+    }
   }
   return result.rows;
 };
@@ -414,6 +456,9 @@ const bulkRejectCandidates = async (ids, companyId) => {
       companyId,
       'Rejected'
     );
+    for (const row of result.rows) {
+      await notifyStudentStageChange(row.student_id, 'Rejected');
+    }
   }
   return result.rows;
 };
@@ -435,6 +480,9 @@ const bulkMoveCandidatesStage = async (ids, companyId, currentStage, stage) => {
       targetStage,
       targetStage
     );
+    for (const row of result.rows) {
+      await notifyStudentStageChange(row.student_id, row.stage || targetStage);
+    }
   }
   return result.rows;
 };

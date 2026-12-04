@@ -118,6 +118,32 @@ export const createDrive = async ({ title, companyId, criteria, applicationDeadl
   const drive = result.rows[0];
 
   const companyResult = await pool.query(`SELECT name FROM companies WHERE id = $1`, [companyId]);
+  const companyName = companyResult.rows[0]?.name ?? null;
+
+  try {
+    const { sendNotification } = await import('./notification.service.js');
+    const driveLabel = companyName ? `"${title}" at ${companyName}` : `"${title}"`;
+    await sendNotification({
+      role: 'college',
+      title: 'New Placement Drive',
+      message: `A new placement drive ${driveLabel} has been published and is open for student applications.`,
+      type: 'platform_announcement',
+      linkUrl: '/college/drives',
+      sendEmail: false,
+      sendPush: false,
+    });
+    await sendNotification({
+      role: 'student',
+      title: 'New Placement Drive',
+      message: `A new placement drive ${driveLabel} is now open for applications. Check the Placement page to apply.`,
+      type: 'platform_announcement',
+      linkUrl: '/student/placement',
+      sendEmail: false,
+      sendPush: false,
+    });
+  } catch (notifyErr) {
+    console.warn('[admin.drive] Drive notifications failed:', notifyErr.message);
+  }
 
   return {
     id: `drive_${drive.id}`,

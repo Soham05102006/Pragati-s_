@@ -2,7 +2,7 @@ import { pool } from '../config/db.js';
 
 const getStats = async () => {
   const [drives, students, companies, colleges, applications] = await Promise.all([
-    pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'active' AND COALESCE(frozen, false) = false)::int AS active FROM recruitment_drives"),
+    pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE LOWER(COALESCE(status, '')) = 'active' AND COALESCE(frozen, false) = false)::int AS active FROM recruitment_drives"),
     pool.query("SELECT COUNT(*)::int AS count FROM users u FULL OUTER JOIN students s ON s.user_id = u.id WHERE u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL)"),
     pool.query("SELECT COUNT(*) FROM companies"),
     pool.query("SELECT COUNT(*) FROM colleges"),
@@ -55,7 +55,7 @@ const getCompanyStats = async () => {
       c.id,
       c.name,
       COUNT(DISTINCT sdp.id) FILTER (WHERE sdp.current_stage = 'selection' OR sdp.stage ILIKE 'select%')::int AS total_hired,
-      COUNT(DISTINCT rd.id) FILTER (WHERE rd.status = 'active')::int AS active_drives,
+      COUNT(DISTINCT rd.id) FILTER (WHERE LOWER(COALESCE(rd.status, '')) = 'active' AND COALESCE(rd.frozen, false) = false)::int AS active_drives,
       COUNT(DISTINCT sdp.id)::int AS total_applicants
     FROM companies c
     LEFT JOIN recruitment_drives rd

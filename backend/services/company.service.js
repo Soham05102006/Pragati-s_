@@ -109,7 +109,31 @@ const getCompanyById = async (id) => {
         [id]
     );
 
-    return result.rows[0];
+    const company = result.rows[0];
+    if (!company) return null;
+
+    const drivesResult = await pool.query(
+        `
+        SELECT
+            d.id,
+            COALESCE(d.job_title, d.title) AS title,
+            UPPER(d.status) AS status,
+            d.created_at AS "startDate",
+            COALESCE(d.deadline, d.application_deadline) AS "endDate",
+            COALESCE(d.frozen, false) AS frozen
+        FROM recruitment_drives d
+        WHERE d.company_id = $1
+        ORDER BY d.created_at DESC
+        `,
+        [id]
+    );
+
+    company.activeDrives = drivesResult.rows.filter(
+        (d) => String(d.status || '').toLowerCase() === 'active' && !d.frozen
+    );
+    company.drives = drivesResult.rows;
+
+    return company;
 };
 
 const getCompanyStats = async (id) => {
@@ -569,7 +593,8 @@ const getActiveDriveCompanies = async () => {
         JOIN recruitment_drives d
         ON c.id = d.company_id
 
-        WHERE d.status = 'active'
+        WHERE LOWER(COALESCE(d.status, '')) = 'active'
+        AND COALESCE(d.frozen, false) = false
 
         ORDER BY d.created_at DESC
         `

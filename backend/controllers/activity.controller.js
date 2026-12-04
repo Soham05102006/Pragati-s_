@@ -1,5 +1,53 @@
 import { pool } from "../config/db.js";
 import { autoIssueCertificatesForStudent } from "../services/certificate.service.js";
+import { sendNotification } from "../services/notification.service.js";
+
+const isBroadcastAssignTarget = (value) => {
+    if (value === undefined || value === null) return true;
+    const normalized = String(value).trim().toLowerCase();
+    return normalized === "" || normalized === "all" || normalized === "all mentees";
+};
+
+const notifyStudentsAssessmentPublished = async (assessment) => {
+    try {
+        let userIds;
+        if (isBroadcastAssignTarget(assessment?.assign_to)) {
+            userIds = undefined; // broadcast to all students
+        } else {
+            const targetUsers = await pool.query(
+                `SELECT u.id
+                 FROM users u
+                 JOIN students s ON s.user_id = u.id
+                 WHERE LOWER(BTRIM(s.batch)) = LOWER(BTRIM($1))
+                   AND (
+                     EXISTS (SELECT 1 FROM users cu WHERE cu.id = $2 AND cu.role = 'admin')
+                     OR EXISTS (
+                       SELECT 1 FROM mentors m
+                       JOIN mentor_batch_assignments mba
+                         ON mba.mentor_id = m.id AND mba.status = 'active'
+                       WHERE m.user_id = $2
+                         AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM($1))
+                     )
+                   )`,
+                [String(assessment.assign_to).trim(), Number(assessment.created_by)]
+            );
+            userIds = targetUsers.rows.map((row) => Number(row.id));
+            if (!userIds.length) return;
+        }
+        await sendNotification({
+            role: userIds ? undefined : "student",
+            userIds,
+            title: "New Assessment Available",
+            message: `"${assessment?.title || "A new assessment"}" has been published and is now available for you to attempt.`,
+            type: "platform_announcement",
+            linkUrl: "/student/assessments",
+            sendEmail: false,
+            sendPush: false,
+        });
+    } catch (notifyErr) {
+        console.warn("[activity] Student assessment notification failed:", notifyErr.message);
+    }
+};
 
 const isPositiveInteger = (val) => {
     if (val === undefined || val === null || val === "" || typeof val === "boolean") {
@@ -27,6 +75,20 @@ const normalizeAssessmentStatus = (status, fallback = "draft") => {
             ? "active"
             : status;
     return ["draft", "active"].includes(resolved) ? resolved : null;
+};
+
+const mentorCanTargetBatch = async (userId, batchName) => {
+    const result = await pool.query(
+        `SELECT 1
+         FROM mentors m
+         JOIN mentor_batch_assignments mba
+           ON mba.mentor_id = m.id AND mba.status = 'active'
+         WHERE m.user_id = $1
+           AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM($2))
+         LIMIT 1`,
+        [userId, String(batchName).trim()]
+    );
+    return result.rows.length > 0;
 };
 
 const validateAssessmentPayload = (payload, { partial = false, existing = null } = {}) => {
@@ -214,6 +276,17 @@ export const createAssessment = async (req, res) => {
         }
         const creatorId = authUserId;
 
+        if (!isBroadcastAssignTarget(data.assign_to)) {
+            const isAdminCreator = String(req.user?.role || "").toLowerCase() === "admin";
+            const allowed = isAdminCreator || await mentorCanTargetBatch(creatorId, data.assign_to);
+            if (!allowed) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You can only assign activities to batches you are assigned to"
+                });
+            }
+        }
+
         const queryText = `
             INSERT INTO assessments (
                 title,
@@ -238,7 +311,7 @@ export const createAssessment = async (req, res) => {
                 allow_file_submissions,
                 add_to_calendar
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $9 = 'active' THEN NOW() ELSE NULL END, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $9::varchar = 'active' THEN NOW() ELSE NULL END, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
             RETURNING *;
         `;
 
@@ -266,6 +339,10 @@ export const createAssessment = async (req, res) => {
         ];
 
         const result = await pool.query(queryText, queryParams);
+
+        if (String(result.rows[0]?.status || "").toLowerCase() === "active") {
+            await notifyStudentsAssessmentPublished(result.rows[0]);
+        }
 
         res.status(201).json({
             success: true,
@@ -461,6 +538,16 @@ export const updateAssessment = async (req, res) => {
         }
         const data = validated.data;
 
+        if (req.body?.assign_to !== undefined && !isBroadcastAssignTarget(data.assign_to)) {
+            const allowed = target.isAdmin || await mentorCanTargetBatch(target.userId, data.assign_to);
+            if (!allowed) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You can only assign activities to batches you are assigned to"
+                });
+            }
+        }
+
         const result = await pool.query(
             `UPDATE assessments
              SET title = $1,
@@ -472,7 +559,7 @@ export const updateAssessment = async (req, res) => {
                  shuffle_questions = $7,
                  total_marks = $8,
                  status = $9,
-                 published_at = CASE WHEN $9 = 'active' THEN COALESCE(published_at, NOW()) ELSE published_at END,
+                 published_at = CASE WHEN $9::varchar = 'active' THEN COALESCE(published_at, NOW()) ELSE published_at END,
                  description = $10,
                  activity_instructions = $11,
                  due_at = $12,
@@ -549,6 +636,8 @@ export const publishAssessment = async (req, res) => {
         if (result.rowCount === 0) {
             return res.status(409).json({ success: false, message: "Archived activities cannot be published" });
         }
+
+        await notifyStudentsAssessmentPublished(result.rows[0]);
 
         return res.status(200).json({
             success: true,

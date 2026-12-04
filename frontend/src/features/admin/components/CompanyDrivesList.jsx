@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { getAdminTimezone } from "../utils/adminDateTime";
 
+const VISIBLE_COUNT = 5;
+
 export default function CompanyDrivesList({ activeDrives = [], darkMode = false }) {
+  const [showAll, setShowAll] = useState(false);
 
   const formatDate = (date) => {
     if (!date) return "N/A";
@@ -14,17 +18,30 @@ export default function CompanyDrivesList({ activeDrives = [], darkMode = false 
     });
   };
 
+  const visibleDrives = showAll ? activeDrives : activeDrives.slice(0, VISIBLE_COUNT);
+
   return (
     <div className={`rounded-2xl p-4 shadow-sm transition ${darkMode ? "bg-[#242424] border border-[#383838]" : "bg-white border border-slate-200"}`}>
-      <h2 className={`text-xl font-semibold mb-4 ${darkMode ? "text-white" : "text-slate-900"}`}>
-        Active Drives
-      </h2>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className={`text-xl font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
+          Active Drives
+        </h2>
+        {activeDrives.length > VISIBLE_COUNT && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className={`text-xs font-semibold ${darkMode ? "text-orange-400 hover:text-orange-300" : "text-orange-600 hover:text-orange-700"}`}
+          >
+            {showAll ? "Show less" : `View all ${activeDrives.length} drives`}
+          </button>
+        )}
+      </div>
 
       {activeDrives.length === 0 ? (
         <p className={`text-sm ${darkMode ? "text-slate-400" : "text-slate-700"}`}>No active drives found.</p>
       ) : (
         <div className="space-y-3">
-          {activeDrives.map((drive) => (
+          {visibleDrives.map((drive) => (
             <div
               key={drive.id}
               className={`rounded-lg p-4 transition ${darkMode ? "bg-[#1E1E1E] border-[#383838]" : "bg-slate-50 border border-slate-200"}`}>

@@ -448,7 +448,7 @@ const runWeeklyDigest = async () => {
 
   const [pendingCompanies, activeDrives, totalStudents] = await Promise.all([
     pool.query(`SELECT COUNT(*)::int AS c FROM companies WHERE status = 'pending'`),
-    pool.query(`SELECT COUNT(*)::int AS c FROM recruitment_drives WHERE status = 'active'`),
+    pool.query(`SELECT COUNT(*)::int AS c FROM recruitment_drives WHERE LOWER(COALESCE(status, '')) = 'active' AND COALESCE(frozen, false) = false`),
     pool.query(`SELECT COUNT(*)::int AS c FROM users WHERE role = 'student'`),
   ]);
 

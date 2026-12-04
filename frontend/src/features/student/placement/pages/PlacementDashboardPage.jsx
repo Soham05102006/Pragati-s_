@@ -50,6 +50,7 @@ export default function PlacementDashboardPage() {
   const [offerActionId, setOfferActionId] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [showAllDrives, setShowAllDrives] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -286,13 +287,20 @@ export default function PlacementDashboardPage() {
               <h2 className="text-base font-semibold text-slate-900">Open recruitment drives</h2>
               <p className="mt-1 text-xs text-slate-500">Active company drives you can apply to directly.</p>
             </div>
-            <span className="text-xs font-semibold text-slate-400">{drives.length} active</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold text-slate-400">{drives.length} active</span>
+              {drives.length > 8 && (
+                <button type="button" onClick={() => setShowAllDrives((v) => !v)} className="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                  {showAllDrives ? 'Show less' : 'View all drives'}
+                </button>
+              )}
+            </div>
           </div>
           {drives.length === 0 ? (
             <div className="px-5 py-10 text-center text-sm text-slate-500">No active recruitment drives available right now.</div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {drives.slice(0, 8).map((drive) => (
+              {(showAllDrives ? drives : drives.slice(0, 8)).map((drive) => (
                 <div key={drive.driveId} className="px-5 py-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>

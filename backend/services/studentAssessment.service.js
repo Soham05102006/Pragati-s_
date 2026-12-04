@@ -72,11 +72,33 @@ const getEligibleAssessment = async (client, assessmentId, studentId, bypassWind
                 AND saa.status = 'in_progress' AND saa.expires_at > NOW()
             ))
        AND (
-         NOT EXISTS (SELECT 1 FROM assessment_assignments aa WHERE aa.assessment_id = a.id)
-         OR EXISTS (
+         EXISTS (
            SELECT 1 FROM assessment_assignments aa
            JOIN student_drive_progress sdp ON sdp.drive_id = aa.drive_id
            WHERE aa.assessment_id = a.id AND sdp.student_id = $4
+         )
+         OR (
+           NOT EXISTS (SELECT 1 FROM assessment_assignments aa WHERE aa.assessment_id = a.id)
+           AND (
+             COALESCE(LOWER(BTRIM(a.assign_to)), '') IN ('', 'all', 'all mentees')
+             OR (
+               EXISTS (
+                 SELECT 1 FROM students st
+                 WHERE st.id = $4
+                   AND LOWER(BTRIM(st.batch)) = LOWER(BTRIM(a.assign_to))
+               )
+               AND (
+                 EXISTS (SELECT 1 FROM users cu WHERE cu.id = a.created_by AND cu.role = 'admin')
+                 OR EXISTS (
+                   SELECT 1 FROM mentors m
+                   JOIN mentor_batch_assignments mba
+                     ON mba.mentor_id = m.id AND mba.status = 'active'
+                   WHERE m.user_id = a.created_by
+                     AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM(a.assign_to))
+                 )
+               )
+             )
+           )
          )
        )
      LIMIT 1`,
@@ -208,8 +230,36 @@ class StudentAssessmentService {
        FROM assessments a
        WHERE LOWER(a.status) = 'active'
          AND (a.available_from IS NULL OR a.available_from <= NOW())
-         AND (NOT EXISTS (SELECT 1 FROM assessment_assignments aa WHERE aa.assessment_id = a.id)
-              OR EXISTS (SELECT 1 FROM assessment_assignments aa JOIN student_drive_progress sdp ON sdp.drive_id = aa.drive_id WHERE aa.assessment_id = a.id AND sdp.student_id = $1))
+         AND (
+           EXISTS (
+             SELECT 1 FROM assessment_assignments aa
+             JOIN student_drive_progress sdp ON sdp.drive_id = aa.drive_id
+             WHERE aa.assessment_id = a.id AND sdp.student_id = $1
+           )
+           OR (
+             NOT EXISTS (SELECT 1 FROM assessment_assignments aa WHERE aa.assessment_id = a.id)
+             AND (
+               COALESCE(LOWER(BTRIM(a.assign_to)), '') IN ('', 'all', 'all mentees')
+               OR (
+                 EXISTS (
+                   SELECT 1 FROM students st
+                   WHERE st.id = $1
+                     AND LOWER(BTRIM(st.batch)) = LOWER(BTRIM(a.assign_to))
+                 )
+                 AND (
+                   EXISTS (SELECT 1 FROM users cu WHERE cu.id = a.created_by AND cu.role = 'admin')
+                   OR EXISTS (
+                     SELECT 1 FROM mentors m
+                     JOIN mentor_batch_assignments mba
+                       ON mba.mentor_id = m.id AND mba.status = 'active'
+                     WHERE m.user_id = a.created_by
+                       AND LOWER(BTRIM(mba.batch_id)) = LOWER(BTRIM(a.assign_to))
+                   )
+                 )
+               )
+             )
+           )
+         )
        ORDER BY a.created_at DESC`,
       [studentId],
     );

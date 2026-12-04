@@ -1,4 +1,5 @@
 import { pool } from '../../../config/db.js';
+import { sendNotification } from '../../../services/notification.service.js';
 
 const driveSelect = `
   SELECT
@@ -63,6 +64,29 @@ const createCompanyDrive = async (companyId, driveData) => {
     driveData.location || null,
     deadline
   ]);
+
+  try {
+    await sendNotification({
+      role: 'college',
+      title: 'New Placement Drive',
+      message: `A new placement drive "${jobTitle}" has been published and is open for student applications.`,
+      type: 'platform_announcement',
+      linkUrl: '/college/drives',
+      sendEmail: false,
+      sendPush: false,
+    });
+    await sendNotification({
+      role: 'student',
+      title: 'New Placement Drive',
+      message: `A new placement drive "${jobTitle}" is now open for applications. Check the Placement page to apply.`,
+      type: 'platform_announcement',
+      linkUrl: '/student/placement',
+      sendEmail: false,
+      sendPush: false,
+    });
+  } catch (notifyErr) {
+    console.warn('[companyDrives] Drive notifications failed:', notifyErr.message);
+  }
 
   return result.rows[0];
 };

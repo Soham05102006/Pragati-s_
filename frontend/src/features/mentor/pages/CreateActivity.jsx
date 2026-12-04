@@ -8,6 +8,7 @@ import QuizConfigFields from '../components/activities/QuizConfigFields';
 import CodingConfigFields from '../components/activities/CodingConfigFields';
 import RubricBuilder from '../components/activities/RubricBuilder';
 import LoadingOverlay from '../../../components/common/LoadingOverlay';
+import { menteeManagementService } from '../services/menteeManagementService';
 
 const toDateInput = (value) => {
   if (!value) return '';
@@ -52,6 +53,20 @@ const ActivityForm = ({ activityId, initialActivity, defaultType }) => {
   );
   const [formData, setFormData] = useState(() => buildInitialFormData(initialActivity));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [assignTargets, setAssignTargets] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    menteeManagementService.getMentees()
+      .then((data) => {
+        if (!active) return;
+        const students = Array.isArray(data?.students) ? data.students : [];
+        const batches = [...new Set(students.map((s) => String(s.batch || '').trim()).filter(Boolean))].sort();
+        setAssignTargets(batches);
+      })
+      .catch(() => { if (active) setAssignTargets([]); });
+    return () => { active = false; };
+  }, []);
 
   const editingStatus = initialActivity?.status || 'draft';
   const initialAssignDate = toDateInput(initialActivity?.assignDate);
@@ -235,6 +250,12 @@ const ActivityForm = ({ activityId, initialActivity, defaultType }) => {
                 <label htmlFor="assignTo" className="block text-sm font-medium text-gray-700">Assign To*</label>
                 <select id="assignTo" name="assignTo" value={formData.assignTo} onChange={handleInputChange} className="block w-full mt-1 border border-gray-300 px-3 py-2 rounded-md shadow-sm">
                   <option value="all">All Mentees</option>
+                  {assignTargets.map((batch) => (
+                    <option key={batch} value={batch}>Batch: {batch}</option>
+                  ))}
+                  {formData.assignTo && formData.assignTo !== 'all' && !assignTargets.includes(formData.assignTo) && (
+                    <option value={formData.assignTo}>{formData.assignTo}</option>
+                  )}
                 </select>
               </div>
               <div>
