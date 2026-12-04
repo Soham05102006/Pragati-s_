@@ -105,7 +105,7 @@ export const updateAdminProfile = async (req, res) => {
 
     // Fetch existing user to merge preferences & settings
     const existingRes = await pool.query(
-      `SELECT id, full_name, email, role, phone, bio, avatar_url, department, designation, settings, preferences
+      `SELECT id, auth_user_id, full_name, email, role, phone, bio, avatar_url, department, designation, settings, preferences
        FROM users
        WHERE id = $1`,
       [userId]
@@ -152,35 +152,59 @@ export const updateAdminProfile = async (req, res) => {
       ...mergedSettings
     };
 
-    const updateRes = await pool.query(
-      `UPDATE users
-       SET full_name = $1,
-           phone = $2,
-           bio = $3,
-           avatar_url = $4,
-           department = $5,
-           designation = $6,
-           email = $10,
-           settings = $7::jsonb,
-           preferences = $8::jsonb,
-           updated_at = NOW()
-       WHERE id = $9
-       RETURNING id, full_name, email, role, username, phone, bio, avatar_url, department, designation, settings, preferences, created_at, updated_at`,
-      [
-        newFullName,
-        newPhone,
-        newBio,
-        newAvatarUrl,
-        newDept,
-        newDesig,
-        JSON.stringify(mergedSettings),
-        JSON.stringify(mergedPrefs),
-        userId,
-        newEmail
-      ]
-    );
+    const client = await pool.connect();
+    let updatedUser;
+    try {
+      await client.query('BEGIN');
+      const updateRes = await client.query(
+        `UPDATE users
+         SET full_name = $1,
+             phone = $2,
+             bio = $3,
+             avatar_url = $4,
+             department = $5,
+             designation = $6,
+             email = $10,
+             settings = $7::jsonb,
+             preferences = $8::jsonb,
+             updated_at = NOW()
+         WHERE id = $9
+         RETURNING id, full_name, email, role, username, phone, bio, avatar_url, department, designation, settings, preferences, created_at, updated_at`,
+        [
+          newFullName,
+          newPhone,
+          newBio,
+          newAvatarUrl,
+          newDept,
+          newDesig,
+          JSON.stringify(mergedSettings),
+          JSON.stringify(mergedPrefs),
+          userId,
+          newEmail
+        ]
+      );
+      updatedUser = updateRes.rows[0];
 
-    const updatedUser = updateRes.rows[0];
+      if (newEmail && existing.email && newEmail.toLowerCase() !== String(existing.email).toLowerCase()) {
+        if (existing.auth_user_id) {
+          await client.query(
+            `UPDATE auth_users SET email = $1 WHERE id = $2`,
+            [newEmail.toLowerCase(), existing.auth_user_id]
+          );
+        }
+        await client.query(
+          `DELETE FROM auth_otp_codes WHERE LOWER(email) = LOWER($1)`,
+          [existing.email]
+        );
+      }
+
+      await client.query('COMMIT');
+    } catch (txErr) {
+      await client.query('ROLLBACK');
+      throw txErr;
+    } finally {
+      client.release();
+    }
     const profile = shapeAdminProfile(updatedUser);
 
     res.status(200).json({

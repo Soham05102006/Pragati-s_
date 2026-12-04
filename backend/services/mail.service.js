@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -92,14 +93,8 @@ export const sendCertificateEmail = async ({
 
 export const sendTwoFactorCodeEmail = async ({ toEmail, code }) => {
   try {
-    const transporter = getTransporter();
-    const mailOptions = {
-      from:
-        process.env.SMTP_FROM ||
-        `"Pragati Placement Portal" <no-reply@pragati.com>`,
-      to: toEmail,
-      subject: "Your Pragati sign-in verification code",
-      html: `
+    const subject = "Your Pragati sign-in verification code";
+    const html = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
           <h2 style="color: #2b6cb0; text-align: center;">Two-Factor Verification</h2>
           <p>Use the code below to complete your sign-in. It expires in 10 minutes.</p>
@@ -108,7 +103,32 @@ export const sendTwoFactorCodeEmail = async ({ toEmail, code }) => {
           </div>
           <p style="color: #718096; font-size: 12px; text-align: center;">If you did not attempt to sign in, please ignore this email and contact support.</p>
         </div>
-      `,
+      `;
+
+    if (process.env.RESEND_API_KEY && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
+      const resend = new Resend(process.env.RESEND_API_KEY);
+      const from = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+      const result = await resend.emails.send({
+        from,
+        to: toEmail,
+        subject,
+        html,
+      });
+      if (result?.error) {
+        throw new Error(result.error.message || "Resend delivery failed");
+      }
+      console.log("📨 2FA code email sent via Resend: %s", result?.data?.id || "ok");
+      return result;
+    }
+
+    const transporter = getTransporter();
+    const mailOptions = {
+      from:
+        process.env.SMTP_FROM ||
+        `"Pragati Placement Portal" <no-reply@pragati.com>`,
+      to: toEmail,
+      subject,
+      html,
     };
     const info = await transporter.sendMail(mailOptions);
     console.log("📨 2FA code email sent: %s", info.messageId);
