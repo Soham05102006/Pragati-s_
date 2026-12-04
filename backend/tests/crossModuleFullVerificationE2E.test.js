@@ -1,6 +1,9 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs/promises';
 import express from 'express';
 import bcrypt from 'bcrypt';
 
@@ -44,6 +47,8 @@ const collegeNominationsService = await import('../services/collegeNominations.s
 const companyOfferRepo = await import('../modules/company/repositories/companyOffer.repository.js');
 
 const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+const TEST_CERT_DIR = path.join(os.tmpdir(), `pragati_test_certs_${suffix}`);
+process.env.CERTIFICATE_OUTPUT_DIR = TEST_CERT_DIR;
 const TEST_PW = 'PragatiTest123!';
 
 let server;
@@ -267,6 +272,7 @@ after(async () => {
     if (created.userIds.length) await pool.query('DELETE FROM users WHERE id = ANY($1::int[])', [created.userIds]);
     if (created.authIds.length) await pool.query('DELETE FROM auth_users WHERE id = ANY($1::int[])', [created.authIds]);
   } finally {
+    await fs.rm(TEST_CERT_DIR, { recursive: true, force: true }).catch(() => {});
     await pool.end().catch(() => {});
   }
 });

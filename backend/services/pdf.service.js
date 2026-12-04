@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const publicDir = path.join(__dirname, "../public/certificates");
+const getPublicDir = () =>
+  process.env.CERTIFICATE_OUTPUT_DIR
+    ? path.resolve(process.env.CERTIFICATE_OUTPUT_DIR)
+    : path.join(__dirname, "../public/certificates");
 
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en-IN", {
@@ -53,7 +56,8 @@ export const generateCertificatePDF = async ({
   verifyUrl,
   verificationCode,
 }) => {
-  await fsp.mkdir(publicDir, { recursive: true });
+  const outputDir = getPublicDir();
+  await fsp.mkdir(outputDir, { recursive: true });
 
   let qrBuffer = null;
   try {
@@ -62,7 +66,7 @@ export const generateCertificatePDF = async ({
     console.warn("Certificate QR generation fell back to text box:", qrErr.message);
   }
   const filename = `${String(verificationCode || "certificate").replace(/[^A-Za-z0-9-]/g, "_")}.pdf`;
-  const filePath = path.join(publicDir, filename);
+  const filePath = path.join(outputDir, filename);
 
   return new Promise((resolve, reject) => {
     try {
