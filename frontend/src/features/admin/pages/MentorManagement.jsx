@@ -5,6 +5,7 @@ import useMentorManagement from "../hooks/useMentorManagement";
 import MentorTable from "../components/MentorTable";
 import toast from "react-hot-toast";
 import { getPreferredItemsPerPage } from "../hooks/useItemsPerPagePreference";
+import { generateAdminMentorCode, getColleges } from "../services/adminService";
 
 Modal.setAppElement("#root");
 
@@ -30,6 +31,10 @@ export default function MentorManagement() {
 
     status,
     setStatus,
+    creationSource,
+    setCreationSource,
+    registrationStatus,
+    setRegistrationStatus,
 
     addMentor,
     removeMentor,
@@ -40,7 +45,13 @@ export default function MentorManagement() {
 
   const [itemsPerPage, setItemsPerPage] = useState(() => getPreferredItemsPerPage());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [colleges, setColleges] = useState([]);
   const [formData, setFormData] = useState({
+    mentorCode: "",
+    associationType: "platform",
+    collegeId: "",
+    department: "",
+    designation: "",
     name: "",
     email: "",
     password: "",
@@ -50,6 +61,15 @@ export default function MentorManagement() {
   });
 
   useEffect(() => {
+    getColleges({ limit: 100 })
+      .then((res) => {
+        const list = res?.colleges || (Array.isArray(res) ? res : []);
+        setColleges(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     setCurrentPage(1);
   }, [search, expertise, status, itemsPerPage]);
 
@@ -57,6 +77,7 @@ export default function MentorManagement() {
   const totalItems = totalCount || mentorList.length;
   const computedTotalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const totalPages = Math.max(hookTotalPages || 1, computedTotalPages);
+
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -89,8 +110,18 @@ export default function MentorManagement() {
     return result;
   };
 
-  const handleAddMentorClick = () => {
+  const handleAddMentorClick = async () => {
+    let generated = "";
+    try {
+      const res = await generateAdminMentorCode("platform");
+      generated = res?.mentorCode || "";
+    } catch {}
     setFormData({
+      mentorCode: generated,
+      associationType: "platform",
+      collegeId: "",
+      department: "",
+      designation: "",
       name: "",
       email: "",
       password: "",
@@ -102,6 +133,57 @@ export default function MentorManagement() {
   };
 
   const handleAddMentorSubmit = async () => {
+    if (!formData.name.trim() || !formData.email.trim()) {
+      toast.error("Please fill all required fields (Name, Email).");
+      return;
+    }
+    if (formData.associationType === "college" && !formData.collegeId) {
+      toast.error("Please select a college for college-associated mentor.");
+      return;
+    }
+    if (formData.password && formData.password.length < 8) {
+      toast.error("Password must be at least 8 characters long if provided.");
+      return;
+    }
+
+    try {
+      await addMentor({
+        mentorCode: formData.mentorCode.trim() || undefined,
+        autoGenerateCode: !formData.mentorCode.trim(),
+        associationType: formData.associationType,
+        collegeId: formData.associationType === "college" ? Number(formData.collegeId) : null,
+        department: formData.department.trim() || null,
+        designation: formData.designation.trim() || null,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password || undefined,
+        phone: formData.phone.trim() || null,
+        bio: formData.bio.trim() || null,
+        expertise: formData.expertise,
+      });
+
+      setIsAddModalOpen(false);
+    } catch {
+      // Error is toasted by the hook
+    }
+  };
+
+  const _unusedLegacyAddMentorClick = () => {
+    setFormData({
+      name: "",
+      email: "",
+      password: "",
+      phone: "",
+      bio: "",
+      expertise: [],
+    });
+    setIsAddModalOpen(true);
+  };
+
+
+
+
+  const _unusedLegacyAddMentorSubmit = async () => {
     if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
       toast.error("Please fill all required fields (Name, Email, Password).");
       return;
@@ -246,7 +328,46 @@ export default function MentorManagement() {
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
             <option value="inactive">Inactive</option>
+          </select>
+
+          <select
+            value={creationSource}
+            onChange={(e) => {
+              setCreationSource(e.target.value);
+              setCurrentPage(1);
+            }}
+            className={`w-full sm:w-auto border rounded px-3 py-2 ${
+              darkMode
+                ? "bg-[#1E1E1E] border-[#383838] text-white"
+                : "bg-gray-50 border-gray-200 text-gray-900"
+            }`}
+          >
+            <option value="all">All Sources</option>
+            <option value="platform_admin">Platform Admin</option>
+            <option value="college_admin">College Admin</option>
+          </select>
+
+          <select
+            value={registrationStatus}
+            onChange={(e) => {
+              setRegistrationStatus(e.target.value);
+              setCurrentPage(1);
+            }}
+            className={`w-full sm:w-auto border rounded px-3 py-2 ${
+              darkMode
+                ? "bg-[#1E1E1E] border-[#383838] text-white"
+                : "bg-gray-50 border-gray-200 text-gray-900"
+            }`}
+          >
+            <option value="all">All Registration</option>
+            <option value="Not Registered">Not Registered</option>
+            <option value="Registration Pending">Registration Pending</option>
+            <option value="Registered">Registered</option>
+            <option value="Account Active">Account Active</option>
+            <option value="Disabled">Disabled</option>
           </select>
         </div>
 
@@ -369,6 +490,102 @@ export default function MentorManagement() {
         <h2 className="text-xl font-bold mb-4">Add New Mentor</h2>
 
         <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"}`}>
+                Mentor Type / Association *
+              </label>
+              <select
+                value={formData.associationType}
+                onChange={async (e) => {
+                  const nextType = e.target.value;
+                  setFormData((prev) => ({ ...prev, associationType: nextType, collegeId: nextType === "platform" ? "" : prev.collegeId }));
+                  try {
+                    const res = await generateAdminMentorCode(nextType);
+                    if (res?.mentorCode) setFormData((prev) => ({ ...prev, mentorCode: res.mentorCode }));
+                  } catch {}
+                }}
+                className={`w-full border rounded px-3 py-2 ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "border-slate-300 text-slate-900"}`}
+              >
+                <option value="platform">Platform-level Mentor</option>
+                <option value="college">College-associated Mentor</option>
+              </select>
+            </div>
+
+            <div>
+              <label className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"}`}>
+                Mentor ID (Auto or Custom) *
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={formData.mentorCode}
+                  onChange={(e) => setFormData({ ...formData, mentorCode: e.target.value.toUpperCase() })}
+                  className={`flex-1 border rounded px-3 py-2 font-mono text-sm ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "border-slate-300 text-slate-900"}`}
+                  placeholder="e.g. MNT-PLT-1007"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await generateAdminMentorCode(formData.associationType);
+                      if (res?.mentorCode) setFormData((prev) => ({ ...prev, mentorCode: res.mentorCode }));
+                    } catch {}
+                  }}
+                  className="px-3 py-2 rounded bg-orange-500/15 text-orange-500 text-xs font-semibold hover:bg-orange-500 hover:text-white transition cursor-pointer"
+                >
+                  Generate
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {formData.associationType === "college" && (
+            <div>
+              <label className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"}`}>
+                Assign to College *
+              </label>
+              <select
+                value={formData.collegeId}
+                onChange={(e) => setFormData({ ...formData, collegeId: e.target.value })}
+                className={`w-full border rounded px-3 py-2 ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "border-slate-300 text-slate-900"}`}
+              >
+                <option value="">Select College...</option>
+                {colleges.map((c) => (
+                  <option key={c.id || c.collegeId} value={c.id || c.collegeId}>
+                    {c.name} {c.profileCode || c.profile_code ? `(${c.profileCode || c.profile_code})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"}`}>
+                Department (Optional)
+              </label>
+              <input
+                type="text"
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                className={`w-full border rounded px-3 py-2 ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "border-slate-300 text-slate-900"}`}
+                placeholder="Computer Science"
+              />
+            </div>
+            <div>
+              <label className={`block text-sm font-medium mb-1 ${darkMode ? "text-slate-300" : "text-slate-900"}`}>
+                Designation (Optional)
+              </label>
+              <input
+                type="text"
+                value={formData.designation}
+                onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                className={`w-full border rounded px-3 py-2 ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white" : "border-slate-300 text-slate-900"}`}
+                placeholder="Senior Industry Mentor"
+              />
+            </div>
+          </div>
           <div>
             <label
               className={`block text-sm font-medium mb-1 ${
@@ -421,7 +638,7 @@ export default function MentorManagement() {
                 darkMode ? "text-slate-300" : "text-slate-900"
               }`}
             >
-              Password * (min. 8 characters)
+              Password (Optional — leave blank so mentor activates via Mentor Signup)
             </label>
             <input
               type="password"

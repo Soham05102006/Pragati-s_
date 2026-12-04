@@ -22,7 +22,7 @@ function useCollegeManagement() {
             const normalized = list.map((c) => ({
                 ...c,
                 collegeId: c.id ?? c.collegeId,
-                id: c.id ?? c.collegeId,
+                id: c.id ?? c.collegeId, profileCode: c.profileCode || c.profile_code || c.collegeCode || "",
                 name: c.name || "College",
                 email: c.email || "-",
                 location: c.location || "N/A",
@@ -90,6 +90,7 @@ function useCollegeManagement() {
         const matchesSearch =
             debouncedSearch === "" ||
             (college.name || "").toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+            (college.profileCode || "").toLowerCase().includes(debouncedSearch.toLowerCase()) ||
             (college.email || "").toLowerCase().includes(debouncedSearch.toLowerCase()) ||
             (college.location || "").toLowerCase().includes(debouncedSearch.toLowerCase());
 

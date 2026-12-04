@@ -10,6 +10,7 @@ import {
   BarChart3,
   FileText,
   Megaphone,
+  MessageSquare,
   Settings,
   HelpCircle,
   LogOut,
@@ -38,6 +39,11 @@ const sidebarMenu = [
         name: "Student Database",
         path: "/college/student",
         icon: GraduationCap,
+      },
+      {
+        name: "Mentor Management",
+        path: "/college/mentors",
+        icon: Users,
       },
       {
         name: "Student Performance",
@@ -73,6 +79,11 @@ const sidebarMenu = [
         name: "Announcements",
         path: "/college/announcements",
         icon: Megaphone,
+      },
+      {
+        name: "Request & Communication",
+        path: "/college/requests",
+        icon: MessageSquare,
       },
     ],
   },

@@ -52,7 +52,7 @@ export const register = async (req, res) => {
     const student = await registerStudent(req.body || {});
     return res.status(201).json({
       success: true,
-      message: "Registration successful. Please complete onboarding.",
+      message: "Registration successful. Your student account is now active.", studentCode: student.studentCode, collegeId: student.collegeId, collegeCode: student.collegeCode, userId: student.userId,
       studentId: student.studentId,
       onboardingStep: student.onboardingStep,
     });

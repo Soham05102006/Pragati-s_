@@ -2,8 +2,8 @@ import * as service from '../services/admin.mentor.service.js';
 
 export const listMentors = async (req, res) => {
   try {
-    const { search, expertise, ratingMin, active, page, limit } = req.query;
-    const result = await service.listMentors({ search, expertise, ratingMin, active, page, limit });
+    const { search, expertise, ratingMin, active, creationSource, associationType, collegeId, registrationStatus, page, limit } = req.query;
+    const result = await service.listMentors({ search, expertise, ratingMin, active, creationSource, associationType, collegeId, registrationStatus, page, limit });
     res.status(200).json(result);
   } catch (err) {
     console.error("[listMentors] Error:", err.message);
@@ -37,17 +37,29 @@ export const getMentorPerformance = async (req, res) => {
   }
 };
 
+export const generateMentorCode = async (req, res) => {
+  try {
+    const associationType = req.query.associationType === 'college' ? 'college' : 'platform';
+    const { generateUniqueMentorCode } = await import('../services/mentorIdentity.service.js');
+    const mentorCode = await generateUniqueMentorCode(undefined, associationType);
+    res.status(200).json({ success: true, mentorCode });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const registerMentor = async (req, res) => {
   try {
     const actorId = req.user?.id || req.user?.userId || 0;
     const { name, email, password, expertise, bio, phone } = req.body;
-    const mentor = await service.registerMentor({ name, email, password, expertise, bio, phone }, actorId);
+    const mentor = await service.registerMentor(req.body || {}, actorId);
     res.status(201).json({
       success: true,
       message: 'Mentor registered successfully.',
       mentor
     });
   } catch (err) {
+    if (err.statusCode && err.statusCode < 500) return res.status(err.statusCode).json({ error: err.message, message: err.message });
     if (err.code === 409) {
       return res.status(409).json({ error: err.message });
     }

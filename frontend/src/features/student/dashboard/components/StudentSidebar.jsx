@@ -13,6 +13,7 @@ import {
   Briefcase,
   User,
   Bell,
+  MessageSquare,
   Award,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +49,7 @@ export default function StudentSidebar({ isOpen, onClose, collapsed = false, onT
       links: [
         { to: "/student/profile", label: "Profile", icon: User },
         { to: "/student/notifications", label: "Notifications", icon: Bell },
+        { to: "/student/requests", label: "Request & Communication", icon: MessageSquare },
         { to: "/student/certificates", label: "Certificates", icon: Award },
       ],
     },

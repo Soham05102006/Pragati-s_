@@ -157,7 +157,7 @@ export default function useNotifications() {
 
   const sendNotification = async (notificationData) => {
     try {
-      await sendNotificationAPI({
+      const response = await sendNotificationAPI({
         title: notificationData.title,
         message: notificationData.message,
         type: notificationData.type,
@@ -169,7 +169,7 @@ export default function useNotifications() {
 
       await fetchNotifications();
 
-      return { success: true };
+      return { success: true, data: response };
     } catch (err) {
       return {
         success: false,

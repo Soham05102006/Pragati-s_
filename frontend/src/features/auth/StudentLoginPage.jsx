@@ -131,6 +131,15 @@ export default function StudentLoginPage() {
           </button>
         </form>
 
+        <div className="mt-2 text-right">
+          <button
+            type="button"
+            onClick={() => navigate("/forgot-password")}
+            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            Forgot password?
+          </button>
+        </div>
         <button disabled={loading} onClick={googleLogin} className="w-full mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-3 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors">Continue with Google</button>
         <button disabled={loading} onClick={useExistingSession} className="w-full mt-3 text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">Restore existing student session</button>
 

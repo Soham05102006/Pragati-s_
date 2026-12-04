@@ -1,5 +1,6 @@
 
 import { useState } from "react"
+import { generateStudentCode } from "../../services/studentService"
 import { validateStudent } from "../../validations/studentValidation"
 import {
   DEPARTMENTS,
@@ -187,7 +188,7 @@ const StudentForm = ({
               autoComplete: "off",
             },
             {
-              label: "Enrollment No *",
+              label: "Student ID / Enrollment No *",
               field: "enrollmentNo",
               placeholder: "2023CS001",
               autoComplete: "off",
@@ -240,6 +241,23 @@ const StudentForm = ({
                   onChange={set(field)}
                   placeholder={placeholder}
                 />
+                {field === "enrollmentNo" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await generateStudentCode()
+                        if (res?.studentCode) {
+                          setForm((prev) => ({ ...prev, enrollmentNo: res.studentCode }))
+                          setErrors((prev) => ({ ...prev, enrollmentNo: "" }))
+                        }
+                      } catch {}
+                    }}
+                    className="mt-1.5 text-xs font-semibold text-blue-500 hover:text-blue-400 cursor-pointer"
+                  >
+                    + Auto-generate Student ID
+                  </button>
+                )}
 
                 {errors[field] && (
                   <p className="text-red-400 text-xs mt-1">

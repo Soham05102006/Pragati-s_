@@ -1,11 +1,22 @@
 import api from "../../../services/api";
 
-export const registerStudentApi = async ({ email, password, fullName, collegeId }) => {
+export const registerStudentApi = async ({
+  email,
+  password,
+  fullName,
+  collegeId,
+  collegeCode,
+  studentId,
+  studentCode,
+}) => {
   const response = await api.post("/auth/student/register", {
     email,
     password,
     fullName,
-    collegeId,
+    collegeId: collegeId || collegeCode,
+    collegeCode: collegeCode || collegeId,
+    studentId: studentId || studentCode,
+    studentCode: studentCode || studentId,
   });
   return response.data;
 };

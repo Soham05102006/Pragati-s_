@@ -3,6 +3,7 @@ import authMiddleware from '../middleware/authMiddleware.js';
 import {
   getStudents,
   getStudentById,
+  generateStudentCode,
   createStudent,
   updateStudent,
   deleteStudent,
@@ -28,6 +29,7 @@ router.get('/search', searchStudents);
 router.get('/filter', filterStudents);
 router.get('/statistics', getStudentStatistics);
 router.get('/eligible-pool', getEligiblePool);   // ← nomination pool from students table
+router.get('/generate-code', generateStudentCode);
 
 // ─── Student CRUD ─────────────────────────────────────────────────────────────
 router.get('/', getStudents);

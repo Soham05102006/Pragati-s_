@@ -4,6 +4,8 @@ import {
   getSupportTicketById,
 } from '../models/collegeSupportTickets.model.js';
 import { resolveCollegeId } from '../services/collegeContext.service.js';
+import { sendTemplatedEmail } from '../services/emailService.js';
+import { renderAnnouncementEmail } from '../templates/announcementEmail.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,10 +48,35 @@ export const submitTicket = async (req, res) => {
       userId: Number.isSafeInteger(userId) ? userId : null,
     });
 
+    const emailNotification = await sendTemplatedEmail({
+      to: ticket.email,
+      template: renderAnnouncementEmail({
+        recipientName: ticket.name,
+        organizationName: 'Pragati Support Desk',
+        title: `Support Ticket #${ticket.id} Received (${ticket.category})`,
+        message: `Thank you for contacting Pragati Support.\n\nTicket ID: #${ticket.id}\nCategory: ${ticket.category}\nIssue Summary: ${ticket.message}`,
+        category: ticket.category,
+        actionUrl: '/college/help',
+        eyebrow: 'Help & Support',
+      }),
+      module: 'college',
+      eventType: 'support_ticket_submitted',
+      userId: ticket.user_id || null,
+      idempotencyKey: `support-ticket:${ticket.id}`,
+      metadata: { ticketId: ticket.id, collegeId: ticket.college_id || null },
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Support ticket submitted successfully',
       data: ticket,
+      emailNotification: {
+        accepted: Boolean(emailNotification?.accepted),
+        status: emailNotification?.status || 'failed',
+        resendEmailId: emailNotification?.id || null,
+        error: emailNotification?.error || null,
+        testingRestricted: Boolean(emailNotification?.testingRestricted),
+      },
     });
   } catch (error) {
     console.error('submitTicket error:', error.message || error);

@@ -9,10 +9,11 @@ const NotificationBell = () => {
   const { isDark } = useTheme();
 
   const {
-    notifications,
+    rawNotifications,
     loading: isLoading,
     error,
     markAsRead,
+    markAllAsRead,
     refresh: fetchNotifications,
     unreadCount,
   } = useNotifications();
@@ -40,7 +41,21 @@ const NotificationBell = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const hasUnread = (unreadCount !== undefined ? unreadCount > 0 : notifications?.some(n => !n.read));
+  useEffect(() => {
+    const onRefresh = () => fetchNotifications?.();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchNotifications?.();
+    }, 30000);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("pragati:notifications-updated", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("pragati:notifications-updated", onRefresh);
+    };
+  }, [fetchNotifications]);
+
+  const count = Number(unreadCount || 0);
 
   return (
     <div className="relative inline-block font-sans" ref={bellRef}>
@@ -52,7 +67,7 @@ const NotificationBell = () => {
             ? "bg-slate-800 hover:bg-slate-700 text-sky-400"
             : "bg-sky-100 hover:bg-sky-200 text-[#0284c7]"
         }`}
-        aria-label="Notifications"
+        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
       >
         <svg
           width="20"
@@ -68,21 +83,25 @@ const NotificationBell = () => {
           <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
         </svg>
 
-        {hasUnread && (
+        {count > 0 && (
           <span
-            className={`absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full border-2 ${
+            className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-600 text-white text-[10px] font-bold rounded-full border-2 ${
               isDark ? "border-slate-900" : "border-white"
             }`}
-          ></span>
+          >
+            {count > 99 ? "99+" : count}
+          </span>
         )}
       </button>
 
       {isOpen && (
         <NotificationDropdown
-          notifications={notifications}
+          notifications={rawNotifications}
+          unreadCount={count}
           isLoading={isLoading}
           error={error}
           onMarkAsRead={markAsRead}
+          onMarkAllAsRead={markAllAsRead}
           setIsOpen={setIsOpen}
         />
       )}

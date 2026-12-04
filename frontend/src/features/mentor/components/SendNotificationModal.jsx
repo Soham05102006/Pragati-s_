@@ -21,6 +21,7 @@ export default function SendNotificationModal({ isOpen, onClose, onSend }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
   // Fetch associated students
   useEffect(() => {
@@ -121,35 +122,39 @@ export default function SendNotificationModal({ isOpen, onClose, onSend }) {
     );
   }, [availableStudents, selectedRecipients, searchTerm]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSending || !title.trim() || !message.trim()) return;
 
-    if (!title.trim() || !message.trim()) return;
+    setIsSending(true);
+    try {
+      const result = await onSend({
+        title,
+        type,
+        recipients: selectedRecipients.map((r) => ({
+          id: r.id,
+          name: r.name,
+          email: r.email,
+        })),
+        recipientIds: selectedRecipients.map((r) => r.id),
+        message,
+        actionLink: actionLink.trim() || undefined,
+        sendAsEmail: sendEmail,
+      });
 
-    onSend({
-      title,
-      type,
-      recipients: selectedRecipients.map((r) => ({
-        id: r.id,
-        name: r.name,
-        email: r.email,
-      })),
-      recipientIds: selectedRecipients.map((r) => r.id),
-      message,
-      actionLink: actionLink.trim() || undefined,
-      sendAsEmail: sendEmail,
-    });
+      if (result?.success === false) return;
 
-    // Reset form
-    setTitle("");
-    setType("info");
-    setMessage("");
-    setActionLink("");
-    setSendEmail(false);
-    setSearchTerm("");
-    setDropdownOpen(false);
-
-    onClose();
+      setTitle("");
+      setType("info");
+      setMessage("");
+      setActionLink("");
+      setSendEmail(false);
+      setSearchTerm("");
+      setDropdownOpen(false);
+      onClose();
+    } finally {
+      setIsSending(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -405,10 +410,11 @@ export default function SendNotificationModal({ isOpen, onClose, onSend }) {
 
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition-all shadow-sm cursor-pointer"
+                disabled={isSending}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-extrabold transition-all shadow-sm cursor-pointer"
               >
-                <span>Send</span>
-                <Send className="w-3.5 h-3.5" />
+                {isSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                <span>{isSending ? "Sending..." : "Send"}</span>
               </button>
             </div>
           </form>

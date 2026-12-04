@@ -1,6 +1,8 @@
 import { pool } from '../../../config/db.js';
 import { syncRecruitmentProgressToCollege } from '../../../services/recruitmentStatusSync.service.js';
 import { sendNotification } from '../../../services/notification.service.js';
+import { sendTemplatedEmail } from '../../../services/emailService.js';
+import { renderPlacementStatusEmail } from '../../../templates/placementEmail.js';
 
 const notifyStudentStageChange = async (studentId, stage, jobTitle = null) => {
   try {
@@ -34,6 +36,44 @@ const notifyStudentStageChange = async (studentId, stage, jobTitle = null) => {
     });
   } catch (err) {
     console.warn('[companyCandidate] Student stage notification failed:', err.message);
+  }
+};
+
+
+const notifyCandidatePlacementStatus = async ({ candidateId, companyId, status, notes = '' }) => {
+  try {
+    const res = await pool.query(
+      `SELECT s.id AS student_id, s.name AS student_name, s.email AS student_email,
+              u.id AS user_id, c.name AS company_name,
+              COALESCE(rd.job_title, rd.title, 'Placement Drive') AS drive_title
+       FROM student_drive_progress sdp
+       JOIN students s ON s.id = sdp.student_id
+       LEFT JOIN users u ON LOWER(u.email) = LOWER(s.email)
+       JOIN companies c ON c.id = sdp.company_id
+       LEFT JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+       WHERE sdp.id = $1 AND sdp.company_id = $2
+       LIMIT 1`,
+      [candidateId, companyId]
+    );
+    const row = res.rows[0];
+    if (!row || !row.student_email) return;
+
+    await sendTemplatedEmail({
+      to: row.student_email,
+      template: renderPlacementStatusEmail({
+        studentName: row.student_name || 'Student',
+        companyName: row.company_name || 'Company',
+        driveTitle: row.drive_title,
+        status,
+        notes,
+      }),
+      module: 'company',
+      eventType: `candidate_${String(status || 'updated').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      userId: row.user_id || null,
+      metadata: { candidateId, companyId, studentId: row.student_id, status },
+    });
+  } catch (err) {
+    console.warn('[companyCandidate] Placement status email deferred:', err.message);
   }
 };
 
@@ -286,6 +326,7 @@ const shortlistCandidate = async (candidateId, companyId) => {
   if (result.rows[0]) {
     await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Shortlisted', 'Initial');
     await notifyStudentStageChange(result.rows[0].student_id, 'Shortlisted');
+    notifyCandidatePlacementStatus({ candidateId, companyId, status: 'Shortlisted' }).catch(() => {});
   }
   return result.rows[0] || null;
 };
@@ -301,6 +342,7 @@ const rejectCandidate = async (candidateId, companyId) => {
   if (result.rows[0]) {
     await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Rejected');
     await notifyStudentStageChange(result.rows[0].student_id, 'Rejected');
+    notifyCandidatePlacementStatus({ candidateId, companyId, status: 'Rejected' }).catch(() => {});
   }
   return result.rows[0] || null;
 };
@@ -407,6 +449,9 @@ const moveCandidateStage = async (
 
     await client.query('COMMIT');
 
+    if (updateResult.rows[0]) {
+      notifyCandidatePlacementStatus({ candidateId, companyId, status: newStage, notes: notes || '' }).catch(() => {});
+    }
     return updateResult.rows[0];
 
   } catch (error) {
@@ -438,6 +483,9 @@ const bulkShortlistCandidates = async (ids, companyId) => {
       await notifyStudentStageChange(row.student_id, 'Shortlisted');
     }
   }
+  for (const row of result.rows) {
+    notifyCandidatePlacementStatus({ candidateId: row.id, companyId, status: 'Shortlisted' }).catch(() => {});
+  }
   return result.rows;
 };
 
@@ -459,6 +507,9 @@ const bulkRejectCandidates = async (ids, companyId) => {
     for (const row of result.rows) {
       await notifyStudentStageChange(row.student_id, 'Rejected');
     }
+  }
+  for (const row of result.rows) {
+    notifyCandidatePlacementStatus({ candidateId: row.id, companyId, status: 'Rejected' }).catch(() => {});
   }
   return result.rows;
 };

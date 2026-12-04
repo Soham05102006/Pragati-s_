@@ -6,6 +6,7 @@ import {
   FiCalendar,
   FiBookOpen,
   FiMessageSquare,
+  FiInbox,
   FiFileText,
   FiBarChart2,
   FiSettings,
@@ -59,6 +60,12 @@ export const sidebarItems = [
     path: "/company/offers",
     icon: FiFileText,
     color: "#6366F1",
+  },
+  {
+    name: "Request & Communication",
+    path: "/company/requests",
+    icon: FiInbox,
+    color: "#0EA5E9",
   },
   {
     name: "Reports",

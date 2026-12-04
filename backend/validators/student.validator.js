@@ -15,9 +15,12 @@ export const sanitizeInput = (data) => {
 
 export const validateStudent = (data) => {
   const errors = [];
+  const studentIdentifier = data.studentCode || data.enrollmentNo;
 
   // Required fields
-  if (!data.enrollmentNo) errors.push('Enrollment number is required');
+  if (!studentIdentifier && !data.autoGenerateCode) {
+    errors.push('Student ID / Enrollment number is required');
+  }
   if (!data.name) errors.push('Name is required');
   if (!data.email) errors.push('Email is required');
 
@@ -47,9 +50,9 @@ export const validateStudent = (data) => {
     }
   }
 
-  // Enrollment number format — allow alphanumeric plus common separators (- _ /)
-  if (data.enrollmentNo && !/^[A-Za-z0-9\-_\/]+$/.test(data.enrollmentNo)) {
-    errors.push('Enrollment number must contain only letters, numbers, hyphens, underscores, or slashes');
+  // Student ID / Enrollment number format — allow alphanumeric plus common separators (- _ /)
+  if (studentIdentifier && !/^[A-Za-z0-9\-_\/]+$/.test(studentIdentifier)) {
+    errors.push('Student ID / Enrollment number must contain only letters, numbers, hyphens, underscores, or slashes');
   }
 
   return errors;

@@ -10,6 +10,9 @@ import {
   searchNotificationUsers,
 } from '../services/admin.notification.service.js';
 
+import { getEmailLogs } from '../services/emailService.js';
+
+
 export const listNotificationsController = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
@@ -126,5 +129,17 @@ export const searchNotificationUsersController = async (req, res) => {
   } catch (err) {
     console.error('searchNotificationUsers error:', err.message);
     return res.status(500).json({ error: 'Failed to search users.' });
+  }
+};
+
+
+export const getEmailLogsController = async (req, res) => {
+  try {
+    const { page, limit, status, module, search } = req.query;
+    const data = await getEmailLogs({ page, limit, status, module, search });
+    return res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    console.error('getEmailLogs error:', err.message);
+    return res.status(500).json({ success: false, error: 'Failed to load email logs.' });
   }
 };

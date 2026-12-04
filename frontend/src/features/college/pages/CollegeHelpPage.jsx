@@ -81,10 +81,13 @@ export default function CollegeHelpPage() {
           message: "",
         });
 
-        toast.success(
-          res.message ||
-            "Support ticket submitted! Our team will contact you shortly."
-        );
+        if (res.emailNotification?.accepted) {
+          toast.success("Support ticket submitted and confirmation email accepted by Resend.");
+        } else if (res.emailNotification?.testingRestricted) {
+          toast.success("Support ticket saved! (Resend testing sender only delivers to your Resend account email.)");
+        } else {
+          toast.success(res.message || "Support ticket submitted! Our team will contact you shortly.");
+        }
       } else {
         toast.error(res?.message || "Failed to submit support ticket");
       }

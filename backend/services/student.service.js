@@ -1,6 +1,8 @@
 import * as StudentModel from '../models/studentModel.js';
 import { sanitizeInput } from '../validators/student.validator.js';
 import { pool } from '../config/db.js';
+import { sendTemplatedEmail } from './emailService.js';
+import { renderWelcomeEmail } from '../templates/welcomeEmail.js';
 
 // ─── Get all students ─────────────────────────────────────────────────────────
 export const getStudents = async (filters = {}, pagination = {}) => {
@@ -25,7 +27,8 @@ export const addStudent = async (rawData) => {
   const skills = Array.isArray(data.skills) ? data.skills : [];
 
   // Check duplicates
-  const duplicate = await StudentModel.checkDuplicate(data.enrollmentNo, data.email);
+  if (!data.studentCode && !data.enrollmentNo) { data.studentCode = await StudentModel.generateUniqueStudentCode(data.collegeId || null); data.enrollmentNo = data.studentCode; } else { data.studentCode = (data.studentCode || data.enrollmentNo).trim().toUpperCase(); data.enrollmentNo = (data.enrollmentNo || data.studentCode).trim().toUpperCase(); }
+  const duplicate = await StudentModel.checkDuplicate(data.enrollmentNo, data.email, null, data.collegeId || null, data.studentCode);
   if (duplicate) {
     const cleanEnrollment = (data.enrollmentNo || '').trim().toLowerCase();
     const cleanEmail = (data.email || '').trim().toLowerCase();
@@ -53,6 +56,22 @@ export const addStudent = async (rawData) => {
   }
 
   const student = await StudentModel.createStudent(data, skills);
+
+  if (student?.email) {
+    sendTemplatedEmail({
+      to: student.email,
+      template: renderWelcomeEmail({
+        name: student.name || data.name || 'Student',
+        role: 'student',
+        collegeName: data.college || '',
+        loginUrl: '/student/login',
+      }),
+      module: 'college',
+      eventType: 'student_registration_confirmation',
+      idempotencyKey: student.id ? `college-student-enrolled:${student.id}` : null,
+      metadata: { studentId: student.id, collegeId: data.collegeId || null },
+    }).catch((err) => console.warn('[student.service] Enrollment email deferred:', err.message));
+  }
   return { success: true, data: student, message: 'Student created successfully' };
 };
 

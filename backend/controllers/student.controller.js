@@ -54,7 +54,7 @@ export const getStudents = async (req, res, next) => {
     if (!['college', 'admin'].includes(req.user?.role)) {
       return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
     }
-    const { department, course, batch, semester, placementStatus, search, page, pageSize } = req.query;
+    const { department, course, batch, semester, placementStatus, registrationStatus, search, page, pageSize } = req.query;
 
     let collegeFilter = req.query.college;
     let collegeIdFilter = undefined;
@@ -66,11 +66,30 @@ export const getStudents = async (req, res, next) => {
       collegeIdFilter = userCollegeId;
     }
 
-    const filters = { department, course, batch, semester, placementStatus, search, college: collegeFilter, collegeId: collegeIdFilter };
+    const filters = { department, course, batch, semester, placementStatus, registrationStatus, search, college: collegeFilter, collegeId: collegeIdFilter };
     const pagination = { page, pageSize };
 
     const result = await studentService.getStudents(filters, pagination);
     return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── GET /api/students/generate-code ──────────────────────────────────────────
+export const generateStudentCode = async (req, res, next) => {
+  try {
+    if (!['college', 'admin'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient permissions' });
+    }
+    let collegeId = req.query.collegeId ? parseInt(req.query.collegeId, 10) : null;
+    if (req.user.role === 'college') {
+      const college = await getCollegeDetails(req.user);
+      collegeId = college?.id || null;
+    }
+    const { generateUniqueStudentCode } = await import('../models/studentModel.js');
+    const studentCode = await generateUniqueStudentCode(collegeId);
+    return res.status(200).json({ success: true, studentCode });
   } catch (error) {
     next(error);
   }

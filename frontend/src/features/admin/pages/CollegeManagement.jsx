@@ -236,7 +236,7 @@ export default function CollegeManagement() {
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500" />
               <input
                 type="text"
-                placeholder="Search colleges by name, email, or location..."
+                placeholder="Search colleges by College ID, name, email, or location..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={`w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border outline-none transition ${

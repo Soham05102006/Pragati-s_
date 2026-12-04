@@ -7,6 +7,7 @@ import DashboardPage from "../dashboard/pages/DashboardPage";
 import CollegeProfilePage from "../profile/pages/CollegeProfilePage";
 import OrganizationProfile from "../profile/pages/AddCollegeProfile";
 import StudentDatabasePage from "../students/pages/StudentDatabasePage";
+import CollegeMentorManagementPage from "../mentors/pages/CollegeMentorManagementPage";
 import ReportsPage from "../reports/pages/ReportsPage";
 import StudentNominationPage from "../student-nomination/pages/StudentNominationPage";
 import CompanyJobPostingsPage from "../company-job-postings/pages/CompanyJobPostingsPage";
@@ -18,6 +19,7 @@ import AnalyticsDashboardPage from "../analytics/pages/AnalyticsDashboardPage";
 import CollegeSettingsPage from "../pages/CollegeSettingsPage";
 import CollegeHelpPage from "../pages/CollegeHelpPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
+import RequestCommunicationPage from "../../requests/RequestCommunicationPage";
 
 const collegeRoute = (
   <Route element={<PrivateRoute />}>
@@ -39,6 +41,7 @@ const collegeRoute = (
 
         {/* Students */}
         <Route path="student" element={<StudentDatabasePage />} />
+        <Route path="mentors" element={<CollegeMentorManagementPage />} />
         <Route path="student-profile" element={<StudentPerformanceListPage />} />
         <Route path="student-profile/:id" element={<StudentProfilePage />} />
         <Route path="student-performance" element={<StudentPerformanceListPage />} />
@@ -99,6 +102,7 @@ const collegeRoute = (
         {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="analytics" element={<AnalyticsDashboardPage />} />
+        <Route path="requests" element={<RequestCommunicationPage />} />
 
         {/* Settings & Help */}
         <Route path="settings" element={<CollegeSettingsPage />} />

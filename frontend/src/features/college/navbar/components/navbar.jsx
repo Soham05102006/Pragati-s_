@@ -1,7 +1,12 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../../../services/api";
+import toast from "react-hot-toast";
+import {
+  fetchUserBellNotifications,
+  markAllUserBellNotificationsRead,
+  markUserBellNotificationRead,
+} from "../../../../services/bellNotifications.service";
 
 import {
   Menu,
@@ -18,6 +23,7 @@ import {
   FileBarChart,
   ClipboardList,
   Command,
+  CheckCheck,
 } from "lucide-react";
 
 import ThemeToggle from "../../../../components/common/ThemeToggle";
@@ -165,6 +171,8 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   const [openProfile, setOpenProfile] = useState(false);
 
   const [notifItems, setNotifItems] = useState([]);
+  const [notifUnreadCount, setNotifUnreadCount] = useState(0);
+  const [markingAllNotifs, setMarkingAllNotifs] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifError, setNotifError] = useState("");
 
@@ -258,23 +266,17 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
     };
   }, []);
 
-  const fetchPlatformNotifications = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setNotifLoading(true);
-    setNotifError("");
+  const loadBellNotifications = async ({ silent = false } = {}) => {
+    if (!silent) {
+      setNotifLoading(true);
+      setNotifError("");
+    }
     try {
-      const { data } = await api.get("/api/v1/notifications");
-      const list = Array.isArray(data?.data?.notifications)
-        ? data.data.notifications
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data?.notifications)
-            ? data.notifications
-            : Array.isArray(data)
-              ? data
-              : [];
-      setNotifItems(list);
+      const data = await fetchUserBellNotifications({ page: 1, limit: 15 });
+      setNotifItems(data.notifications);
+      setNotifUnreadCount(data.unreadCount);
     } catch (err) {
-      if (showSpinner) {
+      if (!silent) {
         setNotifError(
           err.response?.data?.message ||
             err.message ||
@@ -282,31 +284,56 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
         );
       }
     } finally {
-      if (showSpinner) setNotifLoading(false);
+      if (!silent) setNotifLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadBellNotifications({ silent: true });
+    const onRefresh = () => loadBellNotifications({ silent: true });
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadBellNotifications({ silent: true });
+    }, 30000);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("pragati:notifications-updated", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("pragati:notifications-updated", onRefresh);
+    };
   }, []);
 
   useEffect(() => {
-    fetchPlatformNotifications(false);
-    const timer = setInterval(() => fetchPlatformNotifications(false), 30000);
-    return () => clearInterval(timer);
-  }, [fetchPlatformNotifications]);
+    if (!openNotif) return;
+    loadBellNotifications();
+  }, [openNotif]);
 
-  // Fetch notifications when dropdown opens
-  useEffect(() => {
-    if (openNotif) fetchPlatformNotifications(true);
-  }, [openNotif, fetchPlatformNotifications]);
+  const handleNotifClick = async (n) => {
+    if (!n.isRead && n.id) {
+      setNotifItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+      setNotifUnreadCount((c) => Math.max(0, c - 1));
+      try {
+        await markUserBellNotificationRead(n.id);
+      } catch {}
+    }
+    setOpenNotif(false);
+    navigate(n.linkUrl || "/college/requests");
+  };
 
-  const unreadNotifCount = notifItems.filter((n) => !(n.is_read ?? n.isRead)).length;
-
-  const handleMarkCollegeNotifRead = async (id) => {
-    setNotifItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, is_read: true, isRead: true } : item))
-    );
+  const handleMarkAllNotifRead = async (e) => {
+    e?.stopPropagation?.();
+    if (markingAllNotifs || notifUnreadCount === 0) return;
     try {
-      await api.put("/api/v1/notifications/read", { notificationIds: [id] });
+      setMarkingAllNotifs(true);
+      await markAllUserBellNotificationsRead();
+      setNotifItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
+      setNotifUnreadCount(0);
+      window.dispatchEvent(new CustomEvent("pragati:notifications-updated"));
+      toast.success("All notifications marked as read");
     } catch (err) {
-      console.warn("Failed to mark college notification read:", err?.message || err);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to mark all as read");
+    } finally {
+      setMarkingAllNotifs(false);
     }
   };
 
@@ -673,16 +700,16 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
             >
               <Bell size={21} />
 
-              {unreadNotifCount > 0 && (
+              {notifUnreadCount > 0 && (
                 <span
                   className="
                     absolute -top-0.5 -right-0.5
-                    min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600
-                    text-[10px] font-bold text-white flex items-center justify-center
+                    min-w-[18px] h-[18px] px-1 flex items-center justify-center
+                    rounded-full bg-blue-600 text-white text-[10px] font-bold
                     ring-2 ring-white dark:ring-[#080D18]
                   "
                 >
-                  {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+                  {notifUnreadCount > 99 ? "99+" : notifUnreadCount}
                 </span>
               )}
             </button>
@@ -711,11 +738,23 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                       Notifications
                     </h3>
 
-                    <p className="text-xs text-slate-500 mt-1">
-                      Your latest updates
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {notifUnreadCount > 0 ? `${notifUnreadCount} unread` : "Your latest updates"}
                     </p>
                   </div>
 
+                  <div className="flex items-center gap-2">
+                    {notifUnreadCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={markingAllNotifs}
+                        onClick={handleMarkAllNotifRead}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 cursor-pointer"
+                      >
+                        <CheckCheck size={14} />
+                        {markingAllNotifs ? "Marking..." : "Mark all read"}
+                      </button>
+                    )}
                   <button
                     type="button"
                     aria-label="Close notifications"
@@ -727,6 +766,7 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                   >
                     <X size={17} />
                   </button>
+                  </div>
                 </div>
 
                 <div className="max-h-87.5 overflow-y-auto">
@@ -763,16 +803,15 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                     </div>
                   ) : (
                     notifItems.map((n, index) => (
-                      <div
+                      <button
+                        type="button"
                         key={n.id || index}
-                        onClick={() => n.id && !(n.is_read ?? n.isRead) && handleMarkCollegeNotifRead(n.id)}
-                        className={`
-                          flex gap-3 px-5 py-4 cursor-pointer
-                          border-b border-slate-100 dark:border-white/5
-                          hover:bg-blue-50/60 dark:hover:bg-blue-500/6
-                          transition
-                          ${!(n.is_read ?? n.isRead) ? "bg-blue-50/30 dark:bg-blue-500/10" : ""}
-                        `}
+                        onClick={() => handleNotifClick(n)}
+                        className={`w-full text-left flex gap-3 px-5 py-3.5 border-b border-slate-100 dark:border-white/5 transition cursor-pointer ${
+                          !n.isRead
+                            ? "bg-blue-50/70 dark:bg-blue-500/10 hover:bg-blue-50 dark:hover:bg-blue-500/15"
+                            : "opacity-75 hover:opacity-100 hover:bg-slate-50 dark:hover:bg-white/5"
+                        }`}
                       >
                         <div
                           className="
@@ -787,31 +826,26 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                           />
                         </div>
 
-                        <div className="min-w-0">
-                          <p
-                            className="
-                              text-sm font-semibold
-                              text-slate-800 dark:text-white
-                            "
-                          >
-                            {n.title}
-                          </p>
-
-                          <p
-                            className="
-                              text-xs mt-1
-                              text-slate-500 dark:text-slate-400
-                              line-clamp-2
-                            "
-                          >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-semibold text-slate-800 dark:text-white truncate">
+                              {n.title}
+                            </p>
+                            {!n.isRead && <span className="mt-1.5 h-2 w-2 rounded-full bg-blue-600 shrink-0" />}
+                          </div>
+                          {(n.senderName || n.senderRole) && (
+                            <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+                              From: {n.senderName || "User"}{n.senderRole ? ` (${n.senderRole})` : ""}
+                            </p>
+                          )}
+                          <p className="text-xs mt-1 text-slate-500 dark:text-slate-400 line-clamp-2">
                             {n.message}
                           </p>
-
-                          <p className="text-[11px] mt-2 text-slate-400">
-                            {n.status} · {n.audience}
+                          <p className="text-[11px] mt-1.5 text-slate-400">
+                            {n.createdAt ? new Date(n.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}
                           </p>
                         </div>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
@@ -822,9 +856,16 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
                     bg-slate-50 dark:bg-white/3
                   "
                 >
-                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                    College Updates
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenNotif(false);
+                      navigate("/college/requests");
+                    }}
+                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  >
+                    View all in Request & Communication
+                  </button>
                 </div>
               </div>
             )}

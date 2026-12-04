@@ -806,3 +806,35 @@ export const getNotificationRecipients = async (id) => {
   );
   return response.data?.recipients || [];
 };
+
+
+export const getAdminEmailLogs = async (params = {}) => {
+  const response = await API.get("/api/v1/admin/notifications/email-logs", {
+    ...getConfig(),
+    params,
+  });
+  return response.data;
+};
+
+export const generateCollegeCode = async () => {
+  const response = await API.post("/api/v1/admin/colleges/generate-code", {}, getConfig());
+  return response.data;
+};
+
+export const createAdminCollege = async (payload) => {
+  const response = await API.post("/api/v1/admin/colleges", payload, getConfig());
+  return response.data;
+};
+
+export const assignCollegeCode = async (collegeId, payload) => {
+  const response = await API.patch(`/api/v1/admin/colleges/${collegeId}/college-code`, payload, getConfig());
+  return response.data;
+};
+
+export const generateAdminMentorCode = async (associationType = "platform") => {
+  const response = await API.get("/api/v1/admin/mentors/generate-code", {
+    ...getConfig(),
+    params: { associationType },
+  });
+  return response.data;
+};

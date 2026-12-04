@@ -43,6 +43,7 @@ import studentPlacementRoutes from "./routes/studentPlacement.routes.js";
 import contentRoutes from "./routes/content.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import collegeProfileRoutes from "./routes/collage.profile.routes.js";
+import collegeMentorRoutes from "./routes/college.mentor.routes.js";
 import collegeSupportRoutes from "./routes/college.support.routes.js";
 import companyProfileRoutes from "./modules/company/routes/companyProfile.routes.js";
 import companyCandidateRoutes from "./modules/company/routes/companyCandidate.routes.js";
@@ -87,6 +88,8 @@ import mentorMenteesRoutes from "./routes/mentor.mentees.routes.js";
 import activityRoutes from "./routes/activity.routes.js";
 import questionBankRoutes from "./routes/questionBank.routes.js";
 import challengeRoutes from "./routes/challenge.routes.js";
+import resendWebhookRoutes from "./routes/resendWebhook.routes.js";
+import requestRoutes from "./routes/request.routes.js";
 
 dotenv.config();
 
@@ -95,6 +98,7 @@ const PORT = process.env.PORT || 5000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+app.use("/api/webhooks", resendWebhookRoutes);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({
@@ -180,6 +184,8 @@ app.use("/api/assignments", assignmentRoutes);
 app.use("/api/v1/drives", drivesRoutes);
 app.use("/api/college/profile", collegeProfileRoutes);
 app.use("/api/v1/college/profile", collegeProfileRoutes);
+app.use("/api/college/mentors", collegeMentorRoutes);
+app.use("/api/v1/college/mentors", collegeMentorRoutes);
 app.use("/api/college/support-tickets", collegeSupportRoutes);
 app.use("/api/support/tickets", collegeSupportRoutes);
 app.use("/api/college/dashboard", collegeDashboardRoutes);
@@ -197,6 +203,8 @@ app.use("/api/v1/badges", badgesRouter);
 app.get("/api/v1/students/:id/badges", authMiddleware, getStudentBadgesController);
 app.use("/api/reports", collegeReportsGenerationRoutes);
 app.use("/api/analytics", collegeAnalyticsDashboardRouter);
+app.use("/api/requests", requestRoutes);
+app.use("/api/v1/requests", requestRoutes);
 
 app.get("/", (req, res) => res.json({ message: "Backend is running" }));
 app.use(errorMiddleware);

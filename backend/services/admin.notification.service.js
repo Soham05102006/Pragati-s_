@@ -16,6 +16,14 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
         UNION ALL
         SELECT n.id, n.title AS subject, n.message FROM notifications n
         WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+          AND NOT EXISTS (
+            SELECT 1 FROM notification_deliveries nd2
+            JOIN admin_notifications an2 ON an2.id = nd2.notification_id
+            WHERE nd2.user_id = n.user_id
+              AND an2.subject = n.title
+              AND an2.message = n.message
+              AND ABS(EXTRACT(EPOCH FROM (an2.created_at - n.created_at))) < 10
+          )
       ) inbox_items
       WHERE 1=1 ${searchPattern ? 'AND (subject ILIKE $2 OR message ILIKE $2)' : ''}`,
       searchPattern ? [userId || null, searchPattern] : [userId || null]
@@ -64,7 +72,11 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           an.message,
           an.created_at,
           COALESCE(NULLIF(TRIM(su.full_name), ''), su.email, 'Admin') AS sender_name,
-          su.email AS sender_email
+          su.email AS sender_email,
+          COALESCE(LOWER(su.role), 'admin') AS sender_role,
+          NULL::text AS link_url,
+          NULL::int AS related_request_id,
+          (nd.delivery_status = 'read') AS is_read
         FROM admin_notifications an
         JOIN notification_deliveries nd ON nd.notification_id = an.id
         LEFT JOIN users su ON su.id = an.created_by
@@ -81,10 +93,22 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           n.message,
           n.created_at,
           COALESCE(NULLIF(TRIM(snu.full_name), ''), snu.email, 'System') AS sender_name,
-          snu.email AS sender_email
+          snu.email AS sender_email,
+          LOWER(snu.role) AS sender_role,
+          n.link_url,
+          n.related_request_id,
+          n.is_read
         FROM notifications n
         LEFT JOIN users snu ON snu.id = n.sender_id
         WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+          AND NOT EXISTS (
+            SELECT 1 FROM notification_deliveries nd2
+            JOIN admin_notifications an2 ON an2.id = nd2.notification_id
+            WHERE nd2.user_id = n.user_id
+              AND an2.subject = n.title
+              AND an2.message = n.message
+              AND ABS(EXTRACT(EPOCH FROM (an2.created_at - n.created_at))) < 10
+          )
       )
       SELECT * FROM inbox_data
       WHERE 1=1 ${whereSearch}
@@ -109,6 +133,14 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
           n.message
         FROM notifications n
         WHERE $1::int IS NOT NULL AND n.user_id = $1::int
+          AND NOT EXISTS (
+            SELECT 1 FROM notification_deliveries nd2
+            JOIN admin_notifications an2 ON an2.id = nd2.notification_id
+            WHERE nd2.user_id = n.user_id
+              AND an2.subject = n.title
+              AND an2.message = n.message
+              AND ABS(EXTRACT(EPOCH FROM (an2.created_at - n.created_at))) < 10
+          )
       )
       SELECT COUNT(*)::int as count FROM inbox_data
       WHERE 1=1 ${whereSearch}`,
@@ -226,6 +258,12 @@ export const listNotifications = async ({ page = 1, limit = 20, tab = 'all', sea
       sentAt: n.sent_at,
       scheduledAt: n.scheduled_at || null,
       message: n.message,
+      sender_name: n.sender_name || null,
+      sender_email: n.sender_email || null,
+      senderRole: n.sender_role || null,
+      linkUrl: n.link_url || null,
+      relatedRequestId: n.related_request_id || null,
+      isRead: n.is_read ?? null,
     })),
     total,
     page,

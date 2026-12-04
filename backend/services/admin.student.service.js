@@ -4,13 +4,13 @@ import bcrypt from 'bcrypt';
 import { pool } from '../config/db.js';
 
 
-const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, page = 1, limit = 100 }) => {
+const listStudents = async ({ search, college, skills, status, registrationStatus, gpaMin, gpaMax, page = 1, limit = 100 }) => {
     const values = [];
     const conditions = [`(u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL))`];
 
     if (search) {
         values.push(`%${search}%`);
-        conditions.push(`(COALESCE(s.full_name, s.name, u.full_name) ILIKE $${values.length} OR u.email ILIKE $${values.length} OR s.email ILIKE $${values.length})`);
+        conditions.push(`(COALESCE(s.full_name, s.name, u.full_name) ILIKE $${values.length} OR u.email ILIKE $${values.length} OR s.email ILIKE $${values.length} OR COALESCE(s.student_code, '') ILIKE $${values.length} OR COALESCE(s.enrollment_no, '') ILIKE $${values.length} OR COALESCE(c.profile_code, '') ILIKE $${values.length})`);
     }
 
     if (college) {
@@ -21,6 +21,10 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
     if (status) {
         values.push(status);
         conditions.push(`COALESCE(s.status, 'pending') = $${values.length}`);
+    }
+    if (registrationStatus && registrationStatus !== 'all') {
+        values.push(registrationStatus);
+        conditions.push(`s.registration_status = $${values.length}`);
     }
 
     if (gpaMin) {
@@ -70,6 +74,7 @@ const listStudents = async ({ search, college, skills, status, gpaMin, gpaMax, p
             COALESCE(NULLIF(TRIM(s.email), ''), u.email) AS email,
             COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college_name,
             COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
+            c.profile_code AS college_code,
             COALESCE(s.status, 'pending') AS status
         FROM users u
         FULL OUTER JOIN students s ON s.user_id = u.id
@@ -111,7 +116,8 @@ const getStudentById = async (id) => {
                 COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS name,
                 COALESCE(NULLIF(TRIM(s.full_name), ''), NULLIF(TRIM(s.name), ''), s.email) AS full_name,
                 s.email,
-                COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college_name,
+                COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
+                c.profile_code AS college_code_name,
                 COALESCE(c.name, NULLIF(TRIM(s.college), ''), 'Unassigned') AS college,
                 COALESCE(s.status, 'pending') AS status
             FROM students s
@@ -489,7 +495,7 @@ const resetStudentPassword = async (id, actorId = null) => {
         client.release();
     }
 };
-const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
+const exportStudents = async ({ college, skills, status, registrationStatus, gpaMin, gpaMax }) => {
     const values = [];
     const conditions = [`(u.role = 'student' OR (u.id IS NULL AND s.id IS NOT NULL))`];
 
@@ -506,6 +512,10 @@ const exportStudents = async ({ college, skills, status, gpaMin, gpaMax }) => {
     if (status) {
         values.push(status);
         conditions.push(`COALESCE(s.status, 'pending') = $${values.length}`);
+    }
+    if (registrationStatus && registrationStatus !== 'all') {
+        values.push(registrationStatus);
+        conditions.push(`s.registration_status = $${values.length}`);
     }
 
     if (gpaMin) {

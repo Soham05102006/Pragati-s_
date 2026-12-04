@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { formatNotificationDateTime } from "../utils/notificationDate";
 import { getNotificationRecipients } from "../services/adminService";
 
@@ -8,6 +9,7 @@ export default function NotificationDetailDrawer({
   onClose,
   darkMode = false,
 }) {
+  const navigate = useNavigate();
   const [recipients, setRecipients] = useState(null);
   const [recipientsLoading, setRecipientsLoading] = useState(false);
 
@@ -239,6 +241,23 @@ export default function NotificationDetailDrawer({
             >
               {notification.message || "No message body provided."}
             </div>
+            {(notification.linkUrl || notification.relatedRequestId) && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate(
+                      notification.linkUrl ||
+                        `/admin/requests?requestId=${notification.relatedRequestId}`
+                    );
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
+                >
+                  Open Related Request
+                </button>
+              </div>
+            )}
           </section>
 
           {/* Delivery Statistics */}

@@ -48,10 +48,22 @@ export default function NotificationsPage() {
   const handleSendNotification = async (notificationData) => {
     const result = await sendNotification(notificationData);
     if (result.success) {
-      toast.success("Notification sent and saved successfully!");
+      const stats = result?.data?.emailStats || result?.emailStats;
+      if (notificationData.sendAsEmail && stats) {
+        if (stats.failed > 0 && stats.accepted === 0) {
+          toast.error(`In-app notification saved, but ${stats.failed} email(s) failed to dispatch.`);
+        } else if (stats.skipped > 0 && stats.accepted === 0) {
+          toast.success("Notification saved. Email dispatch skipped (key not configured or opted out).");
+        } else {
+          toast.success(`Notification sent (${stats.accepted} email(s) accepted by Resend).`);
+        }
+      } else {
+        toast.success("Notification sent and saved successfully!");
+      }
     } else {
       toast.error(result.error || "Failed to send notification");
     }
+    return result;
   };
 
   const allCount = rawNotifications.length;

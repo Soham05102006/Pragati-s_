@@ -11,7 +11,9 @@ import {
   getNotificationByIdController,
   getNotificationRecipientsController,
   searchNotificationUsersController,
+  getEmailLogsController,
 } from '../controllers/admin.notification.controller.js';
+import { notificationEmailRateLimiter } from '../middleware/rateLimit.middleware.js';
 import {
   validateSendNotification,
   validateScheduleNotification,
@@ -23,8 +25,9 @@ const router = express.Router();
 router.use(authMiddleware, roleMiddleware('admin'));
 
 router.get('/', listNotificationsController);
-router.post('/send', validateSendNotification, sendNotificationController);
-router.post('/schedule', validateScheduleNotification, scheduleNotificationController);
+router.post('/send', notificationEmailRateLimiter, validateSendNotification, sendNotificationController);
+router.post('/schedule', notificationEmailRateLimiter, validateScheduleNotification, scheduleNotificationController);
+router.get('/email-logs', getEmailLogsController);
 router.get('/templates', listTemplatesController);
 router.post('/templates', validateTemplate, createTemplateController);
 router.delete('/templates/:id', deleteTemplateController);

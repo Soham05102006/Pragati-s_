@@ -4,17 +4,12 @@ import jwt from "jsonwebtoken";
 import { pool } from "../config/db.js";
 import { createFirebaseStudent, deleteFirebaseUser, verifyFirebaseIdToken } from "./firebaseAdmin.service.js";
 import { syncStudentFirebaseProfile } from "./studentFirebaseProfile.service.js";
+import { sendWelcomeAndVerificationEmail } from "./authEmail.service.js";
 
 const ACCESS_TTL = process.env.STUDENT_JWT_EXPIRES_IN || "15m";
 const REFRESH_TTL_DAYS = Number(process.env.STUDENT_REFRESH_TTL_DAYS || 7);
 
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
-
-const parseCollegeId = (value) => {
-  if (value === undefined || value === null || value === "") return null;
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : null;
-};
 
 const safeSyncFirebaseProfile = async (studentId, firebaseUid, data = {}) => {
   try {
@@ -25,7 +20,10 @@ const safeSyncFirebaseProfile = async (studentId, firebaseUid, data = {}) => {
   }
 };
 
+let studentAuthSchemaEnsured = false;
+
 export const ensureStudentAuthSchema = async () => {
+  if (studentAuthSchemaEnsured) return;
   await pool.query(`
     ALTER TABLE students
       ADD COLUMN IF NOT EXISTS firebase_uid VARCHAR(128),
@@ -56,6 +54,7 @@ export const ensureStudentAuthSchema = async () => {
     LEFT JOIN student_profiles p ON p.student_id = s.id
     WHERE p.student_id IS NULL;
   `);
+  studentAuthSchemaEnsured = true;
 };
 
 const buildAccessToken = (student) => jwt.sign(
@@ -261,6 +260,13 @@ const loadStudentByIdToken = async (idToken) => {
   let student = result.rows[0] || null;
   if (!student) {
     const provisioned = await createPlatformStudentForFirebase(firebaseUser);
+    sendWelcomeAndVerificationEmail({
+      authUserId: provisioned.authUserId,
+      userId: provisioned.userId,
+      email: provisioned.email,
+      name: provisioned.name,
+      role: "student",
+    }).catch((err) => console.warn("[student-auth] Welcome email deferred:", err.message));
     return {
       studentId: provisioned.studentId,
       userId: provisioned.userId,
@@ -300,35 +306,144 @@ const loadStudentByIdToken = async (idToken) => {
   };
 };
 
-export const registerStudent = async ({ email, password, fullName, collegeId }) => {
+export const registerStudent = async ({
+  email,
+  password,
+  fullName,
+  collegeId,
+  collegeCode,
+  studentId: inputStudentId,
+  studentCode: inputStudentCode,
+}) => {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const name = String(fullName || "").trim();
-  const normalizedCollegeId = parseCollegeId(collegeId);
+  const rawCollegeIdentifier = String(collegeCode || collegeId || "").trim();
+  const rawStudentCode = String(inputStudentCode || inputStudentId || "").trim();
+  const providedName = String(fullName || "").trim();
+
+  if (!rawCollegeIdentifier) {
+    const error = new Error("College ID is required for student registration");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!rawStudentCode) {
+    const error = new Error("Student ID is required for student registration");
+    error.statusCode = 400;
+    throw error;
+  }
   if (!normalizedEmail || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
-    const error = new Error("Valid email is required"); error.statusCode = 400; throw error;
+    const error = new Error("Valid registered email is required");
+    error.statusCode = 400;
+    throw error;
   }
-  if (!name || name.length < 2 || name.length > 80) {
-    const error = new Error("Full name must be 2-80 characters"); error.statusCode = 400; throw error;
-  }
-  if (String(password || "").length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
-    const error = new Error("Password must be at least 8 characters and include an uppercase letter, digit, and special character"); error.statusCode = 422; throw error;
-  }
-  if (!normalizedCollegeId) {
-    const error = new Error("College ID is required for student registration"); error.statusCode = 400; throw error;
-  }
-  const college = await pool.query("SELECT id FROM colleges WHERE id = $1", [normalizedCollegeId]);
-  if (!college.rows.length) {
-    const error = new Error("Selected college was not found"); error.statusCode = 400; throw error;
-  }
-  const existing = await pool.query(`SELECT id FROM auth_users WHERE LOWER(email) = LOWER($1)`, [normalizedEmail]);
-  if (existing.rows.length) {
-    const error = new Error("Email already registered"); error.statusCode = 409; throw error;
+  if (
+    String(password || "").length < 8 ||
+    !/[A-Z]/.test(password) ||
+    !/[0-9]/.test(password) ||
+    !/[^A-Za-z0-9]/.test(password)
+  ) {
+    const error = new Error(
+      "Password must be at least 8 characters and include an uppercase letter, digit, and special character"
+    );
+    error.statusCode = 422;
+    throw error;
   }
 
-  const firebaseUser = await createFirebaseStudent({ email: normalizedEmail, password, fullName: name });
+  // 1 & 2. Verify College ID exists and college is active (approved)
+  const collegeRes = await pool.query(
+    `SELECT id, name, profile_code, status
+     FROM colleges
+     WHERE UPPER(BTRIM(COALESCE(profile_code, ''))) = UPPER($1)
+        OR ($1 ~ '^[0-9]+$' AND id = $1::int)
+     LIMIT 1`,
+    [rawCollegeIdentifier],
+  );
+  if (!collegeRes.rows.length) {
+    const error = new Error("Invalid College ID. College not found.");
+    error.statusCode = 404;
+    throw error;
+  }
+  const college = collegeRes.rows[0];
+  if (String(college.status || "").toLowerCase() !== "approved") {
+    const error = new Error("College registration is inactive. Please contact your college administrator.");
+    error.statusCode = 403;
+    throw error;
+  }
+
   const client = await pool.connect();
+  let firebaseUser = null;
   try {
     await client.query("BEGIN");
+
+    // 3. Verify Student ID exists under that exact college
+    const studentRes = await client.query(
+      `SELECT id, user_id, college_id, student_code, enrollment_no, name, email, status, registration_status
+       FROM students
+       WHERE college_id = $1
+         AND (
+           UPPER(BTRIM(COALESCE(student_code, ''))) = UPPER($2)
+           OR UPPER(BTRIM(COALESCE(enrollment_no, ''))) = UPPER($2)
+         )
+       LIMIT 1
+       FOR UPDATE`,
+      [college.id, rawStudentCode],
+    );
+    if (!studentRes.rows.length) {
+      const error = new Error("Student ID not found under this college.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const studentRecord = studentRes.rows[0];
+
+    // 4. Verify entered email matches the college-created student record
+    if (String(studentRecord.email || "").trim().toLowerCase() !== normalizedEmail) {
+      const error = new Error("Email does not match the college student record.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // 5 & 6. Verify not disabled and not already activated
+    if (
+      String(studentRecord.status || "").toLowerCase() === "blocked" ||
+      String(studentRecord.registration_status || "").toLowerCase() === "disabled"
+    ) {
+      const error = new Error("Student record is disabled. Please contact your college administrator.");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    if (
+      studentRecord.user_id ||
+      String(studentRecord.registration_status || "").toLowerCase() === "account active"
+    ) {
+      const error = new Error("Student account already registered. Please log in instead.");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const existingAuth = await client.query(
+      `SELECT id FROM auth_users WHERE LOWER(email) = LOWER($1) LIMIT 1 FOR UPDATE`,
+      [normalizedEmail],
+    );
+    if (existingAuth.rows.length) {
+      const error = new Error("Student account already registered.");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const name = providedName || studentRecord.name || normalizedEmail.split("@")[0];
+
+    try {
+      firebaseUser = await createFirebaseStudent({ email: normalizedEmail, password, fullName: name });
+    } catch (fbErr) {
+      if (fbErr?.code === "auth/email-already-exists") {
+        const error = new Error("Email already registered");
+        error.statusCode = 409;
+        throw error;
+      }
+      console.warn("[student-auth] Firebase creation skipped/deferred:", fbErr.message);
+    }
+
     const authResult = await client.query(
       `INSERT INTO auth_users (email, password_hash, role, uuid_id)
        VALUES ($1, $2, 'student', $3) RETURNING id, uuid_id`,
@@ -336,54 +451,77 @@ export const registerStudent = async ({ email, password, fullName, collegeId }) 
     );
     const authUserId = authResult.rows[0].id;
     const authUuid = authResult.rows[0].uuid_id;
+
     const userResult = await client.query(
-      `INSERT INTO users (auth_user_id, email, role, created_at, phone, username)
-       VALUES ($1, $2, 'student', NOW(), NULL, $3) RETURNING id`,
-      [authUserId, normalizedEmail, normalizedEmail.split("@")[0]],
+      `INSERT INTO users (full_name, auth_user_id, email, role, created_at, phone, username)
+       VALUES ($1, $2, $3, 'student', NOW(), NULL, $4) RETURNING id`,
+      [name, authUserId, normalizedEmail, normalizedEmail.split("@")[0]],
     );
     const userId = userResult.rows[0].id;
-    const existingStudent = await client.query(
-      `SELECT id, user_id, firebase_uid, status FROM students WHERE LOWER(email) = LOWER($1) FOR UPDATE`,
-      [normalizedEmail],
+
+    await client.query(
+      `UPDATE students
+       SET user_id = $1,
+           college_id = $2,
+           college = $3,
+           name = COALESCE(NULLIF(BTRIM(name), ''), $4),
+           firebase_uid = COALESCE($5, firebase_uid),
+           onboarding_step = COALESCE(onboarding_step, 1),
+           registration_status = 'Account Active',
+           account_activated_at = NOW(),
+           status = CASE WHEN status = 'pending' THEN 'verified' ELSE status END,
+           profile_verified = TRUE,
+           verified_at = COALESCE(verified_at, NOW()),
+           updated_at = NOW()
+       WHERE id = $6`,
+      [userId, college.id, college.name, name, firebaseUser?.uid || null, studentRecord.id],
     );
-    let studentId;
-    if (existingStudent.rows[0]) {
-      const student = existingStudent.rows[0];
-      if (student.user_id && Number(student.user_id) !== Number(userId)) {
-        const error = new Error("A student profile with this email is already linked to another account"); error.statusCode = 409; throw error;
-      }
-      const linked = await client.query(
-        `UPDATE students SET user_id = $1, college_id = $2, name = $3,
-                firebase_uid = $4, onboarding_step = 1,
-                status = CASE WHEN status = 'blocked' THEN status ELSE 'pending' END,
-                updated_at = NOW() WHERE id = $5 RETURNING id`,
-        [userId, normalizedCollegeId, name, firebaseUser.uid, student.id],
-      );
-      studentId = linked.rows[0].id;
-    } else {
-      const created = await client.query(
-        `INSERT INTO students (user_id, college_id, name, email, status, firebase_uid, onboarding_step)
-         VALUES ($1, $2, $3, $4, 'pending', $5, 1) RETURNING id`,
-        [userId, normalizedCollegeId, name, normalizedEmail, firebaseUser.uid],
-      );
-      studentId = created.rows[0].id;
-    }
-    await client.query(`INSERT INTO student_profiles (student_id) VALUES ($1) ON CONFLICT (student_id) DO NOTHING`, [studentId]);
+
+    const studentId = studentRecord.id;
+    await client.query(
+      `INSERT INTO student_profiles (student_id) VALUES ($1) ON CONFLICT (student_id) DO NOTHING`,
+      [studentId],
+    );
     await client.query("COMMIT");
 
-    await safeSyncFirebaseProfile(studentId, firebaseUser.uid, {
-      registration: {
-        email: normalizedEmail,
-        fullName: name,
-        collegeId: normalizedCollegeId,
-        completedAt: new Date().toISOString(),
-      },
-    });
+    sendWelcomeAndVerificationEmail({
+      authUserId,
+      userId,
+      email: normalizedEmail,
+      name,
+      role: "student",
+      collegeName: college.name || "",
+    }).catch((err) => console.warn("[student-auth] Welcome email deferred:", err.message));
 
-    return { studentId, userId, authUuid, firebaseUid: firebaseUser.uid, onboardingStep: 1, profileCompleteness: 0 };
+    if (firebaseUser?.uid) {
+      await safeSyncFirebaseProfile(studentId, firebaseUser.uid, {
+        registration: {
+          email: normalizedEmail,
+          fullName: name,
+          collegeId: college.id,
+          collegeCode: college.profile_code,
+          studentCode: studentRecord.student_code,
+          completedAt: new Date().toISOString(),
+        },
+      });
+    }
+
+    return {
+      studentId,
+      studentCode: studentRecord.student_code,
+      collegeId: college.id,
+      collegeCode: college.profile_code,
+      userId,
+      authUuid,
+      firebaseUid: firebaseUser?.uid || null,
+      onboardingStep: 1,
+      profileCompleteness: 0,
+    };
   } catch (error) {
     await client.query("ROLLBACK");
-    try { await deleteFirebaseUser(firebaseUser.uid); } catch (cleanupError) { console.error("[student-auth] Firebase cleanup failed:", cleanupError.message); }
+    if (firebaseUser?.uid) {
+      try { await deleteFirebaseUser(firebaseUser.uid); } catch (cleanupError) { console.error("[student-auth] Firebase cleanup failed:", cleanupError.message); }
+    }
     throw error;
   } finally {
     client.release();

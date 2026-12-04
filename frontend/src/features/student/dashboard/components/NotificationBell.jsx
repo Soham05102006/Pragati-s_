@@ -14,12 +14,25 @@ export default function NotificationBell({ unreadCount = 0 }) {
       const data = await getNotifications({ read: "false", page: 1, limit: 1 });
       setCount(Number(data?.unreadCount || 0));
     } catch {
-      setCount(Number(unreadCount) || 0);
+      setCount((prev) => (prev > 0 ? prev : Number(unreadCount) || 0));
     }
   }, [unreadCount]);
 
   useEffect(() => {
     refreshCount();
+    const onFocus = () => refreshCount();
+    const onUpdated = () => refreshCount();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") refreshCount();
+    }, 30000);
+
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pragati:notifications-updated", onUpdated);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pragati:notifications-updated", onUpdated);
+    };
   }, [refreshCount]);
 
   return (

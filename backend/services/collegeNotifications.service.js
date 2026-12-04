@@ -1,6 +1,9 @@
 import * as notificationModel from "../models/collegeNotifications.model.js";
 import * as announcementModel from "../models/collegeAnnouncements.model.js";
 import * as recipientModel from "../models/collegeRecipients.model.js";
+import { pool } from "../config/db.js";
+import { sendTemplatedEmail, isValidEmail } from "./emailService.js";
+import { renderAnnouncementEmail } from "../templates/announcementEmail.js";
 
 const formatNotification = (row) => ({
   id: row.id,
@@ -83,7 +86,7 @@ export const removeNotification = async (id, collegeId = null) => {
   };
 };
 
-// B5: Complete Notification Delivery Workflow
+// Complete Notification Delivery Workflow using centralized Resend email service
 export const sendNotification = async (id, collegeId = null) => {
   const notification = await notificationModel.getNotificationById(id, collegeId);
 
@@ -91,6 +94,15 @@ export const sendNotification = async (id, collegeId = null) => {
     const err = new Error(`Notification with id ${id} not found.`);
     err.statusCode = 404;
     throw err;
+  }
+
+  let collegeName = "Your College";
+  let categoryName = "General";
+  let priority = "";
+
+  if (collegeId) {
+    const colRes = await pool.query(`SELECT name FROM colleges WHERE id = $1 LIMIT 1`, [collegeId]);
+    if (colRes.rows[0]?.name) collegeName = colRes.rows[0].name;
   }
 
   // Step 1: Verify announcement is Published
@@ -106,9 +118,11 @@ export const sendNotification = async (id, collegeId = null) => {
       err.statusCode = 400;
       throw err;
     }
+    categoryName = announcement.category_name || announcement.announcement_type || "General";
+    priority = announcement.priority || "";
   }
 
-  // Step 2: Fetch recipients
+  // Step 2: Fetch & validate recipients
   const recipients = await recipientModel.getRecipients(id);
 
   if (!recipients || recipients.length === 0) {
@@ -119,21 +133,70 @@ export const sendNotification = async (id, collegeId = null) => {
     throw err;
   }
 
-  // Step 3 & 4: Dispatch notifications and update recipient delivery status
+  const seenEmails = new Set();
+  const emailDispatch = { total: recipients.length, accepted: 0, failed: 0, skipped: 0, results: [] };
+
+  // Step 3 & 4: Dispatch emails via Resend and record accurate status
   for (const recipient of recipients) {
-    try {
-      // Simulate/Trigger Email Dispatch
-      // If integrate with a real queue/email provider, trigger here.
-      await recipientModel.updateRecipientStatus(recipient.id, "Delivered");
-    } catch (deliveryErr) {
+    const recipientEmail = String(recipient.recipient_email || "").trim().toLowerCase();
+    if (!isValidEmail(recipientEmail) || seenEmails.has(recipientEmail)) {
       await recipientModel.updateRecipientStatus(recipient.id, "Failed");
+      emailDispatch.failed += 1;
+      emailDispatch.results.push({
+        recipientId: recipient.id,
+        email: recipient.recipient_email,
+        status: "failed",
+        error: seenEmails.has(recipientEmail) ? "Duplicate recipient" : "Invalid email address",
+      });
+      continue;
     }
+    seenEmails.add(recipientEmail);
+
+    const emailResult = await sendTemplatedEmail({
+      to: recipientEmail,
+      template: renderAnnouncementEmail({
+        recipientName: recipient.recipient_name || "Student",
+        organizationName: collegeName,
+        title: notification.title,
+        message: notification.message,
+        category: categoryName,
+        priority,
+        actionUrl: "/student/notifications",
+        eyebrow: "College Announcement",
+      }),
+      module: "college",
+      eventType: "college_notification",
+      idempotencyKey: `college-notif:${id}:${recipientEmail}`,
+      metadata: { notificationId: Number(id), collegeId: collegeId || null },
+    });
+
+    if (emailResult.accepted) {
+      await recipientModel.updateRecipientStatus(recipient.id, "Delivered");
+      emailDispatch.accepted += 1;
+    } else if (emailResult.skipped) {
+      await recipientModel.updateRecipientStatus(recipient.id, "Pending");
+      emailDispatch.skipped += 1;
+    } else {
+      await recipientModel.updateRecipientStatus(recipient.id, "Failed");
+      emailDispatch.failed += 1;
+    }
+
+    emailDispatch.results.push({
+      recipientId: recipient.id,
+      email: recipientEmail,
+      resendEmailId: emailResult.id || null,
+      status: emailResult.status,
+      error: emailResult.error || null,
+    });
   }
 
   // Step 5: Mark Notification status as 'Sent'
   const sent = await notificationModel.sendNotification(id);
 
-  return formatNotification(sent);
+  return {
+    ...formatNotification(sent),
+    emailDispatch,
+  };
 };
 
 export const getNotificationHistory = async (collegeId = null) => {

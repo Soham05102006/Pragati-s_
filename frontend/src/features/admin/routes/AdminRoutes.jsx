@@ -25,6 +25,7 @@ import RoleRoute from "../../../routes/RoleRoute";
 import CompanyDetail from "../pages/CompanyDetail";
 import ActiveDrives from "../pages/ActiveDrives";
 import CompanyRankings from "../pages/CompanyRankings";
+import RequestCommunicationPage from "../../requests/RequestCommunicationPage";
 
 const AdminRoute = (
   <Route element={<PrivateRoute />}>
@@ -60,6 +61,7 @@ const AdminRoute = (
         {/* Communications */}
         <Route path='notification' element={<AdminNotifications />} />
         <Route path='notifications' element={<AdminNotifications />} />
+        <Route path='requests' element={<RequestCommunicationPage />} />
         <Route path='disputes' element={<DisputeManagement />} />
         <Route path='disputes/:id' element={<DisputeDetail />} />
       </Route>

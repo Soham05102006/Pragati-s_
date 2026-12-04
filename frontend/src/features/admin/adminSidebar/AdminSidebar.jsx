@@ -8,6 +8,7 @@ import {
   FaUserTie,
   FaRocket,
   FaBell,
+  FaComments,
   FaClipboardList,
   FaGraduationCap,
   FaBalanceScale,
@@ -83,6 +84,11 @@ const menuSections = [
         icon: <FaBell />,
         path: "/admin/notification",
       },
+      {
+        title: "Request & Communication",
+        icon: <FaComments />,
+        path: "/admin/requests",
+      },
     ],
   },
 ];
@@ -97,7 +103,6 @@ export default function AdminSidebar({
   const { logout, user } = useAuth();
 
   const adminName = profile?.fullName || user?.name || "Administrator";
-
   const initials = adminName
     .split(" ")
     .map((n) => n[0])
@@ -107,7 +112,6 @@ export default function AdminSidebar({
 
   const handleLogout = async (e) => {
     e.preventDefault();
-
     try {
       if (logout) {
         await logout();
@@ -129,23 +133,14 @@ export default function AdminSidebar({
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-[280px] border-r transition-transform duration-300 flex flex-col ${
-          darkMode
-            ? "bg-[#242424] border-[#333333]"
-            : "bg-white border-gray-200"
-        } ${
-          openSidebar
-            ? "translate-x-0"
-            : "-translate-x-full md:translate-x-0"
-        }`}
+        className={`fixed top-0 left-0 z-50 h-screen w-[270px] border-r transition-transform duration-300 flex flex-col ${
+          darkMode ? "bg-[#242424] border-[#333333]" : "bg-white border-gray-200"
+        } ${openSidebar ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
-        {/* Mobile Close Button */}
         <button
           onClick={() => setOpenSidebar(false)}
           className={`md:hidden absolute top-4 right-4 text-xl ${
-            darkMode
-              ? "text-gray-400 hover:text-white"
-              : "text-gray-500 hover:text-gray-900"
+            darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"
           }`}
         >
           <RiCloseLine />
@@ -164,26 +159,23 @@ export default function AdminSidebar({
               className="w-full h-full object-contain"
             />
           </div>
-
           <div className="min-w-0 flex-1 pr-6 md:pr-0">
             <h1 className="text-lg font-bold tracking-tight leading-tight whitespace-nowrap">
               <span className="text-orange-500">Uptoskills</span>{" "}
-              <span className={darkMode ? "text-white" : "text-gray-900"}>
-                Admin
-              </span>
+              <span className={darkMode ? "text-white" : "text-gray-900"}>Admin</span>
             </h1>
           </div>
         </div>
 
-        {/* Scrollable Navigation Menu */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+        {/* Scrollable Navigation Menu Items */}
+        <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-3">
           {menuSections.map((section, sIdx) => (
             <div key={sIdx}>
-              <h2 className="text-[10px] font-bold uppercase tracking-wider mb-2 px-3 text-gray-400">
+              <h2 className="text-[10px] font-bold uppercase tracking-wider mb-1 px-3 text-gray-400">
                 {section.heading}
               </h2>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {section.items.map((item, iIdx) => (
                   <NavLink
                     key={iIdx}
@@ -191,7 +183,7 @@ export default function AdminSidebar({
                     end={item.path === "/admin"}
                     onClick={() => setOpenSidebar(false)}
                     className={({ isActive }) => `
-                      flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
+                      flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
                       ${
                         isActive
                           ? darkMode
@@ -203,10 +195,7 @@ export default function AdminSidebar({
                       }
                     `}
                   >
-                    <span className="w-4 h-4 flex items-center justify-center text-sm text-orange-500 shrink-0">
-                      {item.icon}
-                    </span>
-
+                    <span className="w-4 h-4 flex items-center justify-center text-sm text-orange-500 shrink-0">{item.icon}</span>
                     <span>{item.title}</span>
                   </NavLink>
                 ))}
@@ -215,7 +204,7 @@ export default function AdminSidebar({
           ))}
         </div>
 
-        {/* Bottom Account Section */}
+        {/* Anchored Bottom-Left Account Section */}
         <div
           className={`shrink-0 border-t p-2.5 space-y-1.5 ${
             darkMode
@@ -223,12 +212,11 @@ export default function AdminSidebar({
               : "border-gray-200 bg-gray-50/70"
           }`}
         >
-          {/* Administrator Profile */}
+          {/* Administrator Profile Card */}
           <div className="flex items-center gap-3 px-2 py-1.5 rounded-xl">
             <div className="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-sm shadow-orange-500/20 shrink-0">
               {initials}
             </div>
-
             <div className="min-w-0 flex-1">
               <p
                 className={`text-xs font-semibold truncate ${
@@ -238,7 +226,6 @@ export default function AdminSidebar({
               >
                 {adminName}
               </p>
-
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span className="text-[10px] font-medium text-orange-400 uppercase tracking-wider">
@@ -248,8 +235,8 @@ export default function AdminSidebar({
             </div>
           </div>
 
-          {/* Profile and Settings */}
-          <div className="grid grid-cols-2 gap-1 pt-1 border-t border-gray-200/80 dark:border-[#333333]/50">
+          {/* Account Action Buttons */}
+          <div className="grid grid-cols-2 gap-1 pt-1 border-t border-[#333333]/50 dark:border-[#333333]/50 border-gray-200/80">
             <NavLink
               to="/admin/profile"
               onClick={() => setOpenSidebar(false)}
@@ -273,7 +260,6 @@ export default function AdminSidebar({
               to="/admin/profile#settings"
               onClick={() => {
                 setOpenSidebar(false);
-
                 if (window.location.pathname === "/admin/profile") {
                   window.location.hash = "#settings";
                 }
@@ -295,7 +281,7 @@ export default function AdminSidebar({
             </NavLink>
           </div>
 
-          {/* Logout */}
+          {/* Logout Action */}
           <button
             onClick={handleLogout}
             className={`w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${

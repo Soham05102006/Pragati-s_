@@ -2,6 +2,49 @@ import { pool } from '../config/db.js';
 import { resolveStudentId } from '../utils/studentProfileIdentity.js';
 import { sendNotification } from './notification.service.js';
 import { syncRecruitmentProgressToCollege } from './recruitmentStatusSync.service.js';
+import { sendTemplatedEmail } from './emailService.js';
+import {
+  renderApplicationConfirmationEmail,
+  renderPlacementStatusEmail,
+} from '../templates/placementEmail.js';
+
+const notifyStudentPlacementEmail = async ({ studentId, type, companyName, jobTitle, status, note, applicationId }) => {
+  try {
+    const sRes = await pool.query(
+      `SELECT name, email, user_id FROM students WHERE id = $1 LIMIT 1`,
+      [Number(studentId)]
+    );
+    const student = sRes.rows[0];
+    if (!student?.email) return;
+
+    const template =
+      type === 'applied'
+        ? renderApplicationConfirmationEmail({
+          studentName: student.name || 'Student',
+          companyName,
+          jobTitle,
+        })
+        : renderPlacementStatusEmail({
+          studentName: student.name || 'Student',
+          companyName,
+          driveTitle: jobTitle,
+          status,
+          notes: note || '',
+        });
+
+    await sendTemplatedEmail({
+      to: student.email,
+      template,
+      module: 'student',
+      eventType: type === 'applied' ? 'application_submitted' : 'application_status_updated',
+      userId: student.user_id || null,
+      idempotencyKey: applicationId ? `job-app:${applicationId}:${type}:${status || 'APPLIED'}` : null,
+      metadata: { studentId, applicationId, companyName, jobTitle, status },
+    });
+  } catch (err) {
+    console.warn('[studentPlacement] Placement email deferred:', err.message);
+  }
+};
 
 const APPLICATION_STATUSES = new Set([
   'APPLIED',
@@ -220,7 +263,16 @@ export async function getApplicationById(studentId, applicationId) {
     error.statusCode = 404;
     throw error;
   }
-  return applicationDto(result.rows[0]);
+  const createdApp = applicationDto(result.rows[0]);
+  notifyStudentPlacementEmail({
+    studentId,
+    type: 'applied',
+    companyName,
+    jobTitle,
+    status: 'APPLIED',
+    applicationId: createdApp.applicationId,
+  }).catch(() => { });
+  return createdApp;
 }
 
 export async function createApplication(studentId, payload) {
@@ -259,7 +311,16 @@ export async function createApplication(studentId, payload) {
      RETURNING id, company_name, job_title, job_id, status, applied_date, notes, history, created_at, updated_at`,
     [Number(studentId), companyName, jobTitle, jobId, payload?.appliedDate || null, notes, history],
   );
-  return applicationDto(result.rows[0]);
+  const createdApp = applicationDto(result.rows[0]);
+  notifyStudentPlacementEmail({
+    studentId,
+    type: 'applied',
+    companyName,
+    jobTitle,
+    status: 'APPLIED',
+    applicationId: createdApp.applicationId,
+  }).catch(() => { });
+  return createdApp;
 }
 
 export async function updateApplicationStatus(studentId, applicationId, status, note = '') {
@@ -303,7 +364,17 @@ export async function updateApplicationStatus(studentId, applicationId, status, 
       [targetStatus, JSON.stringify(history), Number(applicationId), Number(studentId)],
     );
     await client.query('COMMIT');
-    return applicationDto(updated.rows[0]);
+    const updatedApp = applicationDto(updated.rows[0]);
+    notifyStudentPlacementEmail({
+      studentId,
+      type: 'status',
+      companyName: updatedApp.companyName,
+      jobTitle: updatedApp.jobTitle,
+      status: targetStatus,
+      note,
+      applicationId: updatedApp.applicationId,
+    }).catch(() => { });
+    return updatedApp;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

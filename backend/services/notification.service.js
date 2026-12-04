@@ -1,5 +1,8 @@
 import { pool } from "../config/db.js";
 import { emailQueue, isEmailQueueAvailable } from "../queue/email.queue.js";
+import { sendTemplatedEmail } from "./emailService.js";
+import { renderAnnouncementEmail } from "../templates/announcementEmail.js";
+import { renderMentorNotificationEmail } from "../templates/mentorNotificationEmail.js";
 
 export const NOTIFICATION_TYPES = {
   GRADE_RELEASED: "grade_released",
@@ -127,9 +130,22 @@ export const getNotifications = async ({ userId, read = "all", page = 1, limit =
     pool.query(`SELECT COUNT(*)::int AS total FROM notifications n WHERE n.user_id = $1 ${readCondition}`, [normalizedUserId]),
     pool.query(`SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1 AND is_read = false`, [normalizedUserId]),
     pool.query(
-      `SELECT id, type, title, message AS body, message, link_url AS "linkUrl",
-              is_read AS read, is_read AS "isRead", created_at AS "createdAt"
-       FROM notifications n WHERE n.user_id = $1 ${readCondition}
+      `SELECT n.id, n.type, n.title, n.message AS body, n.message, n.link_url AS "linkUrl",
+              n.related_request_id AS "relatedRequestId",
+              n.is_read AS read, n.is_read AS "isRead", n.created_at AS "createdAt",
+              LOWER(su.role) AS "senderRole",
+              COALESCE(
+                NULLIF(BTRIM((SELECT col.name FROM colleges col WHERE col.user_id = su.id LIMIT 1)), ''),
+                NULLIF(BTRIM((SELECT co.name FROM companies co WHERE co.user_id = su.id LIMIT 1)), ''),
+                NULLIF(BTRIM((SELECT m.name FROM mentors m WHERE m.user_id = su.id LIMIT 1)), ''),
+                NULLIF(BTRIM((SELECT COALESCE(NULLIF(BTRIM(s.full_name), ''), s.name) FROM students s WHERE s.user_id = su.id LIMIT 1)), ''),
+                NULLIF(BTRIM(su.full_name), ''),
+                su.email
+              ) AS "senderName"
+
+       FROM notifications n
+       LEFT JOIN users su ON su.id = n.sender_id
+       WHERE n.user_id = $1 ${readCondition}
        ORDER BY n.created_at DESC, n.id DESC LIMIT $2 OFFSET $3`,
       [normalizedUserId, pageSize, offset],
     ),
@@ -146,8 +162,11 @@ export const getNotifications = async ({ userId, read = "all", page = 1, limit =
 export const markAsRead = async ({ userId, notificationIds, markAll = false }) => {
   const normalizedUserId = normalizeUserId(userId);
   if (markAll || notificationIds === 'all') {
-    const result = await pool.query(`UPDATE notifications SET is_read = true WHERE user_id = $1 AND is_read = false`, [normalizedUserId]);
-    return { success: true, updatedCount: result.rowCount };
+    const [notifRes, delivRes] = await Promise.all([
+      pool.query(`UPDATE notifications SET is_read = true WHERE user_id = $1 AND is_read = false`, [normalizedUserId]),
+      pool.query(`UPDATE notification_deliveries SET delivery_status = 'read' WHERE user_id = $1 AND COALESCE(delivery_status, '') <> 'read'`, [normalizedUserId]),
+    ]);
+    return { success: true, updatedCount: notifRes.rowCount + delivRes.rowCount };
   }
   if (!Array.isArray(notificationIds) || notificationIds.length === 0) {
     const error = new Error("notificationIds must be an array or 'all'");
@@ -185,9 +204,9 @@ const sendPushNotifications = async ({ subscriptions, payload }) => {
   return { sent, skipped: subscriptions.length - sent };
 };
 
-export const sendNotification = async ({ userIds, title, message, type = "info", linkUrl = null, role, sendEmail = true, sendPush = true, senderId = null, recipients = [] }) => {
+export const sendNotification = async ({ userIds, title, message, type = "info", linkUrl = null, role, sendEmail = true, sendPush = true, sendInApp = true, senderId = null, recipients = [] }) => {
   const normalizedType = DEFAULT_PREFERENCES[type] ? type : NOTIFICATION_TYPES.PLATFORM_ANNOUNCEMENT;
-  
+
   // Map recipient information (from explicit recipients array or student database)
   const recipientInfoMap = new Map();
   if (Array.isArray(recipients)) {
@@ -208,24 +227,27 @@ export const sendNotification = async ({ userIds, title, message, type = "info",
   const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
   const studentRows = await pool.query(
-    `SELECT u.id AS "userId", s.id AS "studentId", s.name AS "studentName", s.email AS "studentEmail"
-     FROM users u JOIN students s ON s.user_id = u.id
+    `SELECT u.id AS "userId", u.email AS "userEmail", COALESCE(NULLIF(TRIM(u.full_name), ''), u.email) AS "userName",
+            s.id AS "studentId", s.name AS "studentName", s.email AS "studentEmail"
+     FROM users u LEFT JOIN students s ON s.user_id = u.id
+
      WHERE u.id = ANY($1::int[])`,
     [targetUserIds],
   );
   for (const row of studentRows.rows) {
     const uid = Number(row.userId);
     if (!recipientInfoMap.has(uid)) {
-      recipientInfoMap.set(uid, { name: row.studentName, email: row.studentEmail });
+      recipientInfoMap.set(uid, { name: row.studentName || row.userName, email: row.studentEmail || row.userEmail });
     }
   }
 
-  const studentIds = studentRows.rows.map((row) => Number(row.studentId));
+  const studentIds = studentRows.rows.map((row) => row.studentId).filter(Boolean).map(Number);
   const preferenceRows = studentIds.length
     ? await pool.query(`SELECT student_id, in_app, email, push FROM notification_preferences WHERE student_id = ANY($1::int[]) AND notification_type = $2`, [studentIds, normalizedType])
     : { rows: [] };
   const preferenceByStudent = new Map(preferenceRows.rows.map((row) => [Number(row.student_id), row]));
   let delivered = 0;
+  const emailStats = { accepted: 0, queued: 0, failed: 0, skipped: 0 };
   const pushUsers = [];
 
   for (const targetUserId of targetUserIds) {
@@ -234,7 +256,7 @@ export const sendNotification = async ({ userIds, title, message, type = "info",
     const pref = preferenceByStudent.get(studentId) || DEFAULT_PREFERENCES[normalizedType] || { in_app: true, email: false, push: false };
     const rInfo = recipientInfoMap.get(targetUserId) || {};
 
-    if (pref.in_app !== false) {
+    if (sendInApp && pref.in_app !== false) {
       await pool.query(
         `INSERT INTO notifications (user_id, title, message, type, link_url, is_read, sender_id, batch_id, recipient_name, recipient_email)
          VALUES ($1, $2, $3, $4, $5, false, $6, $7, $8, $9)`,
@@ -242,7 +264,64 @@ export const sendNotification = async ({ userIds, title, message, type = "info",
       );
       delivered += 1;
     }
-    if (sendEmail && pref.email && isEmailQueueAvailable()) await emailQueue.add({ userId: targetUserId, title, message, type: normalizedType, linkUrl });
+    if (sendEmail && (pref.email || !studentId)) {
+      let queued = false;
+      if (isEmailQueueAvailable()) {
+        try {
+          await emailQueue.add({ userId: targetUserId, title, message, type: normalizedType, linkUrl });
+          emailStats.queued += 1;
+          queued = true;
+        } catch {
+          queued = false;
+        }
+      }
+      if (!queued && rInfo.email) {
+        let senderName = 'Pragati';
+        let senderRole = 'system';
+        if (senderId) {
+          try {
+            const sRes = await pool.query(
+              `SELECT COALESCE(NULLIF(TRIM(full_name), ''), email, 'Pragati') AS name, role FROM users WHERE id = $1 LIMIT 1`,
+              [Number(senderId)]
+            );
+            if (sRes.rows[0]) {
+              senderName = sRes.rows[0].name;
+              senderRole = sRes.rows[0].role || 'system';
+            }
+          } catch {
+            // keep defaults
+          }
+        }
+        const template =
+          senderRole === 'mentor'
+            ? renderMentorNotificationEmail({
+              recipientName: rInfo.name || 'Student',
+              mentorName: senderName,
+              title,
+              message,
+              actionUrl: linkUrl || '/student/notifications',
+            })
+            : renderAnnouncementEmail({
+              recipientName: rInfo.name || 'Member',
+              organizationName: senderRole === 'admin' ? 'Pragati Administration' : senderName,
+              title,
+              message,
+              category: normalizedType.replace(/_/g, ' '),
+              actionUrl: linkUrl || '/student/notifications',
+            });
+        const emailResult = await sendTemplatedEmail({
+          to: rInfo.email,
+          template,
+          module: senderRole === 'mentor' ? 'mentor' : senderRole === 'admin' ? 'admin' : 'notifications',
+          eventType: normalizedType,
+          userId: targetUserId,
+          metadata: { batchId, senderId: senderId || null },
+        });
+        if (emailResult.accepted) emailStats.accepted += 1;
+        else if (emailResult.skipped) emailStats.skipped += 1;
+        else emailStats.failed += 1;
+      }
+    }
     if (sendPush && pref.push) pushUsers.push(targetUserId);
   }
 
@@ -257,7 +336,7 @@ export const sendNotification = async ({ userIds, title, message, type = "info",
     for (const userId of pushUsers) await sendPushNotifications({ subscriptions: grouped.get(userId) || [], payload: { title, body: message, type: normalizedType, linkUrl } });
   }
 
-  return { success: true, message: "Notifications dispatched successfully", delivered, batchId };
+  return { success: true, message: "Notifications dispatched successfully", delivered, batchId, emailStats };
 };
 
 export const getSentNotifications = async ({ senderId, page = 1, limit = 50 }) => {

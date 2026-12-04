@@ -1,3 +1,4 @@
+import { createMentorRecord } from './mentorIdentity.service.js';
 import { pool } from '../config/db.js';
 import bcrypt from 'bcrypt';
 import {
@@ -18,7 +19,7 @@ const logAudit = async (clientOrPool, { action, mentorId, actorId, details = {} 
   }
 };
 
-export const listMentors = async ({ search, expertise, ratingMin, active, page = 1, limit = 20 }) => {
+export const listMentors = async ({ search, expertise, ratingMin, active, creationSource, associationType, collegeId, registrationStatus, page = 1, limit = 20 }) => {
   const parsedPage = Math.max(1, parseInt(page, 10) || 1);
   const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
   const offset = (parsedPage - 1) * parsedLimit;
@@ -26,7 +27,7 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
   let query = `
     SELECT 
       m.id,
-      m.user_id,
+      m.user_id, m.mentor_code AS "mentorCode", m.creation_source AS "creationSource", m.association_type AS "associationType", m.college_id AS "collegeId", c.name AS "collegeName", c.profile_code AS "collegeCode", m.department, m.designation, m.registration_status AS "registrationStatus", m.account_activated_at AS "accountActivatedAt",
       COALESCE(m.name, u.full_name) AS name,
       COALESCE(m.email, u.email) AS email,
       COALESCE(m.phone, u.phone) AS phone,
@@ -40,7 +41,7 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
       m.created_at,
       COALESCE(COUNT(mba.id) FILTER (WHERE mba.status = 'active'), 0)::INTEGER AS "activeBatches"
     FROM mentors m
-    LEFT JOIN users u ON m.user_id = u.id
+    LEFT JOIN users u ON m.user_id = u.id LEFT JOIN colleges c ON c.id = m.college_id
     LEFT JOIN mentor_batch_assignments mba ON m.id = mba.mentor_id
     WHERE 1=1
   `;
@@ -53,7 +54,23 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
 
   if (search && String(search).trim()) {
     values.push(`%${String(search).trim()}%`);
-    query += ` AND (COALESCE(m.name, u.full_name) ILIKE $${values.length} OR COALESCE(m.email, u.email) ILIKE $${values.length})`;
+    query += ` AND (COALESCE(m.name, u.full_name, '') ILIKE $${values.length} OR COALESCE(m.email, u.email, '') ILIKE $${values.length} OR COALESCE(m.mentor_code, '') ILIKE $${values.length} OR COALESCE(c.name, '') ILIKE $${values.length} OR COALESCE(c.profile_code, '') ILIKE $${values.length})`;
+  }
+  if (creationSource && creationSource !== 'all') {
+    values.push(creationSource);
+    query += ` AND m.creation_source = $${values.length}`;
+  }
+  if (associationType && associationType !== 'all') {
+    values.push(associationType);
+    query += ` AND m.association_type = $${values.length}`;
+  }
+  if (collegeId && collegeId !== 'all') {
+    values.push(Number(collegeId));
+    query += ` AND m.college_id = $${values.length}`;
+  }
+  if (registrationStatus && registrationStatus !== 'all') {
+    values.push(registrationStatus);
+    query += ` AND m.registration_status = $${values.length}`;
   }
 
   if (expertise && expertise !== 'all') {
@@ -66,13 +83,13 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
     query += ` AND m.rating >= $${values.length}`;
   }
 
-  query += ` GROUP BY m.id, u.full_name, u.email, u.phone`;
+  query += ` GROUP BY m.id, u.full_name, u.email, u.phone, c.name, c.profile_code`;
 
   // Efficient count query without joining mentor_batch_assignments or grouping
   let countQuery = `
     SELECT COUNT(DISTINCT m.id)::INTEGER 
     FROM mentors m 
-    LEFT JOIN users u ON m.user_id = u.id 
+    LEFT JOIN users u ON m.user_id = u.id LEFT JOIN colleges c ON c.id = m.college_id 
     WHERE 1=1
   `;
   const countValues = [];
@@ -82,7 +99,23 @@ export const listMentors = async ({ search, expertise, ratingMin, active, page =
   }
   if (search && String(search).trim()) {
     countValues.push(`%${String(search).trim()}%`);
-    countQuery += ` AND (COALESCE(m.name, u.full_name) ILIKE $${countValues.length} OR COALESCE(m.email, u.email) ILIKE $${countValues.length})`;
+    countQuery += ` AND (COALESCE(m.name, u.full_name, '') ILIKE $${countValues.length} OR COALESCE(m.email, u.email, '') ILIKE $${countValues.length} OR COALESCE(m.mentor_code, '') ILIKE $${countValues.length} OR COALESCE(c.name, '') ILIKE $${countValues.length} OR COALESCE(c.profile_code, '') ILIKE $${countValues.length})`;
+  }
+  if (creationSource && creationSource !== 'all') {
+    countValues.push(creationSource);
+    countQuery += ` AND m.creation_source = $${countValues.length}`;
+  }
+  if (associationType && associationType !== 'all') {
+    countValues.push(associationType);
+    countQuery += ` AND m.association_type = $${countValues.length}`;
+  }
+  if (collegeId && collegeId !== 'all') {
+    countValues.push(Number(collegeId));
+    countQuery += ` AND m.college_id = $${countValues.length}`;
+  }
+  if (registrationStatus && registrationStatus !== 'all') {
+    countValues.push(registrationStatus);
+    countQuery += ` AND m.registration_status = $${countValues.length}`;
   }
   if (expertise && expertise !== 'all') {
     countValues.push(expertise);
@@ -117,7 +150,7 @@ export const getMentorById = async (id) => {
   const mentorRes = await pool.query(`
     SELECT 
       m.id,
-      m.user_id,
+      m.user_id, m.mentor_code AS "mentorCode", m.creation_source AS "creationSource", m.association_type AS "associationType", m.college_id AS "collegeId", c.name AS "collegeName", c.profile_code AS "collegeCode", m.department, m.designation, m.registration_status AS "registrationStatus", m.account_activated_at AS "accountActivatedAt",
       COALESCE(m.name, u.full_name) AS name,
       COALESCE(m.email, u.email) AS email,
       COALESCE(m.phone, u.phone) AS phone,
@@ -130,7 +163,7 @@ export const getMentorById = async (id) => {
       m.is_active,
       m.created_at
     FROM mentors m
-    LEFT JOIN users u ON m.user_id = u.id
+    LEFT JOIN users u ON m.user_id = u.id LEFT JOIN colleges c ON c.id = m.college_id
     WHERE m.id = $1
   `, [mentorIdNum]);
 
@@ -163,7 +196,7 @@ export const getMentorPerf = async (id) => {
        m.completion_rate,
        m.avg_assignment_score
      FROM mentors m
-     LEFT JOIN users u ON m.user_id = u.id
+     LEFT JOIN users u ON m.user_id = u.id LEFT JOIN colleges c ON c.id = m.college_id
      WHERE m.id = $1`,
     [mentorIdNum]
   );
@@ -185,7 +218,30 @@ export const getMentorPerf = async (id) => {
   };
 };
 
-export const registerMentor = async ({ name, email, password, expertise, bio, phone }, actorId = 0) => {
+export const registerMentor = async (payload, actorId = 0) => {
+  const mentor = await createMentorRecord({
+    ...payload,
+    creationSource: 'platform_admin',
+    createdByUserId: actorId || null,
+  });
+  await logAudit(pool, {
+    action: 'REGISTER',
+    mentorId: mentor.id,
+    actorId,
+    details: {
+      mentorCode: mentor.mentor_code,
+      associationType: mentor.association_type,
+      collegeId: mentor.college_id || null,
+      email: mentor.email,
+    },
+  });
+  if (mentor.user_id && mentor.email) {
+    sendMentorWelcomeEmail(mentor.email, mentor.name);
+  }
+  return mentor;
+};
+
+const _legacyRegisterMentor = async ({ name, email, password, expertise, bio, phone }, actorId = 0) => {
   const client = await pool.connect();
 
   try {
@@ -436,7 +492,17 @@ export const toggleMentorStatus = async (id, isActive, actorId = 0) => {
   }
 
   const newActiveState = Boolean(isActive);
-  await pool.query('UPDATE mentors SET is_active = $1 WHERE id = $2', [newActiveState, mentorIdNum]);
+  await pool.query(
+    `UPDATE mentors
+     SET is_active = $1,
+         registration_status = CASE
+           WHEN $1 = FALSE THEN 'Disabled'
+           WHEN user_id IS NOT NULL THEN 'Account Active'
+           ELSE 'Not Registered'
+         END
+     WHERE id = $2`,
+    [newActiveState, mentorIdNum]
+  );
 
   await logAudit(pool, {
     action: 'STATUS_CHANGE',

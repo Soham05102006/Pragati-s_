@@ -1,6 +1,6 @@
 import Bull from "bull";
-import { Resend } from "resend";
 import { pool } from "../config/db.js";
+import { sendNotificationEmail } from "../services/emailService.js";
 
 // Redis is optional for local/student development. Do not create a Bull
 // connection unless REDIS_URL is explicitly configured; this prevents Bull
@@ -11,8 +11,6 @@ const REDIS_URL = String(process.env.REDIS_URL || "").trim();
 let redisAvailable = Boolean(REDIS_URL);
 
 export const isEmailQueueAvailable = () => redisAvailable;
-
-const getResendClient = () => new Resend(process.env.RESEND_API_KEY);
 
 const createDisabledQueue = () => ({
   add: async () => null,
@@ -34,19 +32,31 @@ export const emailQueue = REDIS_URL
 
 if (REDIS_URL) {
   emailQueue.process(async (job) => {
-    const { userId, title, message, type } = job.data;
+    const { userId, title, message, type, linkUrl } = job.data;
 
-    const userResult = await pool.query(`SELECT email FROM users WHERE id = $1`, [userId]);
+    const userResult = await pool.query(
+      `SELECT id, email, COALESCE(NULLIF(TRIM(full_name), ''), email) AS name
+       FROM users
+       WHERE id = $1`,
+      [userId]
+    );
     if (!userResult.rows.length) throw new Error(`User ${userId} not found`);
 
-    const email = userResult.rows[0].email;
-    const client = getResendClient();
-    await client.emails.send({
-      from: "onboarding@resend.dev",
-      to: email,
-      subject: `[${type.toUpperCase()}] ${title}`,
-      html: `<h2>${title}</h2><p>${message}</p>`,
+    const user = userResult.rows[0];
+    const result = await sendNotificationEmail({
+      to: user.email,
+      recipientName: user.name,
+      title,
+      message,
+      actionUrl: linkUrl || '',
+      module: 'notifications',
+      eventType: type || 'queued_notification',
+      userId: user.id,
     });
+
+    if (!result.accepted && !result.skipped) {
+      throw new Error(result.error || "Email dispatch failed");
+    }
   });
 
   emailQueue.on("completed", (job) => {
@@ -60,7 +70,7 @@ if (REDIS_URL) {
   emailQueue.on("error", (err) => {
     if (err?.code === "ECONNREFUSED") {
       redisAvailable = false;
-      console.warn("⚠️ Redis is unavailable. Email notifications are disabled; database notifications remain enabled.");
+      console.warn("⚠️ Redis is unavailable. Direct email fallback remains available; Bull queue paused.");
     } else {
       console.error("Email queue error:", err?.message || err);
     }

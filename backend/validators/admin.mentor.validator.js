@@ -1,13 +1,17 @@
 const validateRegisterBody = (req, res, next) => {
-  const { name, email, password, expertise } = req.body;
-  if (!name || !name.trim())
+  const { name, email, password, associationType, collegeId } = req.body || {};
+  if (!name || !String(name).trim()) {
     return res.status(400).json({ error: 'Mentor name is required.' });
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
     return res.status(400).json({ error: 'A valid email address is required.' });
-  if (!password || password.length < 8)
+  }
+  if (password !== undefined && password !== null && String(password).trim() !== '' && String(password).length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  if (!expertise || !Array.isArray(expertise) || expertise.length === 0)
-    return res.status(400).json({ error: 'At least one expertise tag is required.' });
+  }
+  if (associationType === 'college' && !collegeId) {
+    return res.status(400).json({ error: 'Please select a college for a college-associated mentor.' });
+  }
   next();
 };
 

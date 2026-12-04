@@ -1,5 +1,7 @@
 // admin.college.service.js
- 
+
+import bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { pool } from '../config/db.js';
 import { sendNotification } from './notification.service.js';
 
@@ -30,12 +32,32 @@ const notifyCollegeUser = async (collegeId, title, message) => {
     }
 };
  
+
+
+const COLLEGE_CODE_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/;
+
+const normalizeCollegeCode = (value) => String(value || '').trim().toUpperCase();
+
+const generateUniqueCollegeCode = async (client = pool, prefix = 'UPTO-COL') => {
+    const seqRes = await client.query(`SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM colleges`);
+    const candidateNum = 1000 + Number(seqRes.rows[0]?.next_id || 1);
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+        const code = `${prefix}-${String(candidateNum + attempt).padStart(4, '0')}`;
+        const exists = await client.query(
+            `SELECT 1 FROM colleges WHERE UPPER(profile_code) = UPPER($1) LIMIT 1`,
+            [code]
+        );
+        if (exists.rowCount === 0) return code;
+    }
+    return `${prefix}-${Date.now().toString().slice(-6)}`;
+};
+
 const listColleges = async ({ search, status, department, page=1, limit=20 }) => {
     page = parseInt(page) || 1;
     limit = parseInt(limit) || 20;
     const offset = (page - 1) * limit;
 
-    let query = `SELECT * FROM colleges WHERE 1=1`;
+    let query = `SELECT *, profile_code AS "profileCode", profile_code AS "collegeCode" FROM colleges WHERE 1=1`;
     let values = [];
 
     // status filter
@@ -44,10 +66,10 @@ const listColleges = async ({ search, status, department, page=1, limit=20 }) =>
         query += ` AND status = $${values.length}`;
     }
 
-    // search filter
+    // search filter (includes College ID / profile_code)
     if (search) {
         values.push(`%${search}%`);
-        query += ` AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length})`;
+        query += ` AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length} OR COALESCE(profile_code, '') ILIKE $${values.length})`;
     }
 
     // department filter
@@ -70,12 +92,17 @@ const listColleges = async ({ search, status, department, page=1, limit=20 }) =>
 
     return { colleges: result.rows, total };
 };
-const getCollegeById  = async (id) => { 
+
+const getCollegeById  = async (id) => {
     const result = await pool.query(
         `SELECT
             c.id AS "collegeId",
+            c.user_id AS "userId",
+            c.profile_code AS "profileCode",
+            c.profile_code AS "collegeCode",
             c.name,
             c.email,
+            c.phone,
             c.location,
             c.departments,
             c.student_strength AS "studentStrength",
@@ -103,7 +130,8 @@ const getCollegeById  = async (id) => {
     );
     return result.rows[0];
 };
-const getCollegeStats = async (id) => { 
+
+const getCollegeStats = async (id) => {
     const result = await pool.query(
     `SELECT
         college_id AS "collegeId",
@@ -120,6 +148,7 @@ const getCollegeStats = async (id) => {
   );
   return result.rows[0];
 };
+
 const approveCollege = async (id) => {
 
     const client = await pool.connect();
@@ -150,23 +179,30 @@ const approveCollege = async (id) => {
             throw new Error('Only pending, suspended, or rejected colleges can be approved.');
         }
 
+        const resolvedCode =
+            college.profile_code && String(college.profile_code).trim()
+                ? college.profile_code
+                : await generateUniqueCollegeCode(client);
+
         const result = await client.query(
             `
             UPDATE colleges
             SET
                 status = 'approved',
+                profile_code = $2,
                 verified_at = NOW(),
                 rejection_reason = NULL,
                 suspension_reason = NULL
             WHERE id = $1
             RETURNING
                 id AS "collegeId",
+                profile_code AS "profileCode",
                 name,
                 email,
                 status,
                 verified_at AS "verifiedAt"
             `,
-            [id]
+            [id, resolvedCode]
         );
 
         await client.query('COMMIT');
@@ -184,6 +220,7 @@ const approveCollege = async (id) => {
         client.release();
     }
 };
+
 const rejectCollege = async (id, reason) => {
 
     const client = await pool.connect();
@@ -233,6 +270,7 @@ const rejectCollege = async (id, reason) => {
         client.release();
     }
 };
+
 const suspendCollege = async (id, reason) => {
 
     const client = await pool.connect();
@@ -290,6 +328,7 @@ const suspendCollege = async (id, reason) => {
         client.release();
     }
 };
+
 const getCollegeRankings = async () => {
 
     const result = await pool.query(
@@ -297,6 +336,7 @@ const getCollegeRankings = async () => {
         SELECT
             ROW_NUMBER() OVER (ORDER BY COALESCE(s.selection_rate, 0) DESC)::int AS rank,
             c.id AS "collegeId",
+            c.profile_code AS "profileCode",
             c.name,
             COALESCE(s.selection_rate, 0)::float AS "selectionRate",
             COALESCE(s.participation_rate, 0)::float AS "participationRate",
@@ -315,11 +355,13 @@ const getCollegeRankings = async () => {
 
     return result.rows;
 };
+
 const getCollegesNeedingDrives = async () => {
 
     const result = await pool.query(`
         SELECT
             c.id AS "collegeId",
+            c.profile_code AS "profileCode",
             c.name,
             c.email,
             COALESCE(c.student_strength, 0)::int AS "studentStrength",
@@ -337,9 +379,194 @@ const getCollegesNeedingDrives = async () => {
 
     return result.rows;
 };
- 
+
+const createCollege = async ({
+    name,
+    email,
+    password,
+    phone,
+    location,
+    departments,
+    studentStrength,
+    profileCode,
+    autoGenerateCode = true,
+    status = 'approved',
+}) => {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanName || cleanName.length < 2) {
+        const err = new Error('College name is required');
+        err.statusCode = 400;
+        throw err;
+    }
+    if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+        const err = new Error('Valid college email is required');
+        err.statusCode = 400;
+        throw err;
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        const dupEmail = await client.query(
+            `SELECT id FROM colleges WHERE LOWER(email) = LOWER($1)
+             UNION
+             SELECT id FROM users WHERE LOWER(email) = LOWER($1)
+             UNION
+             SELECT id FROM auth_users WHERE LOWER(email) = LOWER($1)
+             LIMIT 1`,
+            [cleanEmail]
+        );
+        if (dupEmail.rowCount > 0) {
+            const err = new Error('A college or account with this email already exists');
+            err.statusCode = 409;
+            throw err;
+        }
+
+        let finalCode = normalizeCollegeCode(profileCode);
+        if (!finalCode) {
+            if (!autoGenerateCode) {
+                const err = new Error('College ID is required when auto-generation is disabled');
+                err.statusCode = 400;
+                throw err;
+            }
+            finalCode = await generateUniqueCollegeCode(client);
+        } else {
+            if (!COLLEGE_CODE_REGEX.test(finalCode)) {
+                const err = new Error('College ID must be 3-40 alphanumeric characters (letters, numbers, hyphens, underscores)');
+                err.statusCode = 400;
+                throw err;
+            }
+            const dupCode = await client.query(
+                `SELECT id FROM colleges WHERE UPPER(profile_code) = UPPER($1) LIMIT 1`,
+                [finalCode]
+            );
+            if (dupCode.rowCount > 0) {
+                const err = new Error(`College ID "${finalCode}" is already assigned to another college`);
+                err.statusCode = 409;
+                throw err;
+            }
+        }
+
+        const rawPassword = String(password || '').trim() || `UpToSkills@${randomUUID().slice(0, 8)}1!`;
+        const passwordHash = await bcrypt.hash(rawPassword, 10);
+        const authRes = await client.query(
+            `INSERT INTO auth_users (email, password_hash, role, uuid_id)
+             VALUES ($1, $2, 'college', $3)
+             RETURNING id`,
+            [cleanEmail, passwordHash, randomUUID()]
+        );
+        const authUserId = authRes.rows[0].id;
+
+        const userRes = await client.query(
+            `INSERT INTO users (full_name, auth_user_id, email, role, phone, username, created_at)
+             VALUES ($1, $2, $3, 'college', $4, $5, NOW())
+             RETURNING id`,
+            [cleanName, authUserId, cleanEmail, phone ? String(phone).trim() : null, cleanEmail.split('@')[0]]
+        );
+        const userId = userRes.rows[0].id;
+
+        const deptArray = Array.isArray(departments)
+            ? departments.map((d) => String(d).trim()).filter(Boolean)
+            : typeof departments === 'string' && departments.trim()
+                ? departments.split(',').map((d) => d.trim()).filter(Boolean)
+                : [];
+
+        const allowedStatus = ['approved', 'pending'].includes(String(status).toLowerCase())
+            ? String(status).toLowerCase()
+            : 'approved';
+
+        const colRes = await client.query(
+            `INSERT INTO colleges (
+                user_id, name, email, phone, profile_code, location, departments,
+                student_strength, status, verified_at, created_at
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $9 = 'approved' THEN NOW() ELSE NULL END, NOW())
+             RETURNING *, id AS "collegeId", profile_code AS "profileCode", profile_code AS "collegeCode"`,
+            [
+                userId,
+                cleanName,
+                cleanEmail,
+                phone ? String(phone).trim() : null,
+                finalCode,
+                location ? String(location).trim() : null,
+                deptArray.length ? deptArray : null,
+                Number(studentStrength) || 0,
+                allowedStatus,
+            ]
+        );
+
+        await client.query('COMMIT');
+        return colRes.rows[0];
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+const assignCollegeCode = async (id, { profileCode, autoGenerate = false } = {}) => {
+    const collegeId = parseInt(id, 10);
+    if (!collegeId) {
+        const err = new Error('Invalid college ID');
+        err.statusCode = 400;
+        throw err;
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const existing = await client.query(`SELECT id, name, profile_code FROM colleges WHERE id = $1 FOR UPDATE`, [collegeId]);
+        if (existing.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return null;
+        }
+
+        const nextCode = autoGenerate ? await generateUniqueCollegeCode(client) : normalizeCollegeCode(profileCode);
+        if (!nextCode) {
+            const err = new Error('College ID is required');
+            err.statusCode = 400;
+            throw err;
+        }
+        if (!COLLEGE_CODE_REGEX.test(nextCode)) {
+            const err = new Error('College ID must be 3-40 alphanumeric characters (letters, numbers, hyphens, underscores)');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const dup = await client.query(
+            `SELECT id FROM colleges WHERE UPPER(profile_code) = UPPER($1) AND id <> $2 LIMIT 1`,
+            [nextCode, collegeId]
+        );
+        if (dup.rowCount > 0) {
+            const err = new Error(`College ID "${nextCode}" is already assigned to another college`);
+            err.statusCode = 409;
+            throw err;
+        }
+
+        const updated = await client.query(
+            `UPDATE colleges
+             SET profile_code = $1
+             WHERE id = $2
+             RETURNING id AS "collegeId", user_id AS "userId", name, email, profile_code AS "profileCode", profile_code AS "collegeCode", status`,
+            [nextCode, collegeId]
+        );
+
+        await client.query('COMMIT');
+        return updated.rows[0];
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
 export {
   listColleges, getCollegeById, getCollegeStats,
   approveCollege, rejectCollege, suspendCollege,
-  getCollegeRankings, getCollegesNeedingDrives
+  getCollegeRankings, getCollegesNeedingDrives,
+  generateUniqueCollegeCode, createCollege, assignCollegeCode
 };

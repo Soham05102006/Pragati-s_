@@ -17,6 +17,9 @@ export default function useMentorManagement() {
   const [search, setSearch] = useState("");
   const [expertise, setExpertise] = useState("all");
   const [status, setStatus] = useState("all");
+  const [creationSource, setCreationSource] = useState("all");
+  const [associationType, setAssociationType] = useState("all");
+  const [registrationStatus, setRegistrationStatus] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   const itemsPerPage = 10;
@@ -33,7 +36,10 @@ export default function useMentorManagement() {
         params.search = search.trim();
       }
       if (expertise !== "all") {
-        params.expertise = expertise;
+      if (expertise !== "all") params.expertise = expertise;
+      if (creationSource !== "all") params.creationSource = creationSource;
+      if (associationType !== "all") params.associationType = associationType;
+      if (registrationStatus !== "all") params.registrationStatus = registrationStatus;
       }
       const normalizedStatus = String(status || "all").toLowerCase();
       if (normalizedStatus === "active") {
@@ -75,7 +81,7 @@ export default function useMentorManagement() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, search, expertise, status]);
+  }, [currentPage, search, expertise, status, creationSource, associationType, registrationStatus]);
 
   useEffect(() => {
     fetchMentors();
@@ -177,7 +183,14 @@ export default function useMentorManagement() {
     setExpertise,
 
     status,
+    status,
     setStatus,
+    creationSource,
+    setCreationSource,
+    associationType,
+    setAssociationType,
+    registrationStatus,
+    setRegistrationStatus,
 
     assignMentor,
     replaceMentor,

@@ -1,5 +1,5 @@
-
 import StatusBadge from "../common/StatusBadge"
+import RegistrationStatusBadge from "../../../../../components/common/RegistrationStatusBadge"
 import {
   getInitials,
   getCgpaColor,
@@ -44,11 +44,11 @@ const StudentRow = ({
             {student.name}
           </p>
           <p
-            className={`text-xs mt-0.5 ${
+            className={`text-xs mt-0.5 font-mono ${
               darkMode ? "text-gray-500" : "text-gray-400"
             }`}
           >
-            {student.enrollmentNo || "N/A"}
+            {student.studentCode || student.enrollmentNo || "N/A"}
           </p>
         </div>
       </div>
@@ -89,12 +89,17 @@ const StudentRow = ({
       {formatCgpa(student.cgpa)}
     </td>
 
-    {/* Status */}
+    {/* Placement Status */}
     <td className="py-3 px-5">
       <StatusBadge
         status={student.placementStatus}
         darkMode={darkMode}
       />
+    </td>
+
+    {/* Registration Status */}
+    <td className="py-3 px-5">
+      <RegistrationStatusBadge status={student.registrationStatus || "Not Registered"} />
     </td>
 
     {/* Actions */}

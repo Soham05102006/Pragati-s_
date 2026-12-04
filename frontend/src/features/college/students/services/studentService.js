@@ -38,6 +38,11 @@ export const filterStudents = async (filters = {}) => {
   return res.data;
 };
 
+export const generateStudentCode = async () => {
+  const res = await api.get('/students/generate-code');
+  return res.data;
+};
+
 export const getStudentStatistics = async (college) => {
   const res = await api.get('/students/statistics', {
     params: college ? { college } : {},

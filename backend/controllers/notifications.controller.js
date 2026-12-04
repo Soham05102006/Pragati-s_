@@ -20,8 +20,9 @@ const getMentorAuthorizedRecipientUserIds = async (rawUserId, targetUserIds) => 
          OR (m.id IS NOT NULL AND EXISTS (
            SELECT 1 FROM mentor_batch_assignments mba
            WHERE mba.mentor_id = m.id
-             AND (mba.department IS NULL OR LOWER(COALESCE(s.department, '')) = LOWER(mba.department))
-             AND (mba.batch IS NULL OR LOWER(COALESCE(s.batch, '')) = LOWER(mba.batch))
+             AND mba.status = 'active'
+             AND (mba.batch_id IS NULL OR LOWER(BTRIM(COALESCE(s.batch, ''))) = LOWER(BTRIM(mba.batch_id)))
+
          ))
          OR (m.id IS NOT NULL AND EXISTS (
            SELECT 1 FROM mentor_course_student_access mcsa
@@ -49,8 +50,10 @@ export const getNotifications = async (req, res) => {
   try {
     const { page, limit } = req.query;
 
+    const rawUserId = req.user?.id || req.user?.userId || req.user?.uid;
+    const resolvedUserId = (await resolveUserIntId(rawUserId)) || req.user.id;
     const result = await notificationService.getNotifications({
-      userId: req.user.id,
+      userId: resolvedUserId,
       page: parseInt(page, 10) || 1,
       limit: parseInt(limit, 10) || 20,
     });
@@ -79,8 +82,10 @@ export const markAsRead = async (req, res) => {
   try {
     const { notificationIds, markAll } = req.body;
 
+    const rawUserId = req.user?.id || req.user?.userId || req.user?.uid;
+    const resolvedUserId = (await resolveUserIntId(rawUserId)) || req.user.id;
     const result = await notificationService.markAsRead({
-      userId: req.user.id,
+      userId: resolvedUserId,
       notificationIds,
       markAll,
     });
@@ -160,6 +165,7 @@ export const sendNotification = async (req, res) => {
       success: true,
       message: result.message || "Notification sent successfully",
       delivered: result.delivered ?? 0,
+      emailStats: result.emailStats || null,
     });
   } catch (error) {
     console.error("NOTIFICATION SEND ERROR:", error.stack || error);

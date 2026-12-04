@@ -12,6 +12,7 @@ function NotificationTabs({
     { name: "Sent", count: counts?.sent ?? 0 },
     { name: "Templates", count: counts?.templates ?? 0 },
     { name: "Scheduled", count: counts?.scheduled ?? 0 },
+    { name: "Email Logs", count: counts?.emailLogs ?? null },
   ];
 
   return (
@@ -42,7 +43,8 @@ function NotificationTabs({
             >
               <span>{tab.name}</span>
 
-              <span
+              {tab.count !== null && tab.count !== undefined && (
+                <span
                 className={`shrink-0 px-1.5 py-0.5 rounded-full text-[10px] ${
                   isActive
                     ? "bg-white text-orange-600"
@@ -53,6 +55,7 @@ function NotificationTabs({
               >
                 {tab.count}
               </span>
+              )}
             </button>
           );
         })}

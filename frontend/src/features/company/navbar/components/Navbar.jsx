@@ -5,8 +5,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../../../context/AuthContext";
-import api from "../../../../services/api";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
+import api from "../../../../services/api";
 
 import { FiBell, FiSettings, FiSearch, FiMenu } from "react-icons/fi";
 
@@ -26,21 +26,9 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-const formatNotifTime = (iso) => {
-  if (!iso) return "Just now";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Just now";
-  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-};
-
-const mapCompanyNotif = (n) => ({
-  id: n.notificationId ?? n.id,
-  title: n.title || n.message || "Notification",
-  message: n.message || "",
-  timestamp: formatNotifTime(n.createdAt ?? n.created_at),
-  read: Boolean(n.isRead ?? n.is_read),
-  link: n.link || n.link_url || "",
-});
+// ==========================================
+// INITIAL DATA
+// ==========================================
 
 const INITIAL_PROFILE = {
   name: "Admin User",
@@ -81,8 +69,12 @@ function useOutsideClick(ref, callback) {
 
 const NotificationDropdown = ({
   notifications,
+  loading = false,
+  onNotificationClick,
   onMarkRead,
   onMarkAllRead,
+  markingAll = false,
+  onViewAll,
 }) => {
   const unreadCount = notifications.filter(
     (item) => !item.read
@@ -100,11 +92,14 @@ const NotificationDropdown = ({
         <button
           type="button"
           className="mark-all-button"
-          onClick={onMarkAllRead}
-          disabled={unreadCount === 0}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMarkAllRead?.(e);
+          }}
+          disabled={markingAll || unreadCount === 0}
         >
           <CheckCheck size={15} />
-          <span>Mark all read</span>
+          <span>{markingAll ? "Marking..." : "Mark all read"}</span>
         </button>
       </div>
 
@@ -115,7 +110,11 @@ const NotificationDropdown = ({
             <button
               type="button"
               key={notification.id}
-              onClick={() => onMarkRead(notification.id)}
+              onClick={() =>
+                onNotificationClick
+                  ? onNotificationClick(notification)
+                  : onMarkRead?.(notification.id)
+              }
               className={`notification-item ${
                 notification.read ? "is-read" : "is-unread"
               }`}
@@ -146,9 +145,20 @@ const NotificationDropdown = ({
 
       </div>
 
-      <div className="dropdown-footer">
-        {unreadCount} unread notification
-        {unreadCount !== 1 ? "s" : ""}
+      <div className="dropdown-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span>
+          {unreadCount} unread notification
+          {unreadCount !== 1 ? "s" : ""}
+        </span>
+        {onViewAll && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            style={{ background: "none", border: "none", color: "#3b82f6", fontWeight: 600, fontSize: "12px", cursor: "pointer" }}
+          >
+            View all
+          </button>
+        )}
       </div>
 
     </div>
@@ -798,19 +808,7 @@ const loadRecent = () => {
   catch { return []; }
 };
 
-// Read/unread state of notifications is persisted here (array of read IDs)
-const NOTIF_READ_KEY = "company_notifications_read";
-const loadNotifications = () => {
-  try {
-    const readIds = JSON.parse(localStorage.getItem(NOTIF_READ_KEY)) || [];
-    return INITIAL_NOTIFICATIONS.map((notification) => ({
-      ...notification,
-      read: readIds.includes(notification.id),
-    }));
-  } catch {
-    return INITIAL_NOTIFICATIONS;
-  }
-};
+
 
 const Navbar = ({ openSidebar, setOpenSidebar }) => {
 
@@ -849,35 +847,11 @@ const Navbar = ({ openSidebar, setOpenSidebar }) => {
   // ----------------------------------------
 
   const [notifications, setNotifications] = useState([]);
-
-  const fetchCompanyNotifications = useCallback(async () => {
-    try {
-      const { data } = await api.get("/api/v1/company/notifications");
-      const list = Array.isArray(data?.notifications)
-        ? data.notifications
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data)
-            ? data
-            : [];
-      setNotifications(list.map(mapCompanyNotif));
-    } catch (err) {
-      console.warn("Failed to load company notifications:", err?.message || err);
-    }
-  }, []);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [markingAllNotifs, setMarkingAllNotifs] = useState(false);
 
   const [bellOpen, setBellOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-
-  useEffect(() => {
-    fetchCompanyNotifications();
-    const timer = setInterval(fetchCompanyNotifications, 30000);
-    return () => clearInterval(timer);
-  }, [fetchCompanyNotifications]);
-
-  useEffect(() => {
-    if (bellOpen) fetchCompanyNotifications();
-  }, [bellOpen, fetchCompanyNotifications]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] =
@@ -962,50 +936,89 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
   }, [location.pathname]);
 
   // ----------------------------------------
-  // NOTIFICATIONS
+  // NOTIFICATIONS (Backend PostgreSQL)
   // ----------------------------------------
+
+  const loadCompanyNotifications = useCallback(async ({ silent = false } = {}) => {
+    try {
+      if (!silent) setNotifLoading(true);
+      const res = await api.get("/v1/company/notifications");
+      const rows = Array.isArray(res?.data?.data) ? res.data.data : [];
+      setNotifications(
+        rows.map((n) => ({
+          id: n.notificationId || n.id,
+          title: n.title || "Notification",
+          message: n.message || "",
+          senderName: n.senderName || null,
+          senderRole: n.senderRole || null,
+          linkUrl: n.linkUrl || n.link || "",
+          read: Boolean(n.isRead),
+          timestamp: formatCompanyNotifTime(n.createdAt),
+        }))
+      );
+    } catch {
+      // preserve state on transient failure
+    } finally {
+      if (!silent) setNotifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCompanyNotifications({ silent: true });
+    const onRefresh = () => loadCompanyNotifications({ silent: true });
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadCompanyNotifications({ silent: true });
+    }, 30000);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("pragati:notifications-updated", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("pragati:notifications-updated", onRefresh);
+    };
+  }, [loadCompanyNotifications]);
+
+  useEffect(() => {
+    if (bellOpen) loadCompanyNotifications();
+  }, [bellOpen, loadCompanyNotifications]);
 
   const unreadCount = notifications.filter(
     (notification) => !notification.read
   ).length;
 
-  // Persist read notifications so they stay read after refresh
-  useEffect(() => {
-    try {
-      const readIds = notifications
-        .filter((notification) => notification.read)
-        .map((notification) => notification.id);
-
-      localStorage.setItem(NOTIF_READ_KEY, JSON.stringify(readIds));
-    } catch {}
-  }, [notifications]);
-
-  const handleMarkRead = async (id) => {
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === id
-          ? { ...notification, read: true }
-          : notification
-      )
-    );
-    try {
-      await api.patch(`/api/v1/company/notifications/${id}/read`);
-    } catch (err) {
-      console.warn("Failed to mark notification read:", err?.message || err);
+  const handleNotificationClick = async (notification) => {
+    if (!notification.read && notification.id) {
+      setNotifications((previous) =>
+        previous.map((item) =>
+          item.id === notification.id ? { ...item, read: true } : item
+        )
+      );
+      try {
+        await api.patch(`/v1/company/notifications/${notification.id}/read`);
+      } catch {}
     }
+    setBellOpen(false);
+    navigate(notification.linkUrl || "/company/requests");
   };
 
-  const handleMarkAllRead = async () => {
-    setNotifications((previous) =>
-      previous.map((notification) => ({
-        ...notification,
-        read: true,
-      }))
-    );
+  const handleMarkAllRead = async (e) => {
+    e?.stopPropagation?.();
+    if (markingAllNotifs || unreadCount === 0) return;
     try {
-      await api.patch("/api/v1/company/notifications/read-all");
+      setMarkingAllNotifs(true);
+      await api.patch("/v1/company/notifications/read-all");
+      setNotifications((previous) =>
+        previous.map((notification) => ({
+          ...notification,
+          read: true,
+        }))
+      );
+      window.dispatchEvent(new CustomEvent("pragati:notifications-updated"));
+      toast.success("All notifications marked as read");
     } catch (err) {
-      console.warn("Failed to mark all notifications read:", err?.message || err);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to mark all as read");
+    } finally {
+      setMarkingAllNotifs(false);
     }
   };
 
@@ -1355,8 +1368,14 @@ useOutsideClick(searchRef, closeSearchPanel, ["click"]);
             {bellOpen && (
               <NotificationDropdown
                 notifications={notifications}
-                onMarkRead={handleMarkRead}
+                loading={notifLoading}
+                onNotificationClick={handleNotificationClick}
                 onMarkAllRead={handleMarkAllRead}
+                markingAll={markingAllNotifs}
+                onViewAll={() => {
+                  setBellOpen(false);
+                  navigate("/company/requests");
+                }}
               />
             )}
 

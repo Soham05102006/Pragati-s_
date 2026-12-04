@@ -172,7 +172,10 @@ export const migrationFiles = [
   "077_reconcile_post_075_report_attribution.sql",
   "078_harden_access_control_and_rls.sql",
   "079_reconcile_assessments_and_runtime_schema.sql",
-  "080_certificates_nullable_drive_id.sql"
+  "080_certificates_nullable_drive_id.sql",
+  "077_create_request_communication_system.sql",
+  "078_optimize_request_communication_indexes.sql",
+  "079_college_student_mentor_registration_and_views.sql"
 ];
 
 export function assertSafeCliMigrationTarget({
@@ -495,6 +498,71 @@ export async function verifyMigrationPostconditions(client, file, schema = 'publ
       throw new Error(`Postcondition failed for ${file}: student_nominations(college_id, drive_id) or shortlisted_students.college_id missing in ${currentSchema}`);
     }
     return true;
+  } else if (file === '079_college_student_mentor_registration_and_views.sql') {
+    const colRes = await client.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+       WHERE table_schema = $1
+         AND (
+           (table_name = 'colleges' AND column_name = 'profile_code')
+           OR (table_name = 'students' AND column_name IN ('student_code', 'registration_status'))
+           OR (table_name = 'mentors' AND column_name IN ('college_id', 'mentor_code', 'creation_source', 'association_type', 'registration_status'))
+         )`,
+      [currentSchema]
+    );
+    const tblRes = await client.query(
+      `SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'request_views'`,
+      [currentSchema]
+    );
+    if (colRes.rows.length < 8 || tblRes.rowCount === 0) {
+      throw new Error(`Postcondition failed for ${file}: expected registration columns and request_views in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '078_optimize_request_communication_indexes.sql') {
+    const idxRes = await client.query(
+      `SELECT indexname FROM pg_indexes
+       WHERE schemaname = $1 AND indexname IN (
+         'idx_colleges_user_id',
+         'idx_companies_user_id',
+         'idx_mentors_user_id',
+         'idx_requests_created_at_id',
+         'idx_requests_receiver_status_created',
+         'idx_requests_sender_status_created',
+         'idx_request_recipients_unread_partial'
+       )`,
+      [currentSchema]
+    );
+    if (idxRes.rows.length < 7) {
+      throw new Error(`Postcondition failed for ${file}: expected Request & Communication performance indexes in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '077_create_request_communication_system.sql') {
+    const tblRes = await client.query(
+      `SELECT table_name FROM information_schema.tables
+       WHERE table_schema = $1 AND table_name IN ('requests', 'request_recipients', 'request_messages')`,
+      [currentSchema]
+    );
+    if (tblRes.rows.length < 3) {
+      throw new Error(`Postcondition failed for ${file}: expected requests, request_recipients, request_messages in ${currentSchema}`);
+    }
+    const colRes = await client.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND table_name = 'notifications' AND column_name = 'related_request_id'`,
+      [currentSchema]
+    );
+    if (colRes.rows.length === 0) {
+      throw new Error(`Postcondition failed for ${file}: expected notifications.related_request_id column in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '076_create_email_and_auth_token_tables.sql') {
+    const tblRes = await client.query(
+      `SELECT table_name FROM information_schema.tables
+       WHERE table_schema = $1 AND table_name IN ('email_logs', 'password_reset_tokens', 'email_verification_tokens')`,
+      [currentSchema]
+    );
+    if (tblRes.rows.length < 3) {
+      throw new Error(`Postcondition failed for ${file}: expected email_logs, password_reset_tokens, email_verification_tokens in ${currentSchema}`);
+    }
+    return true;
   } else if (file === '073_add_placement_drives_college_id.sql') {
     const colRes = await client.query(
       `SELECT column_name FROM information_schema.columns
@@ -588,9 +656,9 @@ const MIGRATION_LOCK_SQL =
 export function isPoolRunner(db) {
   return Boolean(
     db &&
-      typeof db.connect === "function" &&
-      !(db instanceof pg.Client) &&
-      typeof db.release !== "function"
+    typeof db.connect === "function" &&
+    !(db instanceof pg.Client) &&
+    typeof db.release !== "function"
   );
 }
 

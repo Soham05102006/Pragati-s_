@@ -1,5 +1,6 @@
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import api from "../../../../services/api"
 import { useOutletContext } from "react-router-dom"
 import toast from "react-hot-toast"
 
@@ -47,6 +48,16 @@ const StudentDatabasePage = () => {
   const [showEditForm, setShowEditForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [formLoading, setFormLoading] = useState(false)
+  const [collegeCode, setCollegeCode] = useState("")
+
+  useEffect(() => {
+    api.get("/college/profile")
+      .then((res) => {
+        const code = res.data?.profile?.profile_code || res.data?.profile_code || res.data?.profileCode || ""
+        if (code) setCollegeCode(code)
+      })
+      .catch(() => {})
+  }, [])
 
   // View Student
   const handleView = async (student) => {
@@ -86,7 +97,12 @@ const StudentDatabasePage = () => {
     setFormLoading(false)
 
     if (res?.success) {
-      toast.success(res.message || "Student added successfully!")
+      const createdCode = res.data?.studentCode || res.data?.enrollmentNo || data.enrollmentNo
+      toast.success(
+        createdCode
+          ? `Student added! Student ID: ${createdCode}${collegeCode ? ` • College ID: ${collegeCode}` : ""}`
+          : res.message || "Student added successfully!"
+      )
       setShowAddForm(false)
       await fetchStudents()
     } else {
@@ -147,9 +163,8 @@ const StudentDatabasePage = () => {
 
   return (
     <div
-      className={`p-6 min-h-screen transition-colors duration-300 ${
-        darkMode ? "bg-[#080B12]" : "bg-gray-50"
-      }`}
+      className={`p-6 min-h-screen transition-colors duration-300 ${darkMode ? "bg-[#080B12]" : "bg-gray-50"
+        }`}
     >
 
       {/* Header */}
@@ -157,19 +172,24 @@ const StudentDatabasePage = () => {
 
         <div>
           <h1
-            className={`text-2xl font-bold ${
-              darkMode ? "text-white" : "text-gray-800"
-            }`}
+            className={`text-2xl font-bold ${darkMode ? "text-white" : "text-gray-800"
+              }`}
           >
             Student Database
           </h1>
 
           <p
-            className={`text-sm mt-1 ${
-              darkMode ? "text-gray-400" : "text-gray-500"
-            }`}
+            className={`text-sm mt-1 ${darkMode ? "text-gray-400" : "text-gray-500"
+              }`}
           >
-            Manage and track all student records
+          <div className={`text-sm mt-1 flex flex-wrap items-center gap-2 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+            <span>Manage and track all student records</span>
+            {collegeCode && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md font-mono text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                College ID: {collegeCode}
+              </span>
+            )}
+          </div>
           </p>
         </div>
 
@@ -192,11 +212,10 @@ const StudentDatabasePage = () => {
 
       {/* Filters Container */}
       <div
-        className={`rounded-2xl p-4 mb-4 transition-colors duration-300 ${
-          darkMode
+        className={`rounded-2xl p-4 mb-4 transition-colors duration-300 ${darkMode
             ? "bg-[#111827] border border-[#1E3A5F]"
             : "bg-white border border-gray-100"
-        }`}
+          }`}
       >
 
         <div className="flex flex-wrap gap-3 items-center">
@@ -236,15 +255,31 @@ const StudentDatabasePage = () => {
             darkMode={darkMode}
           />
 
+          {/* Registration Status Filter */}
+          <select
+            value={filters.registrationStatus}
+            onChange={(e) => filters.setRegistrationStatus(e.target.value)}
+            className={`h-10 px-3 rounded-xl text-sm outline-none cursor-pointer transition-all ${darkMode
+                ? "bg-[#080B12] border border-[#26364D] text-gray-300 focus:border-[#00A3FF] focus:ring-1 focus:ring-[#00A3FF]/30"
+                : "bg-gray-50 border border-gray-200 text-gray-700 focus:border-[#005BFF] focus:ring-1 focus:ring-[#005BFF]/20"
+              }`}
+          >
+            <option value="All">All Registration</option>
+            <option value="Not Registered">Not Registered</option>
+            <option value="Registration Pending">Registration Pending</option>
+            <option value="Registered">Registered</option>
+            <option value="Account Active">Account Active</option>
+            <option value="Disabled">Disabled</option>
+          </select>
+
           {/* Semester Filter */}
           <select
             value={filters.semester}
             onChange={(e) => filters.setSemester(e.target.value)}
-            className={`h-10 px-3 rounded-xl text-sm outline-none cursor-pointer transition-all ${
-              darkMode
+            className={`h-10 px-3 rounded-xl text-sm outline-none cursor-pointer transition-all ${darkMode
                 ? "bg-[#080B12] border border-[#26364D] text-gray-300 focus:border-[#00A3FF] focus:ring-1 focus:ring-[#00A3FF]/30"
                 : "bg-white border border-gray-200 text-gray-600 focus:border-blue-500"
-            }`}
+              }`}
           >
             {["All", "1", "2", "3", "4", "5", "6", "7", "8"].map((s) => (
               <option key={s} value={s}>
@@ -256,27 +291,24 @@ const StudentDatabasePage = () => {
           {/* Reset Filters */}
           <button
             onClick={filters.resetFilters}
-            className={`h-10 px-4 text-sm rounded-xl cursor-pointer transition-all ${
-              darkMode
+            className={`h-10 px-4 text-sm rounded-xl cursor-pointer transition-all ${darkMode
                 ? "text-gray-400 border border-[#26364D] hover:bg-[#1E293B] hover:text-[#00A3FF] hover:border-[#00A3FF]"
                 : "text-gray-500 border border-gray-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200"
-            }`}
+              }`}
           >
             Reset
           </button>
 
           {/* View Toggle */}
           <div
-            className={`ml-auto flex rounded-xl p-1 gap-1 ${
-              darkMode ? "bg-[#080B12]" : "bg-gray-100"
-            }`}
+            className={`ml-auto flex rounded-xl p-1 gap-1 ${darkMode ? "bg-[#080B12]" : "bg-gray-100"
+              }`}
           >
 
             {/* Table View */}
             <button
               onClick={() => setView("table")}
-              className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all duration-200 ${
-                view === "table"
+              className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all duration-200 ${view === "table"
                   ? darkMode
                     ? "bg-[#1E293B] text-[#00A3FF] shadow-sm border border-[#1E3A5F]"
                     : "bg-white text-blue-600 shadow-sm border border-gray-200"
@@ -291,8 +323,7 @@ const StudentDatabasePage = () => {
             {/* Card View */}
             <button
               onClick={() => setView("card")}
-              className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all duration-200 ${
-                view === "card"
+              className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all duration-200 ${view === "card"
                   ? darkMode
                     ? "bg-[#1E293B] text-[#00A3FF] shadow-sm border border-[#1E3A5F]"
                     : "bg-white text-blue-600 shadow-sm border border-gray-200"
@@ -311,9 +342,8 @@ const StudentDatabasePage = () => {
 
       {/* Results Count */}
       <p
-        className={`text-xs mb-3 ${
-          darkMode ? "text-gray-400" : "text-gray-500"
-        }`}
+        className={`text-xs mb-3 ${darkMode ? "text-gray-400" : "text-gray-500"
+          }`}
       >
         Showing{" "}
         <span className={darkMode ? "text-[#00A3FF] font-semibold" : "text-blue-600 font-semibold"}>

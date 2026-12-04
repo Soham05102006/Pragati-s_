@@ -1,5 +1,6 @@
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
+import { notificationEmailRateLimiter } from "../middleware/rateLimit.middleware.js";
 import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
   getNotifications,
@@ -23,6 +24,7 @@ router.post(
   "/send",
   authMiddleware,
   roleMiddleware("admin", "mentor"),
+  notificationEmailRateLimiter,
   validateSendNotification,
   sendNotification,
 );

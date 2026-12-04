@@ -1,5 +1,8 @@
 
-import React from "react";
+import React, { useState } from "react";
+import toast from "react-hot-toast";
+import { KeyRound, Sparkles, X } from "lucide-react";
+import { assignCollegeCode, generateCollegeCode } from "../services/adminService";
 import CollegeStatusBadge from "./CollegeStatusBadge";
 import CollegeActionButtons from "./CollegeActionButtons";
 import AdminTableEmptyState from "./AdminTableEmptyState";
@@ -12,6 +15,46 @@ export default function CollegeTable({
   refreshColleges,
 }) {
   const navigate = useNavigate();
+  const [editingCollege, setEditingCollege] = useState(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [savingCode, setSavingCode] = useState(false);
+
+  const openCodeModal = (college) => {
+    setEditingCollege(college);
+    setCodeInput(college.profileCode || college.profile_code || college.collegeCode || "");
+  };
+
+  const handleAutoGenerateCode = async () => {
+    try {
+      const res = await generateCollegeCode();
+      if (res?.profileCode) {
+        setCodeInput(res.profileCode);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to generate College ID");
+    }
+  };
+
+  const handleSaveCode = async (e) => {
+    e.preventDefault();
+    if (!editingCollege) return;
+    const clean = codeInput.trim().toUpperCase();
+    if (!clean) {
+      toast.error("Please enter or generate a College ID");
+      return;
+    }
+    try {
+      setSavingCode(true);
+      await assignCollegeCode(editingCollege.collegeId || editingCollege.id, { profileCode: clean });
+      toast.success(`College ID updated to ${clean}`);
+      setEditingCollege(null);
+      await refreshColleges?.();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.response?.data?.error || "Failed to assign College ID");
+    } finally {
+      setSavingCode(false);
+    }
+  };
 
   const openCollege = (college) => {
     navigate(`/admin/colleges/${college.collegeId || college.id}`);
@@ -223,6 +266,9 @@ export default function CollegeTable({
                 College
               </th>
               <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">
+                College ID
+              </th>
+              <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">
                 Location
               </th>
               <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider">
@@ -243,11 +289,11 @@ export default function CollegeTable({
           <tbody className="divide-y divide-gray-100 dark:divide-[#333333]">
             {loading ? (
               <tr>
-                <td colSpan={6}>{loadingContent}</td>
+                <td colSpan={7}>{loadingContent}</td>
               </tr>
             ) : colleges.length === 0 ? (
               <AdminTableEmptyState
-                colSpan={6}
+                colSpan={7}
                 title="No colleges found"
                 description="No academic institutions match the selected criteria."
                 darkMode={darkMode}
@@ -276,6 +322,21 @@ export default function CollegeTable({
                     }`}>
                       {college.email}
                     </p>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-md font-mono text-xs font-semibold bg-orange-500/10 text-orange-500 border border-orange-500/20">
+                        {college.profileCode || college.profile_code || "Unassigned"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openCodeModal(college)}
+                        title="Assign or edit College ID"
+                        className={`text-xs px-2 py-1 rounded-md border transition cursor-pointer ${darkMode ? "border-[#383838] text-gray-300 hover:border-orange-500 hover:text-orange-400" : "border-gray-200 text-gray-600 hover:border-orange-500 hover:text-orange-600"}`}
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </td>
 
                   <td className={`px-4 py-3.5 text-sm ${
@@ -309,6 +370,65 @@ export default function CollegeTable({
           </tbody>
         </table>
       </div>
+      {editingCollege && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className={`w-full max-w-md rounded-2xl border p-6 shadow-xl ${darkMode ? "bg-[#242424] border-[#383838] text-white" : "bg-white border-gray-200 text-gray-900"}`}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-bold">Assign College ID</h3>
+                <p className="text-xs text-gray-400">{editingCollege.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingCollege(null)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-orange-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveCode} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+                  Unique Alphanumeric College ID
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                    placeholder="e.g. UPTO-COL-1001"
+                    className={`flex-1 px-3 py-2.5 rounded-xl border text-sm font-mono outline-none ${darkMode ? "bg-[#1E1E1E] border-[#383838] text-white focus:border-orange-500" : "bg-gray-50 border-gray-200 text-gray-900 focus:border-orange-500"}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAutoGenerateCode}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-orange-500/30 bg-orange-500/10 text-orange-500 hover:bg-orange-500 hover:text-white transition cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Generate
+                  </button>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingCollege(null)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${darkMode ? "border-[#383838] text-gray-300" : "border-gray-200 text-gray-600"}`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCode}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50 cursor-pointer"
+                >
+                  {savingCode ? "Saving..." : "Save College ID"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

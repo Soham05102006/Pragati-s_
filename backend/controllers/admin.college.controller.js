@@ -150,6 +150,44 @@ const getCollegesNeedingDrives = async (req, res) => {
     }
 };
 
+const generateCollegeCode = async (req, res) => {
+    try {
+        const code = await service.generateUniqueCollegeCode();
+        res.status(200).json({ success: true, profileCode: code, collegeCode: code });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+};
+
+const createCollege = async (req, res) => {
+    try {
+        const college = await service.createCollege(req.body || {});
+        res.status(201).json({
+            success: true,
+            message: 'College created successfully',
+            college,
+        });
+    } catch (err) {
+        res.status(err.statusCode || 500).json({ success: false, error: err.message, message: err.message });
+    }
+};
+
+const assignCollegeCode = async (req, res) => {
+    try {
+        const updated = await service.assignCollegeCode(req.params.id, req.body || {});
+        if (!updated) {
+            return res.status(404).json({ success: false, message: 'College not found' });
+        }
+        return res.status(200).json({
+            success: true,
+            message: 'College ID updated successfully',
+            college: updated,
+        });
+    } catch (err) {
+        return res.status(err.statusCode || 500).json({ success: false, error: err.message, message: err.message });
+    }
+};
+
 export {
     listColleges,
     getCollegeById,
@@ -159,4 +197,7 @@ export {
     suspendCollege,
     getCollegeRankings,
     getCollegesNeedingDrives,
+    generateCollegeCode,
+    createCollege,
+    assignCollegeCode,
 };

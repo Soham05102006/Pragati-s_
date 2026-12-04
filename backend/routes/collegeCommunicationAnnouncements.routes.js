@@ -11,6 +11,7 @@ import * as announcementValidator from "../validators/collegeAnnouncements.valid
 import * as notificationValidator from "../validators/collegeNotifications.validator.js";
 import * as recipientValidator from "../validators/collegeRecipients.validator.js";
 import * as requestValidator from "../validators/collegeRequests.validator.js";
+import { notificationEmailRateLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
 
@@ -114,6 +115,7 @@ router.delete(
 
 router.post(
   "/notifications/:id/send",
+  notificationEmailRateLimiter,
   requestValidator.validateRequestId,
   notificationController.sendNotification
 );

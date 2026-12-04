@@ -41,6 +41,7 @@ import InterviewsPage from "../pages/interviews/InterviewsPage";
 import PlacementDashboardPage from "../placement/pages/PlacementDashboardPage";
 import NotificationsCenterPage from "../pages/notifications/NotificationsCenterPage";
 import NotificationPreferences from "../pages/settings/NotificationPreferences";
+import RequestCommunicationPage from "../../requests/RequestCommunicationPage";
 
 const studentRoute = (
   <>
@@ -88,6 +89,7 @@ const studentRoute = (
         <Route path="interviews" element={<InterviewsPage />} />
         <Route path="placement" element={<PlacementDashboardPage />} />
         <Route path="notifications" element={<NotificationsCenterPage />} />
+        <Route path="requests" element={<RequestCommunicationPage />} />
         <Route path="settings/notifications" element={<NotificationPreferences />} />
       </Route>
     </Route>

@@ -1,4 +1,6 @@
 import { pool } from "../config/db.js";
+import { sendTemplatedEmail } from "./emailService.js";
+import { renderSessionReminderEmail } from "../templates/mentorNotificationEmail.js";
 import { isStage2MockEnabled } from "../config/testMockConfig.js";
 
 const DAY_KEYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -478,6 +480,31 @@ export const createMentorSlotBooking = async (userReference, bookingData, role) 
     );
     await client.query("COMMIT");
     const saved = updated.rows[0];
+    if (email) {
+      const mentorRes = await pool.query(
+        `SELECT COALESCE(m.name, u.full_name, 'Mentor') AS name
+         FROM mentors m LEFT JOIN users u ON u.id = m.user_id
+         WHERE m.id = $1 LIMIT 1`,
+        [slot.rows[0].mentor_id]
+      );
+      const scheduleLabel = new Date(`${slot.rows[0].slot_date}T00:00:00Z`).toLocaleDateString("en-US", {
+        weekday: "long", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+      });
+      sendTemplatedEmail({
+        to: email,
+        template: renderSessionReminderEmail({
+          recipientName: studentName,
+          mentorName: mentorRes.rows[0]?.name || "Mentor",
+          sessionTopic: slot.rows[0].topic || "Mentoring Session",
+          scheduledAt: `${scheduleLabel} at ${slot.rows[0].time}`,
+          notes: notes || "",
+        }),
+        module: "mentor",
+        eventType: "session_booked",
+        idempotencyKey: `slot-booked:${saved.booking_id}`,
+        metadata: { slotId: saved.id, bookingId: saved.booking_id },
+      }).catch((err) => console.warn("[mentorSlots] Session email deferred:", err.message));
+    }
     return {
       status: 201,
       slot: {

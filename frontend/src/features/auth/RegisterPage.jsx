@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import studentImage from './images/student.png';
 import manager from './images/managers.png';
 import mentor from './images/mentor.png';
-import { registerApi } from './services/auth.services';
+import { loginApi, registerApi, registerMentorApi } from './services/auth.services';
 import {
   googleStudentApi,
   loginStudentApi,
@@ -21,6 +21,9 @@ import ThemeToggle from '../../components/common/ThemeToggle';
 const initialFormData = {
   fullName: '',
   collegeId: '',
+  studentCode: '',
+  mentorCode: '',
+  mentorAssociation: 'college',
   email: '',
   password: '',
   confirmPassword: '',
@@ -106,6 +109,7 @@ const RegisterPage = () => {
 
   const strength = getPasswordStrength(formData.password);
   const isStudent = selectedRole === 'student';
+  const isMentor = selectedRole === 'mentor';
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -134,8 +138,11 @@ const RegisterPage = () => {
       nextErrors.fullName = 'Enter your full name (2–80 characters).';
     }
 
-    if (!/^\d+$/.test(collegeId)) {
-      nextErrors.collegeId = 'Enter the numeric College ID provided by your college.';
+    if (!collegeId) {
+      nextErrors.collegeId = 'Enter the College ID provided by your college.';
+    }
+    if (!formData.studentCode.trim()) {
+      nextErrors.studentCode = 'Enter the Student ID issued by your college.';
     }
 
     if (!/^\S+@\S+\.\S+$/.test(email)) {
@@ -190,20 +197,77 @@ const RegisterPage = () => {
       email,
       password: formData.password,
       fullName: formData.fullName.trim(),
-      collegeId: Number(formData.collegeId),
+      collegeCode: formData.collegeId.trim().toUpperCase(),
+      studentCode: formData.studentCode.trim().toUpperCase(),
     });
 
     if (!registered?.success) {
       throw new Error(registered?.message || 'Student registration failed');
     }
 
-    await signInStudentWithPassword(email, formData.password);
-    const idToken = await getFirebaseIdToken();
-    const session = await loginStudentApi(idToken);
+    try {
+      await signInStudentWithPassword(email, formData.password);
+      const idToken = await getFirebaseIdToken();
+      const session = await loginStudentApi(idToken);
+      login('student', session.accessToken);
+      toast.success('Account activated! Welcome to Pragati.');
+      navigate('/student/dashboard', { replace: true });
+    } catch {
+      const fallback = await loginApi({ email, password: formData.password });
+      if (fallback?.success && fallback?.token) {
+        login('student', fallback.token);
+        toast.success('Account activated! Welcome to Pragati.');
+        navigate('/student/dashboard', { replace: true });
+      } else {
+        toast.success('Account activated! Please sign in to continue.');
+        navigate('/student/login', { replace: true });
+      }
+    }
+  };
 
-    login('student', session.accessToken);
-    toast.success('Account created. Complete your student profile.');
-    navigate('/student/onboarding', { replace: true });
+  const validateMentorForm = () => {
+    const nextErrors = {};
+    if (formData.mentorAssociation === 'college' && !formData.collegeId.trim()) {
+      nextErrors.collegeId = 'Enter your College ID.';
+    }
+    if (!formData.mentorCode.trim()) {
+      nextErrors.mentorCode = 'Enter your issued Mentor ID.';
+    }
+    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+      nextErrors.email = 'Please enter your registered email address.';
+    }
+    if (
+      formData.password.length < 8 ||
+      !/[A-Z]/.test(formData.password) ||
+      !/[0-9]/.test(formData.password) ||
+      !/[^A-Za-z0-9]/.test(formData.password)
+    ) {
+      nextErrors.password = 'Use at least 8 characters with an uppercase letter, digit, and special character.';
+    }
+    if (formData.password !== formData.confirmPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match.';
+    }
+    return nextErrors;
+  };
+
+  const submitMentorRegistration = async () => {
+    const res = await registerMentorApi({
+      collegeCode: formData.mentorAssociation === 'college' ? formData.collegeId.trim().toUpperCase() : undefined,
+      mentorCode: formData.mentorCode.trim().toUpperCase(),
+      email: formData.email.trim().toLowerCase(),
+      password: formData.password,
+    });
+    if (!res?.success) {
+      throw new Error(res?.message || 'Mentor registration failed');
+    }
+    if (res.token) {
+      login('mentor', res.token);
+      toast.success('Mentor account activated! Welcome to Pragati.');
+      navigate('/mentor/dashboard', { replace: true });
+    } else {
+      toast.success(res.message || 'Mentor account activated! Please log in.');
+      navigate('/login');
+    }
   };
 
   const submitLegacyRegistration = async () => {
@@ -228,7 +292,11 @@ const RegisterPage = () => {
     event.preventDefault();
     setErrors({});
 
-    const nextErrors = isStudent ? validateStudentForm() : validateLegacyForm();
+    const nextErrors = isStudent
+      ? validateStudentForm()
+      : isMentor
+      ? validateMentorForm()
+      : validateLegacyForm();
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
       return;
@@ -237,6 +305,7 @@ const RegisterPage = () => {
     setSubmitting(true);
     try {
       if (isStudent) await submitStudentRegistration();
+      else if (isMentor) await submitMentorRegistration();
       else await submitLegacyRegistration();
     } catch (error) {
       setErrors({
@@ -351,6 +420,45 @@ const RegisterPage = () => {
                 </div>
               )}
 
+              {isMentor && (
+                <>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider pl-1">
+                      Mentor Association
+                    </label>
+                    <select
+                      name="mentorAssociation"
+                      value={formData.mentorAssociation}
+                      onChange={handleChange}
+                      className="block w-full px-4 py-3 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white text-sm outline-none"
+                    >
+                      <option value="college">College-Associated Mentor</option>
+                      <option value="platform">Platform-Level Mentor (Admin Issued)</option>
+                    </select>
+                  </div>
+                  {formData.mentorAssociation === 'college' && (
+                    <Field
+                      id="collegeId"
+                      label="College ID"
+                      name="collegeId"
+                      value={formData.collegeId}
+                      onChange={handleChange}
+                      placeholder="e.g. UPTO-COL-1001"
+                      error={errors.collegeId}
+                    />
+                  )}
+                  <Field
+                    id="mentorCode"
+                    label="Mentor ID"
+                    name="mentorCode"
+                    value={formData.mentorCode}
+                    onChange={handleChange}
+                    placeholder={formData.mentorAssociation === 'college' ? 'e.g. MNT-COL-1001' : 'e.g. MNT-PLT-1001'}
+                    error={errors.mentorCode}
+                  />
+                </>
+              )}
+
               {isStudent && (
                 <>
                   <Field
@@ -369,9 +477,18 @@ const RegisterPage = () => {
                     name="collegeId"
                     value={formData.collegeId}
                     onChange={handleChange}
-                    placeholder="e.g. 12"
-                    inputMode="numeric"
+                    placeholder="e.g. UPTO-COL-1001"
+                    inputMode="text"
                     error={errors.collegeId}
+                  />
+                  <Field
+                    id="studentCode"
+                    label="Student ID"
+                    name="studentCode"
+                    value={formData.studentCode}
+                    onChange={handleChange}
+                    placeholder="e.g. STU-0001"
+                    error={errors.studentCode}
                   />
                 </>
               )}

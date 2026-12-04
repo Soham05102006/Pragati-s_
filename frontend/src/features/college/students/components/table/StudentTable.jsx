@@ -8,7 +8,8 @@ const HEADERS = [
   "Batch",
   "Semester",
   "CGPA",
-  "Status",
+  "Placement",
+  "Registration",
   "Actions",
 ]
 

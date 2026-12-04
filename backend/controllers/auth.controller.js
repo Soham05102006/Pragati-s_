@@ -1,3 +1,5 @@
+import { registerMentorAccount } from "../services/mentorIdentity.service.js";
+import { registerStudent } from "../services/studentAuth.service.js";
 import { pool } from "../config/db.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -10,6 +12,14 @@ import {
 } from "../services/twoFactor.service.js";
 import { sendTwoFactorCodeEmail } from "../services/mail.service.js";
 import { checkAccountAccessStatus } from "../utils/accountStatus.js";
+import {
+  sendWelcomeAndVerificationEmail,
+  sendPasswordChangedConfirmation,
+  requestPasswordReset,
+  resetPasswordWithToken,
+  verifyEmailToken,
+  requestVerificationResend,
+} from "../services/authEmail.service.js";
 
 // Public self-registration must never mint privileged 'admin' accounts
 const ALLOWED_ROLES = ["student", "mentor", "college", "company"];
@@ -319,6 +329,23 @@ export const verifyTwoFactor = async (req, res) => {
   }
 };
 
+export const registerMentor = async (req, res) => {
+  try {
+    const result = await registerMentorAccount(req.body || {});
+    return res.status(201).json({
+      success: true,
+      message: "Mentor account activated successfully",
+      token: result.token,
+      user: result.user,
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || "Mentor registration failed",
+    });
+  }
+};
+
 export const register = async (req, res) => {
   let client;
 
@@ -354,6 +381,37 @@ export const register = async (req, res) => {
         success: false,
         message: "Password must be at least 6 characters",
       });
+    }
+
+    if (role === "student") {
+      try {
+        const student = await registerStudent(req.body || {});
+        return res.status(201).json({
+          success: true,
+          message: "Student account activated successfully",
+          studentId: student.studentId,
+          studentCode: student.studentCode,
+          collegeId: student.collegeId,
+          collegeCode: student.collegeCode,
+          userId: student.userId,
+        });
+      } catch (err) {
+        return res.status(err.statusCode || 400).json({ success: false, message: err.message });
+      }
+    }
+
+    if (role === "mentor") {
+      try {
+        const mentorAuth = await registerMentorAccount(req.body || {});
+        return res.status(201).json({
+          success: true,
+          message: "Mentor account activated successfully",
+          token: mentorAuth.token,
+          user: mentorAuth.user,
+        });
+      } catch (err) {
+        return res.status(err.statusCode || 400).json({ success: false, message: err.message });
+      }
     }
 
     client = await pool.connect();
@@ -444,6 +502,14 @@ export const register = async (req, res) => {
     }
 
     await client.query("COMMIT");
+
+    sendWelcomeAndVerificationEmail({
+      authUserId,
+      userId,
+      email: normalizedEmail,
+      name: normalizedEmail.split("@")[0],
+      role,
+    }).catch((err) => console.warn("Welcome email deferred:", err.message));
 
     const token = jwt.sign(
       {
@@ -614,6 +680,12 @@ export const changePassword = async (req, res) => {
       [newHash, authUser.id]
     );
 
+    sendPasswordChangedConfirmation({
+      userId: user.id,
+      email: authUser.email,
+      name: user.name,
+    }).catch((err) => console.warn("Password change email deferred:", err.message));
+
     return res.status(200).json({
       success: true,
       message: "Password changed successfully",
@@ -623,6 +695,61 @@ export const changePassword = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to change password due to an internal server error",
+    });
+  }
+};
+
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const result = await requestPasswordReset(req.body?.email);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : "Failed to process password reset request",
+    });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { token, newPassword, password, confirmPassword } = req.body || {};
+    const result = await resetPasswordWithToken({
+      token,
+      newPassword: newPassword ?? password,
+      confirmPassword,
+    });
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : "Failed to reset password",
+    });
+  }
+};
+
+export const verifyEmail = async (req, res) => {
+  try {
+    const token = req.body?.token || req.query?.token;
+    const result = await verifyEmailToken(token);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : "Failed to verify email",
+    });
+  }
+};
+
+export const resendVerification = async (req, res) => {
+  try {
+    const result = await requestVerificationResend(req.body?.email);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : "Failed to resend verification email",
     });
   }
 };

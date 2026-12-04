@@ -41,33 +41,27 @@ export const validateSendNotification = (req, res, next) => {
 };
 
 export const validateMarkAsRead = (req, res, next) => {
-  const { notificationIds, markAll } = req.body;
+  const { notificationIds, markAll } = req.body || {};
 
-  if (
-    !markAll &&
-    (!notificationIds ||
-      !Array.isArray(notificationIds) ||
-      notificationIds.length === 0)
-  ) {
+  if (markAll === true || notificationIds === "all") {
+    return next();
+  }
+
+  if (!Array.isArray(notificationIds) || notificationIds.length === 0) {
     return res.status(400).json({
       success: false,
-      error: "Provide either notificationIds (array) or markAll (true)",
+      error: "Provide either notificationIds (non-empty array or 'all') or markAll (true)",
     });
   }
 
-  if (
-    notificationIds &&
-    !notificationIds.every((id) => Number.isInteger(id) || !isNaN(parseInt(id)))
-  ) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: "notificationIds must contain valid integers",
-      });
+  if (!notificationIds.every((id) => Number.isInteger(Number(id)) && Number(id) > 0)) {
+    return res.status(400).json({
+      success: false,
+      error: "notificationIds must contain valid positive integers",
+    });
   }
 
-  next();
+  return next();
 };
 
 export const validateGetNotifications = (req, res, next) => {

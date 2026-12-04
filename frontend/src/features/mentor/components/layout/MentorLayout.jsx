@@ -134,6 +134,11 @@ export default function MentorLayout() {
       icon: <Bell className="w-5 h-5" />,
     },
     {
+      name: "Request & Communication",
+      path: "/mentor/requests",
+      icon: <MessageSquare className="w-5 h-5" />,
+    },
+    {
       name: "Hiring Pipeline",
       path: "/mentor/hiring-pipeline",
       icon: <GitBranch className="w-5 h-5" />,

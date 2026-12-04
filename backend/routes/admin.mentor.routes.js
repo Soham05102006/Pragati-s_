@@ -8,6 +8,7 @@ const router = express.Router();
 
 router.use(authMiddleware, roleMiddleware('admin'));
 
+router.get('/generate-code',   c.generateMentorCode);
 router.get('/',                c.listMentors);
 router.post('/',               v.validateRegisterBody,  c.registerMentor);
 router.get('/:id',             c.getMentorById);

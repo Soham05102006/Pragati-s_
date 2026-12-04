@@ -1,14 +1,22 @@
 import * as service from "../services/collegeRecipients.service.js";
+import { resolveCollegeId } from "../services/collegeContext.service.js";
 
-/**
- * Location:
- * backend/controllers/collegeRecipients.controller.js
- */
+const requireCollegeId = async (req, res) => {
+  const collegeId = await resolveCollegeId(req.user);
+  if (!collegeId) {
+    res.status(403).json({
+      error: "No college is linked to this account",
+    });
+    return null;
+  }
+  return collegeId;
+};
 
 export const getRecipients = async (req, res) => {
   try {
-    const recipients = await service.getRecipients(req.params.id);
-
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
+    const recipients = await service.getRecipients(req.params.id, collegeId);
     res.status(200).json(recipients);
   } catch (err) {
     res.status(err.statusCode || 500).json({
@@ -19,9 +27,12 @@ export const getRecipients = async (req, res) => {
 
 export const assignRecipients = async (req, res) => {
   try {
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
     const recipient = await service.assignRecipients(
       req.params.id,
-      req.body
+      req.body,
+      collegeId
     );
 
     res.status(201).json({
@@ -37,9 +48,12 @@ export const assignRecipients = async (req, res) => {
 
 export const removeRecipients = async (req, res) => {
   try {
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
     const result = await service.removeRecipients(
       req.params.id,
-      req.params.recipientId
+      req.params.recipientId,
+      collegeId
     );
 
     res.status(200).json(result);
@@ -52,9 +66,12 @@ export const removeRecipients = async (req, res) => {
 
 export const getRecipientStatus = async (req, res) => {
   try {
+    const collegeId = await requireCollegeId(req, res);
+    if (!collegeId) return;
     const status = await service.getRecipientStatus(
       req.params.id,
-      req.params.recipientId
+      req.params.recipientId,
+      collegeId
     );
 
     res.status(200).json(status);

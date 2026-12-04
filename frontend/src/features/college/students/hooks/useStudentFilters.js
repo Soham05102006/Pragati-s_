@@ -7,24 +7,29 @@ const useStudentFilters = (students) => {
   const [batch, setBatch] = useState("All")
   const [semester, setSemester] = useState("All")
   const [placementStatus, setPlacementStatus] = useState("All")
+  const [registrationStatus, setRegistrationStatus] = useState("All")
 
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
+      const q = search.toLowerCase()
       const matchSearch =
         !search ||
-        String(s.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
-        String(s.enrollmentNo ?? "").toLowerCase().includes(search.toLowerCase()) ||
-        String(s.email ?? "").toLowerCase().includes(search.toLowerCase())
+        String(s.name ?? "").toLowerCase().includes(q) ||
+        String(s.studentCode ?? "").toLowerCase().includes(q) ||
+        String(s.enrollmentNo ?? "").toLowerCase().includes(q) ||
+        String(s.department ?? "").toLowerCase().includes(q) ||
+        String(s.email ?? "").toLowerCase().includes(q)
 
       const matchDept = department === "All" || s.department === department
       const matchCourse = course === "All" || s.course === course
       const matchBatch = batch === "All" || s.batch === batch
       const matchSemester = semester === "All" || String(s.semester) === semester
       const matchStatus = placementStatus === "All" || s.placementStatus === placementStatus
+      const matchReg = registrationStatus === "All" || (s.registrationStatus || "Not Registered") === registrationStatus
 
-      return matchSearch && matchDept && matchCourse && matchBatch && matchSemester && matchStatus
+      return matchSearch && matchDept && matchCourse && matchBatch && matchSemester && matchStatus && matchReg
     })
-  }, [students, search, department, course, batch, semester, placementStatus])
+  }, [students, search, department, course, batch, semester, placementStatus, registrationStatus])
 
   const resetFilters = () => {
     setSearch("")
@@ -33,6 +38,7 @@ const useStudentFilters = (students) => {
     setBatch("All")
     setSemester("All")
     setPlacementStatus("All")
+    setRegistrationStatus("All")
   }
 
   return {
@@ -42,6 +48,7 @@ const useStudentFilters = (students) => {
     batch, setBatch,
     semester, setSemester,
     placementStatus, setPlacementStatus,
+    registrationStatus, setRegistrationStatus,
     filteredStudents,
     resetFilters,
   }

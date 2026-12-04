@@ -57,6 +57,7 @@ import ExportReport from "../pages/ExportReport";
 import NotificationsPage from "../pages/NotificationsPage";
 import DiscussionForumPage from "../pages/DiscussionForumPage";
 import SlotsCalendarPage from "../pages/SlotsCalendarPage";
+import RequestCommunicationPage from "../../requests/RequestCommunicationPage";
 
 const mentorRoute = (
   <Route element={<PrivateRoute />}>
@@ -119,6 +120,7 @@ const mentorRoute = (
 
         {/* Communication & Scheduling */}
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="requests" element={<RequestCommunicationPage />} />
         <Route path="discussion-forum" element={<DiscussionForumPage />} />
         <Route path="slots" element={<SlotsCalendarPage />} />
 

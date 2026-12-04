@@ -68,6 +68,12 @@ function CollegeDetail() {
 
                 <div className={`rounded-2xl border shadow-sm p-6 space-y-4 transition ${darkMode ? "bg-[#242424] border-[#383838]" : "bg-white border-gray-100"}`}>
                     <p className={darkMode ? "text-slate-300" : "text-slate-700"}>
+                        <strong>College ID:</strong>{" "}
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md font-mono text-xs font-semibold bg-orange-500/10 text-orange-500 border border-orange-500/20">
+                            {pageCollege.profileCode || pageCollege.collegeCode || "Not Assigned"}
+                        </span>
+                    </p>
+                    <p className={darkMode ? "text-slate-300" : "text-slate-700"}>
                         <strong>Email:</strong>
                         {" "}
                         {pageCollege.email}
