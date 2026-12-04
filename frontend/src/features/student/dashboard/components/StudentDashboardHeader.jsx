@@ -5,13 +5,13 @@ import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "../../../../components/common/ThemeToggle";
 import { useTheme } from "../../../../context/ThemeContext";
-import logo from "../../../../assets/image.png";
+import uptoskillsLogo from "../../../../assets/uptoskills-logo.jpg";
 
 export default function StudentDashboardHeader({
   user,
   unreadCount = 0,
   onToggleSidebar,
-  onLogout
+  onLogout,
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const { isDark } = useTheme();
@@ -25,7 +25,7 @@ export default function StudentDashboardHeader({
       }`}
     >
       {/* Left Section */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <button
           onClick={onToggleSidebar}
           className={`rounded-lg p-2 md:hidden transition-colors duration-200 ${
@@ -38,23 +38,27 @@ export default function StudentDashboardHeader({
           <Menu className="h-5 w-5" />
         </button>
 
-      
-{/* UptoSkills Logo */}
-<div className="flex items-center gap-2 min-w-0">
-  <div className="w-[160px] h-12 overflow-hidden flex items-center shrink-0">
-    <img
-      src={logo}
-      alt="UptoSkills Logo"
-      className="w-[160px] h-[160px] object-cover object-center"
-    />
-  </div>
+        {/* UptoSkills Logo - Same as Mentor */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src={uptoskillsLogo}
+            alt="UptoSkills Logo"
+            className="h-10 w-auto max-w-[140px] object-contain shrink-0"
+          />
 
-  <span className="hidden sm:inline-flex shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
-    Student
-  </span>
-</div>
-</div>
+          <span
+            className={`text-lg font-extrabold tracking-tight ${
+              isDark ? "text-white" : "text-slate-900"
+            }`}
+          >
+            UPTOSKILLS
+          </span>
 
+          <span className="hidden sm:inline-flex shrink-0 rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+            Student
+          </span>
+        </div>
+      </div>
 
       {/* Right Section */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
