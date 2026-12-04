@@ -5,6 +5,9 @@ import roleMiddleware from "../middleware/roleMiddleware.js";
 import {
     createAssessment,
     getAssessments,
+    getAssessmentById,
+    updateAssessment,
+    publishAssessment,
     archiveAssessment,
     createSubmission,
     getSubmissions,
@@ -16,6 +19,10 @@ const router = express.Router();
 router.post("/assessments", authMiddleware, roleMiddleware("mentor", "admin"), createAssessment);
 
 router.get("/assessments", authMiddleware, getAssessments);
+router.get("/assessments/:assessmentId", authMiddleware, getAssessmentById);
+router.put("/assessments/:assessmentId", authMiddleware, roleMiddleware("mentor", "admin"), updateAssessment);
+router.patch("/assessments/:assessmentId", authMiddleware, roleMiddleware("mentor", "admin"), updateAssessment);
+router.patch("/assessments/:assessmentId/publish", authMiddleware, roleMiddleware("mentor", "admin"), publishAssessment);
 router.get("/assessments/:assessmentId/submissions", authMiddleware, roleMiddleware("mentor", "admin"), getAssessmentSubmissions);
 router.delete("/assessments/:assessmentId", authMiddleware, roleMiddleware("mentor", "admin"), archiveAssessment);
 

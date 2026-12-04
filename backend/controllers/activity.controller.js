@@ -9,102 +9,199 @@ const isPositiveInteger = (val) => {
     return Number.isInteger(num) && num > 0;
 };
 
+const ACTIVITY_TYPES = ["assignment", "quiz", "case_study", "coding", "session", "career", "resource"];
+const ACTIVITY_TYPE_MAP = {
+    assignment: "Technical",
+    quiz: "MCQ",
+    case_study: "Design",
+    coding: "Coding",
+    session: "Design",
+    career: "Behavioural",
+    resource: "Technical"
+};
+
+const normalizeAssessmentStatus = (status, fallback = "draft") => {
+    const resolved = status === undefined || status === null || status === ""
+        ? fallback
+        : status === "published" || status === "pending" || status === "active"
+            ? "active"
+            : status;
+    return ["draft", "active"].includes(resolved) ? resolved : null;
+};
+
+const validateAssessmentPayload = (payload, { partial = false, existing = null } = {}) => {
+    const {
+        title,
+        type,
+        activity_type,
+        difficulty,
+        time_limit_minutes,
+        max_attempts,
+        shuffle_questions,
+        total_marks,
+        status,
+        description,
+        activity_instructions,
+        due_at,
+        available_from,
+        assign_to,
+        activity_tags,
+        activity_configuration,
+        enable_discussion,
+        allow_file_submissions,
+        add_to_calendar
+    } = payload || {};
+
+    let resolvedTitle = existing?.title;
+    if (!partial || title !== undefined) {
+        if (!title || typeof title !== "string" || !title.trim()) {
+            return { error: "Valid title is required" };
+        }
+        resolvedTitle = title.trim();
+    }
+
+    let resolvedActivityType = existing?.activity_type ?? null;
+    if (activity_type !== undefined) {
+        if (activity_type !== null && !ACTIVITY_TYPES.includes(activity_type)) {
+            return { error: "Invalid activity_type" };
+        }
+        resolvedActivityType = activity_type;
+    }
+
+    let resolvedType = existing?.type;
+    if (!partial || activity_type !== undefined || type !== undefined) {
+        const candidateType = activity_type
+            ? ACTIVITY_TYPE_MAP[activity_type]
+            : (type ?? (resolvedActivityType ? ACTIVITY_TYPE_MAP[resolvedActivityType] : existing?.type));
+        if (!candidateType || typeof candidateType !== "string" || !candidateType.trim()) {
+            return { error: "Valid type is required" };
+        }
+        resolvedType = candidateType.trim();
+    }
+
+    let resolvedDueAt = existing?.due_at ?? null;
+    if (!partial || due_at !== undefined) {
+        const parsedDueAt = due_at ? new Date(due_at) : null;
+        if (due_at && Number.isNaN(parsedDueAt.getTime())) {
+            return { error: "Activity dates must be valid" };
+        }
+        resolvedDueAt = parsedDueAt;
+    }
+
+    let resolvedAvailableFrom = existing?.available_from ?? null;
+    if (!partial || available_from !== undefined) {
+        const parsedAvailableFrom = available_from ? new Date(available_from) : null;
+        if (available_from && Number.isNaN(parsedAvailableFrom.getTime())) {
+            return { error: "Activity dates must be valid" };
+        }
+        resolvedAvailableFrom = parsedAvailableFrom;
+    }
+
+    let resolvedTags = existing?.activity_tags ?? [];
+    if (activity_tags !== undefined) {
+        if (!Array.isArray(activity_tags) || activity_tags.some((tag) => typeof tag !== "string")) {
+            return { error: "activity_tags must be an array of strings" };
+        }
+        resolvedTags = activity_tags;
+    }
+
+    let resolvedConfig = existing?.activity_configuration ?? {};
+    if (activity_configuration !== undefined) {
+        if (!activity_configuration || typeof activity_configuration !== "object" || Array.isArray(activity_configuration)) {
+            return { error: "activity_configuration must be an object" };
+        }
+        resolvedConfig = activity_configuration;
+    }
+
+    const fallbackStatus = existing?.status || "draft";
+    const normalizedStatus = normalizeAssessmentStatus(status, fallbackStatus);
+    if (!normalizedStatus) {
+        return { error: "Activity status must be draft or published" };
+    }
+
+    let resolvedTimeLimit = existing?.time_limit_minutes ?? 30;
+    if (time_limit_minutes !== undefined) {
+        if (!isPositiveInteger(time_limit_minutes)) {
+            return { error: "time_limit_minutes must be a positive integer" };
+        }
+        resolvedTimeLimit = Number(time_limit_minutes);
+    }
+
+    let resolvedTotalMarks = existing?.total_marks ?? 100;
+    if (total_marks !== undefined) {
+        if (!isPositiveInteger(total_marks)) {
+            return { error: "total_marks must be a positive integer" };
+        }
+        resolvedTotalMarks = Number(total_marks);
+    }
+
+    let resolvedMaxAttempts = existing?.max_attempts ?? 1;
+    if (max_attempts !== undefined) {
+        if (!isPositiveInteger(max_attempts)) {
+            return { error: "max_attempts must be a positive integer" };
+        }
+        resolvedMaxAttempts = Number(max_attempts);
+    }
+
+    let resolvedShuffle = existing?.shuffle_questions ?? true;
+    if (shuffle_questions !== undefined) {
+        if (typeof shuffle_questions !== "boolean") {
+            return { error: "shuffle_questions must be a boolean" };
+        }
+        resolvedShuffle = shuffle_questions;
+    }
+
+    const resolvedEnableDiscussion = enable_discussion !== undefined
+        ? Boolean(enable_discussion)
+        : (existing?.enable_discussion ?? true);
+    const resolvedAllowFileSubmissions = allow_file_submissions !== undefined
+        ? Boolean(allow_file_submissions)
+        : (existing?.allow_file_submissions ?? true);
+    const resolvedAddToCalendar = add_to_calendar !== undefined
+        ? Boolean(add_to_calendar)
+        : (existing?.add_to_calendar ?? false);
+
+    return {
+        data: {
+            title: resolvedTitle,
+            type: resolvedType,
+            activity_type: resolvedActivityType,
+            difficulty: difficulty !== undefined ? (difficulty || "Easy") : (existing?.difficulty || "Easy"),
+            time_limit_minutes: resolvedTimeLimit,
+            max_attempts: resolvedMaxAttempts,
+            shuffle_questions: resolvedShuffle,
+            total_marks: resolvedTotalMarks,
+            status: normalizedStatus,
+            description: description !== undefined ? (description || null) : (existing?.description ?? null),
+            activity_instructions: activity_instructions !== undefined
+                ? (activity_instructions || null)
+                : (existing?.activity_instructions ?? null),
+            due_at: resolvedDueAt,
+            available_from: resolvedAvailableFrom,
+            assign_to: assign_to !== undefined ? (assign_to || null) : (existing?.assign_to ?? null),
+            activity_tags: resolvedTags,
+            activity_configuration: resolvedConfig,
+            enable_discussion: resolvedEnableDiscussion,
+            allow_file_submissions: resolvedAllowFileSubmissions,
+            add_to_calendar: resolvedAddToCalendar,
+        }
+    };
+};
+
 /*
 POST /api/activity/assessments
 Create a new assessment
 */
 export const createAssessment = async (req, res) => {
     try {
-        const {
-            title,
-            type,
-            activity_type,
-            difficulty,
-            time_limit_minutes,
-            max_attempts,
-            shuffle_questions,
-            total_marks,
-            status,
-            description,
-            activity_instructions,
-            due_at,
-            available_from,
-            assign_to,
-            activity_tags,
-            activity_configuration,
-            enable_discussion,
-            allow_file_submissions,
-            add_to_calendar
-        } = req.body || {};
-
-        if (!title || typeof title !== "string" || !title.trim()) {
+        const validated = validateAssessmentPayload(req.body, { partial: false });
+        if (validated.error) {
             return res.status(400).json({
                 success: false,
-                message: "Valid title is required"
+                message: validated.error
             });
         }
-
-        const activityTypes = ["assignment", "quiz", "case_study", "coding", "session", "career", "resource"];
-        if (activity_type !== undefined && !activityTypes.includes(activity_type)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid activity_type"
-            });
-        }
-
-        const assessmentType = activity_type
-            ? ({
-                assignment: "Technical",
-                quiz: "MCQ",
-                case_study: "Design",
-                coding: "Coding",
-                session: "Design",
-                career: "Behavioural",
-                resource: "Technical"
-            })[activity_type]
-            : type;
-        if (!assessmentType || typeof assessmentType !== "string" || !assessmentType.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Valid type is required"
-            });
-        }
-
-        const parsedDueAt = due_at ? new Date(due_at) : null;
-        const parsedAvailableFrom = available_from ? new Date(available_from) : null;
-        if (
-            (due_at && Number.isNaN(parsedDueAt.getTime())) ||
-            (available_from && Number.isNaN(parsedAvailableFrom.getTime()))
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Activity dates must be valid"
-            });
-        }
-        if (activity_tags !== undefined && (!Array.isArray(activity_tags) || activity_tags.some((tag) => typeof tag !== "string"))) {
-            return res.status(400).json({
-                success: false,
-                message: "activity_tags must be an array of strings"
-            });
-        }
-        if (
-            activity_configuration !== undefined
-            && (!activity_configuration || typeof activity_configuration !== "object" || Array.isArray(activity_configuration))
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "activity_configuration must be an object"
-            });
-        }
-        const normalizedStatus = status === "published" || status === "pending"
-            ? "active"
-            : status || "draft";
-        if (!["draft", "active"].includes(normalizedStatus)) {
-            return res.status(400).json({
-                success: false,
-                message: "Activity status must be draft or published"
-            });
-        }
+        const data = validated.data;
 
         // Derive created_by exclusively from verified authenticated user.
         // Never fall back to client-supplied req.body.created_by.
@@ -117,45 +214,6 @@ export const createAssessment = async (req, res) => {
         }
         const creatorId = authUserId;
 
-        let parsedTimeLimit = 30;
-        if (time_limit_minutes !== undefined) {
-            if (!isPositiveInteger(time_limit_minutes)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "time_limit_minutes must be a positive integer"
-                });
-            }
-            parsedTimeLimit = Number(time_limit_minutes);
-        }
-
-        let parsedTotalMarks = 100;
-        if (total_marks !== undefined) {
-            if (!isPositiveInteger(total_marks)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "total_marks must be a positive integer"
-                });
-            }
-            parsedTotalMarks = Number(total_marks);
-        }
-
-        let parsedMaxAttempts = 1;
-        if (max_attempts !== undefined) {
-            if (!isPositiveInteger(max_attempts)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "max_attempts must be a positive integer"
-                });
-            }
-            parsedMaxAttempts = Number(max_attempts);
-        }
-        if (shuffle_questions !== undefined && typeof shuffle_questions !== "boolean") {
-            return res.status(400).json({
-                success: false,
-                message: "shuffle_questions must be a boolean"
-            });
-        }
-
         const queryText = `
             INSERT INTO assessments (
                 title,
@@ -167,6 +225,7 @@ export const createAssessment = async (req, res) => {
                 shuffle_questions,
                 total_marks,
                 status,
+                published_at,
                 created_by,
                 description,
                 activity_instructions,
@@ -179,31 +238,31 @@ export const createAssessment = async (req, res) => {
                 allow_file_submissions,
                 add_to_calendar
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $9 = 'active' THEN NOW() ELSE NULL END, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
             RETURNING *;
         `;
 
         const queryParams = [
-            title.trim(),
-            assessmentType.trim(),
-            activity_type || null,
-            difficulty || "Easy",
-            parsedTimeLimit,
-            parsedMaxAttempts,
-            shuffle_questions ?? true,
-            parsedTotalMarks,
-            normalizedStatus,
+            data.title,
+            data.type,
+            data.activity_type,
+            data.difficulty,
+            data.time_limit_minutes,
+            data.max_attempts,
+            data.shuffle_questions,
+            data.total_marks,
+            data.status,
             creatorId,
-            description || null,
-            activity_instructions || null,
-            parsedDueAt,
-            parsedAvailableFrom,
-            assign_to || null,
-            activity_tags || [],
-            JSON.stringify(activity_configuration || {}),
-            enable_discussion ?? true,
-            allow_file_submissions ?? true,
-            add_to_calendar ?? false
+            data.description,
+            data.activity_instructions,
+            data.due_at,
+            data.available_from,
+            data.assign_to,
+            data.activity_tags,
+            JSON.stringify(data.activity_configuration),
+            data.enable_discussion,
+            data.allow_file_submissions,
+            data.add_to_calendar
         ];
 
         const result = await pool.query(queryText, queryParams);
@@ -290,6 +349,214 @@ export const getAssessments = async (req, res) => {
         console.error("Get Assessments Error:", error);
 
         res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+export const getAssessmentById = async (req, res) => {
+    try {
+        const assessmentId = Number(req.params.assessmentId);
+        if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+            return res.status(400).json({ success: false, message: "Valid assessmentId is required" });
+        }
+
+        const userRole = req.user?.role;
+        const userId = Number(req.user?.id ?? req.user?.uid);
+        if (userRole !== "admin" && (!Number.isInteger(userId) || userId <= 0)) {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden: Canonical user identity could not be verified"
+            });
+        }
+
+        const existingResult = await pool.query("SELECT * FROM assessments WHERE id = $1", [assessmentId]);
+        const assessment = existingResult.rows[0];
+        if (!assessment || assessment.archived === true || assessment.status === "archived") {
+            return res.status(404).json({ success: false, message: "Activity not found" });
+        }
+
+        const isOwner = Number(assessment.created_by) === userId;
+        if (userRole !== "admin") {
+            if (userRole === "mentor" || userRole === "company") {
+                if (assessment.status !== "active" && !isOwner) {
+                    return res.status(403).json({ success: false, message: "Forbidden: You cannot access this draft activity" });
+                }
+            } else if (userRole === "student" || userRole === "college") {
+                if (assessment.status !== "active") {
+                    return res.status(404).json({ success: false, message: "Activity not found" });
+                }
+            } else {
+                return res.status(403).json({ success: false, message: "Forbidden: Insufficient role permissions" });
+            }
+        }
+
+        return res.status(200).json({
+            success: true,
+            assessment: { ...assessment, is_owner: userRole === "admin" ? true : isOwner }
+        });
+    } catch (error) {
+        console.error("Get Assessment By Id Error:", error);
+        return res.status(500).json({ success: false, message: "Unable to load activity" });
+    }
+};
+
+const loadMutableAssessmentForActor = async (req, res) => {
+    const assessmentId = Number(req.params.assessmentId);
+    if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+        res.status(400).json({ success: false, message: "Valid assessmentId is required" });
+        return null;
+    }
+
+    const isAdmin = req.user?.role === "admin";
+    const userId = Number(req.user?.id ?? req.user?.uid);
+    if (!isAdmin && (!Number.isInteger(userId) || userId <= 0)) {
+        res.status(403).json({
+            success: false,
+            message: "Forbidden: Canonical creator identity could not be verified"
+        });
+        return null;
+    }
+
+    const existingResult = await pool.query("SELECT * FROM assessments WHERE id = $1", [assessmentId]);
+    const existing = existingResult.rows[0];
+    if (!existing) {
+        res.status(404).json({ success: false, message: "Activity not found" });
+        return null;
+    }
+    if (!isAdmin && Number(existing.created_by) !== userId) {
+        res.status(403).json({
+            success: false,
+            message: "Forbidden: You cannot modify another mentor's activity"
+        });
+        return null;
+    }
+    if (existing.archived === true || existing.status === "archived") {
+        res.status(409).json({
+            success: false,
+            message: "Archived activities cannot be modified"
+        });
+        return null;
+    }
+
+    return { assessmentId, existing, isAdmin, userId };
+};
+
+export const updateAssessment = async (req, res) => {
+    try {
+        const target = await loadMutableAssessmentForActor(req, res);
+        if (!target) return;
+
+        const isPartial = req.method === "PATCH";
+        const validated = validateAssessmentPayload(req.body, {
+            partial: isPartial,
+            existing: target.existing
+        });
+        if (validated.error) {
+            return res.status(400).json({
+                success: false,
+                message: validated.error
+            });
+        }
+        const data = validated.data;
+
+        const result = await pool.query(
+            `UPDATE assessments
+             SET title = $1,
+                 type = $2,
+                 activity_type = $3,
+                 difficulty = $4,
+                 time_limit_minutes = $5,
+                 max_attempts = $6,
+                 shuffle_questions = $7,
+                 total_marks = $8,
+                 status = $9,
+                 published_at = CASE WHEN $9 = 'active' THEN COALESCE(published_at, NOW()) ELSE published_at END,
+                 description = $10,
+                 activity_instructions = $11,
+                 due_at = $12,
+                 available_from = $13,
+                 assign_to = $14,
+                 activity_tags = $15,
+                 activity_configuration = $16,
+                 enable_discussion = $17,
+                 allow_file_submissions = $18,
+                 add_to_calendar = $19,
+                 updated_at = NOW()
+             WHERE id = $20
+               AND status <> 'archived'
+               AND (archived IS FALSE OR archived IS NULL)
+             RETURNING *;`,
+            [
+                data.title,
+                data.type,
+                data.activity_type,
+                data.difficulty,
+                data.time_limit_minutes,
+                data.max_attempts,
+                data.shuffle_questions,
+                data.total_marks,
+                data.status,
+                data.description,
+                data.activity_instructions,
+                data.due_at,
+                data.available_from,
+                data.assign_to,
+                data.activity_tags,
+                JSON.stringify(data.activity_configuration),
+                data.enable_discussion,
+                data.allow_file_submissions,
+                data.add_to_calendar,
+                target.assessmentId
+            ]
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(409).json({ success: false, message: "Archived activities cannot be modified" });
+        }
+
+        return res.status(200).json({
+            success: true,
+            assessment: result.rows[0]
+        });
+    } catch (error) {
+        console.error("Update Assessment Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+export const publishAssessment = async (req, res) => {
+    try {
+        const target = await loadMutableAssessmentForActor(req, res);
+        if (!target) return;
+
+        const result = await pool.query(
+            `UPDATE assessments
+             SET status = 'active',
+                 published_at = COALESCE(published_at, NOW()),
+                 updated_at = NOW()
+             WHERE id = $1
+               AND status <> 'archived'
+               AND (archived IS FALSE OR archived IS NULL)
+             RETURNING *;`,
+            [target.assessmentId]
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(409).json({ success: false, message: "Archived activities cannot be published" });
+        }
+
+        return res.status(200).json({
+            success: true,
+            assessment: result.rows[0]
+        });
+    } catch (error) {
+        console.error("Publish Assessment Error:", error);
+        return res.status(500).json({
             success: false,
             message: error.message
         });

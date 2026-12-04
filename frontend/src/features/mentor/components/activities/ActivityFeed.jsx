@@ -17,7 +17,7 @@ const toDateInputValue = (date) => {
 
 const ActivityFeed = () => {
   const navigate = useNavigate();
-  const { activities, stats, loading, error, removeActivity } =
+  const { activities, stats, loading, error, publishActivity, removeActivity } =
     useActivityContext();
   const [activeTab, setActiveTab] = useState("feed");
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -251,6 +251,15 @@ const ActivityFeed = () => {
                     <ActivityCard
                       key={`act-${activity.id || index}`}
                       activity={activity}
+                      onPublish={async () => {
+                        try {
+                          await publishActivity(activity.id);
+                          toast.success("Activity published successfully!");
+                        } catch (publishError) {
+                          console.error("Failed to publish activity:", publishError);
+                          toast.error(publishError.response?.data?.message || publishError.message || "Unable to publish activity.");
+                        }
+                      }}
                       removeActivity={async () => {
                         try {
                           await removeActivity(activity.id);

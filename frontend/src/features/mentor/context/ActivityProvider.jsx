@@ -4,7 +4,9 @@ import { ActivityContext } from "./activityContext";
 import {
   createActivity as createActivityRequest,
   getActivities,
+  publishActivity as publishActivityRequest,
   removeActivity as removeActivityRequest,
+  updateActivity as updateActivityRequest,
 } from "../services/activityService";
 
 export const ActivityProvider = ({ children }) => {
@@ -37,6 +39,27 @@ export const ActivityProvider = ({ children }) => {
     return savedActivity;
   };
 
+  const upsertSavedActivity = (savedActivity) => {
+    setActivities((prev) => {
+      const exists = prev.some((activity) => String(activity.id) === String(savedActivity.id));
+      return exists
+        ? prev.map((activity) => (String(activity.id) === String(savedActivity.id) ? savedActivity : activity))
+        : [savedActivity, ...prev];
+    });
+  };
+
+  const updateActivity = async (id, updatedActivity) => {
+    const savedActivity = await updateActivityRequest(id, updatedActivity);
+    upsertSavedActivity(savedActivity);
+    return savedActivity;
+  };
+
+  const publishActivity = async (id) => {
+    const savedActivity = await publishActivityRequest(id);
+    upsertSavedActivity(savedActivity);
+    return savedActivity;
+  };
+
   const removeActivity = async (id) => {
     await removeActivityRequest(id);
     setActivities((prev) => prev.filter((activity) => activity.id !== id));
@@ -50,7 +73,7 @@ export const ActivityProvider = ({ children }) => {
 
   return (
     <ActivityContext.Provider
-      value={{ activities, stats, loading, error, addActivity, removeActivity }}
+      value={{ activities, stats, loading, error, addActivity, updateActivity, publishActivity, removeActivity }}
     >
       {children || <Outlet />}
     </ActivityContext.Provider>

@@ -91,6 +91,7 @@ const mentorRoute = (
         <Route element={<ActivityProvider />}>
           <Route path="activities" element={<Activities />} />
           <Route path="activities/create" element={<CreateActivity />} />
+          <Route path="activities/:activityId/edit" element={<CreateActivity />} />
         </Route>
 
         {/* Question Bank & Quizzes */}

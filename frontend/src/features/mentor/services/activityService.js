@@ -43,40 +43,69 @@ export const getActivities = async () => {
     .map(normalizeActivity);
 };
 
-export const createActivity = async (activity) => {
-  const assessmentType = {
-    assignment: "Technical",
-    quiz: "MCQ",
-    case_study: "Design",
-    coding: "Coding",
-    session: "Design",
-    career: "Behavioural",
-    resource: "Technical",
-  }[activity.type];
+const ACTIVITY_ASSESSMENT_TYPES = {
+  assignment: "Technical",
+  quiz: "MCQ",
+  case_study: "Design",
+  coding: "Coding",
+  session: "Design",
+  career: "Behavioural",
+  resource: "Technical",
+};
 
-  const response = await api.post("/mentor/assessments", {
-    title: activity.title,
-    type: assessmentType,
-    activity_type: activity.type,
-    difficulty: "Easy",
-    time_limit_minutes: Number(activity.configuration?.quiz?.timeLimit) || 30,
-    max_attempts: Number(activity.configuration?.quiz?.maxAttempts) || 1,
-    shuffle_questions: activity.configuration?.quiz?.randomizeOrder ?? true,
-    total_marks: Number(activity.maxScore),
-    status: activity.status,
-    description: activity.description,
-    activity_instructions: activity.instructions,
-    due_at: activity.dueDate || activity.dueAt || null,
-    available_from: activity.assignDate || null,
-    assign_to: activity.assignTo || null,
-    activity_tags: activity.tags || [],
-    activity_configuration: activity.configuration || {},
-    enable_discussion: activity.enableDiscussion,
-    allow_file_submissions: activity.allowFileSubmissions,
-    add_to_calendar: activity.addToCalendar,
-  });
+const buildAssessmentPayload = (activity) => ({
+  title: activity.title,
+  type: ACTIVITY_ASSESSMENT_TYPES[activity.type],
+  activity_type: activity.type,
+  difficulty: "Easy",
+  time_limit_minutes: Number(activity.configuration?.quiz?.timeLimit) || 30,
+  max_attempts: Number(activity.configuration?.quiz?.maxAttempts) || 1,
+  shuffle_questions: activity.configuration?.quiz?.randomizeOrder ?? true,
+  total_marks: Number(activity.maxScore),
+  status: activity.status,
+  description: activity.description,
+  activity_instructions: activity.instructions,
+  due_at: activity.dueDate || activity.dueAt || null,
+  available_from: activity.assignDate || null,
+  assign_to: activity.assignTo || null,
+  activity_tags: activity.tags || [],
+  activity_configuration: activity.configuration || {},
+  enable_discussion: activity.enableDiscussion,
+  allow_file_submissions: activity.allowFileSubmissions,
+  add_to_calendar: activity.addToCalendar,
+});
+
+export const getActivityById = async (activityId) => {
+  const response = await api.get(`/mentor/assessments/${encodeURIComponent(activityId)}`);
+  if (!response.data?.assessment) {
+    throw new Error("The activity was not found");
+  }
+  return normalizeActivity(response.data.assessment);
+};
+
+export const createActivity = async (activity) => {
+  const response = await api.post("/mentor/assessments", buildAssessmentPayload(activity));
   if (!response.data?.assessment) {
     throw new Error("The activity was not returned after saving");
+  }
+  return normalizeActivity({ ...response.data.assessment, is_owner: true });
+};
+
+export const updateActivity = async (activityId, activity) => {
+  const response = await api.put(
+    `/mentor/assessments/${encodeURIComponent(activityId)}`,
+    buildAssessmentPayload(activity),
+  );
+  if (!response.data?.assessment) {
+    throw new Error("The updated activity was not returned after saving");
+  }
+  return normalizeActivity({ ...response.data.assessment, is_owner: true });
+};
+
+export const publishActivity = async (activityId) => {
+  const response = await api.patch(`/mentor/assessments/${encodeURIComponent(activityId)}/publish`);
+  if (!response.data?.assessment) {
+    throw new Error("The published activity was not returned");
   }
   return normalizeActivity({ ...response.data.assessment, is_owner: true });
 };

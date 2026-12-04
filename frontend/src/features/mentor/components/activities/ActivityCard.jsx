@@ -31,12 +31,13 @@ const formatDate = (dateString) => {
 };
 
 
-const ActivityCard = ({ activity, removeActivity }) => {
+const ActivityCard = ({ activity, removeActivity, onPublish }) => {
   const navigate = useNavigate();
   const [attempts, setAttempts] = useState([]);
   const [showAttempts, setShowAttempts] = useState(false);
   const [attemptsLoading, setAttemptsLoading] = useState(false);
   const [attemptsError, setAttemptsError] = useState('');
+  const [isPublishing, setIsPublishing] = useState(false);
   const { icon: Icon, color } = ICONS[activity.type] || { icon: File, color: 'bg-gray-100 text-gray-600' };
   const statusStyle = STATUS_STYLES[activity.status] || STATUS_STYLES.draft;
   const loadAttempts = async () => {
@@ -70,7 +71,33 @@ const ActivityCard = ({ activity, removeActivity }) => {
           </p>
           <div className="flex items-center justify-between mt-4">
             <p className="text-sm text-gray-600">Assigned to {activity.assignTo === 'all' ? 'All Mentees' : activity.assignTo || '—'}</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {activity.isOwner && activity.status === 'draft' && onPublish && (
+                <button
+                  type="button"
+                  disabled={isPublishing}
+                  onClick={async () => {
+                    setIsPublishing(true);
+                    try {
+                      await onPublish();
+                    } finally {
+                      setIsPublishing(false);
+                    }
+                  }}
+                  className="px-3 py-1 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {isPublishing ? 'Publishing...' : 'Publish'}
+                </button>
+              )}
+              {activity.isOwner && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/mentor/activities/${activity.id}/edit`)}
+                  className="px-3 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                >
+                  Edit
+                </button>
+              )}
               {activity.isOwner && (
                 <button onClick={removeActivity} className="px-3 py-1 text-sm font-medium text-red-600 border border-red-200 rounded-md hover:bg-red-50">
                   Remove
