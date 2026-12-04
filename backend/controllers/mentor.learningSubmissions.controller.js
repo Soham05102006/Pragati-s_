@@ -278,11 +278,11 @@ export const gradeLearningSubmission = async (req, res) => {
     } else {
       result = await pool.query(
         `INSERT INTO project_evaluations (project_id, score, feedback, status, evaluated_at, updated_at)
-         SELECT project.id, $3, $4, 'EVALUATED', NOW(), NOW()
+         SELECT project.id, $3::numeric, $4, 'EVALUATED', NOW(), NOW()
          FROM project_submissions submission
          JOIN student_projects project ON project.id = submission.project_id
          WHERE submission.id = $1 AND project.mentor_name = $2
-           AND $3 <= 100
+           AND $3::numeric <= 100
          ON CONFLICT (project_id)
          DO UPDATE SET score = EXCLUDED.score, feedback = EXCLUDED.feedback,
                        status = EXCLUDED.status, evaluated_at = NOW(), updated_at = NOW()

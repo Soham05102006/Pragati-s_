@@ -77,7 +77,7 @@ export const getPerformance = async (user, driveId = null) => {
               COUNT(*) FILTER (WHERE attended)::int AS attended
        FROM session_attendance
        WHERE student_id = $1`,
-      [userId],
+      [studentId],
     ),
     pool.query(
       `WITH weekly AS (
@@ -160,7 +160,7 @@ export const getPerformance = async (user, driveId = null) => {
      WHERE student_id = $1 AND attended = true AND attended_at >= CURRENT_DATE - INTERVAL '90 days'
      GROUP BY DATE(attended_at)
      ORDER BY day`,
-    [userId],
+    [studentId],
   );
 
   return {
