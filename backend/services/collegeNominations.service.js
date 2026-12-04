@@ -33,32 +33,53 @@ const runInTransactionIfPool = async (executor, fn) => {
   return fn(executor);
 };
 
-const syncNominationToDriveProgress = async (db, { studentIds, companyId, collegeId, driveId, role }) => {
+const syncNominationToDriveProgress = async (
+  db,
+  { studentIds, companyId, collegeId, driveId, recruitmentDriveId = null, isPlacementDrive = false, role }
+) => {
   if (!companyId || !Array.isArray(studentIds) || studentIds.length === 0) return null;
 
   let resolvedDriveId = null;
-  if (driveId) {
+  const explicitRecDriveId = recruitmentDriveId || (!isPlacementDrive ? driveId : null);
+
+  if (explicitRecDriveId) {
     const directRes = await db.query(
       `SELECT id FROM recruitment_drives WHERE id = $1 AND company_id = $2 LIMIT 1`,
-      [Number(driveId), Number(companyId)],
+      [Number(explicitRecDriveId), Number(companyId)],
     );
     resolvedDriveId = directRes.rows[0]?.id ?? null;
   }
 
   if (!resolvedDriveId) {
-    const activeDriveRes = await db.query(
-      `SELECT id
-       FROM recruitment_drives
-       WHERE company_id = $1
-         AND LOWER(COALESCE(status, 'active')) = 'active'
-         AND COALESCE(frozen, false) = false
-       ORDER BY
-         CASE WHEN $2::text IS NOT NULL AND (LOWER(COALESCE(job_title, '')) = LOWER($2) OR LOWER(COALESCE(title, '')) = LOWER($2)) THEN 0 ELSE 1 END,
-         created_at DESC, id DESC
-       LIMIT 1`,
-      [Number(companyId), role ? String(role).trim() : null],
-    );
-    resolvedDriveId = activeDriveRes.rows[0]?.id ?? null;
+    const cleanRole = role ? String(role).trim() : '';
+    if (cleanRole && cleanRole.toLowerCase() !== 'associate') {
+      const roleMatchRes = await db.query(
+        `SELECT id
+         FROM recruitment_drives
+         WHERE company_id = $1
+           AND LOWER(COALESCE(status, 'active')) = 'active'
+           AND COALESCE(frozen, false) = false
+           AND (LOWER(COALESCE(job_title, '')) = LOWER($2) OR LOWER(COALESCE(title, '')) = LOWER($2))
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1`,
+        [Number(companyId), cleanRole],
+      );
+      resolvedDriveId = roleMatchRes.rows[0]?.id ?? null;
+    } else {
+      const singleActiveRes = await db.query(
+        `SELECT id
+         FROM recruitment_drives
+         WHERE company_id = $1
+           AND LOWER(COALESCE(status, 'active')) = 'active'
+           AND COALESCE(frozen, false) = false
+         ORDER BY created_at DESC, id DESC
+         LIMIT 2`,
+        [Number(companyId)],
+      );
+      if (singleActiveRes.rows.length === 1) {
+        resolvedDriveId = singleActiveRes.rows[0].id;
+      }
+    }
   }
 
   if (!resolvedDriveId) return null;
@@ -276,6 +297,8 @@ export const nominateStudentService = async (data, executor = pool) => {
       companyId: Number(targetCompanyId),
       collegeId: Number(targetCollegeId),
       driveId: targetDriveId ? Number(targetDriveId) : null,
+      recruitmentDriveId: data.recruitment_drive_id || data.recruitmentDriveId || null,
+      isPlacementDrive: Boolean(placementDriveId),
       role: targetRole,
     });
 
@@ -503,6 +526,8 @@ export const bulkNominateStudentsService = async (data, executor = pool) => {
       companyId: Number(company_id),
       collegeId: Number(targetCollegeId),
       driveId: targetDriveId ? Number(targetDriveId) : null,
+      recruitmentDriveId: data.recruitment_drive_id || data.recruitmentDriveId || null,
+      isPlacementDrive: Boolean(placementDriveId),
       role,
     });
 

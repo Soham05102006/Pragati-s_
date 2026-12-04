@@ -13,6 +13,10 @@ export const getSkillReadiness = async () => unwrap(await api.get('/student/plac
 export const getSkillGaps = async () => unwrap(await api.get('/student/placement/skills/gaps'));
 export const getAnalytics = async () => unwrap(await api.get('/student/placement/analytics'));
 export const getRecommendations = async () => unwrap(await api.get('/student/placement/recommendations'));
+export const getAvailableDrives = async () => unwrap(await api.get('/student/placement/drives'));
+export const applyToDrive = async (driveId) => unwrap(await api.post(`/student/placement/drives/${driveId}/apply`));
+export const getOffers = async () => unwrap(await api.get('/student/placement/offers'));
+export const respondToOffer = async (offerId, decision) => unwrap(await api.patch(`/student/placement/offers/${offerId}/respond`, { decision }));
 
 export default {
   getPlacementDashboard,
@@ -26,4 +30,8 @@ export default {
   getSkillGaps,
   getAnalytics,
   getRecommendations,
+  getAvailableDrives,
+  applyToDrive,
+  getOffers,
+  respondToOffer,
 };

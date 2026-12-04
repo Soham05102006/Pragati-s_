@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { pool } from "../config/db.js";
+import { checkAccountAccessStatus } from "../utils/accountStatus.js";
 
 dotenv.config();
 
@@ -49,6 +50,22 @@ const authMiddleware = async (req, res, next) => {
     }
 
     req.user = decoded;
+
+    try {
+      const accessCheck = await checkAccountAccessStatus({
+        role: decoded.role,
+        userId: decoded.userPk ?? decoded.id ?? decoded.uid,
+        authUserId: decoded.authUserId ?? null,
+      });
+      if (!accessCheck.allowed) {
+        return res.status(accessCheck.statusCode).json({
+          success: false,
+          message: accessCheck.message,
+        });
+      }
+    } catch {
+      // Do not mask downstream DB failures as 401 Invalid token
+    }
 
     // Keep a lightweight activity timestamp for student notification digests.
     // Throttle writes via in-memory cache so authenticated traffic does not issue DB queries on every request.
@@ -114,6 +131,22 @@ export const optionalAuthMiddleware = async (req, res, next) => {
               decoded.userId = decoded.id ?? decoded.uid;
             }
             req.user = decoded;
+
+    try {
+      const accessCheck = await checkAccountAccessStatus({
+        role: decoded.role,
+        userId: decoded.userPk ?? decoded.id ?? decoded.uid,
+        authUserId: decoded.authUserId ?? null,
+      });
+      if (!accessCheck.allowed) {
+        return res.status(accessCheck.statusCode).json({
+          success: false,
+          message: accessCheck.message,
+        });
+      }
+    } catch {
+      // Do not mask downstream DB failures as 401 Invalid token
+    }
           }
         } catch (_) {
           // Token invalid/expired - strictly ensure unauthenticated

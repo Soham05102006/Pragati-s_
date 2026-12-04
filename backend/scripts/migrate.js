@@ -171,7 +171,8 @@ export const migrationFiles = [
   "076_reconcile_department_indexes_and_report_attribution.sql",
   "077_reconcile_post_075_report_attribution.sql",
   "078_harden_access_control_and_rls.sql",
-  "079_reconcile_assessments_and_runtime_schema.sql"
+  "079_reconcile_assessments_and_runtime_schema.sql",
+  "080_certificates_nullable_drive_id.sql"
 ];
 
 export function assertSafeCliMigrationTarget({

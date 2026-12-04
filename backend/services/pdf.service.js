@@ -55,7 +55,12 @@ export const generateCertificatePDF = async ({
 }) => {
   await fsp.mkdir(publicDir, { recursive: true });
 
-  const qrBuffer = await fetchQrCode(verifyUrl);
+  let qrBuffer = null;
+  try {
+    qrBuffer = await fetchQrCode(verifyUrl);
+  } catch (qrErr) {
+    console.warn("Certificate QR generation fell back to text box:", qrErr.message);
+  }
   const filename = `${String(verificationCode || "certificate").replace(/[^A-Za-z0-9-]/g, "_")}.pdf`;
   const filePath = path.join(publicDir, filename);
 
@@ -130,11 +135,23 @@ export const generateCertificatePDF = async ({
       const qrSize = 118;
       const qrX = pageWidth - 178;
       const qrY = pageHeight - 182;
-      doc.image(qrBuffer, qrX, qrY, { fit: [qrSize, qrSize] });
-      doc.font("Helvetica-Bold").fontSize(9).fillColor("#334155").text("SCAN TO VERIFY", qrX, qrY + qrSize + 8, {
-        width: qrSize,
-        align: "center",
-      });
+      if (qrBuffer) {
+        doc.image(qrBuffer, qrX, qrY, { fit: [qrSize, qrSize] });
+        doc.font("Helvetica-Bold").fontSize(9).fillColor("#334155").text("SCAN TO VERIFY", qrX, qrY + qrSize + 8, {
+          width: qrSize,
+          align: "center",
+        });
+      } else {
+        doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).strokeColor("#cbd5e1").stroke();
+        doc.font("Helvetica-Bold").fontSize(8.5).fillColor("#334155").text("VERIFY ONLINE", qrX + 8, qrY + 42, {
+          width: qrSize - 16,
+          align: "center",
+        });
+        doc.font("Helvetica").fontSize(8).fillColor("#64748b").text(verificationCode || "N/A", qrX + 8, qrY + 58, {
+          width: qrSize - 16,
+          align: "center",
+        });
+      }
 
       doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a").text("Verification Code", 75, pageHeight - 152, {
         width: 235,

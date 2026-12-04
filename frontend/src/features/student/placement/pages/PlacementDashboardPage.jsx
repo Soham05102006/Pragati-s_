@@ -3,8 +3,12 @@ import { BriefcaseBusiness, CalendarClock, CheckCircle2, Plus, RefreshCw, Target
 import StudentPageShell from '../../components/common/StudentPageShell';
 import StudentPageHeader from '../../components/common/StudentPageHeader';
 import {
+  applyToDrive,
   createApplication,
+  getAvailableDrives,
+  getOffers,
   getPlacementDashboard,
+  respondToOffer,
   updateApplicationStatus,
   withdrawApplication,
 } from '../services/placementService';
@@ -35,11 +39,15 @@ const emptyForm = { companyName: '', jobTitle: '', jobId: '', notes: '' };
 
 export default function PlacementDashboardPage() {
   const [dashboard, setDashboard] = useState(null);
+  const [drives, setDrives] = useState([]);
+  const [offers, setOffers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [actionId, setActionId] = useState(null);
+  const [driveActionId, setDriveActionId] = useState(null);
+  const [offerActionId, setOfferActionId] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -47,8 +55,14 @@ export default function PlacementDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const response = await getPlacementDashboard();
-      setDashboard(response?.data ?? response);
+      const [dashboardRes, drivesRes, offersRes] = await Promise.all([
+        getPlacementDashboard(),
+        getAvailableDrives().catch(() => ({ drives: [] })),
+        getOffers().catch(() => ({ offers: [] })),
+      ]);
+      setDashboard(dashboardRes?.data ?? dashboardRes);
+      setDrives(drivesRes?.drives || drivesRes?.data?.drives || []);
+      setOffers(offersRes?.offers || offersRes?.data?.offers || []);
     } catch (err) {
       setError(err?.response?.data?.message || err?.message || 'Unable to load placement data.');
     } finally {
@@ -118,6 +132,36 @@ export default function PlacementDashboardPage() {
     }
   };
 
+  const handleApplyToDrive = async (driveId) => {
+    setDriveActionId(driveId);
+    setError('');
+    setMessage('');
+    try {
+      await applyToDrive(driveId);
+      setMessage('Successfully applied to recruitment drive.');
+      await load();
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || 'Unable to apply to recruitment drive.');
+    } finally {
+      setDriveActionId(null);
+    }
+  };
+
+  const handleRespondToOffer = async (offerId, decision) => {
+    setOfferActionId(offerId);
+    setError('');
+    setMessage('');
+    try {
+      await respondToOffer(offerId, decision);
+      setMessage(`Offer ${decision.toLowerCase()} successfully.`);
+      await load();
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || 'Unable to respond to offer.');
+    } finally {
+      setOfferActionId(null);
+    }
+  };
+
   if (loading && !dashboard) {
     return (
       <StudentPageShell>
@@ -175,6 +219,112 @@ export default function PlacementDashboardPage() {
         <StatCard icon={<Target size={18} />} label="Shortlisted" value={stats.shortlisted || 0} hint={`${analytics?.conversionRates?.shortlistConversionRate || 0}% shortlist conversion`} />
         <StatCard icon={<CheckCircle2 size={18} />} label="Selected" value={stats.selected || 0} hint={`${analytics?.conversionRates?.selectionConversionRate || 0}% selection conversion`} />
         <StatCard icon={<CalendarClock size={18} />} label="Upcoming interviews" value={interviews.length} hint={`${dashboard?.interviewStatistics?.completed || 0} completed`} />
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Placement offers</h2>
+              <p className="mt-1 text-xs text-slate-500">Company offers issued to your profile.</p>
+            </div>
+            <span className="text-xs font-semibold text-slate-400">{offers.length} total</span>
+          </div>
+          {offers.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm text-slate-500">No placement offers received yet.</div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {offers.map((offer) => (
+                <div key={offer.offerId} className="px-5 py-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-slate-900">{offer.jobTitle}</h3>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                          offer.status === 'ACCEPTED'
+                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-100'
+                            : offer.status === 'DECLINED'
+                              ? 'bg-rose-50 text-rose-700 ring-rose-100'
+                              : 'bg-amber-50 text-amber-700 ring-amber-100'
+                        }`}>
+                          {offer.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600">{offer.companyName}{offer.package ? ` · ${offer.package}` : ''}</p>
+                      {offer.joiningDate && <p className="mt-1 text-xs text-slate-400">Joining: {offer.joiningDate}</p>}
+                    </div>
+                    {offer.status === 'PENDING' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={offerActionId === offer.offerId}
+                          onClick={() => handleRespondToOffer(offer.offerId, 'ACCEPTED')}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          Accept Offer
+                        </button>
+                        <button
+                          type="button"
+                          disabled={offerActionId === offer.offerId}
+                          onClick={() => handleRespondToOffer(offer.offerId, 'DECLINED')}
+                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Open recruitment drives</h2>
+              <p className="mt-1 text-xs text-slate-500">Active company drives you can apply to directly.</p>
+            </div>
+            <span className="text-xs font-semibold text-slate-400">{drives.length} active</span>
+          </div>
+          {drives.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm text-slate-500">No active recruitment drives available right now.</div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {drives.slice(0, 8).map((drive) => (
+                <div key={drive.driveId} className="px-5 py-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-slate-900">{drive.jobTitle}</h3>
+                        {drive.hasApplied && (
+                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-100">
+                            {drive.applicationStage || 'Applied'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {drive.companyName}{drive.salaryPackage ? ` · ${drive.salaryPackage}` : ''}{drive.location ? ` · ${drive.location}` : ''}
+                      </p>
+                      {drive.deadline && <p className="mt-1 text-xs text-slate-400">Deadline: {formatDate(drive.deadline)}</p>}
+                    </div>
+                    {!drive.hasApplied && (
+                      <button
+                        type="button"
+                        disabled={driveActionId === drive.driveId}
+                        onClick={() => handleApplyToDrive(drive.driveId)}
+                        className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {driveActionId === drive.driveId ? 'Applying…' : 'Apply Now'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">

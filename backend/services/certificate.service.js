@@ -638,8 +638,8 @@ export const issueCourseCertificate = async ({ studentId, trainingCourseId }) =>
          status, eligibility_status, course_completion,
          assessment_completion, project_completion
        ) VALUES (
-         $1, NULL, $2, $3, gen_random_uuid(), $4, 100, $5, $6, $7,
-         $8, $9, $10, NULL, $11, $10, $5, 'Issued', 'Eligible',
+         $1, NULL, $2, $3, gen_random_uuid(), $4, 100, $5::timestamptz, $6, $7,
+         $8, $9, $10, NULL, $11, $10, $5::date, 'Issued', 'Eligible',
          TRUE, FALSE, FALSE
        )
        ON CONFLICT (student_id, source_mentor_course_id)

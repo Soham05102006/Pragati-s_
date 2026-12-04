@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { pool } from '../config/db.js';
+import { checkAccountAccessStatus } from '../utils/accountStatus.js';
 
 // Protect routes
 export const protect = async (req, res, next) => {
@@ -34,6 +35,22 @@ export const protect = async (req, res, next) => {
     }
 
     const row = userRes.rows[0];
+    try {
+      const accessCheck = await checkAccountAccessStatus({
+        role: row.role,
+        userId: row.id,
+        authUserId: decoded.authUserId ?? null,
+      });
+      if (!accessCheck.allowed) {
+        return res.status(accessCheck.statusCode).json({
+          success: false,
+          error: accessCheck.message,
+          message: accessCheck.message,
+        });
+      }
+    } catch {
+      // Do not mask downstream DB failures as 401 Invalid token
+    }
     req.user = {
       ...decoded,
       id: row.id,

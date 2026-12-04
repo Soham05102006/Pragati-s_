@@ -9,6 +9,7 @@ import {
   verifyLoginOtp,
 } from "../services/twoFactor.service.js";
 import { sendTwoFactorCodeEmail } from "../services/mail.service.js";
+import { checkAccountAccessStatus } from "../utils/accountStatus.js";
 
 // Public self-registration must never mint privileged 'admin' accounts
 const ALLOWED_ROLES = ["student", "mentor", "college", "company"];
@@ -133,6 +134,18 @@ export const login = async (req, res) => {
     }
 
     const effectiveUserId = user.user_id || user.auth_user_id;
+
+    const accessCheck = await checkAccountAccessStatus({
+      role: user.role,
+      userId: effectiveUserId,
+      authUserId: user.auth_user_id,
+    });
+    if (!accessCheck.allowed) {
+      return res.status(accessCheck.statusCode).json({
+        success: false,
+        message: accessCheck.message,
+      });
+    }
 
     if (await isTwoFactorEnabled(user.user_id)) {
       try {
