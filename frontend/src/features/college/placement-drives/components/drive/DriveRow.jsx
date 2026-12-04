@@ -60,20 +60,24 @@ const DriveRow = ({ drive, onView, onEdit, onDelete, darkMode }) => {
           >
             <Eye size={16} />
           </button>
-          <button
-            onClick={() => onEdit(drive)}
-            className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-blue-400 hover:bg-blue-500/10' : 'text-gray-400 hover:text-blue-600 hover:bg-blue-50'}`}
-            title="Edit Drive"
-          >
-            <Edit2 size={16} />
-          </button>
-          <button
-            onClick={() => onDelete(drive.id)}
-            className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-red-400 hover:bg-red-500/10' : 'text-gray-400 hover:text-red-600 hover:bg-red-50'}`}
-            title="Delete Drive"
-          >
-            <Trash2 size={16} />
-          </button>
+          {!drive.isReadOnlyForCollege && (
+            <>
+              <button
+                onClick={() => onEdit(drive)}
+                className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-blue-400 hover:bg-blue-500/10' : 'text-gray-400 hover:text-blue-600 hover:bg-blue-50'}`}
+                title="Edit Drive"
+              >
+                <Edit2 size={16} />
+              </button>
+              <button
+                onClick={() => onDelete(drive.id)}
+                className={`p-1.5 rounded-lg transition-all ${darkMode ? 'text-gray-400 hover:text-red-400 hover:bg-red-500/10' : 'text-gray-400 hover:text-red-600 hover:bg-red-50'}`}
+                title="Delete Drive"
+              >
+                <Trash2 size={16} />
+              </button>
+            </>
+          )}
         </div>
       </td>
     </tr>

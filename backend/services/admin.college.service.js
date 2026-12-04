@@ -8,9 +8,8 @@ const notifyCollegeUser = async (collegeId, title, message) => {
         const res = await pool.query(
             `SELECT u.id AS user_id
              FROM colleges c
-             JOIN users u ON u.auth_user_id = c.user_id OR u.id = c.user_id
-             WHERE c.id = $1
-             ORDER BY CASE WHEN u.auth_user_id = c.user_id THEN 0 ELSE 1 END
+             JOIN users u ON u.auth_user_id = c.user_id
+             WHERE c.id = $1 AND LOWER(u.role) = 'college'
              LIMIT 1`,
             [collegeId]
         );

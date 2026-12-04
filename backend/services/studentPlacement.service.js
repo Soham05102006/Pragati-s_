@@ -61,6 +61,7 @@ export async function getPlacementDashboard(user) {
   );
 
   return {
+    applications,
     applicationStatistics: counts,
     interviewStatistics: interviewCounts,
     selectionRate: counts.total ? Math.round((counts.selected / counts.total) * 100) : 0,
@@ -73,9 +74,39 @@ export async function getPlacementDashboard(user) {
   };
 }
 
+const normalizeDriveStageToAppStatus = (stage, currentStage) => {
+  const raw = String(stage || currentStage || 'applied').trim().toLowerCase();
+  if (['selected', 'hired', 'offered'].includes(raw)) return 'SELECTED';
+  if (['rejected', 'declined'].includes(raw)) return 'REJECTED';
+  if (raw === 'withdrawn') return 'WITHDRAWN';
+  if (['hr_interview', 'hr'].includes(raw)) return 'HR_INTERVIEW';
+  if (['interview', 'interviews', 'technical_interview'].includes(raw)) return 'TECHNICAL_INTERVIEW';
+  if (['assessment', 'training'].includes(raw)) return 'ASSESSMENT';
+  if (['shortlisted', 'shortlist'].includes(raw)) return 'SHORTLISTED';
+  return 'APPLIED';
+};
+
+const sdpApplicationDto = (row) => ({
+  applicationId: `sdp_${row.id}`,
+  driveProgressId: Number(row.id),
+  driveId: Number(row.drive_id),
+  companyName: row.company_name,
+  jobTitle: row.job_title,
+  jobId: `DRIVE-${row.drive_id}`,
+  status: normalizeDriveStageToAppStatus(row.stage, row.current_stage),
+  appliedDate: row.created_at,
+  notes: row.stage ? `Drive stage: ${row.stage}` : null,
+  history: [],
+  source: 'recruitment_drive',
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
 export async function getApplications(studentId, filters = {}) {
   const values = [Number(studentId)];
   const clauses = ['student_id = $1'];
+  let filterStatus = null;
+  let searchTerm = null;
 
   if (filters.status) {
     const status = String(filters.status).toUpperCase();
@@ -84,24 +115,53 @@ export async function getApplications(studentId, filters = {}) {
       error.statusCode = 400;
       throw error;
     }
+    filterStatus = status;
     values.push(status);
     clauses.push(`status = $${values.length}`);
   }
 
   if (filters.search) {
-    values.push(`%${String(filters.search).trim()}%`);
+    searchTerm = String(filters.search).trim().toLowerCase();
+    values.push(`%${searchTerm}%`);
     clauses.push(`(company_name ILIKE $${values.length} OR job_title ILIKE $${values.length})`);
   }
 
-  const result = await pool.query(
-    `SELECT id, company_name, job_title, job_id, status, applied_date, notes, history, created_at, updated_at
-     FROM job_applications
-     WHERE ${clauses.join(' AND ')}
-     ORDER BY created_at DESC, id DESC`,
-    values,
-  );
+  const [jobAppsRes, sdpRes] = await Promise.all([
+    pool.query(
+      `SELECT id, company_name, job_title, job_id, status, applied_date, notes, history, created_at, updated_at
+       FROM job_applications
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY created_at DESC, id DESC`,
+      values,
+    ),
+    pool.query(
+      `SELECT sdp.id, sdp.drive_id, sdp.stage, sdp.current_stage, sdp.created_at, sdp.updated_at,
+              COALESCE(c.name, 'Company') AS company_name,
+              COALESCE(rd.job_title, rd.title, 'Recruitment Drive') AS job_title
+       FROM student_drive_progress sdp
+       JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+       LEFT JOIN companies c ON c.id = COALESCE(sdp.company_id, rd.company_id)
+       WHERE sdp.student_id = $1
+       ORDER BY sdp.created_at DESC, sdp.id DESC`,
+      [Number(studentId)],
+    ),
+  ]);
 
-  return result.rows.map(applicationDto);
+  let sdpApps = sdpRes.rows.map(sdpApplicationDto);
+  if (filterStatus) {
+    sdpApps = sdpApps.filter((a) => a.status === filterStatus);
+  }
+  if (searchTerm) {
+    sdpApps = sdpApps.filter(
+      (a) =>
+        a.companyName.toLowerCase().includes(searchTerm) ||
+        a.jobTitle.toLowerCase().includes(searchTerm),
+    );
+  }
+
+  return [...sdpApps, ...jobAppsRes.rows.map(applicationDto)].sort(
+    (a, b) => new Date(b.appliedDate || b.createdAt).getTime() - new Date(a.appliedDate || a.createdAt).getTime(),
+  );
 }
 
 export async function getApplicationById(studentId, applicationId) {
@@ -214,25 +274,44 @@ export async function withdrawApplication(studentId, applicationId) {
 export async function getPlacementInterviews(studentId, filters = {}) {
   const params = [Number(studentId)];
   let statusClause = '';
+  let normalizedFilterStatus = null;
   if (filters.status && String(filters.status).toLowerCase() !== 'all') {
-    params.push(String(filters.status).toUpperCase());
+    normalizedFilterStatus = String(filters.status).toUpperCase();
+    params.push(normalizedFilterStatus);
     statusClause = `AND status = $${params.length}`;
   }
 
-  const result = await pool.query(
-    `SELECT id, application_id, company_name, job_title, date_time, location, type, status, feedback, score,
-            created_at, updated_at
-     FROM placement_interviews
-     WHERE student_id = $1 ${statusClause}
-     ORDER BY date_time ASC, id ASC`,
-    params,
-  );
+  const [placementRes, companyRes] = await Promise.all([
+    pool.query(
+      `SELECT id, application_id, company_name, job_title, date_time, location, type, status, feedback, score,
+              created_at, updated_at
+       FROM placement_interviews
+       WHERE student_id = $1 ${statusClause}
+       ORDER BY date_time ASC, id ASC`,
+      params,
+    ),
+    pool.query(
+      `SELECT i.id, i.application_id, COALESCE(c.name, 'Company') AS company_name,
+              COALESCE(rd.job_title, rd.title, i.title, 'Interview') AS job_title,
+              i.scheduled_at AS date_time, i.meeting_link AS location,
+              COALESCE(i.interview_type, 'Technical') AS type,
+              UPPER(COALESCE(i.status, 'SCHEDULED')) AS status,
+              i.feedback, NULL::numeric AS score, i.created_at, i.updated_at
+       FROM interviews i
+       LEFT JOIN student_drive_progress sdp ON sdp.id = i.application_id
+       LEFT JOIN recruitment_drives rd ON rd.id = COALESCE(i.drive_id, sdp.drive_id)
+       LEFT JOIN companies c ON c.id = rd.company_id
+       WHERE COALESCE(i.student_id, sdp.student_id) = $1
+       ORDER BY i.scheduled_at ASC NULLS LAST, i.id ASC`,
+      [Number(studentId)],
+    ),
+  ]);
 
-  return result.rows.map((row) => {
+  const mapRow = (row, prefix = '') => {
     const dateTime = new Date(row.date_time);
     const joinableAt = new Date(dateTime.getTime() - 15 * 60 * 1000);
     return {
-      interviewId: Number(row.id),
+      interviewId: prefix ? `${prefix}${row.id}` : Number(row.id),
       applicationId: row.application_id ? Number(row.application_id) : null,
       companyName: row.company_name,
       jobTitle: row.job_title,
@@ -243,11 +322,17 @@ export async function getPlacementInterviews(studentId, filters = {}) {
       feedback: row.feedback,
       score: row.score == null ? null : Number(row.score),
       joinable: Date.now() >= joinableAt.getTime() && Date.now() <= dateTime.getTime() + 2 * 60 * 60 * 1000 && row.status !== 'CANCELLED',
-      joinableAt: joinableAt.toISOString(),
+      joinableAt: Number.isNaN(joinableAt.getTime()) ? null : joinableAt.toISOString(),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
-  });
+  };
+
+  let companyInterviews = companyRes.rows.map((r) => mapRow(r, 'int_'));
+  if (normalizedFilterStatus) {
+    companyInterviews = companyInterviews.filter((i) => i.status === normalizedFilterStatus);
+  }
+  return [...companyInterviews, ...placementRes.rows.map((r) => mapRow(r))];
 }
 
 export async function getSkillReadiness(studentId) {
@@ -294,23 +379,9 @@ export async function getCareerRecommendations(studentId) {
 }
 
 export async function getPlacementAnalytics(studentId) {
-  const [applications, interviews, skillSummary] = await Promise.all([
-    pool.query(
-      `SELECT COUNT(*)::int AS total,
-              COUNT(*) FILTER (WHERE status = 'SHORTLISTED')::int AS shortlisted,
-              COUNT(*) FILTER (WHERE status = 'SELECTED')::int AS selected,
-              COUNT(*) FILTER (WHERE status = 'REJECTED')::int AS rejected,
-              COUNT(*) FILTER (WHERE status = 'WITHDRAWN')::int AS withdrawn
-       FROM job_applications WHERE student_id = $1`,
-      [Number(studentId)],
-    ),
-    pool.query(
-      `SELECT COUNT(*)::int AS total,
-              COUNT(*) FILTER (WHERE status = 'COMPLETED')::int AS completed,
-              COUNT(*) FILTER (WHERE status = 'SCHEDULED')::int AS scheduled
-       FROM placement_interviews WHERE student_id = $1`,
-      [Number(studentId)],
-    ),
+  const [allApplications, allInterviews, skillSummary] = await Promise.all([
+    getApplications(studentId),
+    getPlacementInterviews(studentId),
     pool.query(
       `SELECT COALESCE(AVG(current_score),0)::numeric AS average_score,
               COUNT(*) FILTER (WHERE current_score < target_score)::int AS gaps
@@ -319,8 +390,26 @@ export async function getPlacementAnalytics(studentId) {
     ),
   ]);
 
-  const apps = applications.rows[0];
-  const rounds = interviews.rows[0];
+  const apps = allApplications.reduce(
+    (acc, a) => {
+      acc.total += 1;
+      if (['SHORTLISTED', 'ASSESSMENT', 'TECHNICAL_INTERVIEW', 'HR_INTERVIEW', 'SELECTED'].includes(a.status)) acc.shortlisted += 1;
+      if (a.status === 'SELECTED') acc.selected += 1;
+      if (a.status === 'REJECTED') acc.rejected += 1;
+      if (a.status === 'WITHDRAWN') acc.withdrawn += 1;
+      return acc;
+    },
+    { total: 0, shortlisted: 0, selected: 0, rejected: 0, withdrawn: 0 },
+  );
+  const rounds = allInterviews.reduce(
+    (acc, i) => {
+      acc.total += 1;
+      if (i.status === 'COMPLETED') acc.completed += 1;
+      if (['SCHEDULED', 'CONFIRMED', 'INVITED'].includes(i.status)) acc.scheduled += 1;
+      return acc;
+    },
+    { total: 0, completed: 0, scheduled: 0 },
+  );
   const skills = skillSummary.rows[0];
   return {
     applications: {

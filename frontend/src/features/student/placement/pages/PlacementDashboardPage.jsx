@@ -348,10 +348,12 @@ export default function PlacementDashboardPage() {
                       <p className="mt-1 text-sm text-slate-600">{application.companyName}</p>
                       <p className="mt-1 text-xs text-slate-400">Applied {formatDate(application.appliedDate)}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {application.status === 'APPLIED' && <button type="button" disabled={actionId === application.applicationId} onClick={() => changeStatus(application.applicationId, 'SHORTLISTED')} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Mark shortlisted</button>}
-                      {!['SELECTED', 'REJECTED', 'WITHDRAWN'].includes(application.status) && <button type="button" disabled={actionId === application.applicationId} onClick={() => withdraw(application.applicationId)} className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">Withdraw</button>}
-                    </div>
+                    {application.source !== 'recruitment_drive' && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {application.status === 'APPLIED' && <button type="button" disabled={actionId === application.applicationId} onClick={() => changeStatus(application.applicationId, 'SHORTLISTED')} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Mark shortlisted</button>}
+                        {!['SELECTED', 'REJECTED', 'WITHDRAWN'].includes(application.status) && <button type="button" disabled={actionId === application.applicationId} onClick={() => withdraw(application.applicationId)} className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">Withdraw</button>}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

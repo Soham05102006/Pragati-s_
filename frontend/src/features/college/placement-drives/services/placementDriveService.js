@@ -33,6 +33,10 @@ const normalizeDrive = (drive) => {
 
   return {
     id: drive.id,
+    driveSource: drive.driveSource || "placement_drive",
+    recruitmentDriveId: drive.recruitmentDriveId || null,
+    companyId: drive.companyId || null,
+    isReadOnlyForCollege: Boolean(drive.isReadOnlyForCollege),
     company: drive.company || "",
     role: drive.role || "",
     package: drive.package || "",
