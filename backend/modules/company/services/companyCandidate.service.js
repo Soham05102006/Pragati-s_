@@ -172,10 +172,13 @@ const updateCandidateProfile = async (candidateId, companyId, fields) => {
     await client.query('BEGIN');
 
     const candidateResult = await client.query(
-      `SELECT student_id
-       FROM student_drive_progress
-       WHERE id = $1 AND company_id = $2
-       FOR UPDATE`,
+      `SELECT sdp.id, sdp.student_id, sdp.assessment_score,
+              s.name AS student_name, c.name AS college_name
+       FROM student_drive_progress sdp
+       JOIN students s ON s.id = sdp.student_id
+       LEFT JOIN colleges c ON c.id = s.college_id
+       WHERE sdp.id = $1 AND sdp.company_id = $2
+       FOR UPDATE OF sdp`,
       [candidateId, companyId]
     );
 
@@ -184,45 +187,40 @@ const updateCandidateProfile = async (candidateId, companyId, fields) => {
       return null;
     }
 
-    const studentId = candidateResult.rows[0].student_id;
+    const existing = candidateResult.rows[0];
 
-    let collegeId = null;
-
-    if (fields.college !== undefined) {
-      const collegeResult = await client.query(
-        `SELECT id FROM colleges WHERE name ILIKE $1 LIMIT 1`,
-        [fields.college.trim()]
-      );
-
-      if (!collegeResult.rows.length) {
-        throw new Error('College not found. Please enter an existing college name.');
-      }
-
-      collegeId = collegeResult.rows[0].id;
+    if (
+      (fields.name !== undefined &&
+        fields.name.trim() !== (existing.student_name || '').trim()) ||
+      (fields.college !== undefined &&
+        fields.college.trim().toLowerCase() !== (existing.college_name || '').trim().toLowerCase())
+    ) {
+      const err = new Error('Company users cannot modify student or college academic identity fields');
+      err.statusCode = 403;
+      throw err;
     }
 
-    await client.query(
-      `UPDATE students
-       SET name = COALESCE($1, name),
-           college_id = COALESCE($2, college_id)
-       WHERE id = $3`,
-      [fields.name ?? null, collegeId, studentId]
-    );
-
-    await client.query(
-      `UPDATE student_drive_progress
-       SET college_id = COALESCE($1, college_id),
-           assessment_score = COALESCE($2, assessment_score),
-           updated_at = NOW()
-       WHERE id = $3 AND company_id = $4`,
-      [collegeId, fields.score ?? null, candidateId, companyId]
-    );
-
-    await syncNominationStage(client, [candidate.student_id], companyId, newStage);
+    let updatedScore = existing.assessment_score;
+    if (fields.score !== undefined) {
+      const scoreResult = await client.query(
+        `UPDATE student_drive_progress
+         SET assessment_score = $1,
+             updated_at = NOW()
+         WHERE id = $2 AND company_id = $3
+         RETURNING assessment_score`,
+        [fields.score, candidateId, companyId]
+      );
+      updatedScore = scoreResult.rows[0]?.assessment_score ?? fields.score;
+    }
 
     await client.query('COMMIT');
 
-    return { id: candidateId, name: fields.name, college: fields.college, score: fields.score };
+    return {
+      id: candidateId,
+      name: existing.student_name,
+      college: existing.college_name,
+      score: updatedScore,
+    };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

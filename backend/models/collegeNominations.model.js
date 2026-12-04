@@ -35,10 +35,29 @@ export const getAllNominations = async ({ status, company_id, drive_id, college_
     params.push(company_id);
   }
 
-    if (drive_id) {
-    idx++;
-    params.push(Number(drive_id));
-    conditions.push(`n.drive_id = $${idx}`);
+  if (drive_id) {
+    const rawDrive = String(drive_id).trim();
+    if (rawDrive.startsWith('rec_')) {
+      const recDriveId = Number(rawDrive.slice(4));
+      if (!Number.isInteger(recDriveId) || recDriveId <= 0) {
+        const error = new Error('Invalid recruitment drive ID');
+        error.statusCode = 400;
+        throw error;
+      }
+      idx++;
+      params.push(recDriveId);
+      conditions.push(`EXISTS (SELECT 1 FROM student_drive_progress sdp WHERE sdp.student_id = n.student_id AND sdp.drive_id = $${idx})`);
+    } else {
+      const parsedDriveId = Number(rawDrive);
+      if (!Number.isInteger(parsedDriveId) || parsedDriveId <= 0) {
+        const error = new Error('Invalid drive ID');
+        error.statusCode = 400;
+        throw error;
+      }
+      idx++;
+      params.push(parsedDriveId);
+      conditions.push(`n.drive_id = $${idx}`);
+    }
   }
 
   const whereClause = `WHERE ${conditions.join(' AND ')}`;

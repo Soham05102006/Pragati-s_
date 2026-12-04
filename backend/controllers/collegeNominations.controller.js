@@ -111,7 +111,7 @@ export const bulkNominateStudents = async (req, res, next) => {
       company_name: companyName || company_name,
       drive_id: isRecruitmentDrive ? null : rawDriveId,
       recruitment_drive_id: isRecruitmentDrive ? Number(rawDriveId.slice(4)) : (req.body?.recruitment_drive_id || req.body?.recruitmentDriveId || null),
-      driveId: driveId || drive_id,
+      driveId: isRecruitmentDrive ? null : rawDriveId,
       role,
       package: pkg,
       nominated_by: req.user?.authUserId || req.user?.id || 1,

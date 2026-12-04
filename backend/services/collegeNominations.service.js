@@ -451,7 +451,16 @@ export const bulkNominateStudentsService = async (data, executor = pool) => {
     }
   }
 
-  const targetDriveId = drive_id || driveId;
+  const targetDriveId =
+    typeof (drive_id || driveId) === 'string' && String(drive_id || driveId).startsWith('rec_')
+      ? null
+      : (drive_id || driveId);
+  const targetRecruitmentDriveId =
+    data.recruitment_drive_id ||
+    data.recruitmentDriveId ||
+    (typeof (drive_id || driveId) === 'string' && String(drive_id || driveId).startsWith('rec_')
+      ? Number(String(drive_id || driveId).slice(4))
+      : null);
 
   // Resolve drive info if drive is selected
   if (targetDriveId) {
@@ -465,6 +474,21 @@ export const bulkNominateStudentsService = async (data, executor = pool) => {
       if (!role) role = drive.role;
       if (!pkg) pkg = drive.package;
       if (!company_id) company_id = drive.id;
+    }
+  } else if (targetRecruitmentDriveId) {
+    const recDriveRes = await executor.query(
+      `SELECT rd.id, rd.company_id, COALESCE(NULLIF(TRIM(rd.job_title), ''), rd.title) AS role, rd.salary_package AS package, c.name AS company_name
+       FROM recruitment_drives rd
+       LEFT JOIN companies c ON c.id = rd.company_id
+       WHERE rd.id = $1`,
+      [targetRecruitmentDriveId]
+    );
+    if (recDriveRes.rows.length > 0) {
+      const recDrive = recDriveRes.rows[0];
+      if (!company_id) company_id = recDrive.company_id;
+      if (!company_name) company_name = recDrive.company_name;
+      if (!role) role = recDrive.role;
+      if (!pkg) pkg = recDrive.package;
     }
   }
 
@@ -526,7 +550,7 @@ export const bulkNominateStudentsService = async (data, executor = pool) => {
       companyId: Number(company_id),
       collegeId: Number(targetCollegeId),
       driveId: targetDriveId ? Number(targetDriveId) : null,
-      recruitmentDriveId: data.recruitment_drive_id || data.recruitmentDriveId || null,
+      recruitmentDriveId: targetRecruitmentDriveId,
       isPlacementDrive: Boolean(placementDriveId),
       role,
     });

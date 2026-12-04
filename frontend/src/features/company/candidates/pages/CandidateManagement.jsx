@@ -598,8 +598,6 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
       return;
     }
     onSave({
-      name: form.name.trim(),
-      college: form.college.trim(),
       score: form.score === '' ? null : Number(form.score),
       status: form.status,
     });
@@ -629,39 +627,30 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
 
         {/* Fields */}
         <div className="p-8 space-y-5">
-          {/* Candidate Name */}
+          {/* Candidate Name (read only) */}
           <div>
             <label className={labelBase}>
-              Candidate Name <span className="text-red-500">*</span>
+              Candidate Name
             </label>
             <input
               type="text"
               value={form.name}
-              onChange={(e) => handleChange('name', e.target.value)}
-              className={`${inputBase} ${
-                errors.name
-                  ? 'border-red-400 bg-red-50 dark:bg-red-950/30'
-                  : 'border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800'
-              }`}
+              readOnly
+              className={`${inputBase} cursor-not-allowed border-gray-200 dark:border-slate-600 bg-gray-100 dark:bg-slate-900/60`}
               placeholder="e.g. Rahul Patil"
             />
-            {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
           </div>
 
-          {/* College */}
+          {/* College (read only) */}
           <div>
             <label className={labelBase}>
-              College <span className="text-red-500">*</span>
+              College
             </label>
             <input
               type="text"
               value={form.college || ''}
-              onChange={(e) => handleChange('college', e.target.value)}
-              className={`${inputBase} ${
-                errors.college
-                  ? 'border-red-400 bg-red-50 dark:bg-red-950/30'
-                  : 'border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800'
-              }`}
+              readOnly
+              className={`${inputBase} cursor-not-allowed border-gray-200 dark:border-slate-600 bg-gray-100 dark:bg-slate-900/60`}
               placeholder="e.g. IIT Bombay"
             />
           </div>

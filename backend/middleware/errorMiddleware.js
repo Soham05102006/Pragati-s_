@@ -28,6 +28,13 @@ const errorMiddleware = (err, req, res, next) => {
     });
   }
 
+  if (err?.code === "23514") {
+    return res.status(409).json({
+      success: false,
+      message: err.message || "Constraint violation",
+    });
+  }
+
   return res.status(err?.statusCode || err?.status || 500).json({
     success: false,
     message: err?.message || "Internal Server Error",

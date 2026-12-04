@@ -17,13 +17,37 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
   let idx = 2;
 
   let conditions = [
-    `placement_status != 'Placed'`,
-    `college_id = $2`,
+    `students.placement_status != 'Placed'`,
+    `students.college_id = $2`,
   ];
 
+  let parsedPlacementDriveId = null;
+  let parsedRecruitmentDriveId = null;
+
   if (driveId) {
+    const rawDrive = String(driveId).trim();
+    if (rawDrive.startsWith('rec_')) {
+      const recId = Number(rawDrive.slice(4));
+      if (!Number.isInteger(recId) || recId <= 0) {
+        const error = new Error('Invalid recruitment drive ID');
+        error.statusCode = 400;
+        throw error;
+      }
+      parsedRecruitmentDriveId = recId;
+    } else {
+      const numId = Number(rawDrive);
+      if (!Number.isInteger(numId) || numId <= 0) {
+        const error = new Error('Invalid drive ID');
+        error.statusCode = 400;
+        throw error;
+      }
+      parsedPlacementDriveId = numId;
+    }
+  }
+
+  if (parsedPlacementDriveId) {
     idx++;
-    params.push(driveId);
+    params.push(parsedPlacementDriveId);
     const driveIdx = idx;
     conditions.push(`
       cgpa >= (
@@ -80,8 +104,8 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
       )
     `);
   } else {
-    conditions.push(`cgpa >= $1`);
-    conditions.push(`id NOT IN (
+    conditions.push(`students.cgpa >= $1`);
+    conditions.push(`students.id NOT IN (
       SELECT student_id 
       FROM student_nominations
       WHERE status NOT IN ('Rejected', 'Withdrawn')
@@ -112,13 +136,21 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
 
   // Data query
   const dataParams = [...params, limit, offset];
+  const limitIdx = dataParams.length - 1;
+  const offsetIdx = dataParams.length;
   let joinClause = '';
   let alreadyNominatedSelect = 'false AS already_nominated';
 
-  if (driveId) {
-    const driveParamIdx = params.indexOf(driveId) + 1;
+  if (parsedPlacementDriveId) {
+    const driveParamIdx = params.indexOf(parsedPlacementDriveId) + 1;
     alreadyNominatedSelect = `CASE WHEN dn.id IS NOT NULL THEN true ELSE false END AS already_nominated`;
     joinClause = `LEFT JOIN drive_nominations dn ON dn.student_id = students.id AND dn.drive_id = $${driveParamIdx}`;
+  } else if (parsedRecruitmentDriveId) {
+    // Push recruitment drive ID into dataParams only so countResult ($1, $2, ...) stays unaffected
+    const recParamIdx = dataParams.length + 1;
+    dataParams.push(parsedRecruitmentDriveId);
+    alreadyNominatedSelect = `CASE WHEN sdp.id IS NOT NULL THEN true ELSE false END AS already_nominated`;
+    joinClause = `LEFT JOIN student_drive_progress sdp ON sdp.student_id = students.id AND sdp.drive_id = $${recParamIdx}`;
   }
 
   const result = await pool.query(
@@ -127,8 +159,8 @@ export const getEligibleStudents = async ({ department, batch, collegeId, driveI
      ${joinClause}
      ${whereClause}
      ORDER BY students.cgpa DESC
-     LIMIT $${dataParams.length - 1}
-     OFFSET $${dataParams.length}`,
+     LIMIT $${limitIdx}
+     OFFSET $${offsetIdx}`,
     dataParams
   );
 

@@ -348,12 +348,32 @@ const updateCandidate = async (req, res, next) => {
     }
 
     const candidateId = parseInt(req.params.id, 10);
-    const { name, college, score } = req.body;
+    const {
+      name,
+      college,
+      score,
+      department_id,
+      departmentId,
+      college_id,
+      collegeId,
+    } = req.body;
 
     if (!Number.isInteger(candidateId) || candidateId <= 0) {
       return res.status(400).json({
         success: false,
         error: 'Valid candidate ID is required'
+      });
+    }
+
+    if (
+      department_id !== undefined ||
+      departmentId !== undefined ||
+      college_id !== undefined ||
+      collegeId !== undefined
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Company users cannot modify college-owned academic identity fields'
       });
     }
 
