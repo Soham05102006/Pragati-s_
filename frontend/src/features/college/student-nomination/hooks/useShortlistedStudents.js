@@ -14,23 +14,38 @@ export const shortlistQueryKeys = {
 };
 
 // ─── Normalizer Helper ──────────────────────────────────────────────────────
-const normaliseShortlisted = (s) => ({
-  ...s,
-  id: s.id,
-  student_id: s.student_id || s.studentId,
-  name: s.name || `${s.first_name || ""} ${s.last_name || ""}`.trim() || "—",
-  enrollmentNo: s.enrollment_no || s.enrollmentNo || "—",
-  company: s.company_name || s.company || "—",
-  status: (s.status || (s.selected ? "SELECTED" : "SHORTLISTED")).toUpperCase(),
-  timeline: {
-    shortlisted: s.shortlisted_date
-      ? new Date(s.shortlisted_date).toLocaleDateString("en-IN")
-      : "—",
-    selected: s.selected_date
-      ? new Date(s.selected_date).toLocaleDateString("en-IN")
-      : s.selectedDate || "—",
-  },
-});
+const normaliseShortlisted = (s) => {
+  const rawShortlistDate =
+    s.shortlist_date || s.shortlisted_date || s.shortlistedDate || s.created_at;
+  const isSelectedStatus = String(s.status || "").toLowerCase() === "selected" || Boolean(s.selected);
+  const rawSelectedDate =
+    s.selected_date || s.selectedDate || (isSelectedStatus ? s.updated_at : null);
+
+  return {
+    ...s,
+    id: s.id,
+    student_id: s.student_id || s.studentId,
+    name:
+      s.student_name ||
+      s.name ||
+      `${s.first_name || ""} ${s.last_name || ""}`.trim() ||
+      "—",
+    enrollmentNo: s.enrollment_no || s.enrollmentNo || "—",
+    company: s.company_name || s.company || "—",
+    role: s.role || s.job_title || s.drive_title || "—",
+    package: s.package || s.ctc || null,
+    drive_id: s.recruitment_drive_id || s.drive_id || null,
+    status: (s.status || (s.selected ? "SELECTED" : "SHORTLISTED")).toUpperCase(),
+    timeline: {
+      shortlisted: rawShortlistDate
+        ? new Date(rawShortlistDate).toLocaleDateString("en-IN")
+        : "—",
+      selected: rawSelectedDate
+        ? new Date(rawSelectedDate).toLocaleDateString("en-IN")
+        : "—",
+    },
+  };
+};
 
 /**
  * React Query Custom Hook for Shortlisted Students Management
@@ -88,7 +103,7 @@ const useShortlistedStudents = (queryParams = {}) => {
    */
   const markStudentSelected = async (studentId) => {
     const studentList = shortlistQuery.data?.data || [];
-    const student = studentList.find((s) => s.id === studentId);
+    const student = studentList.find((s) => String(s.id) === String(studentId));
 
     const validation = validateShortlist(student);
     if (!validation.isValid) return validation;
@@ -158,9 +173,11 @@ const useShortlistedStudents = (queryParams = {}) => {
     // Action Methods
     markStudentSelected,
     removeShortlist,
+    removeStudentFromShortlist: removeShortlist,
 
     // Manual Cache Invalidation Callback
     refreshData: invalidateShortlistQueries,
+    refreshShortlists: invalidateShortlistQueries,
   };
 };
 

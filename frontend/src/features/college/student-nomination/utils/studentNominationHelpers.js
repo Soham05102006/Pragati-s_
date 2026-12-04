@@ -79,7 +79,15 @@ export const formatDate = (date) => {
 
 export const formatPackage = (pkg) => {
   if (pkg === undefined || pkg === null || pkg === "") return "--";
-  return `₹${pkg} LPA`;
+  const raw = String(pkg).trim();
+  if (!raw) return "--";
+  if (["not specified", "tbd", "--", "n/a"].includes(raw.toLowerCase())) {
+    return raw;
+  }
+  if (/lpa/i.test(raw)) {
+    return raw.startsWith("₹") ? raw : `₹${raw}`;
+  }
+  return raw.startsWith("₹") ? `${raw} LPA` : `₹${raw} LPA`;
 };
 
 /* =====================================

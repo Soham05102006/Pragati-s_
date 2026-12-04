@@ -24,14 +24,18 @@ export const nominateStudent = async (req, res, next) => {
   try {
     const collegeId = await requireCollegeId(req.user);
     const rawDriveId = req.body.drive_id || req.body.driveId;
-    const isRecruitmentDrive = typeof rawDriveId === 'string' && rawDriveId.startsWith('rec_');
+    const isRecruitmentDrive = typeof rawDriveId === 'string' && rawDriveId.trim().startsWith('rec_');
+    const rawCompanyId = req.body.company_id ?? req.body.companyId;
+    const parsedCompanyId = Number(rawCompanyId);
     const body = {
       ...req.body,
       student_id: req.body.student_id || req.body.studentId,
-      company_id: req.body.company_id || req.body.companyId,
+      company_id: Number.isInteger(parsedCompanyId) && parsedCompanyId > 0 ? parsedCompanyId : null,
       company_name: req.body.company_name || req.body.companyName || req.body.company,
       drive_id: isRecruitmentDrive ? null : rawDriveId,
-      recruitment_drive_id: isRecruitmentDrive ? Number(rawDriveId.slice(4)) : (req.body.recruitment_drive_id || req.body.recruitmentDriveId || null),
+      recruitment_drive_id: isRecruitmentDrive
+        ? Number(rawDriveId.trim().slice(4))
+        : (req.body.recruitment_drive_id || req.body.recruitmentDriveId || null),
     };
     const { isValid, errors } = validateNomination(body);
     if (!isValid) return errorResponse(res, 'Validation failed', 400, errors);

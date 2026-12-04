@@ -114,17 +114,30 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
   // ─── 3. Single / Bulk Nominate Mutation ──────────────────────────────────
   const nominateStudentMutation = useMutation({
     mutationFn: async (studentData) => {
+      const rawCompanyId = studentData.company_id ?? studentData.companyId;
+      const parsedCompanyId = Number(rawCompanyId);
+      const validCompanyId =
+        Number.isInteger(parsedCompanyId) && parsedCompanyId > 0 ? parsedCompanyId : undefined;
+
+      const rawDriveId = selectedDriveId || studentData.driveId || studentData.drive_id;
+      const normalizedDriveId =
+        rawDriveId !== undefined && rawDriveId !== null && String(rawDriveId).trim() !== ""
+          ? String(rawDriveId).trim().startsWith("rec_")
+            ? String(rawDriveId).trim()
+            : Number(rawDriveId) || undefined
+          : undefined;
+
       const payload = {
         studentId: Number(studentData.student_id || studentData.studentId),
         student_id: Number(studentData.student_id || studentData.studentId),
-        companyId: Number(studentData.company_id || studentData.companyId),
-        company_id: Number(studentData.company_id || studentData.companyId),
+        ...(validCompanyId ? { companyId: validCompanyId, company_id: validCompanyId } : {}),
         companyName: studentData.company_name || studentData.companyName || studentData.company,
         company_name: studentData.company_name || studentData.companyName || studentData.company,
         role: studentData.role,
         package: studentData.package,
-        driveId: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
-        drive_id: Number(selectedDriveId || studentData.driveId || studentData.drive_id) || undefined,
+        ...(normalizedDriveId !== undefined
+          ? { driveId: normalizedDriveId, drive_id: normalizedDriveId }
+          : {}),
         minCgpa: studentData.minCgpa ? Number(studentData.minCgpa) : undefined,
         remarks: studentData.remarks || "",
       };
@@ -177,7 +190,12 @@ const useStudentNomination = (selectedDriveId = null, queryParams = {}) => {
     const targetStudentId = studentData.student_id || studentData.studentId;
     const duplicate = validateDuplicateNomination(
       targetStudentId,
-      nominatedQuery.data?.data || []
+      nominatedQuery.data?.data || [],
+      {
+        companyId: studentData.company_id || studentData.companyId || null,
+        companyName: studentData.company_name || studentData.companyName || studentData.company || "",
+        driveId: selectedDriveId || studentData.driveId || studentData.drive_id || null,
+      }
     );
 
     if (duplicate.isDuplicate) {

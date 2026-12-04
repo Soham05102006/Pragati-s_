@@ -2,7 +2,7 @@
       PACKAGE VALIDATION
 ===================================== */
 
-export const validatePackage = (packageValue) => {
+export const validatePackage = (packageValue, { allowUnspecified = false } = {}) => {
   if (
     packageValue === undefined ||
     packageValue === null ||
@@ -11,7 +11,13 @@ export const validatePackage = (packageValue) => {
     return "Package is required.";
   }
 
-  const value = Number(packageValue);
+  const normalized = String(packageValue).trim().toLowerCase();
+  if (allowUnspecified && (normalized === "not specified" || normalized === "tbd")) {
+    return "";
+  }
+
+  const numericStr = String(packageValue).replace(/[^0-9.]/g, "");
+  const value = numericStr ? parseFloat(numericStr) : Number.NaN;
 
   if (Number.isNaN(value)) {
     return "Package must be a valid number.";
@@ -40,27 +46,34 @@ export const validateConfirmation = (confirmationText, keyword) => {
 export const validateNomination = (formData) => {
   const errors = {};
 
-  // Validate Required IDs matching backend schema (studentId, companyId, driveId)
-  if (!formData.studentId) {
+  // Validate Required IDs matching backend schema (studentId, company/drive)
+  if (!formData.studentId && !formData.student_id) {
     errors.studentId = "Student selection is required.";
   }
 
-  if (!formData.companyId && !formData.company?.trim()) {
+  if (
+    !formData.companyId &&
+    !formData.company_id &&
+    !formData.company?.trim() &&
+    !formData.company_name?.trim()
+  ) {
     errors.company = "Company selection is required.";
   }
 
-  if (!formData.driveId) {
+  if (!formData.driveId && !formData.drive_id && !formData.recruitment_drive_id) {
     errors.driveId = "Placement drive is required.";
   }
 
   // Validate optional role if provided in UI
-  if (formData.role && formData.role.trim().length < 3) {
-    errors.role = "Role should contain at least 3 characters.";
+  if (formData.role && formData.role.trim().length < 2) {
+    errors.role = "Role should contain at least 2 characters.";
   }
 
-  // Validate optional package if provided
+  // Validate optional package if provided (supports formatted "8 LPA" or drive mode "Not specified")
   if (formData.package !== undefined && formData.package !== null && formData.package !== "") {
-    const packageError = validatePackage(formData.package);
+    const packageError = validatePackage(formData.package, {
+      allowUnspecified: Boolean(formData.driveMode || formData.driveId || formData.drive_id),
+    });
     if (packageError) {
       errors.package = packageError;
     }
@@ -187,15 +200,44 @@ export const validateEligibility = (student, options = {}) => {
       DUPLICATE NOMINATION
 ===================================== */
 
-export const validateDuplicateNomination = (studentId, nominatedStudents = []) => {
-  const exists = nominatedStudents.some(
-    (student) =>
-      student.student_id === Number(studentId) || student.id === Number(studentId)
-  );
+export const validateDuplicateNomination = (
+  studentId,
+  nominatedStudents = [],
+  { companyId = null, companyName = "", driveId = null } = {}
+) => {
+  const targetStudentId = Number(studentId);
+  const normalizedTargetCompany = String(companyName || "").trim().toLowerCase();
+  const normalizedTargetDrive = driveId ? String(driveId).replace(/^rec_/i, "") : null;
+
+  const exists = nominatedStudents.some((nom) => {
+    const nomStudentId = Number(nom.student_id || nom.studentId || nom.id);
+    if (nomStudentId !== targetStudentId) return false;
+
+    // Allow re-nominating students whose prior nomination was Rejected or Withdrawn
+    const nomStatus = String(nom.status || "").trim().toLowerCase();
+    if (nomStatus === "rejected" || nomStatus === "withdrawn") return false;
+
+    const nomDrive = nom.recruitment_drive_id || nom.drive_id;
+    const normalizedNomDrive = nomDrive ? String(nomDrive).replace(/^rec_/i, "") : null;
+
+    if (normalizedTargetDrive && normalizedNomDrive) {
+      return normalizedNomDrive === normalizedTargetDrive;
+    }
+
+    if (companyId && Number(nom.company_id || nom.companyId)) {
+      return Number(nom.company_id || nom.companyId) === Number(companyId);
+    }
+
+    if (normalizedTargetCompany && (nom.company_name || nom.company)) {
+      return String(nom.company_name || nom.company).trim().toLowerCase() === normalizedTargetCompany;
+    }
+
+    return true;
+  });
 
   return {
     isDuplicate: exists,
-    message: exists ? "Student is already nominated." : "",
+    message: exists ? "Student is already nominated for this company/drive." : "",
   };
 };
 
@@ -214,7 +256,7 @@ export const validateShortlist = (student) => {
     }
 
     const uppercaseStatus = (student.status || "").toUpperCase();
-    const validStatuses = ["WAITING", "WAITLISTED", "SHORTLISTED", "PENDING"];
+    const validStatuses = ["WAITING", "WAITLISTED", "SHORTLISTED", "PENDING", "OFFERED"];
 
     if (!validStatuses.includes(uppercaseStatus)) {
       errors.status = "Student status is not eligible for shortlisting.";

@@ -1,5 +1,6 @@
 
 import { pool } from '../../../config/db.js';
+import { syncRecruitmentProgressToCollege } from '../../../services/recruitmentStatusSync.service.js';
 
 const VALID_STATUSES = [
   'PENDING',
@@ -246,6 +247,13 @@ export const createOffer = async (companyId, data) => {
        WHERE id = $1 AND company_id = $2`,
       [candidate.id, companyId]
     );
+
+    await syncRecruitmentProgressToCollege(client, {
+      studentIds: [studentId],
+      companyId,
+      stage: offerStatus === 'ACCEPTED' ? 'Selected' : 'Offered',
+      round: offerStatus === 'ACCEPTED' ? 'Offer Accepted' : 'Offer Extended',
+    });
 
     await client.query('COMMIT');
     transactionStarted = false;
@@ -585,19 +593,27 @@ export const updateOfferStatus = async (id, statusOrData, companyId) => {
           [updatedOffer.student_id, updatedOffer.drive_id]
         );
       }
-      await client.query(
-        `UPDATE student_nominations
-         SET status = 'Selected'
-         WHERE student_id = $1 AND company_id = $2`,
-        [updatedOffer.student_id, companyId]
-      );
-    } else if (['DECLINED', 'REVOKED', 'EXPIRED'].includes(offerStatus) && updatedOffer.drive_id) {
-      await client.query(
-        `UPDATE student_drive_progress
-         SET stage = $3, updated_at = NOW()
-         WHERE student_id = $1 AND drive_id = $2`,
-        [updatedOffer.student_id, updatedOffer.drive_id, statusLower]
-      );
+      await syncRecruitmentProgressToCollege(client, {
+        studentIds: [updatedOffer.student_id],
+        companyId,
+        stage: 'Selected',
+        round: 'Offer Accepted',
+      });
+    } else if (['DECLINED', 'REVOKED', 'EXPIRED'].includes(offerStatus)) {
+      if (updatedOffer.drive_id) {
+        await client.query(
+          `UPDATE student_drive_progress
+           SET stage = $3, updated_at = NOW()
+           WHERE student_id = $1 AND drive_id = $2`,
+          [updatedOffer.student_id, updatedOffer.drive_id, statusLower]
+        );
+      }
+      await syncRecruitmentProgressToCollege(client, {
+        studentIds: [updatedOffer.student_id],
+        companyId,
+        stage: statusLower,
+        round: `Offer ${offerStatus}`,
+      });
     }
 
     await client.query('COMMIT');

@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
 import { resolveStudentId } from '../utils/studentProfileIdentity.js';
 import { sendNotification } from './notification.service.js';
+import { syncRecruitmentProgressToCollege } from './recruitmentStatusSync.service.js';
 
 const APPLICATION_STATUSES = new Set([
   'APPLIED',
@@ -716,12 +717,12 @@ export async function respondToOffer(studentId, offerId, decision) {
       }
 
       if (offer.resolved_company_id) {
-        await client.query(
-          `UPDATE student_nominations
-           SET status = 'Selected'
-           WHERE student_id = $1 AND company_id = $2`,
-          [Number(studentId), offer.resolved_company_id],
-        );
+        await syncRecruitmentProgressToCollege(client, {
+          studentIds: [Number(studentId)],
+          companyId: offer.resolved_company_id,
+          stage: 'Selected',
+          round: 'Offer Accepted',
+        });
       }
     } else {
       if (offer.drive_id) {
@@ -731,6 +732,14 @@ export async function respondToOffer(studentId, offerId, decision) {
            WHERE student_id = $1 AND drive_id = $2`,
           [Number(studentId), offer.drive_id],
         );
+      }
+      if (offer.resolved_company_id) {
+        await syncRecruitmentProgressToCollege(client, {
+          studentIds: [Number(studentId)],
+          companyId: offer.resolved_company_id,
+          stage: 'declined',
+          round: 'Offer Declined',
+        });
       }
     }
 

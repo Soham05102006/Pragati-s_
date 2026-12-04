@@ -2,6 +2,7 @@ import { pool } from '../../../config/db.js';
 import { sendInterviewScheduledEmail, sendInterviewResultEmail } from '../../../src/modules/company/services/email.service.js';
 import { autoIssueCertificatesForStudent } from '../../../services/certificate.service.js';
 import { sendNotification } from '../../../services/notification.service.js';
+import { syncRecruitmentProgressToCollege } from '../../../services/recruitmentStatusSync.service.js';
 
 export const listInterviews = async (companyId) => {
   const query = `
@@ -123,9 +124,18 @@ export const scheduleInterview = async (companyId, { candidateId, round, date, t
   const interview = result.rows[0];
 
   await pool.query(
-    `UPDATE student_drive_progress SET current_stage = 'interviews', stage = 'Interview' WHERE id = $1`,
+    `UPDATE student_drive_progress SET current_stage = 'interviews', stage = 'Interview', updated_at = NOW() WHERE id = $1`,
     [candidateId]
   );
+
+  if (candidateMeta.student_id) {
+    await syncRecruitmentProgressToCollege(pool, {
+      studentIds: [candidateMeta.student_id],
+      companyId,
+      stage: 'Interview',
+      round: round || 'Interview',
+    });
+  }
 
   if (candidateMeta.student_user_id) {
     try {
@@ -204,19 +214,37 @@ export const updateResult = async (interviewId, companyId, resultStatus, attenda
     const normalizedOutcome = String(resultStatus || '').trim().toUpperCase();
     if (interview.application_id) {
       if (['PASS', 'PASSED', 'SELECTED', 'CLEARED'].includes(normalizedOutcome)) {
-        await pool.query(
+        const sdpRes = await pool.query(
           `UPDATE student_drive_progress
            SET stage = 'Selected', current_stage = 'selection', updated_at = NOW()
-           WHERE id = $1`,
+           WHERE id = $1
+           RETURNING student_id, company_id`,
           [interview.application_id]
         );
+        if (sdpRes.rows[0]?.student_id) {
+          await syncRecruitmentProgressToCollege(pool, {
+            studentIds: [sdpRes.rows[0].student_id],
+            companyId: sdpRes.rows[0].company_id || companyId,
+            stage: 'Selected',
+            round: interview.interview_type || 'Final Selection',
+          });
+        }
       } else if (['FAIL', 'FAILED', 'REJECTED'].includes(normalizedOutcome)) {
-        await pool.query(
+        const sdpRes = await pool.query(
           `UPDATE student_drive_progress
            SET stage = 'Rejected', updated_at = NOW()
-           WHERE id = $1`,
+           WHERE id = $1
+           RETURNING student_id, company_id`,
           [interview.application_id]
         );
+        if (sdpRes.rows[0]?.student_id) {
+          await syncRecruitmentProgressToCollege(pool, {
+            studentIds: [sdpRes.rows[0].student_id],
+            companyId: sdpRes.rows[0].company_id || companyId,
+            stage: 'Rejected',
+            round: interview.interview_type || null,
+          });
+        }
       }
     }
 

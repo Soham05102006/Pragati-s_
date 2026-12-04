@@ -18,10 +18,16 @@ const ShortlistCard = ({ student, variant = "dashboard" }) => {
     "--";
 
   const company = student?.company || student?.company_name || "--";
-  const role = student?.role || student?.job_title || "--";
+  const role = student?.role || student?.job_title || student?.drive_title || "--";
+  const driveTitle = student?.drive_title || null;
+  const offerStatus = student?.offer_status ? String(student.offer_status).toUpperCase() : null;
   const packageValue = formatPackage(student?.package || student?.ctc);
   
-  const rawDate = student?.shortlistedDate || student?.shortlisted_date || student?.created_at;
+  const rawDate =
+    student?.shortlist_date ||
+    student?.shortlistedDate ||
+    student?.shortlisted_date ||
+    student?.created_at;
   const shortlistedDate = rawDate ? formatDate(rawDate) : "--";
 
   const companyInitial = company !== "--" ? company.charAt(0).toUpperCase() : "?";
@@ -75,8 +81,13 @@ const ShortlistCard = ({ student, variant = "dashboard" }) => {
         </div>
 
         {/* Status */}
-        <div className="mt-5 pt-2">
-          <StatusBadge status={student?.status || "SHORTLISTED"} />
+        <div className="mt-5 pt-2 flex items-center justify-between gap-2">
+          <StatusBadge status={student?.status || "Shortlisted"} />
+          {offerStatus && (
+            <span className={`text-xs ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+              Offer: {offerStatus}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -117,13 +128,27 @@ const ShortlistCard = ({ student, variant = "dashboard" }) => {
             <Building2 size={16} strokeWidth={1.8} className={darkMode ? "text-slate-400" : "text-slate-600"} />
             <span className="truncate">{company}</span>
           </p>
+
+          {(driveTitle || role !== "--") && (
+            <p className={`mt-1 flex items-center gap-2 truncate text-xs ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+              <Briefcase size={14} strokeWidth={1.8} className="shrink-0" />
+              <span className="truncate">
+                {driveTitle && role !== "--" && driveTitle !== role ? `${driveTitle} • ${role}` : (role !== "--" ? role : driveTitle)}
+              </span>
+            </p>
+          )}
         </div>
       </div>
 
       <div className={`my-5 border-t ${darkMode ? "border-slate-700/40" : "border-slate-200"}`} />
 
-      <div className="mt-auto flex items-center justify-between text-xs">
-        <span className={`font-medium ${darkMode ? "text-slate-300" : "text-slate-600"}`}>Shortlisted</span>
+      <div className="mt-auto flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          <StatusBadge status={student?.status || "Shortlisted"} />
+          {packageValue !== "--" && (
+            <span className={darkMode ? "text-slate-400" : "text-slate-500"}>{packageValue}</span>
+          )}
+        </div>
         <span className={darkMode ? "text-slate-400" : "text-slate-500"}>{shortlistedDate}</span>
       </div>
     </div>

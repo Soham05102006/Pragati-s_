@@ -1,4 +1,5 @@
 import { pool } from '../../../config/db.js';
+import { syncRecruitmentProgressToCollege } from '../../../services/recruitmentStatusSync.service.js';
 
 const listCandidates = async (companyId, filters = {}, pagination = {}) => {
   let query = `
@@ -229,24 +230,13 @@ const updateCandidateProfile = async (candidateId, companyId, fields) => {
   }
 };
 
-const mapStageToNominationStatus = (stage) => {
-  const s = String(stage || '').trim().toLowerCase();
-  if (s === 'shortlisted') return 'Shortlisted';
-  if (s === 'rejected') return 'Rejected';
-  if (s === 'selected' || s === 'hired') return 'Selected';
-  if (s === 'offered') return 'Offered';
-  return null;
-};
-
-const syncNominationStage = async (db, studentIds, companyId, stage) => {
-  const nominationStatus = mapStageToNominationStatus(stage);
-  if (!nominationStatus || !Array.isArray(studentIds) || studentIds.length === 0) return;
-  await db.query(
-    `UPDATE student_nominations
-     SET status = $1
-     WHERE student_id = ANY($2::int[]) AND company_id = $3`,
-    [nominationStatus, studentIds.map(Number), Number(companyId)]
-  );
+const syncNominationStage = async (db, studentIds, companyId, stage, round = null) => {
+  await syncRecruitmentProgressToCollege(db, {
+    studentIds,
+    companyId,
+    stage,
+    round,
+  });
 };
 
 const shortlistCandidate = async (candidateId, companyId) => {
@@ -258,7 +248,7 @@ const shortlistCandidate = async (candidateId, companyId) => {
   `;
   const result = await pool.query(query, [candidateId, companyId]);
   if (result.rows[0]) {
-    await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Shortlisted');
+    await syncNominationStage(pool, [result.rows[0].student_id], companyId, 'Shortlisted', 'Initial');
   }
   return result.rows[0] || null;
 };
@@ -374,7 +364,7 @@ const moveCandidateStage = async (
       );
     }
 
-    await syncNominationStage(client, [candidate.student_id], companyId, newStage);
+    await syncNominationStage(client, [candidate.student_id], companyId, newStage, newStage);
 
     await client.query('COMMIT');
 
@@ -394,9 +384,18 @@ const bulkShortlistCandidates = async (ids, companyId) => {
     UPDATE student_drive_progress
     SET stage = 'Shortlisted', updated_at = NOW()
     WHERE id = ANY($1::int[]) AND company_id = $2
-    RETURNING id
+    RETURNING id, student_id
   `;
   const result = await pool.query(query, [ids, companyId]);
+  if (result.rows.length > 0) {
+    await syncNominationStage(
+      pool,
+      result.rows.map((r) => r.student_id),
+      companyId,
+      'Shortlisted',
+      'Initial'
+    );
+  }
   return result.rows;
 };
 
@@ -405,20 +404,38 @@ const bulkRejectCandidates = async (ids, companyId) => {
     UPDATE student_drive_progress
     SET stage = 'Rejected', updated_at = NOW()
     WHERE id = ANY($1::int[]) AND company_id = $2
-    RETURNING id
+    RETURNING id, student_id
   `;
   const result = await pool.query(query, [ids, companyId]);
+  if (result.rows.length > 0) {
+    await syncNominationStage(
+      pool,
+      result.rows.map((r) => r.student_id),
+      companyId,
+      'Rejected'
+    );
+  }
   return result.rows;
 };
 
 const bulkMoveCandidatesStage = async (ids, companyId, currentStage, stage) => {
+  const targetStage = String(stage || currentStage || '').trim() || null;
   const query = `
     UPDATE student_drive_progress
     SET stage = COALESCE($1, stage), updated_at = NOW()
     WHERE id = ANY($2::int[]) AND company_id = $3
-    RETURNING id
+    RETURNING id, student_id, drive_id, stage
   `;
-  const result = await pool.query(query, [stage, ids, companyId]);
+  const result = await pool.query(query, [targetStage, ids, companyId]);
+  if (result.rows.length > 0 && targetStage) {
+    await syncNominationStage(
+      pool,
+      result.rows.map((r) => r.student_id),
+      companyId,
+      targetStage,
+      targetStage
+    );
+  }
   return result.rows;
 };
 

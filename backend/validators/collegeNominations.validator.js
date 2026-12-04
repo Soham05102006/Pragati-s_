@@ -2,9 +2,13 @@ export const validateNomination = (data) => {
   const errors = {}
 
   if (!data.student_id) errors.student_id = 'Student ID is required'
-  if (!data.company_id) errors.company_id = 'Company ID is required'
-  if (!data.company_name || data.company_name.trim().length < 2)
-    errors.company_name = 'Company name is required'
+  const hasCompanyId = Number(data.company_id) > 0;
+  const hasCompanyName = typeof data.company_name === 'string' && data.company_name.trim().length >= 2;
+  const hasDriveContext = Boolean(data.drive_id || data.recruitment_drive_id);
+
+  if (!hasCompanyId && !hasCompanyName && !hasDriveContext) {
+    errors.company_id = 'Company ID, company name, or drive ID is required';
+  }
 
   return { isValid: Object.keys(errors).length === 0, errors }
 }

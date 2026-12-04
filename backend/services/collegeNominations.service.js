@@ -97,6 +97,19 @@ const syncNominationToDriveProgress = async (
     [studentIds.map(Number), Number(resolvedDriveId), Number(companyId), Number(collegeId)],
   );
 
+  // If a previously rejected/declined candidate is explicitly re-nominated, reopen application stage
+  await db.query(
+    `UPDATE student_drive_progress
+     SET stage = 'nominated',
+         current_stage = 'application',
+         stage_updated_at = NOW(),
+         updated_at = NOW()
+     WHERE student_id = ANY($1::int[])
+       AND drive_id = $2
+       AND LOWER(COALESCE(stage, '')) IN ('rejected', 'declined', 'revoked', 'expired', 'withdrawn')`,
+    [studentIds.map(Number), Number(resolvedDriveId)],
+  );
+
   return Number(resolvedDriveId);
 };
 
@@ -214,7 +227,13 @@ export const nominateStudentService = async (data, executor = pool) => {
     throw err;
   }
 
-  const targetDriveId = data.drive_id || data.driveId;
+  const rawDriveVal = data.drive_id || data.driveId;
+  const isRecDriveStr = typeof rawDriveVal === 'string' && rawDriveVal.trim().startsWith('rec_');
+  const targetDriveId = isRecDriveStr ? null : rawDriveVal;
+  const targetRecruitmentDriveId =
+    data.recruitment_drive_id ||
+    data.recruitmentDriveId ||
+    (isRecDriveStr ? Number(rawDriveVal.trim().slice(4)) : null);
   let targetCompanyId = company_id || data.companyId;
   let targetCompanyName = company_name || data.companyName;
   let targetRole = role;
@@ -231,9 +250,26 @@ export const nominateStudentService = async (data, executor = pool) => {
       if (!targetRole) targetRole = drive.role;
       if (!targetPackage) targetPackage = drive.package;
     }
+  } else if (targetRecruitmentDriveId) {
+    const recDriveRes = await executor.query(
+      `SELECT rd.id, rd.company_id, COALESCE(NULLIF(TRIM(rd.job_title), ''), rd.title) AS role, rd.salary_package AS package, c.name AS company_name
+       FROM recruitment_drives rd
+       LEFT JOIN companies c ON c.id = rd.company_id
+       WHERE rd.id = $1`,
+      [Number(targetRecruitmentDriveId)]
+    );
+    if (recDriveRes.rows.length > 0) {
+      const recDrive = recDriveRes.rows[0];
+      if (!targetCompanyId || isNaN(Number(targetCompanyId)) || Number(targetCompanyId) <= 0) {
+        targetCompanyId = recDrive.company_id;
+      }
+      if (!targetCompanyName) targetCompanyName = recDrive.company_name;
+      if (!targetRole) targetRole = recDrive.role;
+      if (!targetPackage) targetPackage = recDrive.package;
+    }
   }
 
-  if (targetCompanyName && (!targetCompanyId || isNaN(Number(targetCompanyId)))) {
+  if (targetCompanyName && (!targetCompanyId || isNaN(Number(targetCompanyId)) || Number(targetCompanyId) <= 0)) {
     const compRes = await executor.query(
       'SELECT id FROM companies WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1',
       [targetCompanyName]
@@ -243,12 +279,12 @@ export const nominateStudentService = async (data, executor = pool) => {
     }
   }
 
-  if (!targetCompanyId || isNaN(Number(targetCompanyId))) {
+  if (!targetCompanyId || isNaN(Number(targetCompanyId)) || Number(targetCompanyId) <= 0) {
     const err = new Error('Company is required for nomination');
     err.statusCode = 400;
     throw err;
   }
-  const companyRes = await executor.query('SELECT id, name FROM companies WHERE id = $1', [targetCompanyId]);
+  const companyRes = await executor.query('SELECT id, name FROM companies WHERE id = $1', [Number(targetCompanyId)]);
   if (companyRes.rows.length === 0) {
     const err = new Error('Selected company does not exist');
     err.statusCode = 400;
@@ -256,6 +292,41 @@ export const nominateStudentService = async (data, executor = pool) => {
   }
   targetCompanyName = companyRes.rows[0].name;
   if (!targetRole) targetRole = 'Associate';
+
+  // Guard against duplicate active nominations without blocking re-nominations for Rejected/Withdrawn entries
+  if (targetRecruitmentDriveId) {
+    const existingDriveProg = await executor.query(
+      `SELECT id, stage
+       FROM student_drive_progress
+       WHERE student_id = $1 AND drive_id = $2
+       LIMIT 1`,
+      [Number(student_id), Number(targetRecruitmentDriveId)]
+    );
+    if (existingDriveProg.rows.length > 0) {
+      const existingStage = String(existingDriveProg.rows[0].stage || '').toLowerCase();
+      if (!['rejected', 'declined', 'revoked', 'expired', 'withdrawn'].includes(existingStage)) {
+        const dupErr = new Error('Student is already nominated or registered for this placement drive');
+        dupErr.statusCode = 409;
+        throw dupErr;
+      }
+    }
+  } else {
+    const existingNomRes = await executor.query(
+      `SELECT id, status
+       FROM student_nominations
+       WHERE student_id = $1 AND company_id = $2
+       LIMIT 1`,
+      [Number(student_id), Number(targetCompanyId)]
+    );
+    if (existingNomRes.rows.length > 0) {
+      const existingNomStatus = String(existingNomRes.rows[0].status || '').toLowerCase();
+      if (!['rejected', 'withdrawn'].includes(existingNomStatus)) {
+        const dupErr = new Error('Student is already nominated for this company');
+        dupErr.statusCode = 409;
+        throw dupErr;
+      }
+    }
+  }
 
   let numericPackage = 0;
   if (targetPackage !== undefined && targetPackage !== null) {
@@ -297,7 +368,7 @@ export const nominateStudentService = async (data, executor = pool) => {
       companyId: Number(targetCompanyId),
       collegeId: Number(targetCollegeId),
       driveId: targetDriveId ? Number(targetDriveId) : null,
-      recruitmentDriveId: data.recruitment_drive_id || data.recruitmentDriveId || null,
+      recruitmentDriveId: targetRecruitmentDriveId ? Number(targetRecruitmentDriveId) : null,
       isPlacementDrive: Boolean(placementDriveId),
       role: targetRole,
     });

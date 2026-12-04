@@ -123,7 +123,7 @@ const StudentNominationContent = () => {
     markStudentSelected,
     removeStudentFromShortlist,
     refreshShortlists,
-  } = useShortlistedStudents();
+  } = useShortlistedStudents(selectedDriveId ? { driveId: selectedDriveId } : {});
 
   // Nominated table "Mark Selected": finds the shortlist entry for this
   // student + company and marks it selected (the backend then syncs the nomination).
@@ -219,8 +219,8 @@ const StudentNominationContent = () => {
       const res = await bulkNominate(selectedStudentIds, {
         driveId: selectedDriveId,
         drive_id: selectedDriveId,
-        companyId: selectedDrive?.id,
-        company_id: selectedDrive?.id,
+        companyId: selectedDrive?.companyId ?? selectedDrive?.company_id ?? null,
+        company_id: selectedDrive?.companyId ?? selectedDrive?.company_id ?? null,
         companyName: selectedDrive?.company,
         company_name: selectedDrive?.company,
         role: selectedDrive?.role,
@@ -256,6 +256,7 @@ const StudentNominationContent = () => {
         toast.success(res.message || `${selectedStudentIds.length} candidate(s) shortlisted.`);
         setSelectedStudentIds([]);
         refreshData();
+        refreshShortlists();
       } else {
         toast.error(res?.message || "Bulk shortlisting failed.");
       }
@@ -277,7 +278,16 @@ const StudentNominationContent = () => {
         const matchesEnrollment = s.enrollmentNo?.toLowerCase().includes(q);
         if (!matchesName && !matchesEnrollment) return false;
       }
-      if (selectedDriveId && s.drive_id && Number(s.drive_id) !== Number(selectedDriveId)) return false;
+      if (selectedDriveId) {
+        const normalizedSelectedDriveId = String(selectedDriveId).replace(/^rec_/i, "");
+        const candidateDriveId = s.recruitment_drive_id || s.drive_id;
+        if (
+          candidateDriveId &&
+          String(candidateDriveId).replace(/^rec_/i, "") !== normalizedSelectedDriveId
+        ) {
+          return false;
+        }
+      }
       if (selectedCompany && s.company !== selectedCompany) return false;
       if (selectedDepartment && s.department !== selectedDepartment) return false;
       if (selectedBatch && String(s.batch) !== String(selectedBatch)) return false;
@@ -584,8 +594,10 @@ const StudentNominationContent = () => {
               setNominatingStudent(null);
               toast.success(res.message || "Candidate nominated.");
               refreshData();
+              refreshShortlists();
             } else {
-              toast.error(res?.errors?.service || res?.errors?.student || "Failed to nominate.");
+              const firstError = Object.values(res?.errors || {}).find(Boolean);
+              toast.error(firstError || "Failed to nominate.");
             }
           }}
         />
@@ -605,6 +617,7 @@ const StudentNominationContent = () => {
                 setShowEditForm(false);
                 setEditingStudent(null);
                 await refreshData();
+                refreshShortlists();
                 return { success: true };
               } else {
                 const msg =
@@ -640,6 +653,7 @@ const StudentNominationContent = () => {
               toast.success(`${removingStudent?.name || "Student"} removed from nominations.`);
             }
             await refreshData();
+            refreshShortlists();
             setShowRemoveModal(false);
             setRemovingStudent(null);
           }}

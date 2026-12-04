@@ -17,9 +17,10 @@ export const getShortlistedStudentsService = async (query, collegeId, executor =
     throw error;
   }
   const { page, limit, offset } = getPagination(query)
-  const { company_id, status } = query
+  const { company_id, drive_id, driveId, status } = query
   const { rows, total } = await getShortlistedStudents({
     company_id,
+    drive_id: drive_id || driveId,
     college_id: collegeId,
     status,
     limit,
@@ -47,9 +48,12 @@ export const getCompanyShortlistService = async (companyId, query, collegeId, ex
     throw error;
   }
   const { page, limit, offset } = getPagination(query)
+  const { drive_id, driveId, status } = query
   const { rows, total } = await getShortlistedStudents({
     company_id: companyId,
+    drive_id: drive_id || driveId,
     college_id: collegeId,
+    status,
     limit,
     offset,
   }, executor)
@@ -79,18 +83,50 @@ export const updateShortlistService = async (id, data, collegeId, executor = poo
     throw err;
   }
 
-  if (String(data.status || '').toLowerCase() === 'selected') {
-    // Keep the nomination in sync: by linked nomination id when present,
-    // otherwise by the student + company pair (unique in student_nominations).
+  const normalizedStatus = String(data.status || '').trim();
+  const statusLower = normalizedStatus.toLowerCase();
+  if (['selected', 'rejected', 'shortlisted'].includes(statusLower)) {
+    const nominationTargetStatus =
+      statusLower === 'selected' ? 'Selected' : statusLower === 'rejected' ? 'Rejected' : 'Shortlisted';
+    // Keep existing nominations in sync without inserting duplicate rows
     if (updated.nomination_id) {
       await executor.query(
-        "UPDATE student_nominations SET status = 'Selected', updated_at = NOW() WHERE id = $1",
-        [updated.nomination_id]
+        'UPDATE student_nominations SET status = $1, updated_at = NOW() WHERE id = $2',
+        [nominationTargetStatus, updated.nomination_id]
       );
     } else if (updated.student_id && updated.company_id) {
       await executor.query(
-        "UPDATE student_nominations SET status = 'Selected', updated_at = NOW() WHERE student_id = $1 AND company_id = $2",
-        [updated.student_id, updated.company_id]
+        'UPDATE student_nominations SET status = $1, updated_at = NOW() WHERE student_id = $2 AND company_id = $3',
+        [nominationTargetStatus, updated.student_id, updated.company_id]
+      );
+    }
+
+    // Keep student_drive_progress in sync for Student/Company portals when the table exists
+    let hasSdpTable = false;
+    try {
+      const tblRes = await executor.query(
+        `SELECT 1 FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_name = 'student_drive_progress'
+         LIMIT 1`
+      );
+      hasSdpTable = tblRes?.rows?.length > 0;
+    } catch {
+      hasSdpTable = false;
+    }
+
+    if (hasSdpTable && updated.student_id && updated.company_id && !String(updated.id || '').startsWith('sdp_')) {
+      const targetSdpStage = nominationTargetStatus;
+      const targetCurrentStage = nominationTargetStatus === 'Shortlisted' ? 'shortlist' : 'selection';
+      await executor.query(
+        `UPDATE student_drive_progress sdp
+         SET stage = $1,
+             current_stage = $2,
+             stage_updated_at = NOW()
+         FROM recruitment_drives rd
+         WHERE rd.id = sdp.drive_id
+           AND sdp.student_id = $3
+           AND COALESCE(sdp.company_id, rd.company_id) = $4`,
+        [targetSdpStage, targetCurrentStage, updated.student_id, updated.company_id]
       );
     }
   }

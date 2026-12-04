@@ -47,6 +47,18 @@ export const statusStyles = {
     },
   },
 
+  // Company extended an employment offer; awaiting acceptance or joining
+  Offered: {
+    badge: {
+      light: "bg-sky-100 text-sky-700 border border-sky-200",
+      dark: "bg-sky-500/15 text-sky-400 border border-sky-500/30",
+    },
+    avatar: {
+      light: "bg-sky-50 text-sky-600",
+      dark: "bg-sky-950/40 text-sky-400",
+    },
+  },
+
   // Intermediate state for student evaluation verification queues
   Waiting: {
     badge: {
@@ -113,6 +125,10 @@ export const getStatusStyles = (status) => {
       return statusStyles.Approved;
     case "shortlisted":
       return statusStyles.Shortlisted;
+    case "offered":
+    case "offer_sent":
+    case "offer_pending":
+      return statusStyles.Offered;
     case "waiting":
     case "waitlisted":
     case "pending":
@@ -122,6 +138,9 @@ export const getStatusStyles = (status) => {
     case "rejected":
     case "reject":
     case "withdrawn":
+    case "declined":
+    case "revoked":
+    case "expired":
       return statusStyles.Rejected;
     case "selected":
     case "placed":

@@ -46,7 +46,14 @@ export const getAllNominations = async ({ status, company_id, drive_id, college_
       }
       idx++;
       params.push(recDriveId);
-      conditions.push(`EXISTS (SELECT 1 FROM student_drive_progress sdp WHERE sdp.student_id = n.student_id AND sdp.drive_id = $${idx})`);
+      conditions.push(`EXISTS (
+        SELECT 1
+        FROM student_drive_progress sdp
+        LEFT JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+        WHERE sdp.student_id = n.student_id
+          AND sdp.drive_id = $${idx}
+          AND COALESCE(sdp.company_id, rd.company_id) = n.company_id
+      )`);
     } else {
       const parsedDriveId = Number(rawDrive);
       if (!Number.isInteger(parsedDriveId) || parsedDriveId <= 0) {
@@ -73,22 +80,91 @@ export const getAllNominations = async ({ status, company_id, drive_id, college_
 
   const dataParams = [...params, limit, offset];
 
+  let hasUnifiedEnrichment = false;
+  try {
+    const tblRes = await executor.query(
+      `SELECT COUNT(*)::int AS table_count
+       FROM information_schema.tables
+       WHERE table_schema = current_schema()
+         AND table_name IN ('student_drive_progress', 'recruitment_drives', 'offers')`
+    );
+    hasUnifiedEnrichment = Number(tblRes?.rows?.[0]?.table_count || 0) === 3;
+  } catch {
+    hasUnifiedEnrichment = false;
+  }
+
   const result = await executor.query(
-    `SELECT
-       n.*,
-       e.name           AS student_name,
-       e.enrollment_no,
-       e.department,
-       e.course,
-       e.cgpa,
-       e.batch,
-       e.email,
-       e.college_id
-     FROM student_nominations n
-     JOIN eligible_students e ON e.id = n.student_id
-     ${whereClause}
-     ORDER BY n.nomination_date DESC
-     LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
+    hasUnifiedEnrichment
+      ? `SELECT
+           n.*,
+           CASE
+             WHEN UPPER(COALESCE(o.offer_status, '')) = 'ACCEPTED'
+               OR LOWER(COALESCE(sdp_match.stage, '')) IN ('selected', 'hired', 'accepted')
+               OR LOWER(COALESCE(n.status, '')) = 'selected'
+               THEN 'Selected'
+             WHEN UPPER(COALESCE(o.offer_status, '')) IN ('DECLINED', 'REVOKED', 'EXPIRED')
+               OR LOWER(COALESCE(sdp_match.stage, '')) IN ('rejected', 'declined', 'revoked', 'expired', 'fail', 'failed')
+               OR LOWER(COALESCE(n.status, '')) = 'rejected'
+               THEN 'Rejected'
+             WHEN UPPER(COALESCE(o.offer_status, '')) IN ('PENDING', 'SENT')
+               OR LOWER(COALESCE(sdp_match.stage, '')) IN ('offered', 'offer_sent')
+               THEN 'Offered'
+             ELSE n.status
+           END AS status,
+           sdp_match.drive_id AS recruitment_drive_id,
+           sdp_match.stage AS recruitment_stage,
+           o.offer_status,
+           o.offer_letter_number,
+           e.name           AS student_name,
+           e.enrollment_no,
+           e.department,
+           e.course,
+           e.cgpa,
+           e.batch,
+           e.email,
+           e.college_id
+         FROM student_nominations n
+         JOIN eligible_students e ON e.id = n.student_id
+         LEFT JOIN LATERAL (
+           SELECT sdp.drive_id, sdp.stage
+           FROM student_drive_progress sdp
+           JOIN recruitment_drives rd ON rd.id = sdp.drive_id
+           WHERE sdp.student_id = n.student_id
+             AND COALESCE(sdp.company_id, rd.company_id) = n.company_id
+           ORDER BY sdp.stage_updated_at DESC NULLS LAST, sdp.id DESC
+           LIMIT 1
+         ) sdp_match ON true
+         LEFT JOIN LATERAL (
+           SELECT o2.offer_status, o2.offer_letter_number
+           FROM offers o2
+           WHERE o2.student_id = n.student_id
+             AND (
+               (sdp_match.drive_id IS NOT NULL AND o2.drive_id = sdp_match.drive_id)
+               OR (sdp_match.drive_id IS NULL AND EXISTS (
+                 SELECT 1 FROM recruitment_drives rd2 WHERE rd2.id = o2.drive_id AND rd2.company_id = n.company_id
+               ))
+             )
+           ORDER BY o2.updated_at DESC NULLS LAST, o2.id DESC
+           LIMIT 1
+         ) o ON true
+         ${whereClause}
+         ORDER BY n.nomination_date DESC
+         LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`
+      : `SELECT
+           n.*,
+           e.name           AS student_name,
+           e.enrollment_no,
+           e.department,
+           e.course,
+           e.cgpa,
+           e.batch,
+           e.email,
+           e.college_id
+         FROM student_nominations n
+         JOIN eligible_students e ON e.id = n.student_id
+         ${whereClause}
+         ORDER BY n.nomination_date DESC
+         LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
     dataParams
   );
 
@@ -213,6 +289,10 @@ export const createNomination = async ({
          package = EXCLUDED.package,
          remarks = COALESCE(EXCLUDED.remarks, student_nominations.remarks),
          drive_id = COALESCE(EXCLUDED.drive_id, student_nominations.drive_id),
+         status = CASE
+           WHEN student_nominations.status IN ('Rejected', 'Withdrawn') THEN 'Nominated'
+           ELSE student_nominations.status
+         END,
          updated_at = CURRENT_TIMESTAMP
      RETURNING *`,
     [student_id, company_id, company_name, role, pkg ?? 0, nominated_by, remarks, validCollegeId, drive_id ? Number(drive_id) : null]

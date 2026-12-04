@@ -66,8 +66,13 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
     } else if (formData.role.trim().length < 3) {
       e.role = "Role must be at least 3 characters.";
     }
-    if (!formData.package || Number(formData.package) <= 0) {
+    if (!formData.package) {
       e.package = "Package must be greater than 0.";
+    } else if (!driveMode || !["not specified", "tbd"].includes(String(formData.package).trim().toLowerCase())) {
+      const parsedPkg = parseFloat(String(formData.package).replace(/[^0-9.]/g, ""));
+      if (Number.isNaN(parsedPkg) || parsedPkg <= 0) {
+        e.package = "Package must be greater than 0.";
+      }
     }
     if (formData.remarks.trim().length > 500) {
       e.remarks = "Remarks cannot exceed 500 characters.";
@@ -82,17 +87,23 @@ const StudentNominationForm = ({ student, selectedDrive, onClose, onSave }) => {
       return;
     }
 
+    const resolvedCompanyId = driveMode
+      ? (selectedDrive?.companyId ?? selectedDrive?.company_id ?? null)
+      : Number(formData.companyId);
+    const resolvedStudentId = student?.student_id || student?.id;
+
     const nomination = {
       // frontend validation fields
       company: driveMode ? selectedDrive.company : formData.company || "",
-      role: formData.role,
-      package: formData.package,
+      role: driveMode ? (selectedDrive?.role || formData.role || "") : formData.role,
+      package: driveMode ? (selectedDrive?.package ?? formData.package ?? "") : formData.package,
       remarks: formData.remarks,
+      driveMode,
       // API fields
-      student_id: student?.id,
-      studentId: student?.id,
-      company_id: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
-      companyId: driveMode ? selectedDrive?.company_id ?? null : Number(formData.companyId),
+      student_id: resolvedStudentId,
+      studentId: resolvedStudentId,
+      company_id: resolvedCompanyId,
+      companyId: resolvedCompanyId,
       company_name: driveMode ? selectedDrive?.company || "" : formData.company || "",
       companyName: driveMode ? selectedDrive?.company || "" : formData.company || "",
       drive_id: driveMode ? selectedDrive?.id : null,
