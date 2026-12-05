@@ -26,6 +26,21 @@ import {
   ChevronDown,
 } from "lucide-react";
 
+const formatCompanyNotifTime = (date) => {
+  if (!date) return "Recently";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "Recently";
+
+  return parsedDate.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 // ==========================================
 // INITIAL DATA
 // ==========================================
