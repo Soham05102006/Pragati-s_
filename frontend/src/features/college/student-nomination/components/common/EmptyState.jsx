@@ -14,7 +14,7 @@ const EmptyState = ({
       ${darkMode ? "bg-[#0D1119] border-[#1F2A3D] shadow-black/20" : "bg-white border-slate-200 shadow-slate-100/80"}`}
     >
       {/* Top Accent Stripe */}
-      <div className={`absolute top-0 left-0 right-0 h-[5px] bg-gradient-to-r ${
+      <div className={`absolute top-0 left-0 right-0 h-1.25 bg-linear-to-r ${
         darkMode ? "from-[#8FB4F5] to-[#cc5829]" : "from-[#1558C9] to-[#1249A8]"
       }`} />
 

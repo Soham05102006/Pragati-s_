@@ -92,7 +92,7 @@ const DisputeTable = ({
   if (!loading && list.length === 0) {
     return (
       <div
-        className={`w-full min-h-[260px] flex items-center justify-center rounded-2xl border shadow-sm ${
+        className={`w-full min-h-65 flex items-center justify-center rounded-2xl border shadow-sm ${
           isDark
             ? "bg-[#242424] border-[#383838]"
             : "bg-white border-gray-200"
@@ -315,7 +315,7 @@ const DisputeTable = ({
                   </td>
 
                   <td
-                    className={`px-3 py-3.5 text-xs font-medium max-w-[140px] truncate ${
+                    className={`px-3 py-3.5 text-xs font-medium max-w-35 truncate ${
                       isDark ? "text-gray-200" : "text-gray-900"
                     }`}
                   >
@@ -325,7 +325,7 @@ const DisputeTable = ({
                   </td>
 
                   <td
-                    className={`px-3 py-3.5 text-xs max-w-[140px] truncate ${
+                    className={`px-3 py-3.5 text-xs max-w-35 truncate ${
                       isDark ? "text-gray-300" : "text-gray-700"
                     }`}
                   >

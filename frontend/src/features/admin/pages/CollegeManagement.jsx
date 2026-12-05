@@ -340,7 +340,7 @@ export default function CollegeManagement() {
                   key={pageNum}
                   type="button"
                   onClick={() => setCurrentPage(pageNum)}
-                  className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${
+                  className={`min-w-7 h-7 px-2 rounded-lg font-semibold transition ${
                     currentPage === pageNum
                       ? "bg-orange-500 text-white shadow-sm"
                       : darkMode

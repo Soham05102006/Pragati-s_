@@ -357,7 +357,7 @@ export default function NotificationCenter() {
                     key={pageNum}
                     type="button"
                     onClick={() => setActivePage(pageNum)}
-                    className={`min-w-[28px] h-7 px-2 rounded-lg font-semibold transition ${localPage === pageNum
+                    className={`min-w-7 h-7 px-2 rounded-lg font-semibold transition ${localPage === pageNum
                         ? "bg-orange-500 text-white shadow-sm"
                         : darkMode
                           ? "text-gray-300 hover:bg-[#2C2C2C] hover:text-white cursor-pointer"

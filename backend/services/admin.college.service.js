@@ -52,45 +52,140 @@ const generateUniqueCollegeCode = async (client = pool, prefix = 'UPTO-COL') => 
     return `${prefix}-${Date.now().toString().slice(-6)}`;
 };
 
-const listColleges = async ({ search, status, department, page=1, limit=20 }) => {
-    page = parseInt(page) || 1;
-    limit = parseInt(limit) || 20;
+// const listColleges = async ({ search, status, department, page=1, limit=20 }) => {
+//     page = parseInt(page) || 1;
+//     limit = parseInt(limit) || 20;
+//     const offset = (page - 1) * limit;
+
+//     let query = `SELECT *, profile_code AS "profileCode", profile_code AS "collegeCode" FROM colleges WHERE 1=1`;
+//     let values = [];
+
+//     // status filter
+//     if (status && status !== 'all') {
+//         values.push(status);
+//         query += ` AND status = $${values.length}`;
+//     }
+
+//     // search filter (includes College ID / profile_code)
+//     if (search) {
+//         values.push(`%${search}%`);
+//         query += ` AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length} OR COALESCE(profile_code, '') ILIKE $${values.length})`;
+//     }
+
+//     // department filter
+//     if (department) {
+//         values.push(department);
+//         query += ` AND $${values.length} = ANY(departments)`;
+//     }
+
+//     const countQuery = `SELECT COUNT(*)::int AS total FROM colleges WHERE 1=1${query.slice('SELECT * FROM colleges WHERE 1=1'.length)}`;
+//     const countResult = await pool.query(countQuery, values);
+//     const total = countResult.rows[0]?.total || 0;
+
+//     // pagination
+//     values.push(limit);
+//     values.push(offset);
+
+//     query += ` ORDER BY id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`;
+
+//     const result = await pool.query(query, values);
+
+//     return { colleges: result.rows, total };
+// };
+
+
+
+const listColleges = async ({
+    search,
+    status,
+    department,
+    page = 1,
+    limit = 20
+}) => {
+    page = Math.max(1, parseInt(page, 10) || 1);
+    limit = Math.max(1, parseInt(limit, 10) || 20);
+
     const offset = (page - 1) * limit;
 
-    let query = `SELECT *, profile_code AS "profileCode", profile_code AS "collegeCode" FROM colleges WHERE 1=1`;
-    let values = [];
+    let whereClause = ` WHERE 1=1`;
+    const filterValues = [];
 
-    // status filter
+    // Status filter
     if (status && status !== 'all') {
-        values.push(status);
-        query += ` AND status = $${values.length}`;
+        filterValues.push(status);
+        whereClause += ` AND c.status = $${filterValues.length}`;
     }
 
-    // search filter (includes College ID / profile_code)
+    // Search filter
     if (search) {
-        values.push(`%${search}%`);
-        query += ` AND (name ILIKE $${values.length} OR email ILIKE $${values.length} OR location ILIKE $${values.length} OR COALESCE(profile_code, '') ILIKE $${values.length})`;
+        filterValues.push(`%${search}%`);
+        const index = filterValues.length;
+
+        whereClause += `
+            AND (
+                c.name ILIKE $${index}
+                OR c.email ILIKE $${index}
+                OR c.location ILIKE $${index}
+                OR COALESCE(c.profile_code, '') ILIKE $${index}
+            )
+        `;
     }
 
-    // department filter
+    // Department filter
     if (department) {
-        values.push(department);
-        query += ` AND $${values.length} = ANY(departments)`;
+        filterValues.push(department);
+        whereClause += ` AND $${filterValues.length} = ANY(c.departments)`;
     }
 
-    const countQuery = `SELECT COUNT(*)::int AS total FROM colleges WHERE 1=1${query.slice('SELECT * FROM colleges WHERE 1=1'.length)}`;
-    const countResult = await pool.query(countQuery, values);
+    // Total colleges count
+    const countQuery = `
+        SELECT COUNT(*)::int AS total
+        FROM colleges c
+        ${whereClause}
+    `;
+
+    const countResult = await pool.query(countQuery, filterValues);
     const total = countResult.rows[0]?.total || 0;
 
-    // pagination
-    values.push(limit);
-    values.push(offset);
+    // Fetch colleges with actual registered student counts
+    const query = `
+        SELECT
+            c.*,
+            c.profile_code AS "profileCode",
+            c.profile_code AS "collegeCode",
 
-    query += ` ORDER BY id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`;
+            COALESCE(sc.student_count, 0)::int AS student_strength,
+            COALESCE(sc.student_count, 0)::int AS "studentStrength",
+            COALESCE(sc.student_count, 0)::int AS "studentCount"
 
-    const result = await pool.query(query, values);
+        FROM colleges c
 
-    return { colleges: result.rows, total };
+        LEFT JOIN (
+            SELECT
+                college_id,
+                COUNT(*)::int AS student_count
+            FROM students
+            WHERE college_id IS NOT NULL
+            GROUP BY college_id
+        ) sc ON sc.college_id = c.id
+
+        ${whereClause}
+
+        ORDER BY c.id DESC
+        LIMIT $${filterValues.length + 1}
+        OFFSET $${filterValues.length + 2}
+    `;
+
+    const result = await pool.query(query, [
+        ...filterValues,
+        limit,
+        offset
+    ]);
+
+    return {
+        colleges: result.rows,
+        total
+    };
 };
 
 const getCollegeById  = async (id) => {
