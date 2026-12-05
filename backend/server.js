@@ -90,6 +90,7 @@ import questionBankRoutes from "./routes/questionBank.routes.js";
 import challengeRoutes from "./routes/challenge.routes.js";
 import resendWebhookRoutes from "./routes/resendWebhook.routes.js";
 import requestRoutes from "./routes/request.routes.js";
+import emailSystemRoutes from "./routes/emailSystem.routes.js";
 
 dotenv.config();
 
@@ -205,6 +206,8 @@ app.use("/api/reports", collegeReportsGenerationRoutes);
 app.use("/api/analytics", collegeAnalyticsDashboardRouter);
 app.use("/api/requests", requestRoutes);
 app.use("/api/v1/requests", requestRoutes);
+app.use("/api/email", emailSystemRoutes);
+app.use("/api/v1/email", emailSystemRoutes);
 
 app.get("/", (req, res) => res.json({ message: "Backend is running" }));
 app.use(errorMiddleware);

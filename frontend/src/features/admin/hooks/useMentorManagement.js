@@ -36,10 +36,10 @@ export default function useMentorManagement() {
         params.search = search.trim();
       }
       if (expertise !== "all") {
-      if (expertise !== "all") params.expertise = expertise;
-      if (creationSource !== "all") params.creationSource = creationSource;
-      if (associationType !== "all") params.associationType = associationType;
-      if (registrationStatus !== "all") params.registrationStatus = registrationStatus;
+        if (expertise !== "all") params.expertise = expertise;
+        if (creationSource !== "all") params.creationSource = creationSource;
+        if (associationType !== "all") params.associationType = associationType;
+        if (registrationStatus !== "all") params.registrationStatus = registrationStatus;
       }
       const normalizedStatus = String(status || "all").toLowerCase();
       if (normalizedStatus === "active") {

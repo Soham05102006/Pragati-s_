@@ -175,7 +175,8 @@ export const migrationFiles = [
   "080_certificates_nullable_drive_id.sql",
   "077_create_request_communication_system.sql",
   "078_optimize_request_communication_indexes.sql",
-  "079_college_student_mentor_registration_and_views.sql"
+  "079_college_student_mentor_registration_and_views.sql",
+  "081_gmail_email_system.sql"
 ];
 
 export function assertSafeCliMigrationTarget({
@@ -496,6 +497,16 @@ export async function verifyMigrationPostconditions(client, file, schema = 'publ
     );
     if (nomRes.rows.length < 2 || shortRes.rows.length < 1) {
       throw new Error(`Postcondition failed for ${file}: student_nominations(college_id, drive_id) or shortlisted_students.college_id missing in ${currentSchema}`);
+    }
+    return true;
+  } else if (file === '081_gmail_email_system.sql') {
+    const tblRes = await client.query(
+      `SELECT table_name FROM information_schema.tables
+       WHERE table_schema = $1 AND table_name IN ('email_logs', 'gmail_connections', 'email_drafts', 'email_audit_logs')`,
+      [currentSchema]
+    );
+    if (tblRes.rows.length < 4) {
+      throw new Error(`Postcondition failed for ${file}: expected Gmail email tables in ${currentSchema}`);
     }
     return true;
   } else if (file === '079_college_student_mentor_registration_and_views.sql') {

@@ -14,6 +14,7 @@ import CompanyMessages from "../pages/CompanyMessages";
 import Reports from "../pages/Reports";
 import Applications from "../pages/Applications";
 import RequestCommunicationPage from "../../requests/RequestCommunicationPage";
+import EmailManagementPage from "../../email/EmailManagementPage";
 
 const CompanyRoute = (
   <Route element={<PrivateRoute />}>
@@ -29,6 +30,7 @@ const CompanyRoute = (
         <Route path="training" element={<TrainingManagement />} />
         <Route path="messages" element={<CompanyMessages />} />
         <Route path="requests" element={<RequestCommunicationPage />} />
+        <Route path="email" element={<EmailManagementPage actorRole="company" />} />
         <Route path="offers" element={<Offers />} />
         <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<CompanySettings />} />

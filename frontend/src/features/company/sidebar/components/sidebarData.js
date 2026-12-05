@@ -7,6 +7,7 @@ import {
   FiBookOpen,
   FiMessageSquare,
   FiInbox,
+  FiMail,
   FiFileText,
   FiBarChart2,
   FiSettings,
@@ -65,7 +66,14 @@ export const sidebarItems = [
     name: "Request & Communication",
     path: "/company/requests",
     icon: FiInbox,
-    color: "#0EA5E9",
+    color: "#0EA5E9",
+  },
+  {
+    name: "Email Management",
+    path: "/company/email",
+    icon: FiMail,
+    color: "#EA580C",
+
   },
   {
     name: "Reports",

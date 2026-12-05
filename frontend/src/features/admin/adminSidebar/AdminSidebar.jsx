@@ -9,6 +9,7 @@ import {
   FaRocket,
   FaBell,
   FaComments,
+  FaEnvelope,
   FaClipboardList,
   FaGraduationCap,
   FaBalanceScale,
@@ -87,7 +88,13 @@ const menuSections = [
       {
         title: "Request & Communication",
         icon: <FaComments />,
-        path: "/admin/requests",
+        path: "/admin/requests",
+      },
+      {
+        title: "Email Management",
+        icon: <FaEnvelope />,
+        path: "/admin/email",
+
       },
     ],
   },
@@ -133,24 +140,21 @@ export default function AdminSidebar({
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-[270px] border-r transition-transform duration-300 flex flex-col ${
-          darkMode ? "bg-[#242424] border-[#333333]" : "bg-white border-gray-200"
-        } ${openSidebar ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+        className={`fixed top-0 left-0 z-50 h-screen w-[270px] border-r transition-transform duration-300 flex flex-col ${darkMode ? "bg-[#242424] border-[#333333]" : "bg-white border-gray-200"
+          } ${openSidebar ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
         <button
           onClick={() => setOpenSidebar(false)}
-          className={`md:hidden absolute top-4 right-4 text-xl ${
-            darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"
-          }`}
+          className={`md:hidden absolute top-4 right-4 text-xl ${darkMode ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"
+            }`}
         >
           <RiCloseLine />
         </button>
 
         {/* Brand / Logo */}
         <div
-          className={`shrink-0 flex items-center gap-3 px-5 py-3 min-h-16 border-b ${
-            darkMode ? "border-[#333333]" : "border-gray-200"
-          }`}
+          className={`shrink-0 flex items-center gap-3 px-5 py-3 min-h-16 border-b ${darkMode ? "border-[#333333]" : "border-gray-200"
+            }`}
         >
           <div className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
             <img
@@ -184,12 +188,11 @@ export default function AdminSidebar({
                     onClick={() => setOpenSidebar(false)}
                     className={({ isActive }) => `
                       flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-[13px] leading-tight transition-all duration-200
-                      ${
-                        isActive
-                          ? darkMode
-                            ? "bg-orange-500/15 text-orange-400 font-semibold border-l-4 border-orange-500 rounded-l-none"
-                            : "bg-orange-50 text-orange-600 font-semibold border-l-4 border-orange-500 rounded-l-none shadow-xs"
-                          : darkMode
+                      ${isActive
+                        ? darkMode
+                          ? "bg-orange-500/15 text-orange-400 font-semibold border-l-4 border-orange-500 rounded-l-none"
+                          : "bg-orange-50 text-orange-600 font-semibold border-l-4 border-orange-500 rounded-l-none shadow-xs"
+                        : darkMode
                           ? "text-gray-300 hover:bg-[#2D2D2D] hover:text-white"
                           : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                       }
@@ -206,11 +209,10 @@ export default function AdminSidebar({
 
         {/* Anchored Bottom-Left Account Section */}
         <div
-          className={`shrink-0 border-t p-2.5 space-y-1.5 ${
-            darkMode
+          className={`shrink-0 border-t p-2.5 space-y-1.5 ${darkMode
               ? "border-[#333333] bg-[#212121]"
               : "border-gray-200 bg-gray-50/70"
-          }`}
+            }`}
         >
           {/* Administrator Profile Card */}
           <div className="flex items-center gap-3 px-2 py-1.5 rounded-xl">
@@ -219,9 +221,8 @@ export default function AdminSidebar({
             </div>
             <div className="min-w-0 flex-1">
               <p
-                className={`text-xs font-semibold truncate ${
-                  darkMode ? "text-white" : "text-gray-900"
-                }`}
+                className={`text-xs font-semibold truncate ${darkMode ? "text-white" : "text-gray-900"
+                  }`}
                 title={adminName}
               >
                 {adminName}
@@ -242,10 +243,9 @@ export default function AdminSidebar({
               onClick={() => setOpenSidebar(false)}
               className={({ isActive }) => `
                 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition cursor-pointer
-                ${
-                  isActive
-                    ? "bg-orange-500/15 text-orange-400 font-semibold"
-                    : darkMode
+                ${isActive
+                  ? "bg-orange-500/15 text-orange-400 font-semibold"
+                  : darkMode
                     ? "text-gray-300 hover:bg-[#2D2D2D] hover:text-white"
                     : "text-gray-600 hover:bg-gray-200/60 hover:text-gray-900"
                 }
@@ -266,10 +266,9 @@ export default function AdminSidebar({
               }}
               className={({ isActive }) => `
                 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition cursor-pointer
-                ${
-                  isActive && window.location.hash === "#settings"
-                    ? "bg-orange-500/15 text-orange-400 font-semibold"
-                    : darkMode
+                ${isActive && window.location.hash === "#settings"
+                  ? "bg-orange-500/15 text-orange-400 font-semibold"
+                  : darkMode
                     ? "text-gray-300 hover:bg-[#2D2D2D] hover:text-white"
                     : "text-gray-600 hover:bg-gray-200/60 hover:text-gray-900"
                 }
@@ -284,11 +283,10 @@ export default function AdminSidebar({
           {/* Logout Action */}
           <button
             onClick={handleLogout}
-            className={`w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${
-              darkMode
+            className={`w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${darkMode
                 ? "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
                 : "text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-            }`}
+              }`}
           >
             <FaSignOutAlt className="text-[11px]" />
             <span>Sign Out</span>
