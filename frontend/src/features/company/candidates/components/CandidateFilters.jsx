@@ -117,6 +117,8 @@ export const CandidateFilters = ({
   // Same statuses as Edit Candidate modal
   const statuses = [
     'All Statuses',
+    'applied', 
+    'nominated',
     'Shortlisted',
     'Assessment',
     'Interview',

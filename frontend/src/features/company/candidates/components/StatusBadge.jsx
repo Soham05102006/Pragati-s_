@@ -3,7 +3,7 @@ export const StatusBadge = ({ status }) => {
 
   const statusStyles = {
     nominated:   'bg-sky-50 text-sky-600 border border-sky-200',
-    applied:     'bg-slate-100 text-slate-600',
+    applied:     '!bg-white text-teal-600 border border-teal-200',
     shortlisted: 'bg-blue-100 text-blue-600',
     assessment:  'bg-blue-50 text-blue-600 dark:!bg-white dark:text-blue-600',
     interview:   'bg-purple-50 text-purple-600',

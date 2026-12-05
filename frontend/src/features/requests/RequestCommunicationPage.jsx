@@ -97,6 +97,7 @@ export default function RequestCommunicationPage() {
 
   const actorRole = metadata?.actor?.role || userRole || "student";
   const isAdmin = actorRole === "admin";
+  const isCompany = actorRole === "company";
 
   useEffect(() => {
     const qId = searchParams.get("requestId");
@@ -247,6 +248,24 @@ export default function RequestCommunicationPage() {
       ? "bg-slate-900/90 border-slate-800 text-slate-100"
       : "bg-white border-slate-200 text-slate-900";
 
+  // Company module only: header colour + dotted pattern same as Drives header
+  const headerSurface = isCompany
+    ? `text-white ${isDark ? "border-indigo-900" : "border-transparent"}`
+    : cardSurface;
+  const headerStyle = isCompany
+    ? {
+        backgroundImage: `radial-gradient(rgba(255,255,255,${isDark ? 0.096 : 0.16}) 1.5px, transparent 1.5px), ${
+          isDark
+            ? "linear-gradient(to right, #1e1b4b, #2e2a7a, #3b1d6e)"
+            : "linear-gradient(to right, #4f46e5, #6d5df0, #7c3aed)"
+        }`,
+        backgroundSize: "22px 22px, 100% 100%",
+        boxShadow: isDark
+          ? "0 10px 15px -3px rgba(0,0,0,0.3)"
+          : "0 10px 15px -3px rgba(79,70,229,0.2)",
+      }
+    : undefined;
+
   const controlSurface = isAdmin
     ? `rounded-xl border px-3 py-2 text-xs outline-none transition ${isDark
       ? "bg-[#1E1E1E] border-[#383838] text-white placeholder:text-gray-500 focus:border-orange-500"
@@ -278,13 +297,16 @@ export default function RequestCommunicationPage() {
     <div className={isAdmin ? "space-y-6 pb-6" : "p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6"}>
       {/* Header */}
       <div
-        className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm ${cardSurface}`}
+        style={headerStyle}
+        className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${isCompany ? "" : "shadow-sm"} ${headerSurface}`}
       >
         <div>
           <div
             className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2 ${isAdmin
               ? "bg-orange-500/10 text-orange-400 border border-orange-500/20"
-              : "bg-blue-500/10 text-blue-500"
+              : isCompany
+                ? "bg-white/15 text-white border border-white/30"
+                : "bg-blue-500/10 text-blue-500"
               }`}
           >
             <span>{actorRole} Portal</span>
@@ -292,7 +314,12 @@ export default function RequestCommunicationPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Request & Communication
           </h1>
-          <p className={`text-xs sm:text-sm mt-1 max-w-2xl ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+          <p
+            className={`text-xs sm:text-sm mt-1 max-w-2xl ${isCompany
+              ? "text-white/85"
+              : isDark ? "text-gray-400" : "text-gray-500"
+              }`}
+          >
             {ROLE_SUBTITLE[actorRole] || ROLE_SUBTITLE.student}
           </p>
         </div>
@@ -318,7 +345,9 @@ export default function RequestCommunicationPage() {
             onClick={handleOpenCreateModal}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer ${isAdmin
               ? "bg-orange-500 hover:bg-orange-600"
-              : "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
+              : isCompany
+                ? "bg-white/10 border border-white/25 hover:bg-white/20 backdrop-blur-sm"
+                : "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20"
               }`}
           >
             <MessageSquarePlus className="w-4 h-4" />

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { X, Eye, Pencil, GraduationCap, Briefcase, Star } from 'lucide-react';
@@ -7,18 +8,18 @@ import { CandidateTable } from '../components/CandidateTable';
 import { CandidateDrawer } from '../components/CandidateDrawer';
 import { useCandidates } from '../hooks/useCandidates';
 
-/* ─── Mobile Card List (sirf phone view me dikhega) ─────────────────────── */
+/* Mobile Card List */
 
 const STATUS_STYLES = {
-  nominated:   'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
-  Nominated:   'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
-  Shortlisted: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
-  Assessment:  'bg-blue-500/15 text-blue-600 dark:text-blue-300 border-blue-500/30',
-  Interview:   'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30',
-  Training:    'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30',
-  Selection:   'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
-  Offered:     'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
-  Rejected:    'bg-red-500/15 text-red-600 dark:text-red-300 border-red-500/30',
+  applied: 'bg-white text-teal-600 border-teal-200',
+  nominated: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
+  shortlisted: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+  assessment: 'bg-blue-500/15 text-blue-600 dark:text-blue-300 border-blue-500/30',
+  interview: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30',
+  training: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30',
+  selection: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+  offered: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
+  rejected: 'bg-red-500/15 text-red-600 dark:text-red-300 border-red-500/30',
 };
 
 const getInitials = (name = '') =>
@@ -55,11 +56,11 @@ const MobileCandidateCards = ({
   }
 
   const allSelected =
-    candidates.length > 0 && candidates.every((c) => selectedIds.includes(c.id));
+    candidates.length > 0 &&
+    candidates.every((c) => selectedIds.includes(c.id));
 
   return (
     <div className="p-3 space-y-3">
-      {/* Select all */}
       <label className="flex items-center gap-2 px-1 text-xs font-semibold text-gray-600 dark:text-slate-300">
         <input
           type="checkbox"
@@ -72,8 +73,9 @@ const MobileCandidateCards = ({
 
       {candidates.map((c) => {
         const checked = selectedIds.includes(c.id);
+
         const statusCls =
-          STATUS_STYLES[c.status] ||
+          STATUS_STYLES[(c.status || '').toLowerCase()] ||
           'bg-gray-500/15 text-gray-600 dark:text-gray-300 border-gray-500/30';
 
         return (
@@ -85,7 +87,6 @@ const MobileCandidateCards = ({
                 : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-[#162033]'
             }`}
           >
-            {/* Top: checkbox + avatar + name + status */}
             <div className="flex items-start gap-3">
               <input
                 type="checkbox"
@@ -103,6 +104,7 @@ const MobileCandidateCards = ({
                 <p className="text-[15px] font-semibold text-gray-900 dark:text-slate-100 break-words">
                   {c.name || '—'}
                 </p>
+
                 {c.role && (
                   <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 break-words">
                     {c.role}
@@ -119,15 +121,17 @@ const MobileCandidateCards = ({
               )}
             </div>
 
-            {/* Details grid */}
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 dark:border-slate-700/70 pt-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                   College
                 </p>
+
                 <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
                   <GraduationCap size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                  <span className="break-words min-w-0">{c.college || '—'}</span>
+                  <span className="break-words min-w-0">
+                    {c.college || '—'}
+                  </span>
                 </p>
               </div>
 
@@ -135,6 +139,7 @@ const MobileCandidateCards = ({
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                   Score
                 </p>
+
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
                   <Star size={14} className="shrink-0 text-amber-400" />
                   {c.score != null && c.score !== '' ? `${c.score}%` : '—'}
@@ -146,15 +151,17 @@ const MobileCandidateCards = ({
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                     Role
                   </p>
+
                   <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-gray-800 dark:text-slate-200">
                     <Briefcase size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                    <span className="break-words min-w-0">{c.role}</span>
+                    <span className="break-words min-w-0">
+                      {c.role}
+                    </span>
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Actions */}
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
@@ -163,6 +170,7 @@ const MobileCandidateCards = ({
               >
                 <Eye size={14} /> View
               </button>
+
               <button
                 type="button"
                 onClick={() => onEdit(c)}
@@ -178,9 +186,15 @@ const MobileCandidateCards = ({
   );
 };
 
-/* ─── Main Page ─────────────────────────────────────────────────────────── */
+/* Main Page */
 
-const BULK_STAGES = ['Assessment', 'Interview', 'Training', 'Selection', 'Offered'];
+const BULK_STAGES = [
+  'Assessment',
+  'Interview',
+  'Training',
+  'Selection',
+  'Offered',
+];
 
 const CandidateManagement = () => {
   const {
@@ -198,28 +212,23 @@ const CandidateManagement = () => {
     bulkRejectCandidates,
     bulkMoveCandidatesStage,
     getUniqueValues,
-
     currentPage,
     setCurrentPage,
-    pagination
+    pagination,
   } = useCandidates();
 
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
-
-  // Move Stage menu: click se khulta hai, Move Stage button par dobara click
-  // ya kisi stage par click karne par hi band hota hai
   const [stageMenuOpen, setStageMenuOpen] = useState(false);
-
-  // Jab selection khatam ho jaye (bar gayab ho), menu bhi band ho jaye
-  useEffect(() => {
-    if (selectedIds.length === 0) setStageMenuOpen(false);
-  }, [selectedIds.length]);
-
-  // Edit modal state
   const [editingCandidate, setEditingCandidate] = useState(null);
+
+  useEffect(() => {
+    if (selectedIds.length === 0) {
+      setStageMenuOpen(false);
+    }
+  }, [selectedIds.length]);
 
   const handleSelectCandidate = (candidate) => {
     setSelectedCandidate(candidate);
@@ -234,10 +243,16 @@ const CandidateManagement = () => {
   const handleShortlist = async (candidateId) => {
     try {
       setIsUpdating(true);
+
       await updateCandidateStatus(candidateId, 'Shortlisted');
+
       if (selectedCandidate?.id === candidateId) {
-        setSelectedCandidate(prev => ({ ...prev, status: 'Shortlisted' }));
+        setSelectedCandidate((prev) => ({
+          ...prev,
+          status: 'Shortlisted',
+        }));
       }
+
       toast.success('Candidate shortlisted successfully');
     } catch (err) {
       toast.error('Failed to shortlist candidate');
@@ -249,10 +264,16 @@ const CandidateManagement = () => {
   const handleReject = async (candidateId) => {
     try {
       setIsUpdating(true);
+
       await updateCandidateStatus(candidateId, 'Rejected');
+
       if (selectedCandidate?.id === candidateId) {
-        setSelectedCandidate(prev => ({ ...prev, status: 'Rejected' }));
+        setSelectedCandidate((prev) => ({
+          ...prev,
+          status: 'Rejected',
+        }));
       }
+
       toast.success('Candidate rejected successfully');
     } catch (err) {
       toast.error('Failed to reject candidate');
@@ -261,52 +282,67 @@ const CandidateManagement = () => {
     }
   };
 
-  // Edit handlers
   const handleOpenEdit = (candidate) => {
     setEditingCandidate(candidate);
   };
 
   const handleSaveEdit = async (updatedFields) => {
-  try {
-    setIsUpdating(true);
-    await updateCandidate(
-      editingCandidate.id,
-      updatedFields,
-      editingCandidate.status   // original status
-    );
-    toast.success('Candidate updated successfully');
-    setEditingCandidate(null);
-  } catch (err) {
-    toast.error('Failed to update candidate');
-  } finally {
-    setIsUpdating(false);
-  }
-};
+    try {
+      setIsUpdating(true);
 
-  // Selection handlers
+      await updateCandidate(
+        editingCandidate.id,
+        updatedFields,
+        editingCandidate.status
+      );
+
+      toast.success('Candidate updated successfully');
+      setEditingCandidate(null);
+    } catch (err) {
+      toast.error('Failed to update candidate');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const handleToggleSelect = (id) => {
-    setSelectedIds(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    setSelectedIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id]
     );
   };
 
   const handleToggleSelectAll = () => {
-    const visibleIds = candidates.map(c => c.id);
-    const isAllSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.includes(id));
+    const visibleIds = candidates.map((c) => c.id);
+
+    const isAllSelected =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedIds.includes(id));
+
     if (isAllSelected) {
-      setSelectedIds(prev => prev.filter(id => !visibleIds.includes(id)));
+      setSelectedIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id))
+      );
     } else {
-      setSelectedIds(prev => [...new Set([...prev, ...visibleIds])]);
+      setSelectedIds((prev) => [
+        ...new Set([...prev, ...visibleIds]),
+      ]);
     }
   };
 
-  // Bulk action handlers
   const handleBulkShortlist = async () => {
     if (selectedIds.length === 0) return;
+
     try {
       setIsUpdating(true);
+
       await bulkShortlistCandidates(selectedIds);
-      toast.success(`${selectedIds.length} candidate(s) shortlisted successfully`);
+
+      toast.success(
+        `${selectedIds.length} candidate(s) shortlisted successfully`
+      );
+
       setSelectedIds([]);
     } catch (err) {
       toast.error('Bulk shortlist failed');
@@ -317,10 +353,16 @@ const CandidateManagement = () => {
 
   const handleBulkReject = async () => {
     if (selectedIds.length === 0) return;
+
     try {
       setIsUpdating(true);
+
       await bulkRejectCandidates(selectedIds);
-      toast.success(`${selectedIds.length} candidate(s) rejected successfully`);
+
+      toast.success(
+        `${selectedIds.length} candidate(s) rejected successfully`
+      );
+
       setSelectedIds([]);
     } catch (err) {
       toast.error('Bulk rejection failed');
@@ -331,12 +373,18 @@ const CandidateManagement = () => {
 
   const handleBulkMoveStage = async (stageName) => {
     if (selectedIds.length === 0) return;
-    // Stage par click hote hi menu band
+
     setStageMenuOpen(false);
+
     try {
       setIsUpdating(true);
+
       await bulkMoveCandidatesStage(selectedIds, stageName);
-      toast.success(`${selectedIds.length} candidate(s) stage updated to ${stageName}`);
+
+      toast.success(
+        `${selectedIds.length} candidate(s) stage updated to ${stageName}`
+      );
+
       setSelectedIds([]);
     } catch (err) {
       toast.error('Bulk stage update failed');
@@ -345,24 +393,23 @@ const CandidateManagement = () => {
     }
   };
 
-  // Header stats (existing data se)
   const totalCandidates = allCandidates?.length ?? 0;
+
   const shortlistedCount =
-    allCandidates?.filter((c) => c.status === 'Shortlisted').length ?? 0;
+    allCandidates?.filter(
+      (c) => (c.status || '').toLowerCase() === 'shortlisted'
+    ).length ?? 0;
 
   return (
     <div>
       <div className="w-full">
         <div className="flex flex-col lg:flex-row gap-6 items-start">
-          {/* Main Candidate Table Area */}
           <div className="flex-1 min-w-0 w-full">
-            {/* Header */}
             <CandidateHeader
               totalCandidates={totalCandidates}
               shortlistedCount={shortlistedCount}
             />
 
-            {/* Filters */}
             <CandidateFilters
               filters={filters}
               updateFilter={updateFilter}
@@ -372,16 +419,15 @@ const CandidateManagement = () => {
               resetFilters={resetFilters}
             />
 
-            {/* Error Message */}
             {error && (
               <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/40 border-l-4 border-red-500 rounded-lg shadow-sm">
-                <p className="text-red-700 dark:text-red-300 text-sm font-medium">{error}</p>
+                <p className="text-red-700 dark:text-red-300 text-sm font-medium">
+                  {error}
+                </p>
               </div>
             )}
 
-            {/* Table / Cards */}
             <div className="bg-white dark:bg-[#1e293b] rounded-2xl border border-t-4 border-gray-200 dark:border-slate-700 border-t-indigo-500 dark:border-t-indigo-500 shadow-sm overflow-hidden">
-              {/* Desktop / Tablet: Table */}
               <div className="hidden md:block">
                 <CandidateTable
                   candidates={candidates}
@@ -395,7 +441,6 @@ const CandidateManagement = () => {
                 />
               </div>
 
-              {/* Phone: Cards */}
               <div className="block md:hidden">
                 <MobileCandidateCards
                   candidates={candidates}
@@ -408,11 +453,10 @@ const CandidateManagement = () => {
                 />
               </div>
 
-              {/* Pagination */}
               <div className="border-t border-gray-200 dark:border-slate-700 bg-indigo-50/50 dark:bg-slate-800/50 px-4 sm:px-6 py-5 flex items-center justify-center gap-3 sm:gap-6">
                 <button
                   type="button"
-                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  onClick={() => setCurrentPage((prev) => prev - 1)}
                   disabled={!pagination.hasPreviousPage || loading}
                   className="px-4 py-2 border border-indigo-200 dark:border-slate-600 bg-white dark:bg-slate-800 rounded-lg text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -425,7 +469,7 @@ const CandidateManagement = () => {
 
                 <button
                   type="button"
-                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  onClick={() => setCurrentPage((prev) => prev + 1)}
                   disabled={!pagination.hasNextPage || loading}
                   className="px-4 py-2 border border-indigo-200 dark:border-slate-600 bg-white dark:bg-slate-800 rounded-lg text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -435,11 +479,12 @@ const CandidateManagement = () => {
             </div>
           </div>
 
-          {/* Candidate Profile panel (Desktop - lg and above) */}
           {isDrawerOpen && selectedCandidate && (
             <>
-              {/* Placeholder: table ki width same rakhne ke liye */}
-              <div className="hidden lg:block w-[420px] shrink-0" aria-hidden="true" />
+              <div
+                className="hidden lg:block w-[420px] shrink-0"
+                aria-hidden="true"
+              />
 
               <div className="hidden lg:flex flex-col fixed right-6 top-[100px] bottom-6 w-[420px] z-30 bg-white dark:bg-[#1e293b] border border-t-4 border-gray-200 dark:border-slate-700 border-t-violet-500 dark:border-t-violet-500 rounded-2xl shadow-xl overflow-hidden">
                 <CandidateDrawer
@@ -456,7 +501,6 @@ const CandidateManagement = () => {
           )}
         </div>
 
-        {/* Centered Candidate Profile popup (Mobile / Tablet only) */}
         {isDrawerOpen && selectedCandidate && (
           <div
             className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 lg:hidden"
@@ -479,7 +523,6 @@ const CandidateManagement = () => {
           </div>
         )}
 
-        {/* Edit Candidate Modal */}
         {editingCandidate && (
           <EditCandidateModal
             candidate={editingCandidate}
@@ -488,13 +531,14 @@ const CandidateManagement = () => {
           />
         )}
 
-        {/* Bulk Action Sticky Bar */}
         {selectedIds.length > 0 && (
           <div className="fixed bottom-4 sm:bottom-6 left-1/2 transform -translate-x-1/2 w-[calc(100%-1.5rem)] sm:w-auto max-w-full bg-[#1e1b4b] border border-indigo-800 text-white rounded-2xl px-4 sm:px-6 py-3 sm:py-4 shadow-2xl z-50 flex flex-wrap items-center justify-center gap-3 sm:gap-6 animate-slideUp">
             <span className="text-sm font-semibold tracking-wide text-indigo-100">
               {selectedIds.length} candidate(s) selected
             </span>
-            <div className="hidden sm:block h-6 w-px bg-indigo-800"></div>
+
+            <div className="hidden sm:block h-6 w-px bg-indigo-800" />
+
             <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleBulkShortlist}
@@ -503,6 +547,7 @@ const CandidateManagement = () => {
               >
                 Shortlist
               </button>
+
               <button
                 onClick={handleBulkReject}
                 disabled={isUpdating}
@@ -511,8 +556,6 @@ const CandidateManagement = () => {
                 Reject
               </button>
 
-              {/* Move Stage: click par khulta hai, sirf Move Stage par dobara click
-                  ya kisi stage par click karne se band hota hai */}
               <div className="relative">
                 <button
                   type="button"
@@ -545,6 +588,7 @@ const CandidateManagement = () => {
                 )}
               </div>
             </div>
+
             <button
               onClick={() => {
                 setStageMenuOpen(false);
@@ -561,14 +605,29 @@ const CandidateManagement = () => {
   );
 };
 
-// ─── Edit Candidate Modal ────────────────────────────────────────────────────
+/* Edit Candidate Modal */
 
-const STATUSES = ['Shortlisted', 'Assessment', 'Interview', 'Training', 'Selection', 'Rejected', 'Offered'];
+// Applied aur Nominated intentionally removed from Edit Candidate dropdown.
+const STATUSES = [
+  'Shortlisted',
+  'Assessment',
+  'Interview',
+  'Training',
+  'Selection',
+  'Rejected',
+  'Offered',
+];
+
+const normalizeStatus = (status) =>
+  STATUSES.find(
+    (s) => s.toLowerCase() === (status || '').toLowerCase()
+  ) || status || '';
 
 const inputBase =
   'w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500';
 
-const labelBase = 'block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2';
+const labelBase =
+  'block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2';
 
 const EditCandidateModal = ({ candidate, onClose, onSave }) => {
   const [form, setForm] = useState({
@@ -576,29 +635,43 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
     college: candidate.college || '',
     role: candidate.role || '',
     score: candidate.score ?? '',
-    status: candidate.status || '',
+    status: normalizeStatus(candidate.status),
   });
+
   const [errors, setErrors] = useState({});
 
   const handleChange = (field, value) => {
-    setForm(prev => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
+    setForm((prev) => ({ ...prev, [field]: value }));
+
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }));
+    }
   };
 
   const validate = () => {
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = 'Candidate name is required';
-    if (!form.status) newErrors.status = 'Status is required';
+
+    if (!form.name.trim()) {
+      newErrors.name = 'Candidate name is required';
+    }
+
+    if (!form.status) {
+      newErrors.status = 'Status is required';
+    }
+
     return newErrors;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
     const newErrors = validate();
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
+
     onSave({
       score: form.score === '' ? null : Number(form.score),
       status: form.status,
@@ -611,12 +684,16 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
         onSubmit={handleSubmit}
         className="responsive-modal-panel bg-white dark:bg-[#1e293b] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden"
       >
-        {/* Header */}
         <div className="relative px-8 pt-8 pb-6 flex items-start justify-between bg-gradient-to-r from-indigo-600 via-[#6d5df0] to-violet-600 dark:from-[#1e1b4b] dark:via-[#2e2a7a] dark:to-[#3b1d6e]">
           <div>
-            <h3 className="text-2xl font-extrabold text-white">Edit Candidate</h3>
-            <p className="text-sm text-white/80 mt-1">Update candidate information</p>
+            <h3 className="text-2xl font-extrabold text-white">
+              Edit Candidate
+            </h3>
+            <p className="text-sm text-white/80 mt-1">
+              Update candidate information
+            </p>
           </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -627,13 +704,9 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
           </button>
         </div>
 
-        {/* Fields */}
         <div className="p-8 space-y-5">
-          {/* Candidate Name (read only) */}
           <div>
-            <label className={labelBase}>
-              Candidate Name
-            </label>
+            <label className={labelBase}>Candidate Name</label>
             <input
               type="text"
               value={form.name}
@@ -643,11 +716,8 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             />
           </div>
 
-          {/* College (read only) */}
           <div>
-            <label className={labelBase}>
-              College
-            </label>
+            <label className={labelBase}>College</label>
             <input
               type="text"
               value={form.college || ''}
@@ -657,7 +727,6 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             />
           </div>
 
-          {/* Role (read only) */}
           <div>
             <label className={labelBase}>
               Role <span className="text-red-500">*</span>
@@ -671,7 +740,6 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             />
           </div>
 
-          {/* Score */}
           <div>
             <label className={labelBase}>Score (%)</label>
             <input
@@ -685,11 +753,11 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
             />
           </div>
 
-          {/* Status */}
           <div>
             <label className={labelBase}>
               Status <span className="text-red-500">*</span>
             </label>
+
             <select
               value={form.status}
               onChange={(e) => handleChange('status', e.target.value)}
@@ -700,15 +768,22 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
               }`}
             >
               <option value="">Select status</option>
-              {STATUSES.map(s => (
-                <option key={s} value={s}>{s}</option>
+
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
             </select>
-            {errors.status && <p className="text-red-500 text-xs mt-1">{errors.status}</p>}
+
+            {errors.status && (
+              <p className="text-red-500 text-xs mt-1">
+                {errors.status}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Footer */}
         <div className="responsive-modal-footer px-8 py-6 bg-indigo-50/60 dark:bg-slate-800/60 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3">
           <button
             type="button"
@@ -717,6 +792,7 @@ const EditCandidateModal = ({ candidate, onClose, onSave }) => {
           >
             Cancel
           </button>
+
           <button
             type="submit"
             className="px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition"
