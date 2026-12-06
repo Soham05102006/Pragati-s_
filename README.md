@@ -1,638 +1,154 @@
-# Pragati Placement Portal
+# Pragati (UpToSkills) – Campus Placement, Learning & Communication Platform
 
-Welcome to the Pragati Placement Portal. This guide details how to set up, initialize, and run both the Frontend and Backend services in a new environment.
-
-## Prerequisites
-
-- **Node.js**: v18.x or higher is recommended.
-- **PostgreSQL**: An active PostgreSQL database instance.
+**Pragati (UpToSkills)** is a full-stack, role-based campus placement, mentorship, and recruitment management platform built with **React, Vite, Tailwind CSS, Node.js, Express, and PostgreSQL**. It connects **Students, Mentors, Colleges, Companies, and Platform Admins** in a single unified system with secure RBAC, real-time in-app communication, verified onboarding, and a **Gmail API + Gemini AI Email Management** suite.
 
 ---
 
-## 1. Installation
+## Key Features & Engineering Highlights
 
-Clone the repository and install dependencies in both the `backend` and `frontend` directories:
+### 1. Five Role-Based Portals & Strict RBAC
+- **Student**: Profile onboarding, assessments, coding challenges, courses, certificates, placement drives, and in-app requests.
+- **Mentor**: Mentee management, live sessions, project creation, question bank, forum, and request communication.
+- **College**: Department/course management, student database & verification, mentor onboarding, placement drives, nominations, analytics, and reports.
+- **Company**: Recruitment drives, candidate pipeline tracking (`student_drive_progress`), interviews, assessments, offers, notifications, and candidate email outreach.
+- **Platform Admin**: College/company/student/mentor management, College ID assignment, dispute resolution, drive monitoring, announcements, and platform-wide email communication.
 
-### Backend
+### 2. Gmail API (OAuth 2.0) & Gemini AI Email Management (`/admin/email` & `/company/email`)
+- **Secure Gmail OAuth 2.0 (`gmail.send`)**:
+  - Signed 15-minute JWT `state` protection on OAuth callback (`/api/v1/email/gmail/callback`).
+  - Refresh tokens encrypted at rest using **AES-256-GCM** (`gmail_connections` table), with automatic access-token refresh and `invalid_grant` revocation detection.
+- **Production MIME & Delivery Tracking**:
+  - HTML sanitization (strips `<script>`, inline event handlers, and `javascript:` URIs) and automatic plain-text fallback.
+  - Honest delivery status tracking (`accepted_by_gmail`, `retry_scheduled`, `failed`, `processing`, `pending`, `draft`) in `email_logs`, with bulk deduplication, batch pacing, and one-click retry.
+- **Strict Tenant Isolation**:
+  - **Admin** can target Students, Mentors, Colleges, Companies, or individual emails.
+  - **Company** is strictly scoped to candidates and drives belonging to its own `company_id` (enforcing `403 Forbidden` on cross-company recipient, drive, or log access).
+- **Gemini AI Writing Assistant (`gemini-flash-latest`) & Templates**:
+  - Supports **Generate Draft**, **Improve Writing**, **Suggest Subject Lines**, and **Tone Rewriting**, plus 10 built-in reusable templates.
+  - Strips PII (emails, phone numbers, long numeric IDs) before AI prompts and falls back gracefully if the API key is missing or quota-limited (`HTTP 429`).
 
-```bash
-cd backend
-npm install
+### 3. In-App Request & Communication System & Notification Bell
+- Role-aware request routing across Student, Mentor, College, Company, and Admin with threaded replies, attachments, status updates, and unique recipient view tracking.
+- Navbar notification bell integration with database-persisted read state and single-click **Mark all read**.
+
+### 4. Verified College, Student & Mentor Onboarding
+- Platform Admin assigns unique alphanumeric College IDs (`profile_code`).
+- Colleges pre-register students with unique Student IDs; Student signup verifies College ID + Student ID + email match.
+- Unified Mentor creation and activation supported from both College Admin and Platform Admin portals.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React, Vite (`v8`), Tailwind CSS, React Router, Axios, React Icons |
+| **Backend** | Node.js (ESM), Express `5`, PostgreSQL (`pg`), JSON Web Tokens (`jsonwebtoken`), Custom Sliding-Window Rate Limiter |
+| **Database** | PostgreSQL (81+ incremental SQL migrations under `backend/migrations/`) |
+| **Integrations** | Google Gmail API (OAuth 2.0 via native `fetch`), Google Gemini API (`gemini-flash-latest`), Resend (transactional email fallback) |
+| **Testing** | Node.js built-in test runner (`node --test`) |
+
+---
+
+## Project Structure
+
+```text
+Pragati/
+├── .env.example                 # Root environment template
+├── backend/
+│   ├── .env.example             # Backend environment template
+│   ├── config/db.js             # PostgreSQL pool & safe test-target guards
+│   ├── controllers/             # Route controllers (incl. emailSystem.controller.js)
+│   ├── middleware/              # authMiddleware, roleMiddleware, rateLimit.middleware.js
+│   ├── migrations/              # SQL migrations (001 through 081_gmail_email_system.sql)
+│   ├── modules/                 # Modular domain services/routes (company, etc.)
+│   ├── routes/                  # Express API route definitions
+│   ├── scripts/migrate.js       # Idempotent SQL migration runner
+│   ├── services/                # Business logic (gmailOAuth, gmailSend, geminiEmail, emailCampaign, requests, auth)
+│   ├── tests/                   # Integration & unit tests (gmailEmailSystem.test.js, etc.)
+│   └── server.js                # Express app entry point (PORT 5000)
+└── frontend/
+    ├── vite.config.js           # Vite dev server (PORT 5173) proxying /api -> 127.0.0.1:5000
+    └── src/
+        ├── features/
+        │   ├── admin/           # Admin portal, sidebar, routes (/admin/email)
+        │   ├── company/         # Company portal, sidebar, routes (/company/email)
+        │   ├── college/         # College portal
+        │   ├── mentor/          # Mentor portal
+        │   ├── student/         # Student portal
+        │   ├── email/           # Shared EmailManagementPage & emailService
+        │   └── requests/        # Shared RequestCommunicationPage
+        └── services/api.js      # Centralized Axios instance with auth interceptors
 ```
 
-### Frontend
+---
 
+## Getting Started (Local Setup)
+
+### 1. Prerequisites
+- **Node.js** v20+ (tested on Node v24)
+- **PostgreSQL** database (local or hosted, e.g., Supabase)
+
+### 2. Install Dependencies
 ```bash
+# Backend
+cd backend
+npm install
+
+# Frontend
 cd ../frontend
 npm install
 ```
 
----
-
-## 2. Environment Configuration
-
-The backend requires a `.env` configuration file to communicate with your PostgreSQL instance and sign authentication tokens.
-
-Create a `.env` file in the `backend/` directory:
+### 3. Configure Environment Variables
+Copy `backend/.env.example` to `backend/.env` (never commit `.env` files with live secrets):
 
 ```env
 PORT=5000
-POSTGRESQL_URI=postgresql://<username>:<password>@<host>:<port>/<database_name>
-JWT_SECRET=your_jwt_secret_key_here
-RESEND_API_KEY=re_dummykey123
+NODE_ENV=development
+POSTGRESQL_URI=postgresql://<username>:<password>@<host>:<port>/<database>
+JWT_SECRET=replace-with-strong-secret
+JWT_EXPIRES_IN=1d
+CLIENT_URL=http://localhost:5173
+FRONTEND_URL=http://localhost:5173
+
+# Google Gmail API (OAuth 2.0) & Gemini AI Free Tier
+GOOGLE_CLIENT_ID=your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
+GOOGLE_REDIRECT_URI=http://localhost:5000/api/v1/email/gmail/callback
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-flash-latest
 ```
 
----
+> **Google Cloud Console Setup for Live Gmail Sending:**
+> 1. Enable the **Gmail API** in Google Cloud Console.
+> 2. Configure the **OAuth Consent Screen** (External) and add your test Gmail accounts under **Audience → Test users**.
+> 3. Create an **OAuth 2.0 Web Application Client** with Authorized Redirect URI `http://localhost:5000/api/v1/email/gmail/callback`.
 
-## 3. Database Initialization (Migrations & Seeds)
-
-Pragati uses standard SQL migrations to set up schemas. To build the database tables and populate them with test training data, run the following scripts inside the `backend/` directory:
-
-### Run Migrations (Fresh Database Setup)
-
+### 4. Run Database Migrations
 ```bash
+cd backend
 node scripts/migrate.js
 ```
 
-### Populate Seed Data (Pre-configured Credentials & Trainings)
-
+### 5. Run the Application
 ```bash
-node scripts/seed.js
-```
+# Terminal 1 – Backend (http://localhost:5000)
+cd backend
+npm run dev
 
----
-
-## 4. Running the Application
-
-### Start the Backend Server (Port 5000)
-
-From the `backend/` directory:
-
-```bash
+# Terminal 2 – Frontend (http://localhost:5173)
+cd frontend
 npm run dev
 ```
 
-### Start the Frontend Server (Vite)
-
-From the `frontend/` directory:
-
+### 6. Run Tests & Production Build
 ```bash
-npm run dev
+# Backend Gmail + Gemini Integration Suite
+cd backend
+node --test tests/gmailEmailSystem.test.js
+
+# Frontend Production Build
+cd ../frontend
+npm run build
 ```
-
-The frontend will run locally at `http://localhost:5173`.
-
----
-
-## 5. Pre-seeded Credentials
-
-After running `seed.js`, you can log in immediately using the following accounts:
-
-- **Corporate / Company Account**:
-  - **Email**: `company@gmail.com`
-  - **Password**: `Password123`
-  - _Provides access to Dashboard, Candidate Management, Assessments, Interviews, Training Coordination, and Messages._
-
-- **Mentor Account**:
-  - **Email**: `mentor@example.com`
-  - **Password**: `Password123`
-  - _Provides access to Mentor feeds, Sessions, and content._
-
-        "pg": "^8.21.0",
-        "resend": "^6.12.3",
-        "sequelize": "^3.35.1",
-        "uuid": "^9.0.1"
-
-    },
-    "devDependencies": {
-    "bin": {
-    "uuid": "dist/bin/uuid"
-    }
-    },
-    "node_modules/validator": {
-    "version": "5.7.0",
-    "resolved": "https://registry.npmjs.org/validator/-/validator-5.7.0.tgz",
-    "integrity": "sha512-kHes0AATXms5NVgbJ4aDELR91O7+X+cxAS9d6I2z49MBhcAw6DYW4UCI8qv9NkL4+Mgx8jklt7gkCht+UHaZ+g==",
-    "license": "MIT",
-    "engines": {
-    "node": ">= 0.10"
-    }
-    },
-    "node_modules/vary": {
-    "pg": "^8.21.0",
-    "resend": "^6.12.3",
-    "sequelize": "^3.35.1",
-    "uuid": "^9.0.1"
-    },
-    "devDependencies": {
-    import companyProfileRoutes from "./modules/company/routes/companyProfile.routes.js";
-    import interviewRoutes from "./routes/interview.routes.js";
-    import questionBankRouter from "./routes/questionBank.routes.js";
-    import mentorRoutes from "./routes/mentor.routes.js";
-    import trainingRoutes from "./routes/trainingRoutes.js";
-    import dashboardRoutes from "./routes/dashboardRoutes.js";
-
-// Middleware
-import errorMiddleware from "./middleware/errorMiddleware.js";
-
-const app = express();
-const PORT = process.env.PORT || 5000;
-
-app.use(
-cors({
-app.use("/api/v1/company/training", trainingRoutes);
-app.use("/api/student/notifications", notificationRoutes);
-app.use("/api/v1/admin/disputes", adminDisputeRoutes);
-app.use("/api/v1/admin/notifications", adminNotificationRoutes);
-
-app.get("/", (req, res) => {
-res.json({
-"node_modules/@oxc-project/types": {
-"version": "0.133.0",
-"license": "MIT",
-"funding": {
-"url": "https://github.com/sponsors/Boshen"
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"x64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"x64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"arm"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"ppc64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"s390x"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"x64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"x64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"wasm32"
-],
-"license": "MIT",
-"optional": true,
-"dependencies": {
-"arm64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"x64"
-],
-"license": "MIT",
-"optional": true,
-"os": [
-"node_modules/@rolldown/pluginutils": {
-"version": "1.0.1",
-"license": "MIT"
-},
-"node_modules/@standard-schema/spec": {
-"node_modules/@types/react": {
-"version": "19.2.17",
-"devOptional": true,
-"license": "MIT",
-"dependencies": {
-"csstype": "^3.2.2"
-},
-"node_modules/electron-to-chromium": {
-"version": "1.5.382",
-"resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.382.tgz",
-"integrity": "sha512-8ETaWbV6SZOrno+G93Ffd9ENsMtetqdnqj4nlfxFW90Sm5GgnuV28Kf62hqQVD6VUgzm7qFQKsTsAPmeUiU3Ug==",
-"dev": true,
-"license": "ISC"
-},
-"node_modules/fdir": {
-"version": "6.5.0",
-"license": "MIT",
-"engines": {
-"node": ">=12.0.0"
-"resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-"integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-"hasInstallScript": true,
-"license": "MIT",
-"optional": true,
-}
-},
-"node_modules/marked": {
-"version": "14.0.0",
-"resolved": "https://registry.npmjs.org/marked/-/marked-14.0.0.tgz",
-"integrity": "sha512-uIj4+faQ+MgHgwUW1l2PsPglZLOLOT1uErt06dAPtx2kjteLAkbsd/0FiYg/MGS+i7ZKLb7w2WClxHkzOOuryQ==",
-"license": "MIT",
-"peer": true,
-"bin": {
-"marked": "bin/marked.js"
-},
-"engines": {
-"node": ">= 18"
-}
-},
-"node_modules/math-intrinsics": {
-"version": "1.1.0",
-"license": "MIT",
-"funding": {
-"url": "https://github.com/sponsors/isaacs"
-}
-},
-"node_modules/monaco-editor": {
-"version": "0.55.1",
-"resolved": "https://registry.npmjs.org/monaco-editor/-/monaco-editor-0.55.1.tgz",
-"integrity": "sha512-jz4x+TJNFHwHtwuV9vA9rMujcZRb0CEilTEwG2rRSpe/A7Jdkuj8xPKttCgOh+v/lkHy7HsZ64oj+q3xoAFl9A==",
-"license": "MIT",
-"peer": true,
-"dependencies": {
-"dompurify": "3.2.7",
-"marked": "14.0.0"
-}
-},
-"node_modules/monaco-editor/node_modules/dompurify": {
-"version": "3.2.7",
-"resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.2.7.tgz",
-"integrity": "sha512-WhL/YuveyGXJaerVlMYGWhvQswa7myDG17P7Vu65EWC05o8vfeNbvNf4d/BOvH99+ZW+LlQsc1GDKMa1vNK6dw==",
-"license": "(MPL-2.0 OR Apache-2.0)",
-"peer": true,
-"optionalDependencies": {
-"@types/trusted-types": "^2.0.7"
-}
-},
-"node_modules/ms": {
-"node_modules/picocolors": {
-"version": "1.1.1",
-"license": "ISC"
-},
-"node_modules/picomatch": {
-"version": "4.0.4",
-"license": "MIT",
-"engines": {
-"node": ">=12"
-"node_modules/postcss": {
-"version": "8.5.15",
-"funding": [
-{
-"type": "opencollective",
-"resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.15.tgz",
-"integrity": "sha512-y7Wygv/7mEOvxTuEQDB8StXdMRBWf1kR/tlhAzBRUFkB2jfcLOAxO/SHmOO2zgz1pVgK29/kyupn059/bCHdjA==",
-"funding": [
-{
-"type": "github",
-"node_modules/rolldown": {
-"version": "1.0.3",
-"license": "MIT",
-"dependencies": {
-"@oxc-project/types": "=0.133.0",
-"node_modules/tinyglobby": {
-"version": "0.2.17",
-"license": "MIT",
-"dependencies": {
-"fdir": "^6.5.0",
-"node_modules/vite": {
-"version": "8.0.16",
-"license": "MIT",
-"dependencies": {
-"lightningcss": "^1.32.0",
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-// import { getMentorPerformance } from "../services/adminService";
-
-export default function useMentorDetail() {
-const { id } = useParams();
-return response.data;
-};
-
-export const assignAssessment = async (assessmentId, payload) => {
-const response = await API.post(
-`/api/v1/admin/assessments/${assessmentId}/assign`,
-payload,
-{
-headers: {
-Authorization: `Bearer ${getToken()}`,
-},
-},
-);
-
-return response.data;
-};
-
-// Mock Mentor Data - Fallback when backend is unavailable
-const mockMentors = [
-{
-id: "mentor_001",
-name: "Rohit Sharma",
-email: "rohit@uptoskills.com",
-expertise: ["MERN", "React", "Node.js"],
-rating: 4.8,
-activeBatches: 3,
-isActive: true,
-},
-{
-id: "mentor_002",
-name: "Priya Singh",
-email: "priya@uptoskills.com",
-expertise: ["AI/ML", "Python"],
-rating: 4.2,
-activeBatches: 1,
-isActive: true,
-},
-{
-id: "mentor_003",
-name: "Arjun Das",
-email: "arjun@uptoskills.com",
-expertise: ["Java", "Spring Boot"],
-rating: 3.8,
-activeBatches: 0,
-isActive: false,
-},
-];
-
-const mockMentorPerformance = {
-mentor: {
-id: "mentor_001",
-name: "Rohit Sharma",
-},
-rating: 4.8,
-totalReviews: 32,
-completionRate: "87%",
-avgAssignmentScore: 74,
-recentFeedback: [
-{
-studentId: "stu_001",
-rating: 5,
-comment: "Very helpful and clear explanations.",
-},
-{
-studentId: "stu_002",
-rating: 4,
-comment: "Good depth on backend topics.",
-},
-],
-batchHistory: [
-{
-driveId: "drive_101",
-batchId: "batch_301",
-title: "MERN Batch 1",
-status: "active",
-},
-{
-driveId: "drive_099",
-batchId: "batch_280",
-title: "React Dev Batch",
-status: "completed",
-},
-],
-};
-
-// Mentor Management APIs
-
-export const getMentors = async () => {
-if (USE_MOCK_DATA) {
-return mockMentors;
-}
-
-try {
-const response = await API.get("/api/v1/admin/mentors");
-return response.data;
-} catch (error) {
-return mockMentors;
-}
-};
-
-export const getMentorById = async (mentorId) => {
-if (USE_MOCK_DATA) {
-const mentor = mockMentors.find((m) => m.id === mentorId);
-return mentor || mockMentors[0];
-}
-
-try {
-const response = await API.get(`/api/v1/admin/mentors/${mentorId}`);
-return response.data;
-} catch (error) {
-const mentor = mockMentors.find((m) => m.id === mentorId);
-return mentor || mockMentors[0];
-}
-};
-
-export const getMentorPerformance = async (mentorId) => {
-if (USE_MOCK_DATA) {
-return {
-...mockMentorPerformance,
-mentor: {
-...mockMentorPerformance.mentor,
-id: mentorId,
-},
-};
-}
-
-try {
-const response = await API.get(`/api/v1/admin/mentors/${mentorId}/performance`);
-return response.data;
-} catch (error) {
-return {
-...mockMentorPerformance,
-mentor: {
-...mockMentorPerformance.mentor,
-id: mentorId,
-},
-};
-}
-};
-
-export const createMentor = async (mentorData) => {
-if (USE_MOCK_DATA) {
-return { success: true, data: mentorData };
-}
-
-try {
-const response = await API.post("/api/v1/admin/mentors", mentorData);
-return response.data;
-} catch (error) {
-return { success: true, data: mentorData };
-}
-};
-
-export const assignMentor = async (mentorId, batchId) => {
-if (USE_MOCK_DATA) {
-return { success: true, mentorId, batchId };
-}
-
-try {
-const response = await API.patch(
-`/api/v1/admin/mentors/${mentorId}/assign`,
-{ batchId }
-);
-return response.data;
-} catch (error) {
-return { success: true, mentorId, batchId };
-}
-};
-
-export const replaceMentor = async (mentorId, newMentorId) => {
-if (USE_MOCK_DATA) {
-return { success: true, mentorId, newMentorId };
-}
-
-try {
-const response = await API.patch(
-`/api/v1/admin/mentors/${mentorId}/replace`,
-{ newMentorId }
-);
-return response.data;
-} catch (error) {
-return { success: true, mentorId, newMentorId };
-}
-};
-
-export const deleteMentor = async (mentorId) => {
-if (USE_MOCK_DATA) {
-return { success: true, mentorId };
-}
-
-try {
-const response = await API.delete(`/api/v1/admin/mentors/${mentorId}`);
-return response.data;
-} catch (error) {
-return { success: true, mentorId };
-}
-};
-
-const menuItems = [
-{
-name: "Dashboard",
-path: "/mentor/dashboard",
-icon: <LayoutDashboard className="w-5 h-5" />,
-},
-{
-name: "Projects",
-path: "/mentor/projects/create",
-icon: <Briefcase className="w-5 h-5" />,
-},
-{
-name: "My Mentees",
-path: "/mentor/mentees",
-icon: <Users className="w-5 h-5" />,
-},
-{
-name: "Sessions",
-path: "/mentor/sessions",
-icon: <CalendarDays className="w-5 h-5" />,
-},
-{
-name: "Assessments",
-path: "/mentor/assessments",
-icon: <ClipboardList className="w-5 h-5" />,
-},
-{
-name: "Tasks & Assignments",
-path: "/mentor/tasks",
-icon: <ListTodo className="w-5 h-5" />,
-},
-{
-name: "Reports & Analytics",
-path: "/mentor/export-report",
-icon: <LineChart className="w-5 h-5" />,
-},
-{ name: "Settings", path: "#", icon: <Settings className="w-5 h-5" /> },
-];
-
-const isItemActive = (item) => {
-if (item.path === "#") return false;
-import Activities from "../pages/Activities";
-import CreateActivity from "../pages/CreateActivity";
-import ProjectCreationPage from "../pages/ProjectCreationPage";
-
-import QuestionBankPage from "../pages/QuestionBankPage";
-import CreateQuestionPage from "../pages/CreateQuestionPage";
-import EditQuestionPage from "../pages/EditQuestionPage";
-import QuestionPreviewPage from "../pages/QuestionPreviewPage";
-import QuizBuilderPage from "../pages/QuizBuilderPage";
-import AttemptHistoryPage from "../pages/AttemptHistoryPage";
-
-const mentorRoute = (
-<Route element={<PrivateRoute />}>
-<Route path="dashboard" element={<Dashboard />} />
-<Route path="export-report" element={<ExportReport />} />
-<Route path="projects/create" element={<ProjectCreationPage />} />
-<Route element={<ActivityProvider />}>
-<Route path="activities" element={<Activities />} />
-<Route path="activities/create" element={<CreateActivity />} />
-</Route>
-
-        <Route path="question-bank" element={<QuestionBankPage />} />
-
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-
-const PrivateRoute = () => {
-const { isAuthenticated, userRole } = useAuth();
-
-if (!isAuthenticated) {
-return <Navigate to="/login" replace />;
-}
-
-if (!userRole) {
-return <Navigate to="/login" replace />;
-}
-
-return <Outlet />;
-};
-
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-
-const RoleRoute = ({ allowedRoles }) => {
-const { userRole, isAuthenticated } = useAuth();
-console.log("RoleRoute: userRole =", userRole, "isAuthenticated =", isAuthenticated, "allowedRoles =", allowedRoles);
-
-if (!isAuthenticated) {
-return <Navigate to="/login" replace />;
-}
-
-if (!allowedRoles.includes(userRole)) {
-return <Navigate to={`/${userRole}/dashboard`} replace />;
-}
-
-return <Outlet />;
-};
